@@ -1,5 +1,13 @@
+use std::borrow::Cow;
+
+use ropey::Rope;
+
 use super::SupportedLanguage;
 use super::filename_detection::{language_from_filename, lowercase_extension};
+
+/// Upper bound on how much of a buffer [`language_from_rope`] hands to a content heuristic.
+/// Comfortably covers the 200 lines the `.h` heuristic scans on ordinary source.
+const CONTENT_DETECTION_MAX_BYTES: usize = 64 * 1024;
 
 /// Detect whether a `.m` file contains Objective-C or MATLAB source by scanning
 /// the first 50 lines for distinctive markers.
@@ -102,16 +110,53 @@ fn detect_h_file_language(content: &str) -> SupportedLanguage {
 #[must_use]
 pub fn language_from_content(filename: &str, content: &str) -> SupportedLanguage {
     let base = language_from_filename(filename);
+    content_heuristic(filename, base).map_or(base, |detect| detect(content))
+}
+
+/// Get the language from a filename and an editor buffer.
+///
+/// ### Arguments
+/// - `filename`: The file name
+/// - `text`: The buffer content
+///
+/// ### Returns
+/// - `SupportedLanguage`: The detected language
+#[must_use]
+pub fn language_from_rope(filename: &str, text: &Rope) -> SupportedLanguage {
+    let base = language_from_filename(filename);
+    content_heuristic(filename, base).map_or(base, |detect| {
+        let end = text.floor_char_boundary(text.len().min(CONTENT_DETECTION_MAX_BYTES));
+        detect(&Cow::from(text.slice(..end)))
+    })
+}
+
+/// Select the content heuristic for an extension shared between several languages.
+///
+/// ### Arguments
+/// - `filename`: The file name
+/// - `base`: The language detected from the file name alone
+///
+/// ### Returns
+/// - `Some(detect)`: The heuristic that refines `base` from the file content
+/// - `None`: The file name alone determines the language
+fn content_heuristic(
+    filename: &str,
+    base: SupportedLanguage,
+) -> Option<fn(&str) -> SupportedLanguage> {
     match lowercase_extension(filename).as_str() {
-        "m" if base == SupportedLanguage::ObjectiveC => detect_m_file_language(content),
-        "h" if base == SupportedLanguage::C => detect_h_file_language(content),
-        _ => base,
+        "m" if base == SupportedLanguage::ObjectiveC => Some(detect_m_file_language),
+        "h" if base == SupportedLanguage::C => Some(detect_h_file_language),
+        _ => None,
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{SupportedLanguage, language_from_content};
+    use ropey::Rope;
+
+    use super::{
+        CONTENT_DETECTION_MAX_BYTES, SupportedLanguage, language_from_content, language_from_rope,
+    };
 
     #[test]
     fn test_m_file_objc_by_import() {
@@ -250,5 +295,36 @@ mod tests {
             language_from_content("FOO.M", content),
             SupportedLanguage::Matlab
         );
+    }
+
+    #[test]
+    fn test_rope_detection_matches_string_detection() {
+        let cases = [
+            ("util.h", "#include <vector>\n"),
+            ("util.h", "#include <stdio.h>\n"),
+            ("foo.m", "% MATLAB\nx = 1;\n"),
+            ("foo.m", "#import <Foundation/Foundation.h>\n"),
+            ("main.rs", "fn main() {}\n"),
+        ];
+        for (filename, content) in cases {
+            assert_eq!(
+                language_from_rope(filename, &Rope::from_str(content)),
+                language_from_content(filename, content),
+                "{filename}: {content}"
+            );
+        }
+    }
+
+    #[test]
+    fn test_rope_detection_only_reads_bounded_prefix() {
+        let padding = "// ".repeat(CONTENT_DETECTION_MAX_BYTES);
+        let text = Rope::from_str(&format!("{padding}\nnamespace fulgur {{}}\n"));
+        assert_eq!(language_from_rope("util.h", &text), SupportedLanguage::C);
+    }
+
+    #[test]
+    fn test_rope_detection_cuts_prefix_on_char_boundary() {
+        let text = Rope::from_str(&format!("a{}", "é".repeat(CONTENT_DETECTION_MAX_BYTES)));
+        assert_eq!(language_from_rope("util.h", &text), SupportedLanguage::C);
     }
 }

@@ -229,9 +229,7 @@ impl Tab {
             return false;
         }
         editor_tab.title = SharedString::from(name.to_owned());
-        let content = editor_tab.content.read(cx).text().to_string();
-        let language =
-            crate::fulgur::languages::supported_languages::language_from_content(name, &content);
+        let language = editor_tab.detect_language(name, cx);
         self.force_language(cx, language);
         cx.notify();
         true
