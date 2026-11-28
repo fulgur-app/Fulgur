@@ -2,7 +2,7 @@ mod content_detection;
 mod conversion;
 mod filename_detection;
 
-pub use content_detection::language_from_content;
+pub use content_detection::{language_from_content, language_from_rope};
 pub use conversion::{from_language, language_registry_name, pretty_name, to_language};
 pub use filename_detection::language_from_filename;
 

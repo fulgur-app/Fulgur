@@ -3,7 +3,7 @@ use super::{
     hex_color_provider,
 };
 use crate::fulgur::languages::supported_languages::{
-    SupportedLanguage, language_from_content, language_registry_name,
+    SupportedLanguage, language_from_rope, language_registry_name,
 };
 use crate::fulgur::settings::EditorSettings;
 use crate::fulgur::ui::components_utils::UNTITLED;
@@ -490,10 +490,22 @@ impl EditorTab {
     pub fn update_language(&mut self, cx: &mut App) {
         if let Some(path) = self.location.local_path() {
             let file_name = path.file_name().and_then(|n| n.to_str()).unwrap_or("");
-            let current_content = self.content.read(cx).text().to_string();
-            let language = language_from_content(file_name, &current_content);
+            let language = self.detect_language(file_name, cx);
             self.force_language(cx, language);
         }
+    }
+
+    /// Detect the language for a file name, reading the buffer only when the extension is
+    /// ambiguous and then only its leading bytes
+    ///
+    /// ### Arguments
+    /// - `file_name`: The file name the language is detected from
+    /// - `cx`: The application context
+    ///
+    /// ### Returns
+    /// - `SupportedLanguage`: The detected language
+    pub fn detect_language(&self, file_name: &str, cx: &App) -> SupportedLanguage {
+        language_from_rope(file_name, self.content.read(cx).text())
     }
 
     /// Force the language/syntax highlighting based on the file extension.
