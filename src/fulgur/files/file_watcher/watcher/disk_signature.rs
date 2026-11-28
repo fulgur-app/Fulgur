@@ -77,6 +77,17 @@ impl FileWatcher {
         current != Some(known)
     }
 
+    /// Forget the known disk state of a watched file, so its next check reports
+    /// whatever is on disk as a change
+    ///
+    /// ### Arguments
+    /// - `path`: The watched file whose buffer no longer matches the disk version
+    pub fn forget_known_state(&mut self, path: &Path) {
+        if let Some(tracked) = self.watched_paths.get_mut(path) {
+            *tracked = None;
+        }
+    }
+
     /// Check whether a watched file changed on disk since its last known state
     ///
     /// ### Arguments

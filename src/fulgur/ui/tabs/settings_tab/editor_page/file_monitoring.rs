@@ -27,11 +27,6 @@ pub(super) fn file_monitoring_group(
                     move |val: bool, cx: &mut App| {
                         entity.update(cx, |this, cx| {
                             this.settings.editor_settings.watch_files = val;
-                            if val {
-                                this.start_file_watcher(cx);
-                            } else {
-                                this.stop_file_watcher();
-                            }
                             let _ = this.update_and_propagate_settings(cx);
                         });
                     }
