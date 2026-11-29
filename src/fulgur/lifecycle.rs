@@ -137,6 +137,7 @@ impl Fulgur {
                         this.settings = shared.settings.clone();
                     }
                     this.apply_editor_settings_to_tabs(window, cx);
+                    this.apply_watch_files_setting(window, cx);
                     this.refresh_search_decorations(cx);
                     cx.notify();
                 },
@@ -223,9 +224,7 @@ impl Fulgur {
                 // The incoming transfer supplies the only tab, so none is created here.
                 WindowInit::AwaitTabTransfer => {}
             }
-            if this.settings.editor_settings.watch_files {
-                this.start_file_watcher(cx);
-            }
+            this.init_file_watcher_from_settings(cx);
         });
         // Skip real sync under `cargo test`.
         #[cfg(not(test))]
