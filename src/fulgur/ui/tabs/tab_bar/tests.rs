@@ -515,7 +515,8 @@ fn install_file_backed_writer(visual_cx: &mut VisualTestContext, path: &Path) {
     let db = StateDb::open(path).expect("open file-backed state database");
     visual_cx.update(|_window, cx| {
         cx.update_global::<SharedAppState, _>(|shared, _| {
-            shared.state_writer = Arc::new(StateWriter::new(Some(db)));
+            shared.state_writer =
+                Arc::new(StateWriter::new(Some(db), shared.notification_tx.clone()));
         });
     });
 }

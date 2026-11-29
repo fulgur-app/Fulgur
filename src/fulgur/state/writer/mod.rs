@@ -1,12 +1,16 @@
 mod mailbox;
+mod write_health;
 mod writer_state;
 
 use super::db::StateDb;
 use super::persistence::{DeviceKeyPins, RemoteHistory, WindowsState};
+use crate::fulgur::shared_state::AppNotification;
 use crate::fulgur::utils::worker::Worker;
+use futures::channel::mpsc::UnboundedSender;
 use mailbox::SnapshotMailbox;
 use std::sync::{Arc, mpsc};
 use std::time::{Duration, Instant};
+use write_health::WriteHealth;
 use writer_state::WriterState;
 
 /// Bounded channel capacity for writer messages.
@@ -43,6 +47,7 @@ pub struct StateWriter {
     sender: mpsc::SyncSender<WriterMessage>,
     mailbox: Arc<SnapshotMailbox>,
     persistence_error: Option<String>,
+    write_health: Arc<WriteHealth>,
     _worker: Worker,
 }
 
@@ -51,6 +56,8 @@ impl StateWriter {
     ///
     /// ### Arguments
     /// - `db`: The state database, absent when none could be opened.
+    /// - `notification_tx`: The app-wide notification sender, used to tell the
+    ///   user when background writes start failing and when they recover.
     ///
     /// ### Returns
     /// - `Self`: A writer handle that dispatches work to the worker thread.
@@ -58,8 +65,8 @@ impl StateWriter {
     /// ### Panics
     /// Panics if the OS refuses to spawn the background writer thread.
     #[must_use]
-    pub fn new(db: Option<StateDb>) -> Self {
-        Self::with_throttle(db, SAVE_THROTTLE)
+    pub fn new(db: Option<StateDb>, notification_tx: UnboundedSender<AppNotification>) -> Self {
+        Self::with_throttle(db, SAVE_THROTTLE, notification_tx)
     }
 
     /// Spawn the writer thread with an explicit throttle period.
@@ -67,17 +74,28 @@ impl StateWriter {
     /// ### Arguments
     /// - `db`: The state database, absent when none could be opened.
     /// - `throttle`: Minimum delay between two consecutive asynchronous writes.
+    /// - `notification_tx`: The app-wide notification sender.
     ///
     /// ### Returns
     /// - `Self`: A writer handle bound to the freshly spawned worker thread.
-    fn with_throttle(db: Option<StateDb>, throttle: Duration) -> Self {
+    fn with_throttle(
+        db: Option<StateDb>,
+        throttle: Duration,
+        notification_tx: UnboundedSender<AppNotification>,
+    ) -> Self {
         let persistence_error = db.as_ref().map_or_else(
             || Some("no state database is available".to_string()),
             |db| db.fallback_error().map(str::to_owned),
         );
         let (sender, receiver) = mpsc::sync_channel::<WriterMessage>(CHANNEL_CAPACITY);
         let mailbox = Arc::new(SnapshotMailbox::default());
-        let writer_state = WriterState::new(throttle, Arc::clone(&mailbox), db);
+        let write_health = Arc::new(WriteHealth::new(notification_tx));
+        let writer_state = WriterState::new(
+            throttle,
+            Arc::clone(&mailbox),
+            db,
+            Arc::clone(&write_health),
+        );
         let worker = Worker::spawn(
             "fulgur-state-writer",
             WRITER_JOIN_TIMEOUT,
@@ -89,11 +107,12 @@ impl StateWriter {
             sender,
             mailbox,
             persistence_error,
+            write_health,
             _worker: worker,
         }
     }
 
-    /// Explain why session snapshots cannot be persisted durably.
+    /// Explain why session snapshots can never be persisted durably.
     ///
     /// ### Returns
     /// - `Some(&str)`: The startup/storage failure preventing durable saves
@@ -101,6 +120,16 @@ impl StateWriter {
     #[must_use]
     pub fn persistence_error(&self) -> Option<&str> {
         self.persistence_error.as_deref()
+    }
+
+    /// Explain which durable writes are currently failing.
+    ///
+    /// ### Returns
+    /// - `Some(String)`: What each failing write puts at risk, and why it failed
+    /// - `None`: The latest write of every kind succeeded
+    #[must_use]
+    pub fn write_failure(&self) -> Option<String> {
+        self.write_health.current_failure()
     }
 
     /// Worker-thread loop that processes save requests one at a time.

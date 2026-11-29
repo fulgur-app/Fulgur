@@ -81,7 +81,8 @@ mod tests {
         let db = StateDb::open(path).expect("open the state database");
         cx.update(|_, cx| {
             cx.update_global::<SharedAppState, _>(|shared, _| {
-                shared.state_writer = Arc::new(StateWriter::new(Some(db)));
+                shared.state_writer =
+                    Arc::new(StateWriter::new(Some(db), shared.notification_tx.clone()));
             });
         });
     }
@@ -152,7 +153,8 @@ mod tests {
     fn flush_and_load(cx: &mut VisualTestContext, path: &Path) -> WindowsState {
         cx.update(|_, cx| {
             cx.update_global::<SharedAppState, _>(|shared, _| {
-                shared.state_writer = Arc::new(StateWriter::new(None));
+                shared.state_writer =
+                    Arc::new(StateWriter::new(None, shared.notification_tx.clone()));
             });
         });
         let session = StateDb::open(path)

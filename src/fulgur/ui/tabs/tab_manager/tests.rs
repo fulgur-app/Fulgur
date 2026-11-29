@@ -1821,7 +1821,10 @@ fn test_handle_pending_tab_removal_closes_window_when_last_tab(cx: &mut TestAppC
     let state_db = StateDb::open_in_memory().expect("failed to open in-memory state database");
     cx.update(|cx| {
         cx.update_global::<SharedAppState, _>(|shared, _| {
-            shared.state_writer = Arc::new(StateWriter::new(Some(state_db)));
+            shared.state_writer = Arc::new(StateWriter::new(
+                Some(state_db),
+                shared.notification_tx.clone(),
+            ));
         });
         cx.update_global::<WindowManager, _>(|manager, _| {
             manager.register(window_id, fulgur.downgrade());

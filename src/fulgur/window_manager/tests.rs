@@ -54,7 +54,8 @@ fn install_ephemeral_fallback_writer(cx: &mut TestAppContext, path: &Path) {
     let db = StateDb::open_or_fallback(path).expect("open fallback state database");
     cx.update(|cx| {
         cx.update_global::<SharedAppState, _>(|shared, _| {
-            shared.state_writer = Arc::new(StateWriter::new(Some(db)));
+            shared.state_writer =
+                Arc::new(StateWriter::new(Some(db), shared.notification_tx.clone()));
         });
     });
 }
@@ -810,7 +811,8 @@ fn install_file_backed_writer(cx: &mut TestAppContext, path: &Path) {
     let db = StateDb::open(path).expect("open file-backed state database");
     cx.update(|cx| {
         cx.update_global::<SharedAppState, _>(|shared, _| {
-            shared.state_writer = Arc::new(StateWriter::new(Some(db)));
+            shared.state_writer =
+                Arc::new(StateWriter::new(Some(db), shared.notification_tx.clone()));
         });
     });
 }
