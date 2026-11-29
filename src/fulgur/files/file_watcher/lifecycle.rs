@@ -300,6 +300,10 @@ mod tests {
             text, "changed while unwatched",
             "a change made while watching was off must be picked up once it is back on"
         );
+
+        // Dropping `dir` deletes the watched file; a live OS watcher would report it from
+        // its own thread and wake the consumer task, which the test scheduler rejects.
+        set_shared_watch_files(&mut visual_cx, false);
     }
 
     #[gpui_kit::test]
