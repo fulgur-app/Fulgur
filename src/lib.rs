@@ -9,3 +9,6 @@ pub mod fulgur;
 
 #[cfg(any(test, feature = "gpui-test-support"))]
 pub mod test_support;
+
+#[cfg(all(test, feature = "gpui-test-support"))]
+mod workflow_tests;

@@ -3,7 +3,7 @@
 use fulgur::fulgur;
 use fulgur::shared_state::ExternalOpenFile;
 use gpui_kit::component::notification::NotificationType;
-use gpui_kit::{AppContext, AssetSource, BorrowAppContext, SharedString};
+use gpui_kit::{AssetSource, BorrowAppContext, SharedString};
 use parking_lot::Mutex;
 use rust_embed::RustEmbed;
 use std::{
@@ -561,26 +561,13 @@ fn create_window(
         ..gpui_kit::component::TitleBar::window_options()
     };
     let window = cx.open_window(window_options, |window, cx| {
-        window.set_window_title("Fulgur");
-        let window_id = window.window_handle().window_id();
-        let view = fulgur::Fulgur::new(
+        fulgur::window_manager::mount_fulgur_window(
             window,
             cx,
-            window_id,
             fulgur::WindowInit::Restore(window_index),
-        );
-        cx.update_global::<fulgur::window_manager::WindowManager, _>(|manager, _| {
-            manager.register(window_id, view.downgrade());
-        });
-        view.update(cx, |fulgur, cx| fulgur.focus_active_tab(window, cx));
-        let root = cx.new(|cx| gpui_kit::component::Root::new(view.clone(), window, cx));
-        let view_clone = view.clone();
-        window.on_window_should_close(cx, move |window, cx| {
-            view_clone.update(cx, |fulgur, cx| {
-                fulgur.on_window_close_requested(window, cx)
-            })
-        });
-        root
+            |_, _| {},
+        )
+        .1
     })?;
     window.update(cx, |_, window, _| {
         window.activate_window();

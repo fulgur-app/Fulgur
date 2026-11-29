@@ -164,6 +164,21 @@ impl WindowsState {
                 Err(e) => log::warn!("Failed to resolve the legacy state document path: {e}"),
             }
         }
+        Self::load_from_db(db)
+    }
+
+    /// Load the session stored in an open database and claim its windows for this process
+    ///
+    /// ### Arguments
+    /// - `db`: The open session-state database
+    ///
+    /// ### Errors
+    /// - Returns an error if the session cannot be read or its windows cannot be claimed.
+    ///
+    /// ### Returns
+    /// - `Ok((WindowsState, StateDb))`: The restored session and the same database
+    /// - `Err(anyhow::Error)`: If the session could not be restored
+    pub fn load_from_db(mut db: StateDb) -> anyhow::Result<(Self, StateDb)> {
         let state = db.load()?;
         // Windows restored now are this process's responsibility, so closing one
         // deletes its row instead of leaving it to reappear on the next launch.

@@ -1,13 +1,11 @@
-use super::WindowManager;
+use super::{WindowManager, mount::mount_fulgur_window};
 use crate::fulgur::WindowInit;
 use crate::fulgur::shared_state::{AppNotification, SharedAppState};
 use crate::fulgur::ui::dialogs::application_close::CloseScope;
 use crate::fulgur::ui::tabs::tab::TabId;
 use crate::fulgur::{Fulgur, PendingSaveCloseAction};
 use gpui_kit::component::notification::NotificationType;
-use gpui_kit::{
-    App, AppContext, AsyncApp, BorrowAppContext, Context, Entity, Window, WindowOptions,
-};
+use gpui_kit::{App, AsyncApp, Context, Entity, Window, WindowOptions};
 
 impl Fulgur {
     /// Run the guarded window-close lifecycle for an in-app close action.
@@ -260,28 +258,7 @@ fn open_registered_window(
         ..gpui_kit::component::TitleBar::window_options()
     };
     let window = cx.open_window(window_options, move |window, cx| {
-        window.set_window_title("Fulgur");
-        let window_id = window.window_handle().window_id();
-        let view = Fulgur::new(window, cx, window_id, init);
-        cx.update_global::<WindowManager, _>(|manager, _| {
-            manager.register(window_id, view.downgrade());
-        });
-        // Notify all windows so they update their titles to include the window name
-        for weak in cx.global::<WindowManager>().get_all_windows() {
-            if let Some(entity) = weak.upgrade() {
-                entity.update(cx, |_, cx| cx.notify());
-            }
-        }
-        on_registered(&view, cx);
-        view.update(cx, |fulgur, cx| fulgur.focus_active_tab(window, cx));
-        let root = cx.new(|cx| gpui_kit::component::Root::new(view.clone(), window, cx));
-        let view_clone = view.clone();
-        window.on_window_should_close(cx, move |window, cx| {
-            view_clone.update(cx, |fulgur, cx| {
-                fulgur.on_window_close_requested(window, cx)
-            })
-        });
-        root
+        mount_fulgur_window(window, cx, init, on_registered).1
     })?;
     window.update(cx, |_, window, _| {
         window.activate_window();

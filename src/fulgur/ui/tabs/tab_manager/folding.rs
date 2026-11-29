@@ -116,11 +116,11 @@ mod tests {
         tab::Tab,
         ui::{
             components_utils::action_chord,
-            menus::{FoldAll, FoldAtLevel, KEY_CONTEXT_FULGUR, build_default_key_bindings},
+            menus::{FoldAll, FoldAtLevel, KEY_CONTEXT_FULGUR},
             tabs::tab_bar::FoldTab,
         },
     };
-    use crate::test_support::setup_fulgur;
+    use crate::test_support::{bind_default_keys, setup_fulgur};
     use gpui_kit::component::input::{EditorState, FoldRange, Position};
     use gpui_kit::{Action, Entity, TestAppContext, VisualTestContext};
 
@@ -355,7 +355,7 @@ mod tests {
         let (_fulgur, mut visual_cx) = setup_fulgur(cx);
 
         let keystroke_counts = visual_cx.update(|window, cx| {
-            cx.bind_keys(build_default_key_bindings());
+            bind_default_keys(cx);
             [
                 Box::new(FoldAll) as Box<dyn Action>,
                 Box::new(FoldAtLevel(MAX_FOLD_LEVEL)),

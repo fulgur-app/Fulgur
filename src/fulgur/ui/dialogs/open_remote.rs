@@ -217,10 +217,12 @@ mod tests {
         Fulgur,
         ui::{
             dialogs::remote_url_combo::{FORGET_REMOTE_URL_BUTTON_ID, REMOTE_HISTORY_BUTTON_ID},
-            menus::build_default_key_bindings,
+            menus::ShowRemoteUrlHistory,
         },
     };
-    use crate::test_support::setup_fulgur_with_root as setup_fulgur;
+    use crate::test_support::{
+        bind_default_keys, press_action_in, setup_fulgur_with_root as setup_fulgur,
+    };
 
     /// Seed the remote history and open the URL dialog with the app keybindings.
     ///
@@ -237,7 +239,7 @@ mod tests {
     ) -> (Entity<InputState>, VisualTestContext) {
         let (fulgur, mut visual_cx) = setup_fulgur(cx);
         let input = visual_cx.update(|window, cx| {
-            cx.bind_keys(build_default_key_bindings());
+            bind_default_keys(cx);
             for url in urls {
                 Fulgur::record_remote_history_url((*url).to_string(), cx);
             }
@@ -381,7 +383,7 @@ mod tests {
     fn test_alt_down_opens_the_history_menu_from_the_input(cx: &mut TestAppContext) {
         let (input, mut visual_cx) =
             open_dialog_with_history(cx, &["ssh://older/", "ssh://newest/etc/hosts"]);
-        visual_cx.simulate_keystrokes("alt-down");
+        press_action_in(&mut visual_cx, &ShowRemoteUrlHistory);
         settle(&mut visual_cx);
         assert!(
             menu_shows_entry(&mut visual_cx, 1),

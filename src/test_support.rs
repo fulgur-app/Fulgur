@@ -22,6 +22,16 @@ use parking_lot::Mutex;
 #[cfg(feature = "gpui-test-support")]
 use std::{cell::RefCell, path::PathBuf, sync::Arc};
 
+#[cfg(feature = "gpui-test-support")]
+mod driver;
+#[cfg(feature = "gpui-test-support")]
+mod session;
+
+#[cfg(feature = "gpui-test-support")]
+pub use driver::{UiDriver, bind_default_keys, press_action_in};
+#[cfg(feature = "gpui-test-support")]
+pub use session::{launch_session, launch_session_with};
+
 /// Initialize GPUI Kit for a test application context.
 ///
 /// ### Arguments
