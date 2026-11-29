@@ -3,7 +3,8 @@ name: Release Tools
 # Reports when a packaging tool pinned in release.yml (`<CRATE>_VERSION` keys of its
 # `env`) has a newer release on crates.io. The pin is bumped by hand after reading
 # the changelog, so a bad release never reaches the signed installers unreviewed.
-# An outdated pin is a notice, not a failure: the job only fails when the check breaks.
+# An outdated pin is a warning annotation plus a job summary entry, not a failure:
+# the job only fails when the check breaks.
 on:
   schedule:
     - cron: '0 8 * * 5' # Every Friday at 8:00 UTC
@@ -11,9 +12,6 @@ on:
 
 permissions:
   contents: read
-
-env:
-  RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
 
 jobs:
   versions:
@@ -25,7 +23,6 @@ jobs:
         uses: actions/checkout@v6
 
       - name: Compare pinned versions with crates.io
-        id: compare
         run: |
           set -euo pipefail
           RELEASE_WORKFLOW=.github/workflows/release.yml
@@ -49,7 +46,8 @@ jobs:
             echo "$CRATE: pinned $PINNED, latest $LATEST"
             CHECKED=$((CHECKED + 1))
             if [ "$PINNED" != "$LATEST" ]; then
-              OUTDATED="${OUTDATED}${CRATE}: ${PINNED} -> ${LATEST}"$'\n'
+              echo "::warning title=Release tool update available::${CRATE}: ${PINNED} -> ${LATEST}"
+              OUTDATED="${OUTDATED}- ${CRATE}: ${PINNED} -> ${LATEST}"$'\n'
             fi
           done
 
@@ -58,35 +56,14 @@ jobs:
             exit 1
           fi
 
-          {
-            echo "outdated<<EOF"
-            printf '%s' "$OUTDATED"
-            echo "EOF"
-          } >> "$GITHUB_OUTPUT"
-
-      - name: Telegram notification
-        if: failure() || steps.compare.outputs.outdated != ''
-        env:
-          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-          JOB_STATUS: ${{ job.status }}
-          OUTDATED: ${{ steps.compare.outputs.outdated }}
-        run: |
-          source .github/scripts/telegram.sh
-
-          if [ "$JOB_STATUS" = "success" ]; then
-            MESSAGE="*Fulgur Release Tools - Update available*
-
-          $(telegram_escape "$OUTDATED")
-          Read the changelogs, then bump the versions in release.yml.
-
-          [View Run](${RUN_URL})"
+          if [ -n "$OUTDATED" ]; then
+            {
+              echo "## Release tool updates available"
+              echo
+              printf '%s' "$OUTDATED"
+              echo
+              echo "Read the changelogs, then bump the versions in release.yml."
+            } >> "$GITHUB_STEP_SUMMARY"
           else
-            MESSAGE="*Fulgur Release Tools - Check failed*
-
-          Could not compare the pinned release tools with crates.io.
-
-          [View Run](${RUN_URL})"
+            echo "## All $CHECKED release tools are up to date" >> "$GITHUB_STEP_SUMMARY"
           fi
-
-          telegram_send "$MESSAGE"

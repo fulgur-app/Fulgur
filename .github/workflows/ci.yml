@@ -13,7 +13,7 @@ name: CI
 # every job uses its own `shared-key` (clippy and test artefacts are not
 # interchangeable). The
 # `warm-test-cache` and `warm-clippy-cache` jobs on push-to-main are what keep
-# the PR test jobs and the dev-* clippy smoke warm.
+# the PR test and clippy jobs warm on ubuntu and macos (Windows stays cold).
 
 on:
   push:
@@ -34,8 +34,8 @@ on:
 # Cancel superseded runs on the same ref. A PR ref (refs/pull/N/merge) and a
 # push-to-dev-X ref are distinct, so a dev-push smoke and a PR gate will run in
 # parallel when you push with an open PR - they have different scopes (smoke vs
-# full gate) and different notifications, so that is intentional, not duplicated
-# work. Main is excluded from cancellation so post-merge jobs cannot be interrupted.
+# full gate), so that is intentional, not duplicated work. Main is excluded from
+# cancellation so post-merge jobs cannot be interrupted.
 # The event name is part of the group so a manual Windows dispatch on a branch
 # does not cancel (or get cancelled by) a regular push run on the same branch.
 concurrency:
@@ -48,10 +48,6 @@ env:
   # overflows on Windows (1 MiB main stack) and aborts with STATUS_STACK_BUFFER_OVERRUN
   # (0xc0000409). Raise the minimum thread stack so test threads inherit 16 MiB.
   RUST_MIN_STACK: '16777216'
-  BRANCH: ${{ github.ref_name }}
-  COMMIT_SHA: ${{ github.sha }}
-  ACTOR: ${{ github.actor }}
-  RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
 
 jobs:
   # Fast-fail gate extracted from the test job so a missed `cargo fmt` reports
@@ -78,12 +74,11 @@ jobs:
 
   clippy:
     name: Clippy - ${{ matrix.os }}
-    # Merge-to-main gate disabled: clippy no longer runs on pull_request, only on
-    # dev-* pushes, manual (Windows) dispatch runs and the daily schedule, so a PR
-    # from a non-dev-* branch merges without clippy and macOS is never linted in CI.
-    # Restore the merge gate by prepending: github.event_name == 'pull_request' ||
+    # Merge-to-main gate: runs on every PR (ubuntu + macos, plus Windows on
+    # opt-in), on dev-* pushes, manual (Windows) dispatch runs and the daily schedule.
     if: >-
-      (github.event_name == 'push' && startsWith(github.ref, 'refs/heads/dev-'))
+      github.event_name == 'pull_request'
+      || (github.event_name == 'push' && startsWith(github.ref, 'refs/heads/dev-'))
       || github.event_name == 'workflow_dispatch'
       || github.event_name == 'schedule'
     runs-on: ${{ matrix.os }}
@@ -230,9 +225,13 @@ jobs:
         run: cargo test --all-features --no-run
 
   warm-clippy-cache:
-    name: Warm clippy cache - ubuntu-latest
+    name: Warm clippy cache - ${{ matrix.os }}
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
     steps:
       - name: Checkout code
         uses: actions/checkout@v6
@@ -241,12 +240,13 @@ jobs:
         uses: dtolnay/rust-toolchain@stable
 
       - name: Install Linux dependencies
+        if: runner.os == 'Linux'
         run: *linux_deps_install_cmd
 
       - name: Rust cache
         uses: Swatinem/rust-cache@v2
         with:
-          shared-key: ubuntu-latest-clippy
+          shared-key: ${{ matrix.os }}-clippy
 
       - name: Build check artefacts
         run: cargo check --all-targets --all-features
@@ -255,8 +255,6 @@ jobs:
     name: Coverage
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    outputs:
-      percentage: ${{ steps.cov_summary.outputs.percentage }}
     steps:
       - name: Checkout code
         uses: actions/checkout@v6
@@ -278,8 +276,11 @@ jobs:
       - name: Install cargo-llvm-cov
         uses: taiki-e/install-action@cargo-llvm-cov
 
+      # Run once, then build both reports from the same profile data.
       - name: Run tests with coverage
-        run: cargo llvm-cov --all-features --workspace --lcov --output-path lcov.info
+        run: |
+          cargo llvm-cov --all-features --workspace --no-report
+          cargo llvm-cov report --lcov --output-path lcov.info
 
       - name: Upload coverage to Codecov
         uses: codecov/codecov-action@v6
@@ -288,12 +289,18 @@ jobs:
           fail_ci_if_error: false
           token: ${{ secrets.CODECOV_TOKEN }}
 
-      - name: Generate coverage summary
-        id: cov_summary
+      # Shown on the run's summary page: as an annotation and in the job summary.
+      - name: Report coverage
         run: |
           COVERAGE=$(awk -F: '/^LF:/{lf+=$2} /^LH:/{lh+=$2} END{if(lf>0) printf "%.2f", (lh/lf)*100; else print "0.00"}' lcov.info)
-          echo "percentage=$COVERAGE" >> $GITHUB_OUTPUT
-          echo "Coverage: $COVERAGE%"
+          echo "::notice title=Line coverage::${COVERAGE}%"
+          {
+            echo "## Line coverage: ${COVERAGE}%"
+            echo
+            echo '```'
+            cargo llvm-cov report --summary-only | sed -n '1,2p;$p'
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
 
   # Aggregator job named "CI" so branch protection can require a single stable
   # status check instead of every individual job. Fails if any PR-gate job
@@ -303,7 +310,7 @@ jobs:
     name: CI
     needs: [fmt, clippy, test]
     # Excludes workflow_dispatch: manual Windows runs report through their own
-    # job statuses (and the Telegram notification), not the branch-protection gate.
+    # job statuses, not the branch-protection gate.
     if: ${{ always() && (github.event_name == 'pull_request' || (github.event_name == 'push' && startsWith(github.ref, 'refs/heads/dev-'))) }}
     runs-on: ubuntu-latest
     steps:
@@ -323,89 +330,3 @@ jobs:
             fi
           done
           exit $failed
-
-  # Single aggregated Telegram notification for the whole workflow run. Replaces
-  # the per-job notification steps (two Telegram messages per PR) with one.
-  notify:
-    name: Telegram notification
-    needs: [fmt, clippy, test, warm-test-cache, warm-clippy-cache, coverage]
-    if: always()
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v6
-
-      - name: Compose and send notification
-        env:
-          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-          FMT: ${{ needs.fmt.result }}
-          CLIPPY: ${{ needs.clippy.result }}
-          TEST: ${{ needs.test.result }}
-          WARM_TEST_CACHE: ${{ needs.warm-test-cache.result }}
-          WARM_CLIPPY_CACHE: ${{ needs.warm-clippy-cache.result }}
-          COVERAGE: ${{ needs.coverage.result }}
-          COVERAGE_PCT: ${{ needs.coverage.outputs.percentage }}
-        run: |
-          # Determine overall status: failure > cancelled > success.
-          STATUS="success"
-          for result in "$FMT" "$CLIPPY" "$TEST" "$WARM_TEST_CACHE" "$WARM_CLIPPY_CACHE" "$COVERAGE"; do
-            if [ "$result" = "failure" ]; then
-              STATUS="failure"
-            elif [ "$result" = "cancelled" ] && [ "$STATUS" != "failure" ]; then
-              STATUS="cancelled"
-            fi
-          done
-
-          # Stay silent on concurrency-cancelled runs; the superseding run will notify.
-          if [ "$STATUS" = "cancelled" ]; then
-            echo "Run cancelled, skipping notification"
-            exit 0
-          fi
-
-          # Per-job summary line, omitting jobs that did not run.
-          SUMMARY=""
-          for entry in "fmt:$FMT" "clippy:$CLIPPY" "test:$TEST" "warm-test-cache:$WARM_TEST_CACHE" "warm-clippy-cache:$WARM_CLIPPY_CACHE" "coverage:$COVERAGE"; do
-            name="${entry%%:*}"
-            result="${entry#*:}"
-            case "$result" in
-              success) SUMMARY="${SUMMARY}${name} ✅ · " ;;
-              failure) SUMMARY="${SUMMARY}${name} ❌ · " ;;
-            esac
-          done
-          SUMMARY="${SUMMARY% · }"
-
-          if [ -z "$SUMMARY" ]; then
-            echo "No jobs ran, skipping notification"
-            exit 0
-          fi
-
-          if [ "$STATUS" = "success" ]; then
-            ICON="✅"
-            TITLE="Fulgur CI - Build Passed"
-          else
-            ICON="❌"
-            TITLE="Fulgur CI - Build Failed"
-          fi
-
-          # Main-only extra: coverage percentage.
-          EXTRAS=""
-          if [ -n "$COVERAGE_PCT" ]; then
-            EXTRAS="${EXTRAS}
-          Coverage: *${COVERAGE_PCT}%*"
-          fi
-          source .github/scripts/telegram.sh
-          COMMIT_MSG=$(telegram_commit_subject)
-          AUTHOR=$(telegram_escape "$ACTOR")
-
-          MESSAGE="${ICON} *${TITLE}*
-
-          ${SUMMARY}${EXTRAS}
-
-          *Branch:* \`${BRANCH}\`
-          *Commit:* \`${COMMIT_SHA:0:7}\` - ${COMMIT_MSG}
-          *Author:* ${AUTHOR}
-
-          [View Run](${RUN_URL})"
-
-          telegram_send "$MESSAGE"
