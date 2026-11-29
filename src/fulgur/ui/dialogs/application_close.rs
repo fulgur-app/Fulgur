@@ -433,7 +433,10 @@ impl Fulgur {
     /// - `cx`: The application context
     fn persist_and_quit_application(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if self.can_close_after_state_save(CloseScope::Application, window, cx) {
-            cx.quit();
+            // Defer quitting until the enclosing window and Fulgur entity
+            // update leases are released so `on_app_quit` handlers cannot
+            // double-borrow this window or entity.
+            cx.defer(|cx| cx.quit());
         }
     }
 
