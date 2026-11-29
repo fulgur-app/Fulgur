@@ -180,19 +180,22 @@ impl Fulgur {
         app_content
     }
 
-    /// Render a persistent warning when session recovery is running in memory only.
+    /// Render a persistent warning while session state is not being saved durably.
     ///
     /// ### Arguments
     /// - `cx`: The application context used to read shared storage state and theme colors
     ///
     /// ### Returns
-    /// - `Some(impl IntoElement)`: A warning banner describing the startup database failure
-    /// - `None`: Session state is backed by durable storage
+    /// - `Some(impl IntoElement)`: A warning banner describing the storage failure
+    /// - `None`: Session state is being written to durable storage
     fn render_session_persistence_warning(cx: &App) -> Option<impl IntoElement + use<>> {
-        let error = Self::shared_state(cx)
-            .state_writer
-            .persistence_error()?
-            .to_string();
+        let state_writer = &Self::shared_state(cx).state_writer;
+        let message = match state_writer.persistence_error() {
+            Some(error) => format!(
+                "Session recovery is unavailable. Open tabs and unsaved buffers will be lost when Fulgur closes. {error}"
+            ),
+            None => state_writer.write_failure()?,
+        };
         Some(
             div()
                 .id("session-persistence-warning")
@@ -204,9 +207,7 @@ impl Fulgur {
                 .bg(cx.theme().warning)
                 .text_color(cx.theme().warning_foreground)
                 .text_sm()
-                .child(format!(
-                    "Session recovery is unavailable. Open tabs and unsaved buffers will be lost when Fulgur closes. {error}"
-                )),
+                .child(message),
         )
     }
 

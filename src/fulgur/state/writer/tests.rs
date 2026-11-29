@@ -2,6 +2,8 @@ use super::*;
 use crate::fulgur::state::persistence::{
     DeviceKeyPins, SerializedWindowBounds, TabContent, TabState, WindowState, WindowsState,
 };
+use futures::channel::mpsc::{UnboundedReceiver, unbounded};
+use gpui_kit::component::notification::NotificationType;
 use std::path::Path;
 use std::sync::Arc;
 use std::thread;
@@ -37,7 +39,76 @@ fn state_with_window_id(label: &str, window_id: i64) -> WindowsState {
 /// Open a writer over a fresh database at `path`.
 fn writer_at(path: &Path, throttle: Duration) -> StateWriter {
     let db = StateDb::open(path).expect("open state database");
-    StateWriter::with_throttle(Some(db), throttle)
+    StateWriter::with_throttle(Some(db), throttle, unbounded().0)
+}
+
+/// Build writer-thread bookkeeping driven synchronously by the test.
+///
+/// ### Arguments
+/// - `db`: The state database, absent to simulate one that could not be opened.
+///
+/// ### Returns
+/// - `WriterState`: Bookkeeping that flushes as soon as it is asked to
+/// - `Arc<SnapshotMailbox>`: The mailbox snapshots are handed through
+/// - `Arc<WriteHealth>`: The health record the bookkeeping reports to
+/// - `UnboundedReceiver<AppNotification>`: Every notification the writer sent
+fn synchronous_writer(
+    db: Option<StateDb>,
+) -> (
+    WriterState,
+    Arc<SnapshotMailbox>,
+    Arc<WriteHealth>,
+    UnboundedReceiver<AppNotification>,
+) {
+    let (notification_tx, notification_rx) = unbounded();
+    let mailbox = Arc::new(SnapshotMailbox::default());
+    let health = Arc::new(WriteHealth::new(notification_tx));
+    let writer_state = WriterState::new(
+        Duration::ZERO,
+        Arc::clone(&mailbox),
+        db,
+        Arc::clone(&health),
+    );
+    (writer_state, mailbox, health, notification_rx)
+}
+
+/// Make every later write of `table` at `path` fail, through a second connection.
+///
+/// ### Arguments
+/// - `path`: The state database file.
+/// - `table`: The table whose inserts and updates must fail.
+fn inject_write_failure(path: &Path, table: &str) {
+    let connection = rusqlite::Connection::open(path).expect("open a second connection");
+    connection
+        .execute_batch(&format!(
+            "CREATE TRIGGER fail_insert BEFORE INSERT ON {table} BEGIN SELECT RAISE(ABORT, 'injected write failure'); END;
+             CREATE TRIGGER fail_update BEFORE UPDATE ON {table} BEGIN SELECT RAISE(ABORT, 'injected write failure'); END;"
+        ))
+        .expect("install the failure triggers");
+}
+
+/// Let writes succeed again after `inject_write_failure`.
+///
+/// ### Arguments
+/// - `path`: The state database file.
+fn clear_write_failure(path: &Path) {
+    let connection = rusqlite::Connection::open(path).expect("open a second connection");
+    connection
+        .execute_batch("DROP TRIGGER fail_insert; DROP TRIGGER fail_update;")
+        .expect("drop the failure triggers");
+}
+
+/// Drain the notifications sent so far.
+///
+/// ### Arguments
+/// - `notification_rx`: The receiving end of the writer's notification channel.
+///
+/// ### Returns
+/// - `Vec<AppNotification>`: The queued notifications, oldest first
+fn drain_notifications(
+    notification_rx: &mut UnboundedReceiver<AppNotification>,
+) -> Vec<AppNotification> {
+    std::iter::from_fn(|| notification_rx.try_recv().ok()).collect()
 }
 
 /// Read back the title of the single tab persisted at `path`.
@@ -269,7 +340,7 @@ fn writer_persists_device_key_pins_alongside_the_remote_history() {
 
 #[test]
 fn writer_reports_an_error_when_no_database_is_available() {
-    let writer = StateWriter::with_throttle(None, SAVE_THROTTLE);
+    let writer = StateWriter::with_throttle(None, SAVE_THROTTLE, unbounded().0);
     assert_eq!(
         writer.persistence_error(),
         Some("no state database is available")
@@ -283,7 +354,7 @@ fn writer_reports_ephemeral_fallback_as_non_durable() {
     let path = dir.path().join("state.db");
     std::fs::write(&path, b"not a database").unwrap();
     let db = StateDb::open_or_fallback(&path).expect("fallback database");
-    let writer = StateWriter::with_throttle(Some(db), SAVE_THROTTLE);
+    let writer = StateWriter::with_throttle(Some(db), SAVE_THROTTLE, unbounded().0);
 
     assert!(
         writer
@@ -318,4 +389,103 @@ fn writer_serializes_concurrent_save_requests() {
     assert_eq!(windows.len(), 1);
     assert_eq!(windows[0].tabs.len(), 1);
     assert!(windows[0].tabs[0].title.starts_with("thread-"));
+}
+
+#[test]
+fn failing_background_writes_notify_once_until_a_write_succeeds() {
+    let dir = tempdir().unwrap();
+    let path = dir.path().join("state.db");
+    let db = StateDb::open(&path).expect("open state database");
+    let (mut writer_state, mailbox, health, mut notification_rx) = synchronous_writer(Some(db));
+    mailbox.put(sample_state("healthy"));
+    writer_state.flush_mailbox();
+    assert!(health.current_failure().is_none());
+
+    inject_write_failure(&path, "tabs");
+    for label in ["first failure", "second failure"] {
+        mailbox.put(sample_state(label));
+        writer_state.flush_mailbox();
+    }
+    let failure = health
+        .current_failure()
+        .expect("a failing write must be recorded");
+    assert!(failure.contains("injected write failure"), "{failure}");
+    let notifications = drain_notifications(&mut notification_rx);
+    assert_eq!(
+        notifications.len(),
+        1,
+        "one notification per failure streak"
+    );
+    assert!(matches!(
+        notifications[0].notification_type,
+        NotificationType::Error
+    ));
+
+    clear_write_failure(&path);
+    mailbox.put(sample_state("recovered"));
+    writer_state.flush_mailbox();
+    assert!(health.current_failure().is_none());
+    let notifications = drain_notifications(&mut notification_rx);
+    assert_eq!(notifications.len(), 1, "the recovery is announced once");
+    assert!(matches!(
+        notifications[0].notification_type,
+        NotificationType::Success
+    ));
+    writer_state.shut_down();
+    assert_eq!(persisted_title(&path), "recovered");
+}
+
+#[test]
+fn failing_blocking_write_is_recorded_without_a_writer_notification() {
+    let dir = tempdir().unwrap();
+    let path = dir.path().join("state.db");
+    let db = StateDb::open(&path).expect("open state database");
+    let (mut writer_state, mailbox, health, mut notification_rx) = synchronous_writer(Some(db));
+    mailbox.put(sample_state("healthy"));
+    writer_state.flush_mailbox();
+
+    inject_write_failure(&path, "tabs");
+    let (reply_tx, reply_rx) = mpsc::channel();
+    writer_state.handle_blocking(&sample_state("blocked"), &reply_tx);
+    assert!(reply_rx.recv().expect("blocking reply").is_err());
+    assert!(health.current_failure().is_some());
+    mailbox.put(sample_state("still failing"));
+    writer_state.flush_mailbox();
+    assert!(
+        drain_notifications(&mut notification_rx).is_empty(),
+        "the blocking caller reports the failure that started the streak"
+    );
+}
+
+#[test]
+fn failing_device_key_pin_write_is_reported_apart_from_the_session() {
+    let dir = tempdir().unwrap();
+    let path = dir.path().join("state.db");
+    let db = StateDb::open(&path).expect("open state database");
+    let (mut writer_state, mailbox, health, mut notification_rx) = synchronous_writer(Some(db));
+    inject_write_failure(&path, "device_key_pins");
+    mailbox.put_device_key_pins(DeviceKeyPins::from_entries([(
+        "home".to_string(),
+        "laptop".to_string(),
+        "age1laptop".to_string(),
+    )]));
+    writer_state.flush_device_key_pins();
+    mailbox.put(sample_state("session"));
+    writer_state.flush_mailbox();
+
+    let failure = health
+        .current_failure()
+        .expect("a failing pin write must stay recorded after a session write succeeds");
+    assert!(failure.contains("device keys"), "{failure}");
+    assert_eq!(drain_notifications(&mut notification_rx).len(), 1);
+}
+
+#[test]
+fn writes_without_a_durable_database_are_not_reported_at_runtime() {
+    let (mut writer_state, mailbox, health, mut notification_rx) = synchronous_writer(None);
+    mailbox.put(sample_state("nowhere"));
+    writer_state.flush_mailbox();
+    writer_state.flush_remote_history();
+    assert!(health.current_failure().is_none());
+    assert!(drain_notifications(&mut notification_rx).is_empty());
 }

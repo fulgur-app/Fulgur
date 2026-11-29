@@ -170,7 +170,7 @@ impl SharedAppState {
             ssh_session_cache: Arc::new(Mutex::new(SshCredentialCache::new())),
             ssh_session_pool: Arc::new(SshSessionPool::new()),
             remote_save_queue: Arc::new(RemoteSaveQueue::new()),
-            state_writer: Arc::new(StateWriter::new(state_db)),
+            state_writer: Arc::new(StateWriter::new(state_db, notification_tx.clone())),
             remote_history,
             device_key_pins,
             restore_state: Arc::new(Mutex::new(
