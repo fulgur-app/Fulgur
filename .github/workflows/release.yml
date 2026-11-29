@@ -10,10 +10,6 @@ permissions:
 # Actions are pinned by commit SHA and bumped by Dependabot (.github/dependabot.yml).
 env:
   CARGO_TERM_COLOR: always
-  ACTOR: ${{ github.actor }}
-  COMMIT_SHA: ${{ github.sha }}
-  RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-  REPOSITORY: ${{ github.repository }}
   # Packaging tools, built from their crates.io sources. Every `<CRATE>_VERSION` key
   # is compared with crates.io weekly by release-tools.yml, which reports newer releases.
   CARGO_PACKAGER_VERSION: '0.11.8'
@@ -114,9 +110,9 @@ jobs:
 
 
       # -- Test phase --
-      # Only tests run here. ci.yml checks fmt on every PR but runs clippy only on
-      # dev-* pushes, so a tagged commit may not have been linted; run
-      # `cargo clippy --all-targets --all-features -- -D warnings` before tagging.
+      # Only tests run here. ci.yml checks fmt and clippy (ubuntu + macos) on every
+      # PR, so a commit merged to main has been linted; a tag on any other commit
+      # needs a local `cargo clippy --all-targets --all-features -- -D warnings`.
 
       - name: Run tests
         run: cargo test --all-features
@@ -509,50 +505,3 @@ jobs:
             --title "Fulgur v${VERSION}" \
             --generate-notes \
             release-artifacts/*
-
-      - name: Telegram notification - Success
-        if: success()
-        env:
-          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-        run: |
-          ARTIFACT_COUNT=$(ls release-artifacts/ | wc -l)
-          source .github/scripts/telegram.sh
-          COMMIT_MSG=$(telegram_commit_subject)
-          AUTHOR=$(telegram_escape "$ACTOR")
-
-          MESSAGE="📦 *Fulgur Release v${VERSION} - Draft Created*
-
-          All platform builds completed successfully
-          Artifacts: ${ARTIFACT_COUNT} files (macOS, Windows, Linux)
-
-          *Tag:* \`v${VERSION}\`
-          *Commit:* \`${COMMIT_SHA:0:7}\` - ${COMMIT_MSG}
-          *Author:* ${AUTHOR}
-
-          [View Release](https://github.com/${REPOSITORY}/releases/tag/v${VERSION})
-          [View Run](${RUN_URL})"
-
-          telegram_send "$MESSAGE"
-
-      - name: Telegram notification - Failure
-        if: failure()
-        env:
-          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-        run: |
-          source .github/scripts/telegram.sh
-          COMMIT_MSG=$(telegram_commit_subject)
-          AUTHOR=$(telegram_escape "$ACTOR")
-
-          MESSAGE="❌ *Fulgur Release v${VERSION} - Failed*
-
-          Release workflow failed
-
-          *Tag:* \`v${VERSION}\`
-          *Commit:* \`${COMMIT_SHA:0:7}\` - ${COMMIT_MSG}
-          *Author:* ${AUTHOR}
-
-          [View Run](${RUN_URL})"
-
-          telegram_send "$MESSAGE"

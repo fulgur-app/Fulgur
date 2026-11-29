@@ -1238,6 +1238,49 @@ fn test_closing_last_window_with_large_dirty_file_confirms_quit_without_repeatin
 }
 
 #[gpui_kit::test]
+fn test_confirming_quit_persists_session_with_confirm_exit_enabled(cx: &mut TestAppContext) {
+    setup_test_globals(cx);
+    let dir = tempfile::tempdir().expect("create temp directory");
+    let state_path = dir.path().join("state.db");
+    install_file_backed_writer(cx, &state_path);
+    cx.update(Fulgur::register_app_quit_state_save);
+    let (window_id, fulgur) = open_window_with_fulgur(cx);
+    register_window_in_global_manager(cx, window_id, &fulgur);
+    cx.update(|cx| {
+        fulgur.update(cx, |this, _| {
+            this.settings.app_settings.confirm_exit = true;
+        });
+    });
+    dirty_every_tab(cx, window_id, &fulgur, "saved on confirmed quit");
+
+    invoke_quit(cx, window_id, &fulgur);
+    cx.run_until_parked();
+    assert!(
+        window_has_dialog(cx, window_id),
+        "Quit with confirm_exit enabled must open the confirmation dialog"
+    );
+
+    dispatch_dialog_action(cx, window_id, Confirm { secondary: false });
+    cx.update(|_| {});
+
+    let persisted = StateDb::open(&state_path)
+        .expect("reopen the state database")
+        .load()
+        .expect("load the persisted session");
+    let contents: Vec<String> = persisted
+        .windows
+        .iter()
+        .flat_map(|window| &window.tabs)
+        .filter_map(|tab| Some(tab.content.as_ref()?.to_text().into_owned()))
+        .collect();
+    assert_eq!(
+        contents,
+        vec!["saved on confirmed quit"],
+        "confirming Quit must persist the session cleanly"
+    );
+}
+
+#[gpui_kit::test]
 fn test_successful_state_save_clears_the_force_close_escape(cx: &mut TestAppContext) {
     setup_test_globals(cx);
     let dir = tempfile::tempdir().expect("create temp directory");
