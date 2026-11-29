@@ -3,11 +3,11 @@ use std::path::MAIN_SEPARATOR;
 use tempfile::tempdir;
 
 #[cfg(feature = "gpui-test-support")]
-use crate::fulgur::ui::{
-    dialogs::file_browser::PARENT_FOLDER_BUTTON_ID, menus::build_default_key_bindings,
-};
+use crate::fulgur::ui::{dialogs::file_browser::PARENT_FOLDER_BUTTON_ID, menus::GoToParentFolder};
 #[cfg(feature = "gpui-test-support")]
-use gpui_kit::component::input::{InputEvent, InputState};
+use crate::test_support::{bind_default_keys, press_action_in};
+#[cfg(feature = "gpui-test-support")]
+use gpui_kit::component::input::{InputEvent, InputState, Undo};
 #[cfg(feature = "gpui-test-support")]
 use gpui_kit::{
     AppContext, Entity, Focusable, Modifiers, TestAppContext, VisualTestContext, WindowOptions,
@@ -124,12 +124,12 @@ fn test_gpui_alt_up_goes_to_the_parent_folder_and_undo_restores_the_path(cx: &mu
     let start = temp_dir.path().join("al").to_string_lossy().to_string();
     let (browser, input, mut visual_cx) = open_browser_at(cx, &start);
     visual_cx.update(|window, cx| {
-        cx.bind_keys(build_default_key_bindings());
+        bind_default_keys(cx);
         let focus_handle = input.read(cx).focus_handle(cx);
         window.focus(&focus_handle, cx);
     });
 
-    visual_cx.simulate_keystrokes("alt-up");
+    press_action_in(&mut visual_cx, &GoToParentFolder);
     wait_for_refresh(&mut visual_cx);
     let (value, entries) = browser_state(&browser, &visual_cx);
     assert_eq!(
@@ -139,7 +139,7 @@ fn test_gpui_alt_up_goes_to_the_parent_folder_and_undo_restores_the_path(cx: &mu
     );
     assert_eq!(entries, ["alpha.txt"]);
 
-    visual_cx.simulate_keystrokes("secondary-z");
+    press_action_in(&mut visual_cx, &Undo);
     let (value, _) = browser_state(&browser, &visual_cx);
     assert_eq!(value, start, "undo must restore the previous path");
 }

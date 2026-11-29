@@ -7,7 +7,7 @@ pub mod settings;
 pub mod shared_state;
 pub mod state;
 pub mod sync;
-mod ui;
+pub(crate) mod ui;
 pub mod utils;
 pub mod window_manager;
 
@@ -52,9 +52,9 @@ pub struct Fulgur {
     pub window_id: WindowId,                          // The ID of this window
     focus_handle: FocusHandle,                        // The focus handle for the application
     title_bar: Entity<CustomTitleBar>,                // The title bar of the application
-    tabs: Vec<Entity<Tab>>, // The tabs in the application, each its own entity
-    active_tab_id: Option<TabId>, // Stable ID of the active tab
-    next_tab_id: TabId,     // The next tab ID
+    pub(crate) tabs: Vec<Entity<Tab>>, // The tabs in the application, each its own entity
+    active_tab_id: Option<TabId>,      // Stable ID of the active tab
+    next_tab_id: TabId,                // The next tab ID
     markdown_toolbar: Entity<MarkdownToolbar>, // The markdown formatting toolbar view (acts directly on the active editor, emits no events)
     csv_toolbar: Entity<CsvToolbar>, // The CSV structural-edit toolbar view (acts directly on the active tab's table, emits no events)
     color_picker_bar: Entity<ColorPickerBar>, // The color picker bar view (owns the picker widget and its three text inputs)

@@ -1,7 +1,10 @@
 mod dock_menu;
 mod lifecycle;
+mod mount;
 mod render;
 pub mod system_menus;
+
+pub use mount::mount_fulgur_window;
 
 use crate::fulgur::{Fulgur, sync::ssh::url::RemoteSpec};
 use gpui_kit::{

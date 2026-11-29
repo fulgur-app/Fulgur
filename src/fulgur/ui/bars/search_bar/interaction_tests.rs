@@ -2,10 +2,10 @@
 
 use super::SearchBar;
 use crate::fulgur::ui::components_utils::SEARCH_BAR_HEIGHT;
-use crate::fulgur::ui::menus::build_default_key_bindings;
+use crate::fulgur::ui::menus::{SearchNext, SearchPrevious};
 use crate::fulgur::ui::motion::SURFACE_DURATION;
-use crate::test_support::open_fulgur_with_root;
-use gpui_kit::component::input::EditorState;
+use crate::test_support::{bind_default_keys, open_fulgur_with_root, press_action_in};
+use gpui_kit::component::input::{EditorState, Paste};
 use gpui_kit::test::TestWindowExt;
 use gpui_kit::{ClipboardItem, Entity, Focusable, TestAppContext, VisualTestContext, point, px};
 
@@ -407,7 +407,7 @@ fn test_find_next_and_previous_shortcuts_step_through_matches_from_the_editor(
     cx: &mut TestAppContext,
 ) {
     let (search_bar, editor, mut visual_cx) = setup_visible_search(cx, "foo bar foo baz foo");
-    visual_cx.update(|_window, cx| cx.bind_keys(build_default_key_bindings()));
+    visual_cx.update(|_window, cx| bind_default_keys(cx));
     type_query(&mut visual_cx, "foo");
     let first = current_match(&search_bar, &mut visual_cx).expect("expected a current match");
     visual_cx.update(|window, cx| {
@@ -416,13 +416,7 @@ fn test_find_next_and_previous_shortcuts_step_through_matches_from_the_editor(
     });
     visual_cx.run_until_parked();
 
-    #[cfg(target_os = "macos")]
-    let (next, previous) = ("cmd-g", "cmd-shift-g");
-    #[cfg(not(target_os = "macos"))]
-    let (next, previous) = ("f3", "shift-f3");
-
-    visual_cx.simulate_keystrokes(next);
-    visual_cx.run_until_parked();
+    press_action_in(&mut visual_cx, &SearchNext);
     assert_eq!(
         current_match(&search_bar, &mut visual_cx),
         Some((first + 1) % 3),
@@ -433,8 +427,7 @@ fn test_find_next_and_previous_shortcuts_step_through_matches_from_the_editor(
         "stepping from the editor must leave focus in the editor"
     );
 
-    visual_cx.simulate_keystrokes(previous);
-    visual_cx.run_until_parked();
+    press_action_in(&mut visual_cx, &SearchPrevious);
     assert_eq!(
         current_match(&search_bar, &mut visual_cx),
         Some(first),
@@ -811,12 +804,7 @@ fn paste_into(visual_cx: &mut VisualTestContext, field: &'static str, text: &str
         window.click(field, cx);
     });
     visual_cx.run_until_parked();
-    visual_cx.simulate_keystrokes(if cfg!(target_os = "macos") {
-        "cmd-v"
-    } else {
-        "ctrl-v"
-    });
-    visual_cx.run_until_parked();
+    press_action_in(visual_cx, &Paste);
 }
 
 /// Read the replace input's current text.
