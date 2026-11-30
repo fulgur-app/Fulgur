@@ -31,17 +31,11 @@ impl Fulgur {
             let target_reload_guard = outcome.target_reload_guard;
             let history_url = outcome.history_url;
             if let Some(tab_id) = target_tab_id {
-                if let Some(request_id) = outcome.target_request_id
-                    && self.latest_remote_open_request_by_tab.get(&tab_id).copied()
-                        != Some(request_id)
-                {
-                    // A newer request for this tab is already in flight; ignore stale completion.
-                    continue;
-                }
-                if let Some(request_id) = outcome.target_request_id
-                    && self.latest_remote_open_request_by_tab.get(&tab_id).copied()
-                        == Some(request_id)
-                {
+                if let Some(request_id) = outcome.target_request_id {
+                    if self.latest_remote_open_request_by_tab.get(&tab_id) != Some(&request_id) {
+                        // A newer request for this tab is already in flight; ignore stale completion.
+                        continue;
+                    }
                     self.latest_remote_open_request_by_tab.remove(&tab_id);
                 }
                 self.inflight_content_loads.remove(&tab_id);
