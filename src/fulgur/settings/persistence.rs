@@ -15,6 +15,15 @@ const TAB_SIZE_MIN: usize = 1;
 const TAB_SIZE_MAX: usize = 16;
 const MAX_RECENT_FILES_MAX: usize = 100;
 
+/// Which settings the application runs with when the settings file is unusable
+#[derive(Clone, Copy)]
+enum Replacement {
+    /// The settings restored from the backup
+    Backup,
+    /// The default settings
+    Defaults,
+}
+
 /// Settings resolved at startup, together with what the user must be told about them
 pub struct StartupSettings {
     /// The settings the application runs with
@@ -206,24 +215,14 @@ impl Settings {
                     "Settings file '{}' is unusable, restored from its backup: {primary_error}",
                     path.display()
                 );
-                startup_settings_after_failure(
-                    path,
-                    settings,
-                    &primary_error,
-                    "The last backup was restored.",
-                )
+                startup_settings_after_failure(path, settings, &primary_error, Replacement::Backup)
             }
             LoadOutcome::Failed(error) => {
                 log::error!(
                     "Failed to load settings from '{}', using defaults: {error}",
                     path.display()
                 );
-                startup_settings_after_failure(
-                    path,
-                    Settings::new(),
-                    &error,
-                    "Default settings are in use.",
-                )
+                startup_settings_after_failure(path, Settings::new(), &error, Replacement::Defaults)
             }
         }
     }
@@ -418,7 +417,7 @@ fn load_outcome(path: &Path) -> LoadOutcome {
 /// - `path`: The unusable settings file
 /// - `settings`: The settings to run with instead, from the backup or the defaults
 /// - `error`: Why the settings file could not be used
-/// - `recovery`: A sentence telling the user which settings are in use instead
+/// - `replacement`: Where `settings` came from
 ///
 /// ### Returns
 /// - `StartupSettings`: The replacement settings, flagged as not a first run, with
@@ -427,15 +426,35 @@ fn startup_settings_after_failure(
     path: &Path,
     settings: Settings,
     error: &anyhow::Error,
-    recovery: &str,
+    replacement: Replacement,
 ) -> StartupSettings {
+    let recovery = match replacement {
+        Replacement::Backup => "The last backup was restored.",
+        Replacement::Defaults => "Default settings are in use.",
+    };
     let preservation = match move_unusable_file_aside(path) {
         Ok(kept_at) => {
             log::warn!(
                 "Moved the unusable settings file to '{}'",
                 kept_at.display()
             );
-            format!("The unusable file was kept as '{}'.", kept_at.display())
+            let kept = format!("The unusable file was kept as '{}'.", kept_at.display());
+            match replacement {
+                Replacement::Backup => match settings.save_to_path(path) {
+                    Ok(()) => kept,
+                    Err(e) => {
+                        log::error!(
+                            "Failed to write the restored settings back to '{}': {e}",
+                            path.display()
+                        );
+                        format!(
+                            "{kept} The restored settings could not be saved ({e}), so change \
+                             a setting before quitting to keep them."
+                        )
+                    }
+                },
+                Replacement::Defaults => kept,
+            }
         }
         Err(e) => {
             log::error!(

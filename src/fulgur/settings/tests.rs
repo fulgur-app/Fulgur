@@ -908,6 +908,26 @@ fn load_for_startup_restores_the_backup_and_keeps_both_files() {
 }
 
 #[test]
+fn load_for_startup_keeps_restored_settings_across_launches_without_a_save() {
+    let dir = TempDir::new().unwrap();
+    let path = dir.path().join("settings.json");
+    let backup = dir.path().join("settings.json.bak");
+    let mut backed_up = Settings::new();
+    backed_up.editor_settings.font_size = 18.0;
+    backed_up.save_to_path(&backup).unwrap();
+    std::fs::write(&path, b"not valid json").unwrap();
+
+    let recovered = Settings::load_for_startup_from_path(&path);
+    let relaunched = Settings::load_for_startup_from_path(&path);
+
+    assert!(recovered.settings == backed_up);
+    assert!(!relaunched.is_first_run, "a relaunch is not a first run");
+    assert!(relaunched.load_problem.is_none());
+    assert!(relaunched.settings == backed_up);
+    assert!(Settings::load_from_path(&backup).unwrap() == backed_up);
+}
+
+#[test]
 fn load_for_startup_reports_an_unreadable_file_instead_of_a_first_run() {
     // A directory in place of the file fails to read with an error other than
     // `NotFound` on every platform, without relying on permissions that a root
