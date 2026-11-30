@@ -3,6 +3,37 @@ use crate::fulgur::{Fulgur, tab::Tab};
 #[cfg(any(target_os = "macos", target_os = "windows"))]
 use gpui_kit::BorrowAppContext;
 use gpui_kit::{App, Context, Entity, Window, WindowId};
+#[cfg(any(target_os = "macos", target_os = "windows"))]
+use std::path::{Path, PathBuf};
+
+/// Get the file path a tab contributes to its menu snapshot
+///
+/// ### Arguments
+/// - `tab`: The tab to inspect
+///
+/// ### Returns
+/// - `Some(&Path)`: The file backing an editor tab
+/// - `None`: Untitled, remote and non-editor tabs
+#[cfg(any(target_os = "macos", target_os = "windows"))]
+fn menu_tab_path(tab: &Tab) -> Option<&Path> {
+    tab.as_editor()
+        .and_then(|editor| editor.file_path())
+        .map(PathBuf::as_path)
+}
+
+/// Check whether a stored menu snapshot entry still describes a tab, without allocating
+///
+/// ### Arguments
+/// - `menu_tab`: The stored snapshot entry
+/// - `tab`: The live tab at the same position
+///
+/// ### Returns
+/// - `true`: The entry's path and title match the tab
+/// - `false`: The tab's path or title changed since the snapshot
+#[cfg(any(target_os = "macos", target_os = "windows"))]
+fn menu_tab_matches(menu_tab: &super::system_menus::WindowMenuTab, tab: &Tab) -> bool {
+    menu_tab.path.as_deref() == menu_tab_path(tab) && menu_tab.title == tab.title()
+}
 
 impl Fulgur {
     /// Publish this window's menu-relevant tab snapshot to the `WindowManager`.
@@ -13,27 +44,30 @@ impl Fulgur {
     pub(super) fn publish_window_menu_tabs_if_changed(&mut self, cx: &mut Context<Self>) {
         use super::system_menus::WindowMenuTab;
 
+        let unchanged = cx
+            .global::<WindowManager>()
+            .get_window_menu_tabs(self.window_id)
+            .is_some_and(|stored| {
+                stored.len() == self.tabs.len()
+                    && stored
+                        .iter()
+                        .zip(&self.tabs)
+                        .all(|(menu_tab, tab)| menu_tab_matches(menu_tab, tab.read(cx)))
+            });
+        if unchanged {
+            return;
+        }
         let tabs: Vec<WindowMenuTab> = self
             .tabs
             .iter()
             .map(|tab| {
                 let tab = tab.read(cx);
                 WindowMenuTab {
-                    path: tab
-                        .as_editor()
-                        .and_then(|editor| editor.file_path())
-                        .cloned(),
+                    path: menu_tab_path(tab).map(Path::to_path_buf),
                     title: tab.title(),
                 }
             })
             .collect();
-        if cx
-            .global::<WindowManager>()
-            .get_window_menu_tabs(self.window_id)
-            == Some(tabs.as_slice())
-        {
-            return;
-        }
         cx.update_global::<WindowManager, _>(|manager, _| {
             manager.publish_window_menu_tabs(self.window_id, tabs);
         });
