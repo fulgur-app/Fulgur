@@ -180,10 +180,10 @@ impl SshSessionPool {
     /// or SFTP initialization failures when establishing a new session.
     ///
     /// ### Returns
-    /// - `Ok((PooledSession, SshAuth))`: A guard owning the checked-out session, and the
-    ///   credentials it is authenticated with. Dropping the guard returns the session to
-    ///   the pool; `invalidate()` discards it instead. The guard records whether the
-    ///   session came from the pool, which `retry_once_on_reused_session` relies on.
+    /// - `Ok((PooledSession, SshAuth))`: The checked-out session, and the credentials it is
+    ///   authenticated with. `PooledSession::run` returns the session to the pool when its
+    ///   operation succeeds and discards it otherwise. The session records whether it came
+    ///   from the pool, which `retry_once_on_reused_session` relies on.
     /// - `Err(SshError)`: Any failure during connect, handshake, host-key check,
     ///   auth, or SFTP init when establishing a new session.
     pub fn checkout_or_connect(
@@ -219,7 +219,7 @@ impl SshSessionPool {
         Ok((self.guard(key, session, false), auth))
     }
 
-    /// Wrap a checked-out session in a guard that returns it to this pool on drop.
+    /// Wrap a checked-out session so `PooledSession::run` can return it to this pool.
     ///
     /// ### Arguments
     /// - `key`: Key the session is returned under.
@@ -227,7 +227,7 @@ impl SshSessionPool {
     /// - `reused`: Whether the session was taken from the pool rather than freshly connected.
     ///
     /// ### Returns
-    /// - `PooledSession`: Guard owning the session.
+    /// - `PooledSession`: The session, bound to this pool.
     fn guard(
         self: &Arc<Self>,
         key: SshSessionKey,
@@ -235,7 +235,8 @@ impl SshSessionPool {
         reused: bool,
     ) -> PooledSession {
         PooledSession {
-            inner: Some(SessionWithKey { key, session }),
+            key,
+            session,
             pool: Arc::clone(self),
             reused,
         }
@@ -302,75 +303,42 @@ impl Default for SshSessionPool {
     }
 }
 
-/// Internal pairing of a checked-out session with the key it should return to.
-struct SessionWithKey {
+/// SSH session checked out from an `SshSessionPool`, consumed by `run`.
+#[must_use = "a checked-out session is closed, not returned to the pool, unless it is run"]
+pub struct PooledSession {
     key: SshSessionKey,
     session: SshSession,
-}
-
-/// RAII guard owning an SSH session checked out from an `SshSessionPool`.
-///
-/// Drop returns the session to the pool. Call `invalidate()` after a transport
-/// failure to discard the session instead of recycling a broken connection.
-pub struct PooledSession {
-    inner: Option<SessionWithKey>,
     pool: Arc<SshSessionPool>,
     reused: bool,
 }
 
 impl PooledSession {
-    /// Run an operation on the session, discarding the session if the operation fails.
+    /// Run an operation on the session, returning it to the pool only if the operation succeeds.
     ///
     /// ### Arguments
     /// - `operation`: SFTP work to run on the checked-out session.
     ///
     /// ### Returns
     /// - `SessionAttempt<T, E>`: The operation's result, tagged with whether the session
-    ///   was reused from the pool. On success the session returns to the pool.
+    ///   was reused from the pool. On failure the session is discarded, so a broken
+    ///   connection is never recycled.
     pub fn run<T, E>(
         self,
         operation: impl FnOnce(&SshSession) -> Result<T, E>,
     ) -> SessionAttempt<T, E> {
-        let reused_session = self.reused;
-        let result = operation(self.session());
-        if result.is_err() {
-            self.invalidate();
+        let Self {
+            key,
+            session,
+            pool,
+            reused,
+        } = self;
+        let result = operation(&session);
+        if result.is_ok() {
+            pool.put(key, session);
         }
         SessionAttempt {
             result,
-            reused_session,
-        }
-    }
-
-    /// Borrow the underlying SSH session for SFTP operations.
-    ///
-    /// ### Returns
-    /// - `&SshSession`: Reference to the live SSH session and its SFTP subsystem.
-    ///
-    /// ### Panics
-    /// Panics if the session has already been consumed (e.g. via `discard` or `Drop`).
-    #[must_use]
-    pub fn session(&self) -> &SshSession {
-        &self
-            .inner
-            .as_ref()
-            .expect("pooled session already consumed") //TODO: remove this
-            .session
-    }
-
-    /// Discard the session without returning it to the pool.
-    ///
-    /// Use this after any transport-level error so a broken session is never
-    /// served again.
-    pub fn invalidate(mut self) {
-        self.inner = None;
-    }
-}
-
-impl Drop for PooledSession {
-    fn drop(&mut self) {
-        if let Some(SessionWithKey { key, session }) = self.inner.take() {
-            self.pool.put(key, session);
+            reused_session: reused,
         }
     }
 }
