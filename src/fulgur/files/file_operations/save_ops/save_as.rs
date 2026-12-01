@@ -1,4 +1,5 @@
 use super::completion::{SaveCompletion, SavedSnapshot};
+use super::save_as_duplicates::canonical_destination;
 use super::snapshot::{EncodedSave, SaveSnapshot};
 use crate::fulgur::ui::tabs::tab::TabId;
 use crate::fulgur::{
@@ -116,9 +117,6 @@ impl Fulgur {
         let old_path = self
             .tab_entity_of(tab_id, cx)
             .and_then(|tab| tab.read(cx).as_editor()?.file_path().cloned());
-        if let Some(old_path) = old_path {
-            self.unwatch_file(&old_path);
-        }
         self.update_editor_tab(tab_id, cx, |editor_tab, cx| {
             editor_tab.location = TabLocation::Local(path.to_path_buf());
             editor_tab.title = path
@@ -131,6 +129,13 @@ impl Fulgur {
             cx.notify();
         });
         cx.notify();
+        // After the retarget, so the tab no longer counts as backing its old path.
+        if let Some(old_path) = old_path {
+            self.release_file_watch(&old_path, cx);
+        }
+        // The atomic write replaced the file, and inode-based backends lose a
+        // watch registered on the previous one, so register it afresh.
+        self.unwatch_file(&path.to_path_buf());
         self.watch_file(path);
         crate::fulgur::state::schedule_session_autosave(cx);
     }
@@ -162,6 +167,11 @@ impl Fulgur {
                 "Save already in flight for tab {tab_id}; skipping Save As to {}",
                 path.display()
             );
+            return;
+        }
+        let destination = canonical_destination(path);
+        if self.save_as_would_overwrite_unsaved_tab(tab_id, &destination, cx) {
+            self.refuse_save_as_over_unsaved_tab(tab_id, &destination, window, cx);
             return;
         }
         log::debug!("Saving file as: {} ({} bytes)", path.display(), bytes.len());
@@ -236,6 +246,7 @@ impl Fulgur {
                     self.retarget_tab_to_saved_file(tab_id, path, cx);
                     // After the retarget, so the new path is already watched.
                     self.record_known_disk_state(path, &written, window, cx);
+                    self.close_tabs_superseded_by_save_as(path, tab_id, window, cx);
                 } else {
                     log::warn!("Save As completed, but tab {tab_id} no longer exists");
                 }

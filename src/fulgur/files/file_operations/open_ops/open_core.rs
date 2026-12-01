@@ -162,6 +162,9 @@ impl Fulgur {
         window
             .update(|window, cx| {
                 _ = view.update(cx, |this, cx| {
+                    if this.redirect_open_to_existing_tab(path, read_only, window, cx) {
+                        return;
+                    }
                     let new_tab_id = this.allocate_tab_id();
                     let mut editor_tab = EditorTab::from_file(
                         FromFileParams {

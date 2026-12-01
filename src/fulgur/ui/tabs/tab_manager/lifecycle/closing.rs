@@ -312,7 +312,7 @@ impl Fulgur {
             self.latest_remote_save_request_by_tab.remove(&tab_id);
             self.clear_log_tail(tab_id);
             if let Some(path) = path_to_unwatch {
-                self.unwatch_file(&path);
+                self.release_file_watch(&path, cx);
             }
             if let Some(preview_id) = linked_preview_id
                 && let Some(preview_pos) = self.tab_index_of(preview_id, cx)

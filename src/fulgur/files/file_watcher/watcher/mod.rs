@@ -95,6 +95,19 @@ impl FileWatcher {
         Ok(())
     }
 
+    /// Whether a path is currently registered with this watcher
+    ///
+    /// ### Arguments
+    /// - `path`: The path to look up
+    ///
+    /// ### Returns
+    /// - `true`: The path is watched
+    /// - `false`: The path is not watched
+    #[cfg(test)]
+    pub(crate) fn is_watching(&self, path: &std::path::Path) -> bool {
+        self.watched_paths.contains_key(path)
+    }
+
     /// Send a file watch event over the bounded channel, dropping it if the channel is full.
     ///
     /// ### Arguments

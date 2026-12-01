@@ -135,6 +135,24 @@ impl Fulgur {
         self.prune_file_watch_bookkeeping_for_path(path);
     }
 
+    /// Stop watching a path a tab no longer backs, unless another tab of this
+    /// window still backs it. Watches are one entry per path, so unwatching
+    /// unconditionally would silently stop watching for the remaining tab.
+    ///
+    /// ### Arguments
+    /// - `path`: The path a tab stopped backing
+    /// - `cx`: The application context
+    pub(crate) fn release_file_watch(&mut self, path: &PathBuf, cx: &gpui_kit::App) {
+        if self.find_tab_by_path(path, cx).is_some() {
+            log::debug!(
+                "Keeping the watch on {}: another tab still backs it",
+                path.display()
+            );
+            return;
+        }
+        self.unwatch_file(path);
+    }
+
     /// Spawn the task that consumes file watch events for this window
     ///
     /// ### Arguments
@@ -299,6 +317,53 @@ mod tests {
         assert_eq!(
             text, "changed while unwatched",
             "a change made while watching was off must be picked up once it is back on"
+        );
+    }
+
+    #[gpui_kit::test]
+    fn test_closing_a_tab_keeps_the_watch_while_another_tab_backs_the_path(
+        cx: &mut TestAppContext,
+    ) {
+        let (fulgur, mut visual_cx) = setup_fulgur(cx);
+        let path = temp_test_path("fulgur_shared_watch.txt");
+        let is_watched = |fulgur: &Entity<Fulgur>, visual_cx: &VisualTestContext| {
+            fulgur.read_with(visual_cx, |this, _| {
+                this.file_watch_state
+                    .file_watcher
+                    .as_ref()
+                    .is_some_and(|watcher| watcher.is_watching(&path))
+            })
+        };
+        let (first_id, second_id) = visual_cx.update(|window, cx| {
+            fulgur.update(cx, |this, cx| {
+                this.new_tab(window, cx);
+                for tab in this.tabs.clone() {
+                    tab.update(cx, |tab, _cx| {
+                        if let Some(editor_tab) = tab.as_editor_mut() {
+                            editor_tab.location = TabLocation::Local(path.clone());
+                        }
+                    });
+                }
+                this.start_file_watcher(cx);
+                (this.tabs[0].read(cx).id(), this.tabs[1].read(cx).id())
+            })
+        });
+        assert!(is_watched(&fulgur, &visual_cx));
+
+        visual_cx.update(|window, cx| {
+            fulgur.update(cx, |this, cx| this.remove_tab_by_id(first_id, window, cx));
+        });
+        assert!(
+            is_watched(&fulgur, &visual_cx),
+            "the path must stay watched while another tab still backs it"
+        );
+
+        visual_cx.update(|window, cx| {
+            fulgur.update(cx, |this, cx| this.remove_tab_by_id(second_id, window, cx));
+        });
+        assert!(
+            !is_watched(&fulgur, &visual_cx),
+            "closing the last tab backing the path must unwatch it"
         );
     }
 
