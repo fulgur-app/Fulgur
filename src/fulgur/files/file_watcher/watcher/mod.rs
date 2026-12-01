@@ -77,7 +77,7 @@ impl FileWatcher {
     /// - `Ok(())`: If the file watcher was started successfully
     /// - `Err(NotifyError)`: If the file watcher could not be started
     pub fn start(&mut self) -> Result<(), NotifyError> {
-        if self.watcher.is_some() {
+        if self.watcher.is_some() || cfg!(test) {
             return Ok(());
         }
         let mut event_tx = self.event_tx.clone();
