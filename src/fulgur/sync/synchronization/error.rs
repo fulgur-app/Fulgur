@@ -89,6 +89,7 @@ pub enum SynchronizationError {
     HostNotFound,
     InvalidPublicKey(String),
     InvalidResponse(String),
+    KeychainUnavailable(String),
     MissingEncryptionKey,
     MissingPublicKey(String),
     MissingExpirationDate,
@@ -133,6 +134,9 @@ impl fmt::Display for SynchronizationError {
             SynchronizationError::InvalidResponse(e) | SynchronizationError::Other(e) => {
                 write!(f, "{e}")
             }
+            SynchronizationError::KeychainUnavailable(e) => {
+                write!(f, "Cannot read the device key from the keychain: {e}")
+            }
             SynchronizationError::MissingEncryptionKey => write!(f, "Missing encryption key"),
             SynchronizationError::MissingExpirationDate => write!(f, "Missing expiration date"),
             SynchronizationError::MissingPublicKey(e) => {
@@ -163,13 +167,44 @@ impl SynchronizationError {
     #[must_use]
     pub fn is_transient(&self) -> bool {
         match self {
+            SynchronizationError::AuthenticationFailed
+            | SynchronizationError::BadRequest
+            | SynchronizationError::CompressionFailed
+            | SynchronizationError::ContentMissing
+            | SynchronizationError::ContentTooLarge { .. }
+            | SynchronizationError::DeviceIdsMissing
+            | SynchronizationError::DeviceKeyMissing
+            | SynchronizationError::EmailMissing
+            | SynchronizationError::EncryptionFailed
+            | SynchronizationError::FileNameMissing
+            | SynchronizationError::InvalidPublicKey(_)
+            | SynchronizationError::InvalidResponse(_)
+            | SynchronizationError::MissingEncryptionKey
+            | SynchronizationError::MissingPublicKey(_)
+            | SynchronizationError::MissingExpirationDate
+            | SynchronizationError::ServerTooOld { .. }
+            | SynchronizationError::ServerUrlMissing
+            | SynchronizationError::ShareTooLarge { .. } => false,
+            SynchronizationError::ServerError(code) => !is_permanent_client_error(*code),
             SynchronizationError::ConnectionFailed
             | SynchronizationError::HostNotFound
+            | SynchronizationError::KeychainUnavailable(_)
+            | SynchronizationError::Other(_)
             | SynchronizationError::Timeout(_) => true,
-            SynchronizationError::ServerError(code) => *code >= 500 || *code == 408 || *code == 429,
-            _ => false,
         }
     }
+}
+
+/// Tell whether an HTTP status is a client error that a retry cannot fix
+///
+/// ### Arguments
+/// - `status`: The HTTP status code of the response
+///
+/// ### Returns
+/// - `true`: The status is a 4xx other than 408 (Request Timeout) and 429 (Too Many Requests)
+/// - `false`: Any other status
+fn is_permanent_client_error(status: u16) -> bool {
+    (400..500).contains(&status) && status != 408 && status != 429
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]

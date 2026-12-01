@@ -151,7 +151,10 @@ fn request_access_token(
     };
     let Some(device_api_key) = (match load_device_api_key_from_keychain(&profile.id) {
         Ok(value) => value,
-        Err(_) => return Err(SynchronizationError::DeviceKeyMissing),
+        Err(e) => {
+            log::error!("Failed to load the device API key from the keychain: {e}");
+            return Err(SynchronizationError::KeychainUnavailable(e.to_string()));
+        }
     }) else {
         return Err(SynchronizationError::DeviceKeyMissing);
     };
