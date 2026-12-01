@@ -284,20 +284,27 @@ mod tests {
     }
 
     #[test]
-    fn only_outages_and_server_side_failures_are_transient() {
+    fn only_failures_known_to_be_permanent_stop_the_retries() {
         let transient = [
             SynchronizationError::ConnectionFailed,
             SynchronizationError::HostNotFound,
             SynchronizationError::Timeout("read".to_string()),
             SynchronizationError::ServerError(500),
+            SynchronizationError::ServerError(408),
             SynchronizationError::ServerError(429),
+            SynchronizationError::Other("failed to lookup address information".to_string()),
+            SynchronizationError::KeychainUnavailable("locked".to_string()),
         ];
         let permanent = [
             SynchronizationError::AuthenticationFailed,
+            SynchronizationError::BadRequest,
             SynchronizationError::DeviceKeyMissing,
+            SynchronizationError::InvalidResponse("not json".to_string()),
+            SynchronizationError::MissingEncryptionKey,
             SynchronizationError::ServerTooOld { required: "0.9.0" },
             SynchronizationError::ServerUrlMissing,
             SynchronizationError::ServerError(404),
+            SynchronizationError::ServerError(409),
         ];
         for error in transient {
             assert!(error.is_transient(), "{error:?} should be retried");
