@@ -20,7 +20,8 @@ allow = [
     "0BSD",
     "CDLA-Permissive-2.0",
     "Unlicense",
-    "bzip2-1.0.6"
+    "bzip2-1.0.6",
+    "BSL-1.0"
 ]
 
 # Confidence threshold for license detection (0.0 to 1.0)

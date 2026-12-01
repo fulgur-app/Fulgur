@@ -44,13 +44,13 @@ serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1.0.154"
 
 # Persistence
-rusqlite = { version = "0.42.0", features = ["bundled"] }
+rusqlite = { version = "0.43.0", features = ["bundled"] }
 
 # Cryptography & security
 base64 = "0.23.1"
 age = "0.12.1"
-zeroize = "1.9.1"
-sha2 = "0.11.1"
+zeroize = "1.9.2"
+sha2 = "0.11.3"
 sha1 = "0.11.0"
 hmac = "0.13.0"
 hex = "0.4.3"
@@ -76,7 +76,7 @@ log = "0.4.34"
 time = { version = "0.3.55", features = ["serde", "macros", "formatting", "parsing", "local-offset"] }
 
 # Error handling
-anyhow = "1.0.104"
+anyhow = "1.0.105"
 
 # Async primitives (channels consumed by GPUI tasks)
 futures = "0.3.34"
@@ -84,23 +84,23 @@ futures = "0.3.34"
 # GUI
 # The facade owns the compatible GPUI Pre family and forwards Fulgur's required
 # runtime_shaders, font-kit, Wayland, and X11 platform features.
-gpui-kit = { version = "0.11.0", features = ["tree-sitter-languages"] }
+gpui-kit = { version = "0.12.0", features = ["tree-sitter-languages"] }
 # GPUI Kit re-exports the HTTP abstractions, but Fulgur also constructs the
 # concrete Zed Reqwest transport directly.
-reqwest_client = { package = "gpui-pre-reqwest-client", version = "0.3.14" }
+reqwest_client = { package = "gpui-pre-reqwest-client", version = "0.3.15" }
 
 # Markdown (same crate and version GPUI Kit parses with; used to locate
 # inline text spans so the preview stopgap only neutralizes soft-break newlines)
 markdown = "1.0.0"
 
 # Filesystem
-notify = "8.2.0"
+notify = "9.0.0"
 open = "5.4.4"
 flate2 = "1.1.10"
 
 # Security - forcing minimum versions for transitive dependencies
 # Fix RUSTSEC-2026-0007: Integer overflow in BytesMut::reserve
-bytes = "1.12.1"
+bytes = "1.12.2"
 # Fix RUSTSEC-2026-0098/0099: Name constraint bypass in rustls-webpki
 # Fix RUSTSEC-2026-0382: Distrusted intermediates accepted by rustls-webpki
 rustls-webpki = "0.103.17"
@@ -131,34 +131,34 @@ arborium-dockerfile = "2.18.2"
 tree-sitter-haskell = "0.24.1"
 tree-sitter-ocaml = "0.26.0"
 tree-sitter-pascal = "0.10.2"
-ts-parser-perl = "2.0.6"
+ts-parser-perl = "2.1.2"
 tree-sitter-powershell = "0.26.4"
 tree-sitter-fortran = "0.6.0"
-tree-sitter-fsharp = "0.3.12"
+tree-sitter-fsharp = "0.3.13"
 tree-sitter-r = "1.3.0"
 
 # Others
 rust-embed = "8.13.0"
-regex = "1.13.1"
+regex = "1.13.2"
 ropey = { version = "=2.0.0-beta.1", features = ["metric_lines_lf"] }
 semver = "1.0.28"
 parking_lot = "0.13.0"
-csscolorparser = { version = "0.9.0", default-features = false }
+csscolorparser = { version = "0.9.2", default-features = false }
 flexi_logger = "0.32.0"
-uuid = { version = "1.28.0", features = ["v4"] }
+uuid = { version = "1.29.3", features = ["v4"] }
 
 [target.'cfg(not(target_env = "msvc"))'.dependencies]
 tikv-jemallocator = "0.7.0"
 
 [target.'cfg(target_os = "macos")'.dependencies]
-apple-native-keyring-store = { version = "1.0.2", features = ["keychain"] }
+apple-native-keyring-store = { version = "1.0.3", features = ["keychain"] }
 
 [target.'cfg(target_os = "linux")'.dependencies]
-dbus-secret-service-keyring-store = { version = "1.0.1", features = ["crypto-rust"] }
+dbus-secret-service-keyring-store = { version = "1.1.0", features = ["crypto-rust"] }
 
 [target.'cfg(target_os = "windows")'.dependencies]
 windows-native-keyring-store = "1.1.0"
-windows = { version = "0.62.1", features = [
+windows = { version = "0.101.0", features = [
     "Win32_Foundation",
     "Win32_Security",
     "Win32_Security_Authorization",
