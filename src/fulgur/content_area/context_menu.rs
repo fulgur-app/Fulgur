@@ -150,7 +150,7 @@ impl Fulgur {
     /// - `Some(Entity<TextViewState>)`: The state of the active preview, either a
     ///   dedicated preview tab or the inline panel of a markdown editor tab.
     /// - `None`: If no markdown preview is currently displayed.
-    fn active_markdown_preview_state(&self, cx: &App) -> Option<Entity<TextViewState>> {
+    pub(super) fn active_markdown_preview_state(&self, cx: &App) -> Option<Entity<TextViewState>> {
         match self.active_tab(cx)? {
             Tab::MarkdownPreview(preview_tab) => Some(preview_tab.preview.read(cx).view_state()),
             Tab::Editor(_) => self

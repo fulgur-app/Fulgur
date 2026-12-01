@@ -127,6 +127,59 @@ fn preview_panel_requires_remote_image_permission(cx: &mut TestAppContext) {
     check_remote_image_permission(&MarkdownPreviewMode::Panel, cx);
 }
 
+/// Verify that select-all in the real preview copies the Markdown source.
+///
+/// ### Arguments
+/// - `mode`: The preview presentation to exercise.
+/// - `cx`: The test application context.
+fn check_select_all_copies_the_source(mode: &MarkdownPreviewMode, cx: &mut TestAppContext) {
+    setup_test_globals_with(cx, |settings| {
+        settings.editor_settings.markdown_settings.preview_mode = mode.clone();
+    });
+    let (fulgur, _, mut visual_cx) = open_rendered_window(cx);
+    let source = "# Title\n\nSome **bold** and `code` text.\n";
+    visual_cx.update(|window, cx| {
+        fulgur.update(cx, |this, cx| {
+            this.update_active_editor_tab(cx, |editor, cx| {
+                editor.language = SupportedLanguage::Markdown;
+                editor.show_markdown_preview = true;
+                editor.content.update(cx, |content, cx| {
+                    replace_editor_text(content, source, window, cx);
+                });
+            });
+            if *mode == MarkdownPreviewMode::DedicatedTab {
+                this.open_markdown_preview_tab(window, cx);
+            }
+            cx.notify();
+        });
+    });
+    visual_cx.run_until_parked();
+
+    let state = visual_cx.update(|_window, cx| {
+        fulgur
+            .read(cx)
+            .active_markdown_preview_state(cx)
+            .expect("expected a visible preview")
+    });
+    let copied = visual_cx.update(|_window, cx| {
+        state.update(cx, |state, cx| {
+            state.select_all(cx);
+            state.selected_text()
+        })
+    });
+    assert_eq!(copied, source, "copy flattened the Markdown");
+}
+
+#[gpui_kit::test]
+fn preview_tab_select_all_copies_the_source(cx: &mut TestAppContext) {
+    check_select_all_copies_the_source(&MarkdownPreviewMode::DedicatedTab, cx);
+}
+
+#[gpui_kit::test]
+fn preview_panel_select_all_copies_the_source(cx: &mut TestAppContext) {
+    check_select_all_copies_the_source(&MarkdownPreviewMode::Panel, cx);
+}
+
 /// A window root holding nothing but the preview under test.
 struct PreviewView {
     state: Entity<TextViewState>,

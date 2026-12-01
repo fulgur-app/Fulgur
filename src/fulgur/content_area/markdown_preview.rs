@@ -7,7 +7,7 @@ use crate::fulgur::{Fulgur, tab::Tab};
 use gpui_kit::base::text::{TaskToggleEvent, TextView};
 use gpui_kit::component::{
     h_flex,
-    text::{FrontmatterPlugin, MarkdownExtensions, TableData},
+    text::{FrontmatterPlugin, MarkdownExtensions, SelectionFormat, TableData},
 };
 use gpui_kit::prelude::FluentBuilder;
 use gpui_kit::{
@@ -16,6 +16,8 @@ use gpui_kit::{
 
 /// Reading width the Markdown preview is capped at when the width limit is enabled.
 const MARKDOWN_PREVIEW_MAX_WIDTH: f32 = 800.0;
+
+const MARKDOWN_PREVIEW_SELECTION_FORMAT: SelectionFormat = SelectionFormat::SourceAcrossStyles;
 
 impl Fulgur {
     /// Bind the inline preview panel to an editor tab, reusing the current
@@ -60,6 +62,44 @@ impl Fulgur {
         }
     }
 
+    /// Build the text view of a Markdown preview, shared by the inline panel
+    /// and the dedicated preview tab so both behave the same.
+    ///
+    /// ### Arguments
+    /// - `preview`: The preview source to render
+    /// - `cx`: The window context
+    ///
+    /// ### Returns
+    /// - `TextView`: The scrollable, selectable preview, with links, code block
+    ///   and table actions, and task toggles wired, ready to be padded
+    pub(super) fn markdown_preview_text_view(
+        &self,
+        preview: &Entity<MarkdownPreviewSource>,
+        cx: &Context<Self>,
+    ) -> TextView {
+        let (view_state, base_dir) = {
+            let preview = preview.read(cx);
+            (
+                preview.view_state(),
+                preview.base_dir().map(std::path::Path::to_path_buf),
+            )
+        };
+        let link_tooltip = Self::markdown_link_tooltip(base_dir.clone());
+        let link_handler = Self::markdown_link_handler(base_dir, cx);
+        let text_view = TextView::new(&view_state)
+            .markdown_extensions(self.markdown_preview_extensions())
+            .scrollable(true)
+            .selectable(true)
+            .selection_format(MARKDOWN_PREVIEW_SELECTION_FORMAT)
+            .on_link_click(link_handler)
+            .link_tooltip(link_tooltip)
+            .code_block_actions(|code_block, _window, _cx| {
+                Self::markdown_code_block_copy(code_block.code())
+            })
+            .table_actions(Self::markdown_table_actions);
+        Self::with_markdown_task_toggles(text_view, preview, cx)
+    }
+
     /// Make a markdown preview's task checkboxes edit their source buffer.
     ///
     /// ### Arguments
@@ -70,7 +110,7 @@ impl Fulgur {
     /// ### Returns
     /// - `TextView`: The text view, with clickable task checkboxes when the
     ///   source buffer accepts edits, and static ones otherwise
-    pub(super) fn with_markdown_task_toggles(
+    fn with_markdown_task_toggles(
         text_view: TextView,
         preview: &Entity<MarkdownPreviewSource>,
         cx: &App,

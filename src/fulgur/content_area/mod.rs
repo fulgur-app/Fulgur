@@ -12,7 +12,6 @@ use crate::fulgur::ui::tabs::tab::TabId;
 use crate::fulgur::{
     Fulgur, editor_tab, languages::supported_languages::SupportedLanguage, tab::Tab,
 };
-use gpui_kit::base::text::TextView;
 use gpui_kit::component::{
     ActiveTheme, WindowExt,
     input::{Editor, EditorState},
@@ -153,36 +152,13 @@ impl Fulgur {
                     if shows_markdown_panel
                         && let Some(markdown_preview) = self.ensure_markdown_panel_preview(&tab, cx)
                     {
-                        let (preview_state, base_dir) = {
-                            let markdown_preview = markdown_preview.read(cx);
-                            (
-                                markdown_preview.view_state(),
-                                markdown_preview
-                                    .base_dir()
-                                    .map(std::path::Path::to_path_buf),
-                            )
-                        };
-                        let link_tooltip = Self::markdown_link_tooltip(base_dir.clone());
-                        let link_handler = Self::markdown_link_handler(base_dir, cx);
-                        let text_view = TextView::new(&preview_state)
-                            .markdown_extensions(self.markdown_preview_extensions())
+                        let text_view = self
+                            .markdown_preview_text_view(&markdown_preview, cx)
                             .flex_none()
                             .py_0()
-                            .px_2()
-                            .scrollable(true)
-                            .selectable(true)
-                            .on_link_click(link_handler)
-                            .link_tooltip(link_tooltip)
-                            .code_block_actions(|code_block, _window, _cx| {
-                                Self::markdown_code_block_copy(code_block.code())
-                            })
-                            .table_actions(Self::markdown_table_actions);
+                            .px_2();
                         let preview = self
-                            .layout_markdown_preview(Self::with_markdown_task_toggles(
-                                text_view,
-                                &markdown_preview,
-                                cx,
-                            ))
+                            .layout_markdown_preview(text_view)
                             .bg(cx.theme().muted)
                             .into_any_element();
                         return v_flex()
@@ -224,32 +200,8 @@ impl Fulgur {
                         .into_any_element();
                 }
                 ActiveTabRenderData::MarkdownPreview { preview } => {
-                    let (view_state, base_dir) = {
-                        let preview = preview.read(cx);
-                        (
-                            preview.view_state(),
-                            preview.base_dir().map(std::path::Path::to_path_buf),
-                        )
-                    };
-                    let link_tooltip = Self::markdown_link_tooltip(base_dir.clone());
-                    let link_handler = Self::markdown_link_handler(base_dir, cx);
-                    let text_view = TextView::new(&view_state)
-                        .markdown_extensions(self.markdown_preview_extensions())
-                        .py_2()
-                        .px_4()
-                        .scrollable(true)
-                        .selectable(true)
-                        .on_link_click(link_handler)
-                        .link_tooltip(link_tooltip)
-                        .code_block_actions(|code_block, _window, _cx| {
-                            Self::markdown_code_block_copy(code_block.code())
-                        })
-                        .table_actions(Self::markdown_table_actions);
-                    let preview = self
-                        .layout_markdown_preview(Self::with_markdown_task_toggles(
-                            text_view, &preview, cx,
-                        ))
-                        .into_any_element();
+                    let text_view = self.markdown_preview_text_view(&preview, cx).py_2().px_4();
+                    let preview = self.layout_markdown_preview(text_view).into_any_element();
                     return v_flex()
                         .w_full()
                         .flex_1()
