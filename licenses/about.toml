@@ -20,6 +20,7 @@ accepted = [
     "Unlicense",
     "GPL-2.0-only",
     "bzip2-1.0.6",
+    "BSL-1.0",
 ]
 
 # openssl-src bundles the entire OpenSSL C source tree (~8000 files), some of which
