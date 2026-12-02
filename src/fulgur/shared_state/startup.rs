@@ -105,13 +105,15 @@ impl SharedAppState {
         }
     }
 
-    /// Load themes from disk
+    /// Load themes from disk, logging the failure when they cannot be loaded
     ///
     /// ### Returns
     /// - `Some(Themes)`: The loaded themes
     /// - `None`: If themes cannot be loaded
     pub(super) fn load_themes() -> Option<Themes> {
-        Themes::load().ok()
+        Themes::load()
+            .inspect_err(|e| log::error!("Failed to load themes: {e}"))
+            .ok()
     }
 
     /// Determine the initial synchronization status based on settings

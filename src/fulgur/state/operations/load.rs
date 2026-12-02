@@ -29,7 +29,7 @@ impl Fulgur {
         let window_state = cx
             .global::<crate::fulgur::shared_state::SharedAppState>()
             .restore_state
-            .lock()
+            .borrow_mut()
             .get_mut(window_index)
             .and_then(Option::take);
         if let Some(window_state) = window_state {

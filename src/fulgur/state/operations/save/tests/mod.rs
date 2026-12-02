@@ -13,7 +13,6 @@ use crate::fulgur::{
     sync::{share::ShareOrigin, ssh::url::RemoteSpec},
 };
 use gpui_kit::{Entity, VisualTestContext};
-use std::sync::Arc;
 use time::macros::datetime;
 
 /// Give the first tab a location and some dirty content, then snapshot the window.
@@ -137,8 +136,8 @@ pub(super) fn restore_and_snapshot(
     state: WindowsState,
 ) -> WindowState {
     cx.update(|window, cx| {
-        let restore_state = Arc::clone(&cx.global::<SharedAppState>().restore_state);
-        *restore_state.lock() = state.windows.into_iter().map(Some).collect();
+        *cx.global::<SharedAppState>().restore_state.borrow_mut() =
+            state.windows.into_iter().map(Some).collect();
         fulgur.update(cx, |this, cx| {
             this.settings.app_settings.persist_unsaved_buffers = true;
             this.load_state(window, cx, 0);

@@ -42,10 +42,7 @@ pub fn begin_synchronization(
         return;
     }
     let shared = cx.global::<crate::fulgur::shared_state::SharedAppState>();
-    if shared
-        .sync_initialized
-        .swap(true, std::sync::atomic::Ordering::SeqCst)
-    {
+    if shared.sync_initialized.replace(true) {
         log::debug!("Sync already initialized by another window");
         return;
     }

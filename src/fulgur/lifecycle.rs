@@ -76,7 +76,7 @@ impl Fulgur {
             .and_then(|index| {
                 shared
                     .restore_state
-                    .lock()
+                    .borrow()
                     .get(index)
                     .and_then(Option::as_ref)
                     .map(|state| state.window_id)
@@ -195,7 +195,7 @@ impl Fulgur {
         });
         entity.update(cx, |this, cx| {
             let shared = cx.global::<shared_state::SharedAppState>();
-            if let Some(error_msg) = shared.sync_error.lock().as_ref() {
+            if let Some(error_msg) = shared.sync_error.as_ref() {
                 shared.notify(AppNotification::background(
                     NotificationType::Error,
                     error_msg.clone(),

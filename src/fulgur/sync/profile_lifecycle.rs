@@ -189,7 +189,7 @@ mod tests {
                 assert!(
                     Fulgur::shared_state(cx)
                         .sync_states
-                        .read()
+                        .borrow()
                         .contains_key(&id),
                     "shared sync state (with SSE channel) must exist for the new profile"
                 );
@@ -379,7 +379,7 @@ mod tests {
                 assert!(
                     !Fulgur::shared_state(cx)
                         .sync_states
-                        .read()
+                        .borrow()
                         .contains_key(&id),
                     "SyncState entry must be removed"
                 );
