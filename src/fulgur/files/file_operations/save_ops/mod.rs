@@ -2,6 +2,7 @@ mod completion;
 mod notifications;
 mod print;
 mod save_as;
+mod save_as_duplicates;
 mod save_local;
 mod snapshot;
 

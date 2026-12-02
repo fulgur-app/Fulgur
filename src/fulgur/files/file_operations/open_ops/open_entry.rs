@@ -1,7 +1,7 @@
 use crate::fulgur::{Fulgur, sync::ssh::url::parse_remote_url};
 use gpui_kit::component::{WindowExt, notification::NotificationType};
 use gpui_kit::{Context, PathPromptOptions, SharedString, Window};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 impl Fulgur {
     /// Open a file selected through the system file picker
@@ -58,12 +58,40 @@ impl Fulgur {
         read_only: bool,
     ) {
         let path = std::fs::canonicalize(&path).unwrap_or(path);
-        if let Some(tab_index) = self.find_tab_by_path(&path, cx) {
+        if self.redirect_open_to_existing_tab(&path, read_only, window, cx) {
+            return;
+        }
+        cx.spawn_in(window, async move |view, window| {
+            Self::open_file_from_path(&view, window, &path, read_only).await
+        })
+        .detach();
+    }
+
+    /// Handle an open request for a local path that some tab already backs, so a
+    /// path is never backed by two tabs.
+    ///
+    /// ### Arguments
+    /// - `path`: The canonical path being opened
+    /// - `read_only`: Whether the request asked for a read-only tab
+    /// - `window`: The window the open was requested in
+    /// - `cx`: The application context
+    ///
+    /// ### Returns
+    /// - `true`: A tab already backs the path, and the request was handled
+    /// - `false`: No tab backs the path, so the caller must open it
+    pub(super) fn redirect_open_to_existing_tab(
+        &mut self,
+        path: &Path,
+        read_only: bool,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> bool {
+        if let Some(tab_index) = self.find_tab_by_path(path, cx) {
             log::debug!(
                 "Tab already exists for {} at index {tab_index}, focusing existing tab",
                 path.display()
             );
-            self.focus_existing_local_tab_for_open(&path, tab_index, window, cx);
+            self.focus_existing_local_tab_for_open(path, tab_index, window, cx);
             let stays_editable = read_only
                 && self
                     .tabs
@@ -79,28 +107,25 @@ impl Fulgur {
                     cx,
                 );
             }
-            return;
+            return true;
         }
         let window_manager = cx.global::<crate::fulgur::window_manager::WindowManager>();
-        if let Some(existing_window_id) =
-            window_manager.find_window_with_file(&path, self.window_id, cx)
-        {
-            let file_name = path
-                .file_name()
-                .and_then(|n| n.to_str())
-                .unwrap_or("Unknown file");
-            let message = format!("File '{file_name}' is already open in another window");
-            window.push_notification((NotificationType::Info, SharedString::from(message)), cx);
-            log::debug!(
-                "File {} is already open in window {existing_window_id:?}",
-                path.display()
-            );
-            return;
-        }
-        cx.spawn_in(window, async move |view, window| {
-            Self::open_file_from_path(&view, window, &path, read_only).await
-        })
-        .detach();
+        let Some(existing_window_id) =
+            window_manager.find_window_with_file(path, self.window_id, cx)
+        else {
+            return false;
+        };
+        let file_name = path
+            .file_name()
+            .and_then(|n| n.to_str())
+            .unwrap_or("Unknown file");
+        let message = format!("File '{file_name}' is already open in another window");
+        window.push_notification((NotificationType::Info, SharedString::from(message)), cx);
+        log::debug!(
+            "File {} is already open in window {existing_window_id:?}",
+            path.display()
+        );
+        true
     }
 
     /// Open a recent entry, dispatching to local or remote open logic.
@@ -512,6 +537,35 @@ mod tests {
 
         let saved = std::fs::read(&path).expect("file should exist after save");
         assert_eq!(saved, original, "saving must keep UTF-16LE and its BOM");
+    }
+
+    #[cfg(feature = "gpui-test-support")]
+    #[gpui_kit::test]
+    fn test_second_open_during_first_read_focuses_instead_of_duplicating(cx: &mut TestAppContext) {
+        let (fulgur, mut visual_cx) = setup_fulgur_with_root(cx);
+        let dir = TempDir::new().expect("failed to create temp dir");
+        let path = dir.path().join("opened_twice.txt");
+        std::fs::write(&path, "content").expect("failed to write file");
+        let canonical = std::fs::canonicalize(&path).expect("failed to canonicalize file");
+
+        visual_cx.update(|window, cx| {
+            fulgur.update(cx, |this, cx| {
+                this.do_open_file(window, cx, path.clone());
+                this.do_open_file(window, cx, path.clone());
+            });
+        });
+        visual_cx.run_until_parked();
+
+        let backing_tabs = fulgur.read_with(&visual_cx, |this, cx| {
+            this.tabs
+                .iter()
+                .filter(|tab| tab.read(cx).has_file_path(&canonical))
+                .count()
+        });
+        assert_eq!(
+            backing_tabs, 1,
+            "two opens racing the same read must leave a single tab for the file"
+        );
     }
 
     #[cfg(feature = "gpui-test-support")]
