@@ -87,7 +87,7 @@ impl Fulgur {
         self.get_active_editor_tab(cx).is_some_and(|editor| {
             editor.language == SupportedLanguage::Csv
                 && editor.csv_view_mode == CsvViewMode::Table
-                && !editor.read_only
+                && !editor.blocks_user_edits()
         })
     }
 

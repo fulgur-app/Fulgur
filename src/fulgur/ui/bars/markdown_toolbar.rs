@@ -48,20 +48,16 @@ impl MarkdownToolbar {
         Self { fulgur }
     }
 
-    /// Get the active editor's content entity from the owning window
+    /// Get the active editor's content entity from the owning window, if it accepts user edits
     ///
     /// ### Arguments
     /// - `cx`: The application context
     ///
     /// ### Returns
-    /// - `Some(Entity<EditorState>)`: The active editor tab's content
-    /// - `None`: If the window is gone or the active tab is not an editor
-    fn active_editor_content(&self, cx: &App) -> Option<Entity<EditorState>> {
-        let fulgur = self.fulgur.upgrade()?;
-        fulgur
-            .read(cx)
-            .get_active_editor_tab(cx)
-            .map(|editor_tab| editor_tab.content.clone())
+    /// - `Some(Entity<EditorState>)`: The active editor tab's editable content
+    /// - `None`: If the window is gone, the active tab is not an editor, or its buffer is locked
+    fn active_editable_content(&self, cx: &App) -> Option<Entity<EditorState>> {
+        self.fulgur.upgrade()?.read(cx).active_editable_content(cx)
     }
 
     /// Surround the active editor's selection with a prefix and suffix, or insert them at the cursor
@@ -93,9 +89,7 @@ impl MarkdownToolbar {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        if let Some(content) = self.active_editor_content(cx)
-            && content.read(cx).is_editable()
-        {
+        if let Some(content) = self.active_editable_content(cx) {
             content.update(cx, |input_state, cx| {
                 let text = input_state.text().to_string();
                 let edit = plan_markdown_edit(&text, input_state.selected_range(), format);
@@ -118,9 +112,9 @@ impl Fulgur {
     /// - `bool`: True if the active tab is editable markdown with its toolbar enabled
     pub(crate) fn markdown_toolbar_visible(&self, cx: &gpui_kit::App) -> bool {
         self.is_markdown(cx)
-            && self
-                .get_active_editor_tab(cx)
-                .is_some_and(|editor_tab| editor_tab.show_markdown_toolbar && !editor_tab.read_only)
+            && self.get_active_editor_tab(cx).is_some_and(|editor_tab| {
+                editor_tab.show_markdown_toolbar && !editor_tab.blocks_user_edits()
+            })
     }
 }
 

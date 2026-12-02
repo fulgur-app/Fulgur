@@ -364,6 +364,20 @@ impl Fulgur {
             .map(|editor_tab| editor_tab.content.clone())
     }
 
+    /// Get the content entity of the active editor tab when it accepts user edits
+    ///
+    /// ### Arguments
+    /// - `cx`: The application context
+    ///
+    /// ### Returns
+    /// - `Some(Entity<EditorState>)`: The active editor tab's content, editable
+    /// - `None`: If there is no active editor tab, or its buffer is locked
+    #[must_use]
+    pub fn active_editable_content(&self, cx: &App) -> Option<Entity<EditorState>> {
+        self.active_editor_content(cx)
+            .filter(|content| content.read(cx).is_editable())
+    }
+
     /// Borrow an editor tab by its stable identifier
     ///
     /// ### Arguments

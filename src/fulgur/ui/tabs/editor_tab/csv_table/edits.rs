@@ -148,15 +148,17 @@ impl CsvTableDelegate {
     /// - `value`: The new value
     /// - `window`: The active window
     /// - `cx`: The table state context
-    fn apply_edit(
+    pub(super) fn apply_edit(
         &mut self,
         target: EditTarget,
         value: String,
         window: &mut Window,
         cx: &mut Context<TableState<Self>>,
     ) {
-        Self::apply_edit_in(&mut self.headers, &mut self.rows, target, value);
-        self.commit_and_refresh(window, cx);
+        self.edit_and_commit(window, cx, |this| {
+            Self::apply_edit_in(&mut this.headers, &mut this.rows, target, value);
+            true
+        });
     }
 
     /// Write an edited value into a plain headers/rows model, ignoring

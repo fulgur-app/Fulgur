@@ -343,7 +343,7 @@ impl EditorTab {
         let content = self.content.clone();
         let dialog_input = CsvTableDelegate::new_edit_input(window, cx);
         let delegate = CsvTableDelegate::new(outcome.data, outcome.dialect, content, dialog_input);
-        let columns_movable = !self.read_only;
+        let columns_movable = !self.blocks_user_edits();
         let table = cx.new(|cx| {
             TableState::new(delegate, window, cx)
                 .col_movable(columns_movable)

@@ -103,15 +103,15 @@ impl TableDelegate for CsvTableDelegate {
         window: &mut Window,
         cx: &mut Context<TableState<Self>>,
     ) {
-        if Self::move_column_in(
-            &mut self.headers,
-            &mut self.header_len,
-            &mut self.rows,
-            col_ix,
-            to_ix,
-        ) {
-            self.commit_and_refresh(window, cx);
-        }
+        self.edit_and_commit(window, cx, |this| {
+            Self::move_column_in(
+                &mut this.headers,
+                &mut this.header_len,
+                &mut this.rows,
+                col_ix,
+                to_ix,
+            )
+        });
     }
 
     fn fit_column(
