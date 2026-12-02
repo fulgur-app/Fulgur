@@ -25,7 +25,7 @@ pub(super) fn get_profile_status(
         return SynchronizationStatus::NotActivated;
     }
     let shared = cx.global::<crate::fulgur::shared_state::SharedAppState>();
-    let sync_states = shared.sync_states.read();
+    let sync_states = shared.sync_states.borrow();
     sync_states
         .get(&profile.id)
         .map_or(SynchronizationStatus::NotActivated, |state| {
@@ -54,7 +54,7 @@ pub(super) fn get_profile_version_display(
         return "-".to_string();
     }
     let shared = cx.global::<crate::fulgur::shared_state::SharedAppState>();
-    let sync_states = shared.sync_states.read();
+    let sync_states = shared.sync_states.borrow();
     let Some(state) = sync_states.get(&profile.id) else {
         return "-".to_string();
     };
@@ -88,7 +88,7 @@ fn get_profile_fulgur_update_warning(
         return None;
     }
     let shared = cx.global::<crate::fulgur::shared_state::SharedAppState>();
-    let sync_states = shared.sync_states.read();
+    let sync_states = shared.sync_states.borrow();
     let required = sync_states
         .get(&profile.id)?
         .server_min_fulgur_version
@@ -128,7 +128,7 @@ fn get_profile_fulgurant_update_warning(
         return None;
     }
     let shared = cx.global::<crate::fulgur::shared_state::SharedAppState>();
-    let sync_states = shared.sync_states.read();
+    let sync_states = shared.sync_states.borrow();
     let reported = sync_states.get(&profile.id)?.server_version.lock().clone();
     let current = reported.as_deref().map_or_else(
         || FULGURANT_VERSION_WITHOUT_HEADER.to_string(),

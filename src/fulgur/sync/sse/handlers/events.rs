@@ -16,7 +16,7 @@ impl Fulgur {
     /// - `false`: No profile is connected.
     pub fn is_connected(&self, cx: &App) -> bool {
         let shared = Fulgur::shared_state(cx);
-        let states = shared.sync_states.read();
+        let states = shared.sync_states.borrow();
         states
             .values()
             .any(|s| s.connection_status.lock().is_connected())

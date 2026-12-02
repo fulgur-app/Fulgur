@@ -18,7 +18,7 @@ use gpui_kit::{
 pub(super) fn render_sync_error_banner() -> SettingItem {
     SettingItem::render(move |_options, _window, cx| {
         let shared = cx.global::<crate::fulgur::shared_state::SharedAppState>();
-        if let Some(error_msg) = shared.sync_error.lock().as_ref() {
+        if let Some(error_msg) = shared.sync_error.as_ref() {
             v_flex()
                 .w_full()
                 .p_3()

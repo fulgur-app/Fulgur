@@ -19,11 +19,11 @@ use crate::fulgur::{
     sync::synchronization::SynchronizationStatus,
 };
 use futures::channel::mpsc::{UnboundedReceiver, UnboundedSender, unbounded};
-use parking_lot::{Mutex, RwLock};
+use parking_lot::Mutex;
+use std::cell::{Cell, RefCell};
 use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
 use std::sync::Arc;
-use std::sync::atomic::AtomicBool;
 
 /// A file queued to open from outside the app.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -42,12 +42,14 @@ pub struct SharedAppState {
     pub settings_writer: SettingsWriter,
     /// Available themes. Mutate via `cx.update_global` only.
     pub themes: Option<Themes>,
-    /// Per-profile sync states keyed by profile id.
-    pub sync_states: Arc<RwLock<HashMap<ProfileId, Arc<SyncState>>>>,
-    /// Global flag to ensure sync bootstrap runs only once across all windows.
-    pub sync_initialized: Arc<AtomicBool>,
+    /// Per-profile sync states keyed by profile id. Only the UI thread touches the
+    /// map; workers receive clones of the inner `Arc<SyncState>`. A `RefCell` because
+    /// `sync_state_for` inserts on demand through `&self`.
+    pub sync_states: RefCell<HashMap<ProfileId, Arc<SyncState>>>,
+    /// Whether the sync bootstrap already ran, so it runs only once across all windows.
+    pub sync_initialized: Cell<bool>,
     /// Synchronization initialization error (if key generation failed)
-    pub sync_error: Arc<Mutex<Option<String>>>,
+    pub sync_error: Option<String>,
     /// Active profiles whose encryption keys could not be ensured at startup.
     pub startup_key_failures: HashSet<ProfileId>,
     /// Newer release found by the last successful update check. Mutate via `cx.update_global` only.
@@ -98,7 +100,10 @@ pub struct SharedAppState {
     /// Snapshotting at startup also closes the consistency window: a
     /// `save_state` landing between a window's spawn and its restore can no
     /// longer change what that window sees.
-    pub restore_state: Arc<Mutex<Vec<Option<WindowState>>>>,
+    ///
+    /// A `RefCell` rather than a field mutated through `cx.update_global`, so
+    /// that taking a slot does not wake every window's `SharedAppState` observer.
+    pub restore_state: RefCell<Vec<Option<WindowState>>>,
     /// Sender for user-facing notifications produced anywhere in the app.
     pub notification_tx: UnboundedSender<AppNotification>,
     /// Receiver side of the notification channel, taken exactly once by `spawn_notification_consumer`.
@@ -145,9 +150,9 @@ impl SharedAppState {
             settings,
             settings_writer: SettingsWriter::default(),
             themes,
-            sync_states: Arc::new(RwLock::new(sync_states)),
-            sync_initialized: Arc::new(AtomicBool::new(false)),
-            sync_error: Arc::new(Mutex::new(key_check.error)),
+            sync_states: RefCell::new(sync_states),
+            sync_initialized: Cell::new(false),
+            sync_error: key_check.error,
             startup_key_failures: key_check.failed_profiles,
             available_update: None,
             pending_files_from_macos,
@@ -173,9 +178,9 @@ impl SharedAppState {
             state_writer: Arc::new(StateWriter::new(state_db, notification_tx.clone())),
             remote_history,
             device_key_pins,
-            restore_state: Arc::new(Mutex::new(
+            restore_state: RefCell::new(
                 restore_state.map_or_default(|state| state.windows.into_iter().map(Some).collect()),
-            )),
+            ),
             notification_tx,
             notification_rx: Mutex::new(Some(notification_rx)),
         }
@@ -201,10 +206,10 @@ impl SharedAppState {
     ///   `NotActivated` state is inserted when the profile is unknown.
     #[must_use]
     pub fn sync_state_for(&self, profile_id: &str) -> Arc<SyncState> {
-        if let Some(existing) = self.sync_states.read().get(profile_id) {
+        if let Some(existing) = self.sync_states.borrow().get(profile_id) {
             return Arc::clone(existing);
         }
-        let mut map = self.sync_states.write();
+        let mut map = self.sync_states.borrow_mut();
         Arc::clone(map.entry(profile_id.to_string()).or_insert_with(|| {
             Arc::new(SyncState::new(
                 SynchronizationStatus::NotActivated,
@@ -240,6 +245,6 @@ impl SharedAppState {
     /// - `None`: When no entry exists for the profile.
     #[must_use]
     pub fn remove_sync_state(&self, profile_id: &str) -> Option<Arc<SyncState>> {
-        self.sync_states.write().remove(profile_id)
+        self.sync_states.borrow_mut().remove(profile_id)
     }
 }

@@ -11,7 +11,7 @@ use crate::fulgur::{
 };
 use crate::test_support::{notification_count, setup_fulgur_with_root as setup_fulgur};
 use gpui_kit::{Entity, TestAppContext, VisualTestContext};
-use std::{fs, path::Path, sync::Arc};
+use std::{fs, path::Path};
 use tempfile::TempDir;
 
 #[gpui_kit::test]
@@ -54,8 +54,7 @@ fn restore_consumes_the_window_slot_and_keeps_other_slots(cx: &mut TestAppContex
     assert_recovery_content(&restored.tabs[0], "restored payload");
 
     let slots = visual_cx.update(|_, cx| {
-        let restore_state = Arc::clone(&cx.global::<SharedAppState>().restore_state);
-        let slots = restore_state.lock();
+        let slots = cx.global::<SharedAppState>().restore_state.borrow();
         (
             slots.len(),
             slots[0].is_none(),

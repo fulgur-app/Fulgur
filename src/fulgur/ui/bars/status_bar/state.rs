@@ -127,7 +127,7 @@ impl StatusBar {
         cx: &App,
     ) -> (SyncButtonState, bool) {
         let shared = Fulgur::shared_state(cx);
-        let sync_states = shared.sync_states.read();
+        let sync_states = shared.sync_states.borrow();
 
         let mut any_connected = false;
         let mut any_connecting = false;
@@ -177,7 +177,7 @@ impl StatusBar {
         cx: &App,
     ) -> Vec<(String, String)> {
         let shared = Fulgur::shared_state(cx);
-        let sync_states = shared.sync_states.read();
+        let sync_states = shared.sync_states.borrow();
 
         profiles
             .iter()
