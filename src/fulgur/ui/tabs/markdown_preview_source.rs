@@ -3,37 +3,26 @@
 use crate::fulgur::editor_tab::replace_editor_range;
 use crate::fulgur::tab::Tab;
 use crate::fulgur::ui::tabs::tab::TabId;
-use crate::fulgur::utils::markdown_images::{
-    RewriteOffsets, RewrittenMarkdown, rewrite_markdown_image_paths,
-};
 use gpui_kit::base::text::TaskToggleEvent;
-use gpui_kit::component::input::{EditorState, InputEvent, Rope};
+use gpui_kit::component::input::{EditorState, InputEvent};
 use gpui_kit::component::text::TextViewState;
-use gpui_kit::{App, AppContext, Context, Entity, Subscription, Task, WeakEntity, Window};
-use std::borrow::Cow;
+use gpui_kit::{App, AppContext, Context, Entity, Subscription, WeakEntity, Window};
 use std::ops::Range;
 use std::path::{Path, PathBuf};
-
-/// Largest source, in bytes, rewritten synchronously on the UI thread. Larger
-/// sources are rewritten on the background executor so typing stays fluid.
-const MAX_SYNC_REWRITE_BYTES: usize = 64 * 1024;
 
 /// Markdown shown instead of the preview of a source in large-file mode.
 pub(crate) const LARGE_FILE_PLACEHOLDER: &str = "*This file is too large to preview.*";
 
 /// The preview text of a Markdown editor tab, pushed on every content change.
 ///
-/// Rendering only reads `view_state`: the image-path rewrite runs when the
-/// source buffer emits `InputEvent::Change` and when the source tab moves to
-/// another directory, never per frame.
+/// The preview holds the buffer text verbatim, so a byte range of the preview
+/// is the same range of the source. Local image paths are resolved against
+/// `base_dir` by the preview's image resolver at render time.
 pub struct MarkdownPreviewSource {
     source_tab_id: TabId,
     source_tab: WeakEntity<Tab>,
     base_dir: Option<PathBuf>,
     view_state: Entity<TextViewState>,
-    /// Maps offsets of the text last pushed to `view_state` back to the buffer.
-    rewrite_offsets: RewriteOffsets,
-    refresh_task: Option<Task<()>>,
     _subscriptions: [Subscription; 2],
 }
 
@@ -69,8 +58,6 @@ impl MarkdownPreviewSource {
                 source_tab: source_tab.downgrade(),
                 base_dir,
                 view_state: cx.new(|cx| TextViewState::markdown("", cx)),
-                rewrite_offsets: RewriteOffsets::default(),
-                refresh_task: None,
                 _subscriptions: subscriptions,
             };
             this.refresh(&content, cx);
@@ -136,7 +123,8 @@ impl MarkdownPreviewSource {
     /// Rewrite a task's `[ ]` / `[x]` marker in the source buffer.
     ///
     /// ### Arguments
-    /// - `preview_marker`: The marker's byte range in the preview text
+    /// - `marker_range`: The marker's byte range in the preview text, which
+    ///   is also its range in the source buffer
     /// - `checked`: The checked state the task should now have
     /// - `window`: The window context
     /// - `cx`: The application context
@@ -147,7 +135,7 @@ impl MarkdownPreviewSource {
     ///   buffer does not hold the opposite marker at that position
     fn set_task_checked(
         &self,
-        preview_marker: Range<usize>,
+        marker_range: Range<usize>,
         checked: bool,
         window: &mut Window,
         cx: &mut App,
@@ -161,10 +149,6 @@ impl MarkdownPreviewSource {
             .upgrade()
             .and_then(|source_tab| Some(source_tab.read(cx).as_editor()?.content.clone()))
         else {
-            return false;
-        };
-        let Some(marker_range) = self.rewrite_offsets.to_source(preview_marker) else {
-            log::warn!("Ignoring a preview task toggle that does not map back to the source");
             return false;
         };
         content.update(cx, |state, cx| {
@@ -211,10 +195,7 @@ impl MarkdownPreviewSource {
             return;
         }
         self.base_dir = base_dir;
-        if let Some(editor_tab) = source_tab.read(cx).as_editor() {
-            let content = editor_tab.content.clone();
-            self.refresh(&content, cx);
-        }
+        cx.notify();
     }
 
     /// Tell whether the source tab is in large-file mode.
@@ -234,41 +215,19 @@ impl MarkdownPreviewSource {
         })
     }
 
-    /// Push the current source text, with local images rewritten, to the view.
+    /// Push the current source text to the view.
     ///
     /// ### Arguments
     /// - `content`: The source editor buffer
     /// - `cx`: The preview source context
     fn refresh(&mut self, content: &Entity<EditorState>, cx: &mut Context<Self>) {
-        if self.source_is_large_file(cx) {
-            self.refresh_task = None;
-            self.rewrite_offsets = RewriteOffsets::default();
-            self.view_state
-                .update(cx, |state, cx| state.set_text(LARGE_FILE_PLACEHOLDER, cx));
-            return;
-        }
-        let rope = content.read(cx).text().clone();
-        let base_dir = self.base_dir.clone();
-        let view_state = self.view_state.clone();
-        if rope.len() <= MAX_SYNC_REWRITE_BYTES {
-            self.refresh_task = None;
-            let (text, offsets) = preview_text(&rope, base_dir.as_deref());
-            self.rewrite_offsets = offsets;
-            view_state.update(cx, |state, cx| state.set_text(&text, cx));
-            return;
-        }
-        // Replacing the task drops, and so cancels, a rewrite still in flight.
-        self.refresh_task = Some(cx.spawn(async move |this, cx| {
-            let (text, offsets) = cx
-                .background_executor()
-                .spawn(async move { preview_text(&rope, base_dir.as_deref()) })
-                .await;
-            this.update(cx, |this, cx| {
-                this.rewrite_offsets = offsets;
-                view_state.update(cx, |state, cx| state.set_text(&text, cx));
-            })
-            .ok();
-        }));
+        let text = if self.source_is_large_file(cx) {
+            LARGE_FILE_PLACEHOLDER.to_string()
+        } else {
+            content.read(cx).text().to_string()
+        };
+        self.view_state
+            .update(cx, |state, cx| state.set_text(&text, cx));
     }
 }
 
@@ -288,25 +247,6 @@ fn preview_base_dir(source_tab: &Entity<Tab>, cx: &App) -> Option<PathBuf> {
         .file_path()?
         .parent()
         .map(Path::to_path_buf)
-}
-
-/// Build the preview text for a Markdown buffer.
-///
-/// ### Arguments
-/// - `rope`: The source buffer snapshot
-/// - `base_dir`: The directory used to resolve relative image paths
-///
-/// ### Returns
-/// - `(String, RewriteOffsets)`: The Markdown with local image references
-///   rewritten, and the offsets mapping it back to the buffer
-fn preview_text(rope: &Rope, base_dir: Option<&Path>) -> (String, RewriteOffsets) {
-    let source = rope.to_string();
-    let RewrittenMarkdown { text, offsets } = rewrite_markdown_image_paths(&source, base_dir);
-    let rewritten = match text {
-        Cow::Owned(rewritten) => Some(rewritten),
-        Cow::Borrowed(_) => None,
-    };
-    (rewritten.unwrap_or(source), offsets)
 }
 
 /// Pick the marker that gives a task item the requested checked state.
@@ -376,7 +316,7 @@ pub(crate) mod test_helpers {
 #[cfg(all(test, feature = "gpui-test-support"))]
 mod tests {
     use super::test_helpers::preview_source;
-    use super::{LARGE_FILE_PLACEHOLDER, MAX_SYNC_REWRITE_BYTES, MarkdownPreviewSource};
+    use super::{LARGE_FILE_PLACEHOLDER, MarkdownPreviewSource};
     use crate::fulgur::Fulgur;
     use crate::fulgur::editor_tab::{TabLocation, replace_editor_text};
     use crate::fulgur::tab::Tab;
@@ -434,13 +374,13 @@ mod tests {
     /// Ask the preview to set a task's checked state, as a checkbox click does.
     fn set_task_checked(
         preview: &Entity<MarkdownPreviewSource>,
-        preview_marker: Range<usize>,
+        marker_range: Range<usize>,
         checked: bool,
         visual_cx: &mut VisualTestContext,
     ) -> bool {
         let toggled = visual_cx.update(|window, cx| {
             preview.update(cx, |preview, cx| {
-                preview.set_task_checked(preview_marker, checked, window, cx)
+                preview.set_task_checked(marker_range, checked, window, cx)
             })
         });
         visual_cx.run_until_parked();
@@ -488,7 +428,7 @@ mod tests {
     }
 
     #[gpui_kit::test]
-    fn task_toggles_map_back_through_rewritten_images(cx: &mut TestAppContext) {
+    fn task_toggles_map_directly_past_local_images(cx: &mut TestAppContext) {
         let (tab, preview, _fulgur, mut visual_cx) = preview_of_active_tab(cx);
         let dir = std::env::temp_dir().join("fulgur_preview_task_docs");
         visual_cx.update(|_window, cx| {
@@ -499,11 +439,12 @@ mod tests {
                 cx.notify();
             });
         });
-        replace_buffer(&tab, "![logo](logo.png)\n\n- [ ] Task\n", &mut visual_cx);
+        let source = "![logo](logo.png)\n\n- [ ] Task\n";
+        replace_buffer(&tab, source, &mut visual_cx);
         let preview_text = preview_source(&preview, &mut visual_cx);
-        assert!(
-            preview_text.contains("file:"),
-            "the image path is rewritten"
+        assert_eq!(
+            preview_text, source,
+            "image paths are resolved at render, not in the text"
         );
         let marker = preview_text.find("[ ]").expect("expected a task marker");
 
@@ -578,12 +519,12 @@ mod tests {
     }
 
     #[gpui_kit::test]
-    fn moving_the_source_file_re_resolves_relative_images(cx: &mut TestAppContext) {
+    fn moving_the_source_file_moves_the_image_base_dir(cx: &mut TestAppContext) {
         let (tab, preview, _fulgur, mut visual_cx) = preview_of_active_tab(cx);
         replace_buffer(&tab, "![logo](logo.png)", &mut visual_cx);
         assert_eq!(
-            preview_source(&preview, &mut visual_cx),
-            "![logo](logo.png)"
+            visual_cx.update(|_window, cx| preview.read(cx).base_dir().map(PathBuf::from)),
+            None
         );
 
         let dir = std::env::temp_dir().join("fulgur_preview_source_docs");
@@ -596,35 +537,11 @@ mod tests {
             });
         });
 
-        let expected_url = gpui_kit::http_client::Url::from_file_path(dir.join("logo.png"))
-            .expect("expected an absolute path")
-            .to_string();
-        assert_eq!(
-            preview_source(&preview, &mut visual_cx),
-            format!("![logo]({expected_url})")
-        );
+        visual_cx.run_until_parked();
         assert_eq!(
             visual_cx.update(|_window, cx| preview.read(cx).base_dir().map(PathBuf::from)),
             Some(dir)
         );
-    }
-
-    #[gpui_kit::test]
-    fn large_sources_are_rewritten_in_the_background(cx: &mut TestAppContext) {
-        let (tab, preview, _fulgur, mut visual_cx) = preview_of_active_tab(cx);
-        let large = background_sized_markdown();
-        replace_buffer(&tab, &large, &mut visual_cx);
-        assert_eq!(preview_source(&preview, &mut visual_cx), large);
-    }
-
-    /// Build Markdown too long for a synchronous rewrite.
-    fn background_sized_markdown() -> String {
-        let markdown = format!(
-            "{}\n\n# End",
-            "Some filler text.\n".repeat(MAX_SYNC_REWRITE_BYTES / 16)
-        );
-        assert!(markdown.len() > MAX_SYNC_REWRITE_BYTES);
-        markdown
     }
 
     /// Flag the tab as a large file, as `EditorTab::enter_large_file_mode` does.
@@ -654,35 +571,6 @@ mod tests {
             preview_source(&preview, &mut visual_cx),
             LARGE_FILE_PLACEHOLDER,
             "later edits must not reach the preview either"
-        );
-    }
-
-    #[gpui_kit::test]
-    fn entering_large_file_mode_cancels_a_background_rewrite(cx: &mut TestAppContext) {
-        let (tab, preview, _fulgur, mut visual_cx) = preview_of_active_tab(cx);
-        let content = visual_cx.update(|_window, cx| {
-            tab.read(cx)
-                .as_editor()
-                .expect("editor tab")
-                .content
-                .clone()
-        });
-        visual_cx.update(|window, cx| {
-            content.update(cx, |state, cx| {
-                replace_editor_text(state, &background_sized_markdown(), window, cx);
-            });
-        });
-        assert!(
-            visual_cx.update(|_window, cx| preview.read(cx).refresh_task.is_some()),
-            "fixture should have a rewrite in flight"
-        );
-
-        mark_large_file(&tab, &mut visual_cx);
-        replace_buffer(&tab, "# Grown", &mut visual_cx);
-
-        assert_eq!(
-            preview_source(&preview, &mut visual_cx),
-            LARGE_FILE_PLACEHOLDER
         );
     }
 
