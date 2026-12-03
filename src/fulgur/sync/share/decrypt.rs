@@ -4,6 +4,7 @@ use crate::fulgur::shared_state::SyncState;
 use crate::fulgur::sync::share;
 use crate::fulgur::ui::components_utils::format_local_datetime;
 use crate::fulgur::utils::crypto_helper::{self, load_private_key_from_keychain};
+use crate::fulgur::utils::drop_guard::DropGuard;
 use fulgur_common::api::shares::SharedFileResponse;
 use gpui_kit::SharedString;
 use gpui_kit::component::notification::NotificationType;
@@ -118,8 +119,9 @@ pub fn start_decryption_if_idle(
     let sync_state = Arc::clone(sync_state);
     let http_agent = Arc::clone(http_agent);
     thread::spawn(move || {
+        let _in_flight =
+            DropGuard::new(|| sync_state.decrypt_in_flight.store(false, Ordering::Release));
         run_decryption_pass(&profile, &sync_state, &http_agent);
-        sync_state.decrypt_in_flight.store(false, Ordering::Release);
     });
 }
 
