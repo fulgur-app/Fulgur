@@ -23,9 +23,11 @@ impl CsvTableDelegate {
     /// - `window`: The active window
     /// - `cx`: The table state context
     pub fn insert_row_above(&mut self, window: &mut Window, cx: &mut Context<TableState<Self>>) {
-        let selected_row = self.selected_row_index();
-        Self::insert_row_above_in(&self.headers, &mut self.rows, selected_row);
-        self.commit_and_refresh(window, cx);
+        self.edit_and_commit(window, cx, |this| {
+            let selected_row = this.selected_row_index();
+            Self::insert_row_above_in(&this.headers, &mut this.rows, selected_row);
+            true
+        });
     }
 
     /// Insert an empty row above the selected row into a plain model.
@@ -50,9 +52,11 @@ impl CsvTableDelegate {
     /// - `window`: The active window
     /// - `cx`: The table state context
     pub fn insert_row_below(&mut self, window: &mut Window, cx: &mut Context<TableState<Self>>) {
-        let selected_row = self.selected_row_index();
-        Self::insert_row_below_in(&self.headers, &mut self.rows, selected_row);
-        self.commit_and_refresh(window, cx);
+        self.edit_and_commit(window, cx, |this| {
+            let selected_row = this.selected_row_index();
+            Self::insert_row_below_in(&this.headers, &mut this.rows, selected_row);
+            true
+        });
     }
 
     /// Insert an empty row below the selected row into a plain model.
@@ -77,10 +81,10 @@ impl CsvTableDelegate {
     /// - `window`: The active window
     /// - `cx`: The table state context
     pub fn delete_row(&mut self, window: &mut Window, cx: &mut Context<TableState<Self>>) {
-        let selected_row = self.selected_row_index();
-        if Self::delete_row_in(&mut self.rows, selected_row) {
-            self.commit_and_refresh(window, cx);
-        }
+        self.edit_and_commit(window, cx, |this| {
+            let selected_row = this.selected_row_index();
+            Self::delete_row_in(&mut this.rows, selected_row)
+        });
     }
 
     /// Delete the selected row from a plain model, clamping out-of-bounds

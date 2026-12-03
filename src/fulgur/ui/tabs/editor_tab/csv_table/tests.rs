@@ -549,6 +549,54 @@ fn test_edit_dialog_does_not_open_on_a_read_only_buffer(cx: &mut gpui_kit::TestA
 
 #[cfg(feature = "gpui-test-support")]
 #[gpui_kit::test]
+fn test_structural_edits_leave_a_read_only_buffer_untouched(cx: &mut gpui_kit::TestAppContext) {
+    use crate::fulgur::languages::supported_languages::SupportedLanguage;
+    use crate::test_support::setup_fulgur_with_root;
+    use gpui_kit::component::table::TableDelegate;
+
+    let (fulgur, mut visual_cx) = setup_fulgur_with_root(cx);
+    let (content, table) = visual_cx.update(|window, cx| {
+        fulgur.update(cx, |this, cx| {
+            this.update_active_editor_tab(cx, |editor, cx| {
+                editor.language = SupportedLanguage::Csv;
+                editor.csv_delimiter = b',';
+                editor.content.update(cx, |state, cx| {
+                    state.set_value("a,b\n1,2", window, cx);
+                });
+                editor.ensure_csv_table(window, cx);
+                editor.make_read_only(cx);
+                let table = editor.csv_table.clone().expect("expected a CSV table");
+                (editor.content.clone(), table)
+            })
+            .expect("expected an active editor tab")
+        })
+    });
+
+    visual_cx.update(|window, cx| {
+        table.update(cx, |state, cx| {
+            let delegate = state.delegate_mut();
+            delegate.insert_row_above(window, cx);
+            delegate.insert_row_below(window, cx);
+            delegate.delete_row(window, cx);
+            delegate.insert_column_before(window, cx);
+            delegate.insert_column_after(window, cx);
+            delegate.delete_column(window, cx);
+            delegate.move_column(1, 2, window, cx);
+            delegate.apply_edit(EditTarget::Cell(0, 0), "x".to_string(), window, cx);
+        });
+    });
+    visual_cx.run_until_parked();
+
+    visual_cx.update(|_, cx| {
+        assert_eq!(content.read(cx).text().to_string(), "a,b\n1,2");
+        let delegate = table.read(cx).delegate();
+        assert_eq!(delegate.headers, vec!["a".to_string(), "b".to_string()]);
+        assert_eq!(delegate.rows, vec![vec!["1".to_string(), "2".to_string()]]);
+    });
+}
+
+#[cfg(feature = "gpui-test-support")]
+#[gpui_kit::test]
 fn test_table_edits_are_undone_one_at_a_time(cx: &mut gpui_kit::TestAppContext) {
     use crate::fulgur::languages::supported_languages::SupportedLanguage;
     use crate::test_support::setup_fulgur_with_root;

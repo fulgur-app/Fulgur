@@ -87,14 +87,16 @@ impl CsvTableDelegate {
         window: &mut Window,
         cx: &mut Context<TableState<Self>>,
     ) {
-        let selected_col = self.selected_data_column_index();
-        Self::insert_column_before_in(
-            &mut self.headers,
-            &mut self.header_len,
-            &mut self.rows,
-            selected_col,
-        );
-        self.commit_and_refresh(window, cx);
+        self.edit_and_commit(window, cx, |this| {
+            let selected_col = this.selected_data_column_index();
+            Self::insert_column_before_in(
+                &mut this.headers,
+                &mut this.header_len,
+                &mut this.rows,
+                selected_col,
+            );
+            true
+        });
     }
 
     /// Insert an empty column before the selected column into a plain model.
@@ -121,14 +123,16 @@ impl CsvTableDelegate {
     /// - `window`: The active window
     /// - `cx`: The table state context
     pub fn insert_column_after(&mut self, window: &mut Window, cx: &mut Context<TableState<Self>>) {
-        let selected_col = self.selected_data_column_index();
-        Self::insert_column_after_in(
-            &mut self.headers,
-            &mut self.header_len,
-            &mut self.rows,
-            selected_col,
-        );
-        self.commit_and_refresh(window, cx);
+        self.edit_and_commit(window, cx, |this| {
+            let selected_col = this.selected_data_column_index();
+            Self::insert_column_after_in(
+                &mut this.headers,
+                &mut this.header_len,
+                &mut this.rows,
+                selected_col,
+            );
+            true
+        });
     }
 
     /// Insert an empty column after the selected column into a plain model.
@@ -155,15 +159,15 @@ impl CsvTableDelegate {
     /// - `window`: The active window
     /// - `cx`: The table state context
     pub fn delete_column(&mut self, window: &mut Window, cx: &mut Context<TableState<Self>>) {
-        let selected_col = self.selected_data_column_index();
-        if Self::delete_column_in(
-            &mut self.headers,
-            &mut self.header_len,
-            &mut self.rows,
-            selected_col,
-        ) {
-            self.commit_and_refresh(window, cx);
-        }
+        self.edit_and_commit(window, cx, |this| {
+            let selected_col = this.selected_data_column_index();
+            Self::delete_column_in(
+                &mut this.headers,
+                &mut this.header_len,
+                &mut this.rows,
+                selected_col,
+            )
+        });
     }
 
     /// Delete the selected column from a plain model, clamping out-of-bounds

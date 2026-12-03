@@ -196,20 +196,16 @@ impl ColorPickerBar {
         cx.notify();
     }
 
-    /// Get the active editor's content entity from the owning window
+    /// Get the active editor's content entity from the owning window, if it accepts user edits
     ///
     /// ### Arguments
     /// - `cx`: The application context
     ///
     /// ### Returns
-    /// - `Some(Entity<EditorState>)`: The active editor tab's content
-    /// - `None`: If the window is gone or the active tab is not an editor
-    fn active_editor_content(&self, cx: &App) -> Option<Entity<EditorState>> {
-        let fulgur = self.fulgur.upgrade()?;
-        fulgur
-            .read(cx)
-            .get_active_editor_tab(cx)
-            .map(|editor_tab| editor_tab.content.clone())
+    /// - `Some(Entity<EditorState>)`: The active editor tab's editable content
+    /// - `None`: If the window is gone, the active tab is not an editor, or its buffer is locked
+    fn active_editable_content(&self, cx: &App) -> Option<Entity<EditorState>> {
+        self.fulgur.upgrade()?.read(cx).active_editable_content(cx)
     }
 
     /// Insert a value at the cursor position in the active editor tab, replacing the current selection if any.
@@ -227,9 +223,7 @@ impl ColorPickerBar {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        if let Some(content) = self.active_editor_content(cx)
-            && content.read(cx).is_editable()
-        {
+        if let Some(content) = self.active_editable_content(cx) {
             content.update(cx, |input_state, cx| {
                 let selection = input_state.selected_text_range(true, window, cx);
                 if selection.is_some() {

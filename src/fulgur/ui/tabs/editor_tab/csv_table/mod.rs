@@ -265,13 +265,22 @@ impl CsvTableDelegate {
         }
     }
 
-    /// Refresh delegate columns, write the model back to the buffer, and
+    /// Apply a model edit, then write the model back to the buffer and
     /// schedule the owning table's cached layout refresh.
     ///
     /// ### Arguments
     /// - `window`: The active window
     /// - `cx`: The table state context
-    fn commit_and_refresh(&mut self, window: &mut Window, cx: &mut Context<TableState<Self>>) {
+    /// - `edit`: Mutates the model and returns whether anything changed
+    fn edit_and_commit(
+        &mut self,
+        window: &mut Window,
+        cx: &mut Context<TableState<Self>>,
+        edit: impl FnOnce(&mut Self) -> bool,
+    ) {
+        if !self.content.read(cx).is_editable() || !edit(self) {
+            return;
+        }
         self.refresh_columns();
         self.commit_to_buffer(window, cx);
         Self::schedule_table_refresh(cx);
