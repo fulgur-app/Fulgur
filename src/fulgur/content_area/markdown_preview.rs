@@ -70,8 +70,8 @@ impl Fulgur {
     /// - `cx`: The window context
     ///
     /// ### Returns
-    /// - `TextView`: The scrollable, selectable preview, with links, code block
-    ///   and table actions, and task toggles wired, ready to be padded
+    /// - `TextView`: The scrollable, selectable preview, with links, images,
+    ///   code block and table actions, and task toggles wired, ready to be padded
     pub(super) fn markdown_preview_text_view(
         &self,
         preview: &Entity<MarkdownPreviewSource>,
@@ -84,9 +84,18 @@ impl Fulgur {
                 preview.base_dir().map(std::path::Path::to_path_buf),
             )
         };
+        let load_remote_images = self
+            .settings
+            .editor_settings
+            .markdown_settings
+            .load_remote_images;
+        let image_base_dir = base_dir.clone();
         let link_tooltip = Self::markdown_link_tooltip(base_dir.clone());
         let link_handler = Self::markdown_link_handler(base_dir, cx);
         let text_view = TextView::new(&view_state)
+            .image_source(move |uri| {
+                preview_image_source(uri, image_base_dir.as_deref(), load_remote_images)
+            })
             .markdown_extensions(self.markdown_preview_extensions())
             .scrollable(true)
             .selectable(true)
@@ -192,7 +201,7 @@ impl Fulgur {
         }
     }
 
-    /// Apply the image-loading policy and lay out a Markdown preview.
+    /// Lay out a Markdown preview.
     ///
     /// ### Arguments
     /// - `preview`: The preview text view to lay out
@@ -202,9 +211,6 @@ impl Fulgur {
     ///   `MARKDOWN_PREVIEW_MAX_WIDTH` and centered when the limit is enabled.
     pub(super) fn layout_markdown_preview(&self, preview: TextView) -> Div {
         let settings = &self.settings.editor_settings.markdown_settings;
-        let load_remote_images = settings.load_remote_images;
-        let preview =
-            preview.image_source(move |uri| preview_image_source(uri, load_remote_images));
         h_flex().size_full().justify_center().child(
             preview.when(settings.limit_preview_width, |view| {
                 view.max_w(px(MARKDOWN_PREVIEW_MAX_WIDTH))
