@@ -31,8 +31,16 @@ pub struct BundledThemes;
 pub fn apply_theme_config(config: &Rc<ThemeConfig>, cx: &mut App) {
     let theme = Theme::global_mut(cx);
     theme.apply_config(config);
-    theme.focus_ring = false;
     Theme::change(config.mode, None, cx);
+}
+
+/// Turn off the outer focus ring for every control, so focused boxed inputs keep only a
+/// ring-colored border
+///
+/// ### Arguments
+/// - `cx`: The application context
+fn disable_focus_rings(cx: &mut App) {
+    Theme::global_mut(cx).focus_ring = false;
 }
 
 /// Build the caret blink policy matching the cursor blink setting
@@ -86,6 +94,7 @@ fn observe_cursor_blink_setting(cx: &mut App) {
 /// - `cx`: The application context
 /// - `on_themes_loaded`: The callback to call when the themes are loaded
 pub fn init(settings: &Settings, cx: &mut App, on_themes_loaded: impl Fn(&mut App) + 'static) {
+    disable_focus_rings(cx);
     apply_cursor_blink(settings.editor_settings.cursor_blink, cx);
     observe_cursor_blink_setting(cx);
     let theme_name = settings.app_settings.theme.clone();
@@ -269,8 +278,8 @@ mod tests {
 mod gpui_tests {
     use super::{
         BundledThemes, CURSOR_BLINK_IDLE_TIMEOUT, apply_cursor_blink, apply_selected_theme,
-        extract_bundled_themes, observe_cursor_blink_setting, reload_theme_catalog,
-        themes_directory_path,
+        disable_focus_rings, extract_bundled_themes, observe_cursor_blink_setting,
+        reload_theme_catalog, themes_directory_path,
     };
     use crate::fulgur::shared_state::SharedAppState;
     use crate::test_support::setup_test_globals;
@@ -325,6 +334,25 @@ mod gpui_tests {
                 cx.theme().theme_name(),
                 &theme_before,
                 "an unknown theme name should leave the active theme untouched"
+            );
+        });
+    }
+
+    #[gpui_kit::test]
+    fn test_focus_rings_stay_off_across_theme_changes(cx: &mut TestAppContext) {
+        setup_test_globals(cx);
+        register_bundled_catppuccin_themes(cx);
+        cx.update(|cx| {
+            disable_focus_rings(cx);
+            apply_selected_theme(&SharedString::from(SELECTED_THEME), cx);
+            assert!(
+                !cx.theme().focus_ring,
+                "applying a registered theme should keep focus rings off"
+            );
+            apply_selected_theme(&SharedString::from("Missing Theme"), cx);
+            assert!(
+                !cx.theme().focus_ring,
+                "a selected theme missing from the registry should keep focus rings off"
             );
         });
     }
