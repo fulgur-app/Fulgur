@@ -1,5 +1,6 @@
 use super::html_img::rewrite_html_img_src;
 use crate::fulgur::utils::http::is_network_or_verbatim_path;
+use crate::fulgur::utils::markdown_links::resolve_local_path;
 use gpui_kit::http_client::Url;
 use std::borrow::Cow;
 use std::ops::Range;
@@ -163,7 +164,8 @@ fn collect_image_replacements(
 /// Convert a local image path to an absolute `file://` URL.
 ///
 /// ### Arguments
-/// - `url`: The raw image URL from the Markdown or HTML source.
+/// - `url`: The raw image URL from the Markdown or HTML source, possibly
+///   percent-encoded and carrying a query or fragment.
 /// - `base_dir`: The directory used to resolve a relative path.
 ///
 /// ### Returns
@@ -176,12 +178,7 @@ pub(super) fn local_path_to_file_url(url: &str, base_dir: Option<&Path>) -> Opti
         return None;
     }
 
-    let path = Path::new(trimmed);
-    let absolute = if path.is_absolute() {
-        path.to_path_buf()
-    } else {
-        base_dir?.join(path)
-    };
+    let absolute = resolve_local_path(trimmed, base_dir)?;
     if is_network_or_verbatim_path(&absolute) {
         return None;
     }
@@ -254,6 +251,26 @@ mod tests {
     fn rewrites_relative_markdown_image() {
         let out = rewritten("![alt](img/logo.png)", Some(&base()));
         assert_eq!(out, format!("![alt]({})", expected_url("img/logo.png")));
+    }
+
+    #[test]
+    fn decodes_percent_encoded_markdown_image() {
+        let out = rewritten("![x](my%20image.png)", Some(&base()));
+        assert_eq!(out, format!("![x]({})", expected_url("my image.png")));
+    }
+
+    #[test]
+    fn drops_query_and_fragment_from_local_image() {
+        let out = rewritten("![x](logo.png?v=2#top)", Some(&base()));
+        assert_eq!(out, format!("![x]({})", expected_url("logo.png")));
+    }
+
+    #[test]
+    fn decodes_percent_encoded_absolute_image_without_base() {
+        let absolute = base().join("my%20image.png");
+        let source = format!("![a]({})", absolute.display());
+        let out = rewritten(&source, None);
+        assert_eq!(out, format!("![a]({})", expected_url("my image.png")));
     }
 
     #[test]

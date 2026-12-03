@@ -1,6 +1,7 @@
 //! Classify Markdown preview link targets so activation can be routed.
 
 use gpui_kit::http_client::Url;
+use std::borrow::Cow;
 use std::path::{Component, Path, PathBuf, Prefix};
 
 /// URL schemes handed to the system handler without confirmation.
@@ -160,7 +161,7 @@ fn scheme_of(reference: &str) -> Option<&str> {
 /// - `Some(PathBuf)`: The resolved path, percent-decoded and normalized.
 /// - `None`: The reference is only a fragment, or is relative with no base
 ///   directory to resolve it against.
-fn resolve_local_path(reference: &str, base_dir: Option<&Path>) -> Option<PathBuf> {
+pub(crate) fn resolve_local_path(reference: &str, base_dir: Option<&Path>) -> Option<PathBuf> {
     let target = reference.split('#').next()?.trim();
     if target.is_empty() {
         return None;
@@ -174,7 +175,10 @@ fn resolve_local_path(reference: &str, base_dir: Option<&Path>) -> Option<PathBu
         return Some(path);
     }
 
-    let path = Path::new(target);
+    // Absolute references reach this point without a base directory, or as a
+    // Windows drive path, which URL parsing reads as a `c:` scheme.
+    let decoded = urlencoding::decode(target).unwrap_or(Cow::Borrowed(target));
+    let path = Path::new(decoded.as_ref());
     path.is_absolute().then(|| path.to_path_buf())
 }
 
@@ -216,6 +220,15 @@ mod tests {
     #[test]
     fn percent_decodes_escaped_spaces() {
         assert_eq!(local("my%20notes.md"), Some(base().join("my notes.md")));
+    }
+
+    #[test]
+    fn percent_decodes_absolute_path_without_base_dir() {
+        let reference = base().join("my%20notes.md").to_string_lossy().to_string();
+        assert_eq!(
+            resolve_markdown_link(&reference, None),
+            Some(MarkdownLinkTarget::LocalFile(base().join("my notes.md")))
+        );
     }
 
     #[test]

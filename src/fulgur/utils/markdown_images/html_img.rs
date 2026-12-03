@@ -124,6 +124,12 @@ mod tests {
     }
 
     #[test]
+    fn decodes_percent_encoded_html_img_src() {
+        let out = rewritten(r#"<img src="caf%C3%A9.png">"#, Some(&base()));
+        assert_eq!(out, format!(r#"<img src="{}">"#, expected_url("café.png")));
+    }
+
+    #[test]
     fn leaves_remote_html_img_untouched() {
         let source = r#"<img src="https://example.com/a.png" />"#;
         assert_eq!(rewritten(source, Some(&base())), source);
