@@ -1,9 +1,9 @@
 use super::actions::{
-    About, CheckForUpdates, ClearRecentFiles, CloseAllFiles, CloseFile, CloseWindow, FindInFile,
-    FoldAll, FoldAtLevel, GetTheme, JumpToLine, NewFile, NewWindow, NextTab, NoneAction,
-    OpenConfigFolder, OpenFile, OpenPath, OpenRecentFile, OpenRemote, PreviousTab, PrintFile, Quit,
-    SaveFile, SaveFileAs, SelectTheme, SettingsTab, ToggleColorPicker, ToggleCommandPalette,
-    ToggleFold, UnfoldAll, ViewLog,
+    About, CheckForUpdates, ClearRecentFiles, CloseAllFiles, CloseFile, CloseWindow,
+    FindAndReplace, FindInFile, FoldAll, FoldAtLevel, GetTheme, JumpToLine, NewFile, NewWindow,
+    NextTab, NoneAction, OpenConfigFolder, OpenFile, OpenPath, OpenRecentFile, OpenRemote,
+    PreviousTab, PrintFile, Quit, SaveFile, SaveFileAs, SelectTheme, SettingsTab,
+    ToggleColorPicker, ToggleCommandPalette, ToggleFold, UnfoldAll, ViewLog,
 };
 use crate::fulgur::Fulgur;
 use crate::fulgur::editor_tab::MAX_FOLD_LEVEL;
@@ -94,7 +94,8 @@ pub fn build_menus(recent_files: &[PathBuf], update_available: bool) -> Vec<Menu
                 MenuItem::separator(),
                 folding_submenu(),
                 MenuItem::separator(),
-                MenuItem::action("Find & Replace", FindInFile),
+                MenuItem::action("Find", FindInFile),
+                MenuItem::action("Find and Replace", FindAndReplace),
             ],
         },
         Menu {
@@ -222,7 +223,8 @@ mod tests {
     use super::build_menus;
     use crate::fulgur::editor_tab::MAX_FOLD_LEVEL;
     use crate::fulgur::ui::menus::{
-        CloseWindow, FoldAll, FoldAtLevel, OpenConfigFolder, ToggleFold, UnfoldAll, ViewLog,
+        CloseWindow, FindAndReplace, FindInFile, FoldAll, FoldAtLevel, OpenConfigFolder,
+        ToggleFold, UnfoldAll, ViewLog,
     };
     use core::prelude::v1::test;
     use gpui_kit::base::input::{AddCursorAbove, AddCursorBelow};
@@ -274,6 +276,12 @@ mod tests {
                 "Fold Level {level} is missing"
             );
         }
+    }
+
+    #[test]
+    fn test_edit_menu_exposes_find_and_find_and_replace_separately() {
+        assert!(menu_exposes("Edit", &FindInFile));
+        assert!(menu_exposes("Edit", &FindAndReplace));
     }
 
     #[test]
