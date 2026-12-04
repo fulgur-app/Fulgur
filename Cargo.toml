@@ -81,6 +81,9 @@ anyhow = "1.0.105"
 # Async primitives (channels consumed by GPUI tasks)
 futures = "0.3.34"
 
+# Collections (insertion-ordered maps, already in the tree through GPUI)
+indexmap = "2.14.2"
+
 # GUI
 # The facade owns the compatible GPUI Pre family and forwards Fulgur's required
 # runtime_shaders, font-kit, Wayland, and X11 platform features.
