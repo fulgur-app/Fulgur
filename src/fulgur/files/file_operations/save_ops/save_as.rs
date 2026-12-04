@@ -253,7 +253,7 @@ impl Fulgur {
                 self.resume_after_local_save(tab_id, window, cx);
             }
             Err(e) => {
-                self.cancel_close_after_failed_local_save(tab_id);
+                self.cancel_close_after_failed_local_save(tab_id, cx);
                 Self::handle_failed_save(completion, &e, window, cx);
             }
         }

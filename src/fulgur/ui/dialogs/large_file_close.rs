@@ -216,9 +216,10 @@ impl Fulgur {
     /// - `cx`: The application context
     ///
     /// ### Errors
-    /// - Returns an error if the tab is missing, is not an editor tab, its
-    ///   content cannot be encoded losslessly, the tab's own file changed on
-    ///   disk since it was last loaded or saved, or the disk write fails.
+    /// - Returns an error if the tab already has a background save in flight,
+    ///   is missing, is not an editor tab, its content cannot be encoded
+    ///   losslessly, the tab's own file changed on disk since it was last
+    ///   loaded or saved, or the disk write fails.
     ///
     /// ### Returns
     /// - `Ok(())`: The file was written and the tab marked as saved
@@ -230,6 +231,11 @@ impl Fulgur {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> anyhow::Result<()> {
+        if self.inflight_saves.contains_key(&tab_id) {
+            return Err(anyhow!(
+                "a save of this tab is still in progress; try again once it completes"
+            ));
+        }
         let (_, bytes) = self.encode_tab_for_close(tab_id, cx)?;
         if disk_changed_since(path, self.disk_baseline_of(tab_id, path, cx)) {
             return Err(anyhow!(
@@ -432,6 +438,19 @@ mod tests {
                     editor_tab.file_last_modified = Some(SystemTime::UNIX_EPOCH);
                 });
             });
+        });
+
+        assert_blocking_save_refused(&fulgur, &mut visual_cx, tab_id, &path);
+    }
+
+    #[gpui_kit::test]
+    fn test_blocking_save_refuses_tab_with_save_in_flight(cx: &mut TestAppContext) {
+        let (fulgur, mut visual_cx) = setup_fulgur(cx);
+        let dir = TempDir::new().expect("failed to create temp dir");
+        let path = dir.path().join("large.txt");
+        let tab_id = open_legacy_tab(&fulgur, &mut visual_cx, &path, "café", false);
+        fulgur.update(cx, |this, _| {
+            this.inflight_saves.insert(tab_id, path.clone());
         });
 
         assert_blocking_save_refused(&fulgur, &mut visual_cx, tab_id, &path);

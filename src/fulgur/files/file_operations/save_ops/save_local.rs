@@ -287,7 +287,7 @@ impl Fulgur {
                     "Not saving {}: it changed on disk since it was last loaded or saved",
                     completion.path.display()
                 );
-                self.cancel_close_after_failed_local_save(completion.tab_id);
+                self.cancel_close_after_failed_local_save(completion.tab_id, cx);
                 self.show_save_conflict_dialog(
                     ConflictedFile::Local(completion.path.clone()),
                     completion.tab_id,
@@ -297,12 +297,12 @@ impl Fulgur {
                 cx.notify();
             }
             Ok(LocalWriteOutcome::Unencodable(encoding)) => {
-                self.cancel_close_after_failed_local_save(completion.tab_id);
+                self.cancel_close_after_failed_local_save(completion.tab_id, cx);
                 self.show_lossy_save_dialog(completion.tab_id, &encoding, window, cx);
                 cx.notify();
             }
             Err(e) => {
-                self.cancel_close_after_failed_local_save(completion.tab_id);
+                self.cancel_close_after_failed_local_save(completion.tab_id, cx);
                 Self::handle_failed_save(completion, &e, window, cx);
             }
         }
@@ -727,7 +727,9 @@ mod tests {
 
                 assert_eq!(
                     this.pending_save_close_action,
-                    Some(PendingSaveCloseAction::Quit)
+                    Some(PendingSaveCloseAction::Quit {
+                        initiator: this.window_id
+                    })
                 );
                 assert!(this.tabs.iter().any(|tab| tab.read(cx).id() == tab_id));
 

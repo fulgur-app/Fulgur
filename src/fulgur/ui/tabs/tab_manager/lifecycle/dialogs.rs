@@ -1,7 +1,6 @@
-use crate::fulgur::ui::dialogs::application_close::CloseScope;
-use crate::fulgur::{Fulgur, PendingSaveCloseAction};
+use crate::fulgur::Fulgur;
 use gpui_kit::component::WindowExt;
-use gpui_kit::{Context, ParentElement, Styled, Window, div, px};
+use gpui_kit::{Context, ParentElement, Styled, Window, WindowId, div, px};
 
 impl Fulgur {
     /// Show confirmation dialog for unsaved changes
@@ -48,16 +47,26 @@ impl Fulgur {
         });
     }
 
-    /// Quit the application once every window's large-file warnings and the
-    /// optional exit confirmation are resolved.
+    /// Quit the application once every window's local saves, large-file
+    /// warnings and the optional exit confirmation are resolved.
     ///
     /// ### Arguments
     /// - `window`: The window to quit the application in
     /// - `cx`: The application context
     pub fn quit(&mut self, _window: &mut Window, cx: &mut Context<Self>) {
-        if self.defer_close_for_pending_saves(PendingSaveCloseAction::Quit) {
+        self.request_application_quit(self.window_id, cx);
+    }
+
+    /// Start the application close plan, or queue it until no window has a
+    /// local save in flight.
+    ///
+    /// ### Arguments
+    /// - `initiator`: Window whose quit request leads the close plan
+    /// - `cx`: The application context
+    pub(crate) fn request_application_quit(&mut self, initiator: WindowId, cx: &mut Context<Self>) {
+        if self.defer_quit_for_pending_saves(initiator, cx) {
             return;
         }
-        self.start_close_plan(CloseScope::Application, cx);
+        Self::start_application_close_plan(initiator, cx);
     }
 }
