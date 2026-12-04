@@ -1,3 +1,4 @@
+use super::super::SaveContinuation;
 use super::snapshot::SnapshotFingerprint;
 use crate::fulgur::editor_tab::EditorTab;
 use crate::fulgur::ui::tabs::tab::TabId;
@@ -14,6 +15,8 @@ pub(super) struct SaveCompletion {
     pub(super) tab_id: TabId,
     /// Destination path of the write, as requested at dispatch
     pub(super) path: PathBuf,
+    /// Runs after a successful write; dropped unrun when the save fails or is refused
+    pub(super) on_saved: Option<SaveContinuation>,
 }
 
 /// The editor snapshot a save wrote to disk.
@@ -155,6 +158,23 @@ impl Fulgur {
 
         if self.pending_save_tab_closes.remove(&tab_id) {
             self.close_tab(tab_id, window, cx);
+        }
+    }
+
+    /// Run the work a successful save was dispatched with, if any.
+    ///
+    /// ### Arguments
+    /// - `completion`: Dispatch-time context of the save that succeeded
+    /// - `window`: Window containing the completed save
+    /// - `cx`: The application context
+    pub(super) fn run_on_saved(
+        &mut self,
+        completion: &SaveCompletion,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if let Some(on_saved) = &completion.on_saved {
+            on_saved(self, window, cx);
         }
     }
 

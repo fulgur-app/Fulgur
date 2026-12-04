@@ -154,8 +154,8 @@ pub fn format_remote_endpoint_label(prefix: &str, host: &str, port: u16, user: &
     }
 }
 
-/// Work run on the UI thread once a remote save has succeeded.
-pub type RemoteSaveContinuation =
+/// Work run on the UI thread once a local or remote save has succeeded.
+pub type SaveContinuation =
     Rc<dyn Fn(&mut Fulgur, &mut gpui_kit::Window, &mut gpui_kit::Context<Fulgur>)>;
 
 /// A remote save requested from the UI thread.
@@ -171,7 +171,7 @@ pub struct RemoteSaveRequest {
     /// What the save does if the file changed on the server
     pub(crate) disk_change_policy: DiskChangePolicy,
     /// Runs after a successful save; dropped unrun when the save fails or is superseded
-    pub on_saved: Option<RemoteSaveContinuation>,
+    pub on_saved: Option<SaveContinuation>,
 }
 
 /// Inputs required to execute a remote save in the SSH worker thread.
@@ -187,7 +187,7 @@ pub struct RemoteSaveTaskParams {
     pub baseline: RemoteBaseline,
     pub remote_save_permit: RemoteSavePermit,
     /// Runs after a successful save; dropped unrun when the save fails or is superseded
-    pub on_saved: Option<RemoteSaveContinuation>,
+    pub on_saved: Option<SaveContinuation>,
 }
 
 #[cfg(test)]

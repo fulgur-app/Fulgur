@@ -113,7 +113,7 @@ impl Fulgur {
                             encoding: UTF_8.to_string(),
                             fingerprint,
                         };
-                        this.finalize_save_as(tab_id, &path, encoded, window, cx);
+                        this.finalize_save_as(tab_id, &path, encoded, None, window, cx);
                     });
                     true
                 })

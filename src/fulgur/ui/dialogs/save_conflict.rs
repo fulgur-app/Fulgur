@@ -171,7 +171,7 @@ impl Fulgur {
         }
         match choice {
             SaveConflictChoice::Overwrite => {
-                self.save_editor_tab(tab_id, DiskChangePolicy::Overwrite, window, cx);
+                self.save_editor_tab(tab_id, DiskChangePolicy::Overwrite, None, window, cx);
             }
             SaveConflictChoice::LoadNewer => match file {
                 ConflictedFile::Local(path) => {

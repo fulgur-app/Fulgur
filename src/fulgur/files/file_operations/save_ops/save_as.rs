@@ -1,3 +1,4 @@
+use super::super::SaveContinuation;
 use super::completion::{SaveCompletion, SavedSnapshot};
 use super::save_as_duplicates::canonical_destination;
 use super::snapshot::{EncodedSave, SaveSnapshot};
@@ -20,10 +21,36 @@ impl Fulgur {
         if self.tabs.is_empty() || self.refuse_save_of_unloaded_tab(window, cx) {
             return;
         }
-        let Some(editor_tab) = self.active_tab(cx).and_then(Tab::as_editor) else {
+        let Some(tab_id) = self
+            .active_tab(cx)
+            .and_then(Tab::as_editor)
+            .map(|editor_tab| editor_tab.id)
+        else {
             return;
         };
-        let (tab_id, encoding) = (editor_tab.id, editor_tab.encoding.clone());
+        self.save_tab_as(tab_id, None, window, cx);
+    }
+
+    /// Ask where to save an editor tab, then write it there in the background.
+    ///
+    /// ### Arguments
+    /// - `tab_id`: Stable identifier of the editor tab to save
+    /// - `on_saved`: Runs once the write succeeds and the tab points at its new file
+    /// - `window`: The window to save the file as in
+    /// - `cx`: The application context
+    pub(crate) fn save_tab_as(
+        &mut self,
+        tab_id: TabId,
+        on_saved: Option<SaveContinuation>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(encoding) = self
+            .tab_entity_of(tab_id, cx)
+            .and_then(|tab| Some(tab.read(cx).as_editor()?.encoding.clone()))
+        else {
+            return;
+        };
         let Some(path_future) = self.prompt_for_save_as_path(tab_id, cx) else {
             return;
         };
@@ -56,7 +83,7 @@ impl Fulgur {
                                 encoding,
                                 fingerprint,
                             };
-                            this.finalize_save_as(tab_id, &path, encoded, window, cx);
+                            this.finalize_save_as(tab_id, &path, encoded, on_saved, window, cx);
                         }
                         Err(contents) => {
                             Self::show_lossy_save_as_dialog(
@@ -147,6 +174,8 @@ impl Fulgur {
     /// - `path`: The chosen destination path
     /// - `encoded`: The encoded bytes, their encoding label, and the identity of
     ///   the editor text they encode
+    /// - `on_saved`: Runs once the write succeeds and the tab points at its new
+    ///   file; dropped unrun when the save is refused or fails
     /// - `window`: The window context
     /// - `cx`: The application context
     pub(crate) fn finalize_save_as(
@@ -154,6 +183,7 @@ impl Fulgur {
         tab_id: TabId,
         path: &Path,
         encoded: EncodedSave,
+        on_saved: Option<SaveContinuation>,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
@@ -179,6 +209,7 @@ impl Fulgur {
         let completion = SaveCompletion {
             tab_id,
             path: path.to_path_buf(),
+            on_saved,
         };
         let saved = SavedSnapshot {
             byte_len: bytes.len(),
@@ -251,6 +282,7 @@ impl Fulgur {
                     log::warn!("Save As completed, but tab {tab_id} no longer exists");
                 }
                 self.resume_after_local_save(tab_id, window, cx);
+                self.run_on_saved(completion, window, cx);
             }
             Err(e) => {
                 self.cancel_close_after_failed_local_save(tab_id, cx);
@@ -321,7 +353,7 @@ mod tests {
                     encoding: UTF_8.to_string(),
                     fingerprint: prepared.fingerprint,
                 };
-                this.finalize_save_as(first_tab_id, &renamed_path, encoded, window, cx);
+                this.finalize_save_as(first_tab_id, &renamed_path, encoded, None, window, cx);
                 let first_editor = this
                     .tabs
                     .first()

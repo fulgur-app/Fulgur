@@ -297,7 +297,7 @@ mod tests {
                     encoding: UTF_8.to_string(),
                     fingerprint: prepared.fingerprint,
                 };
-                this.finalize_save_as(tab_id, path, encoded, window, cx);
+                this.finalize_save_as(tab_id, path, encoded, None, window, cx);
                 tab_id
             })
         });

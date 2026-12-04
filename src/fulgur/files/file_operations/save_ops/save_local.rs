@@ -1,4 +1,4 @@
-use super::super::{EncodedContents, RemoteSaveRequest, encode_for_save};
+use super::super::{EncodedContents, RemoteSaveRequest, SaveContinuation, encode_for_save};
 use super::completion::{SaveCompletion, SavedSnapshot};
 use super::snapshot::SaveSnapshot;
 use crate::fulgur::ui::dialogs::save_conflict::ConflictedFile;
@@ -118,7 +118,7 @@ impl Fulgur {
         else {
             return;
         };
-        self.save_editor_tab(tab_id, DiskChangePolicy::Prompt, window, cx);
+        self.save_editor_tab(tab_id, DiskChangePolicy::Prompt, None, window, cx);
     }
 
     /// Save an editor tab to its backing location
@@ -126,12 +126,15 @@ impl Fulgur {
     /// ### Arguments
     /// - `tab_id`: Stable identifier of the tab to save
     /// - `disk_change_policy`: What the save does if the file changed since it was loaded
+    /// - `on_saved`: Runs once the write succeeds; dropped unrun when the save is
+    ///   refused or fails
     /// - `window`: The window to save the file in
     /// - `cx`: The application context
     pub(crate) fn save_editor_tab(
         &mut self,
         tab_id: TabId,
         disk_change_policy: DiskChangePolicy,
+        on_saved: Option<SaveContinuation>,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
@@ -179,7 +182,12 @@ impl Fulgur {
                         DiskChangePolicy::Overwrite => None,
                     },
                 };
-                self.spawn_local_save(tab_id, target, snapshot, encoding, window, cx);
+                let completion = SaveCompletion {
+                    tab_id,
+                    path: target.path.clone(),
+                    on_saved,
+                };
+                self.spawn_local_save(completion, target, snapshot, encoding, window, cx);
             }
             TabLocation::Remote(spec) => {
                 let contents = snapshot.into_string();
@@ -193,7 +201,7 @@ impl Fulgur {
                     contents,
                     bytes,
                     disk_change_policy,
-                    on_saved: None,
+                    on_saved,
                 };
                 self.save_remote_file(window, cx, request);
             }
@@ -204,7 +212,7 @@ impl Fulgur {
     /// Dispatch the background encoding and atomic write of a local tab's content.
     ///
     /// ### Arguments
-    /// - `tab_id`: Stable identifier of the editor tab being saved
+    /// - `completion`: The tab being saved and the work to run once it is written
     /// - `target`: Destination path and the disk state the write expects to replace
     /// - `snapshot`: The editor text to write
     /// - `encoding`: The encoding label to write the text in
@@ -212,14 +220,14 @@ impl Fulgur {
     /// - `cx`: The application context
     fn spawn_local_save(
         &mut self,
-        tab_id: TabId,
+        completion: SaveCompletion,
         target: LocalSaveTarget,
         snapshot: SaveSnapshot,
         encoding: String,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        if self.inflight_saves.contains_key(&tab_id) {
+        if self.inflight_saves.contains_key(&completion.tab_id) {
             log::debug!(
                 "Save already in flight for {}; skipping duplicate save",
                 target.path.display()
@@ -227,11 +235,8 @@ impl Fulgur {
             return;
         }
         log::debug!("Saving file: {}", target.path.display());
-        self.inflight_saves.insert(tab_id, target.path.clone());
-        let completion = SaveCompletion {
-            tab_id,
-            path: target.path.clone(),
-        };
+        self.inflight_saves
+            .insert(completion.tab_id, target.path.clone());
         cx.notify();
         cx.spawn_in(window, async move |view, window| {
             let write_result = window
@@ -281,6 +286,7 @@ impl Fulgur {
                 cx.notify();
                 crate::fulgur::state::schedule_session_autosave(cx);
                 self.resume_after_local_save(completion.tab_id, window, cx);
+                self.run_on_saved(completion, window, cx);
             }
             Ok(LocalWriteOutcome::ChangedOnDisk) => {
                 log::warn!(
@@ -693,6 +699,7 @@ mod tests {
                     &SaveCompletion {
                         tab_id,
                         path: path.clone(),
+                        on_saved: None,
                     },
                     Err(anyhow::anyhow!("delayed write failed")),
                     window,
@@ -909,6 +916,7 @@ mod tests {
                     &SaveCompletion {
                         tab_id,
                         path: path.clone(),
+                        on_saved: None,
                     },
                     Ok(LocalWriteOutcome::ChangedOnDisk),
                     window,
@@ -942,6 +950,7 @@ mod tests {
                     &SaveCompletion {
                         tab_id,
                         path: path.clone(),
+                        on_saved: None,
                     },
                     Ok(LocalWriteOutcome::Written(written.clone(), saved)),
                     window,

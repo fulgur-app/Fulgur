@@ -10,7 +10,7 @@ use gpui_kit::{
 use std::rc::Rc;
 
 use crate::fulgur::Fulgur;
-use crate::fulgur::files::file_operations::RemoteSaveContinuation;
+use crate::fulgur::files::file_operations::SaveContinuation;
 use crate::fulgur::ui::tabs::editor_tab::ContentRevision;
 use crate::fulgur::ui::tabs::tab::TabId;
 use crate::fulgur::window_manager::WindowManager;
@@ -359,7 +359,7 @@ impl Fulgur {
                 }
             }
             LargeFileCloseChoice::Save => {
-                let resume: RemoteSaveContinuation = Rc::new(move |_, _, cx| {
+                let resume: SaveContinuation = Rc::new(move |_, _, cx| {
                     let plan = plan.clone();
                     cx.defer(move |cx| Self::drive_close_plan(plan, cx));
                 });
