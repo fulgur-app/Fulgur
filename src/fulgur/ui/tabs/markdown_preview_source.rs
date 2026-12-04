@@ -6,7 +6,7 @@ use crate::fulgur::ui::tabs::tab::TabId;
 use gpui_kit::base::text::TaskToggleEvent;
 use gpui_kit::component::input::{EditorState, InputEvent};
 use gpui_kit::component::text::TextViewState;
-use gpui_kit::{App, AppContext, Context, Entity, Subscription, WeakEntity, Window};
+use gpui_kit::{App, AppContext, Context, Entity, SharedString, Subscription, WeakEntity, Window};
 use std::ops::Range;
 use std::path::{Path, PathBuf};
 
@@ -71,6 +71,26 @@ impl MarkdownPreviewSource {
     /// - `TabId`: The source editor tab identifier
     pub fn source_tab_id(&self) -> TabId {
         self.source_tab_id
+    }
+
+    /// Return the current title of the source editor tab.
+    ///
+    /// ### Arguments
+    /// - `cx`: The application context
+    ///
+    /// ### Returns
+    /// - `Some(SharedString)`: The source tab's title, read live so that a
+    ///   Save As, rename or remote load is reflected immediately
+    /// - `None`: If the source tab is gone
+    pub fn source_title(&self, cx: &App) -> Option<SharedString> {
+        Some(
+            self.source_tab
+                .upgrade()?
+                .read(cx)
+                .as_editor()?
+                .title
+                .clone(),
+        )
     }
 
     /// Return the directory used to resolve relative images and links.

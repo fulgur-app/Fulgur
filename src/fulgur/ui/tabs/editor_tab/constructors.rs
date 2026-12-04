@@ -9,7 +9,7 @@ use crate::fulgur::settings::EditorSettings;
 use crate::fulgur::sync::share::ShareOrigin;
 use crate::fulgur::sync::ssh::sftp::RemoteBaseline;
 use crate::fulgur::sync::ssh::url::RemoteSpec;
-use crate::fulgur::ui::components_utils::{UNTITLED, UTF_8};
+use crate::fulgur::ui::components_utils::UTF_8;
 use crate::fulgur::ui::tabs::tab::TabId;
 use gpui_kit::{App, AppContext, SharedString, Window};
 use std::path::PathBuf;
@@ -207,14 +207,8 @@ impl EditorTab {
         } else {
             super::content_fingerprint_from_str(&params.contents)
         };
-        let file_name = params
-            .path
-            .file_name()
-            .and_then(|n| n.to_str())
-            .unwrap_or(UNTITLED)
-            .to_string();
-
-        let language = language_from_content(&file_name, &params.contents);
+        let title = super::local_file_title(&params.path);
+        let language = language_from_content(&title, &params.contents);
         let (csv_view_mode, csv_delimiter) = initial_csv_state(language, &params.contents);
         let content = cx.new(|cx| {
             super::make_input_state(
@@ -228,7 +222,7 @@ impl EditorTab {
         });
         Self {
             id: params.id,
-            title: file_name.into(),
+            title,
             content,
             location: TabLocation::Local(params.path),
             modified: params.is_modified,
@@ -390,12 +384,7 @@ impl EditorTab {
         cx: &mut App,
         settings: &EditorSettings,
     ) -> Self {
-        let file_name = spec
-            .path
-            .rsplit('/')
-            .next()
-            .unwrap_or(&spec.path)
-            .to_string();
+        let file_name = spec.file_name().to_string();
         let language = language_from_content(&file_name, "");
         let (csv_view_mode, csv_delimiter) = initial_csv_state(language, "");
         let (original_content_hash, original_content_len) = super::content_fingerprint_from_str("");
@@ -461,13 +450,7 @@ impl EditorTab {
         cx: &mut App,
         settings: &EditorSettings,
     ) -> Self {
-        let file_name = result
-            .spec
-            .path
-            .rsplit('/')
-            .next()
-            .unwrap_or(&result.spec.path)
-            .to_string();
+        let file_name = result.spec.file_name().to_string();
         let language = language_from_content(&file_name, &result.content);
         let (csv_view_mode, csv_delimiter) = initial_csv_state(language, &result.content);
         let (original_content_hash, original_content_len) =

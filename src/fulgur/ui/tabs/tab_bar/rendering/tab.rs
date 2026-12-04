@@ -84,7 +84,7 @@ impl TabBar {
             .id(("tab", tab_id.0))
             .role(Role::Tab)
             .aria_selected(is_active)
-            .aria_label(tab.title())
+            .aria_label(tab.title(cx))
             .test_support()
             .flex()
             .items_center()
@@ -143,7 +143,7 @@ impl TabBar {
                     .build(window, cx)
                 });
         }
-        let (filename, folder) = Self::get_tab_display_title(tab, filename_counts);
+        let (filename, folder) = Self::get_tab_display_title(tab, filename_counts, cx);
         let modified_indicator = if tab.is_modified() { " •" } else { "" };
         let color_style = fulgur.settings.app_settings.tab_color_style;
         let theme_title_color = if is_active {
@@ -193,7 +193,7 @@ impl TabBar {
             );
         }
         let is_markdown_preview = tab.as_markdown_preview().is_some();
-        let title = tab.title();
+        let title = tab.title(cx);
         let is_modified = tab.is_modified();
         let mut tab_with_content = tab_div
             .child(title_container)

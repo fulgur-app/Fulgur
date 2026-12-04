@@ -1,8 +1,6 @@
 use super::watcher::FileWatchEvent;
 use crate::fulgur::Fulgur;
-use crate::fulgur::editor_tab::TabLocation;
 use crate::fulgur::tab::Tab;
-use crate::fulgur::ui::components_utils::UNTITLED;
 use gpui_kit::{Context, Window};
 use std::path::{Path, PathBuf};
 
@@ -141,14 +139,7 @@ impl Fulgur {
                     self.watch_file(&to);
                     tab_entity.update(cx, |tab, cx| {
                         if let Some(editor_tab) = tab.as_editor_mut() {
-                            editor_tab.location = TabLocation::Local(to.clone());
-                            editor_tab.title = to
-                                .file_name()
-                                .and_then(|n| n.to_str())
-                                .unwrap_or(UNTITLED)
-                                .to_string()
-                                .into();
-                            editor_tab.update_language(cx);
+                            editor_tab.retarget_local(to.clone(), cx);
                             cx.notify();
                         }
                     });

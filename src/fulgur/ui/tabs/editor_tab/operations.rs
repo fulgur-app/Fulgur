@@ -1,6 +1,6 @@
 use super::{
     ContentRevision, CsvViewMode, EditorTab, FileMissingProbe, Jump, TabLocation,
-    hex_color_provider,
+    hex_color_provider, local_file_title,
 };
 use crate::fulgur::languages::supported_languages::{
     SupportedLanguage, language_from_rope, language_registry_name,
@@ -10,6 +10,7 @@ use crate::fulgur::ui::components_utils::UNTITLED;
 use gpui_kit::component::input::{DocumentColorProvider, EditorState, InputEvent, Position};
 use gpui_kit::{App, Context, Window};
 use std::ops::Range;
+use std::path::PathBuf;
 use std::rc::Rc;
 use std::time::SystemTime;
 
@@ -481,6 +482,18 @@ impl EditorTab {
     /// - `bool`: `true` when the tab has no associated file
     pub fn is_renameable(&self) -> bool {
         !self.location.has_backing_file()
+    }
+
+    /// Point the tab at a local file, taking its name as title and
+    /// re-detecting the language from it
+    ///
+    /// ### Arguments
+    /// - `path`: The local file the tab now stands for
+    /// - `cx`: The application context
+    pub fn retarget_local(&mut self, path: PathBuf, cx: &mut App) {
+        self.title = local_file_title(&path);
+        self.location = TabLocation::Local(path);
+        self.update_language(cx);
     }
 
     /// Update the language/syntax highlighting based on the file extension

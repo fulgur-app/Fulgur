@@ -230,7 +230,7 @@ impl UiDriver {
                 .read(cx)
                 .tabs
                 .iter()
-                .map(|tab| tab.read(cx).title().to_string())
+                .map(|tab| tab.read(cx).title(cx).to_string())
                 .collect()
         })
     }

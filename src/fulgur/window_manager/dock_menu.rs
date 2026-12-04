@@ -26,13 +26,14 @@ fn menu_tab_path(tab: &Tab) -> Option<&Path> {
 /// ### Arguments
 /// - `menu_tab`: The stored snapshot entry
 /// - `tab`: The live tab at the same position
+/// - `cx`: The application context, used to read a preview's source tab
 ///
 /// ### Returns
 /// - `true`: The entry's path and title match the tab
 /// - `false`: The tab's path or title changed since the snapshot
 #[cfg(any(target_os = "macos", target_os = "windows"))]
-fn menu_tab_matches(menu_tab: &super::system_menus::WindowMenuTab, tab: &Tab) -> bool {
-    menu_tab.path.as_deref() == menu_tab_path(tab) && menu_tab.title == tab.title()
+fn menu_tab_matches(menu_tab: &super::system_menus::WindowMenuTab, tab: &Tab, cx: &App) -> bool {
+    menu_tab.path.as_deref() == menu_tab_path(tab) && menu_tab.title == tab.title(cx)
 }
 
 impl Fulgur {
@@ -52,7 +53,7 @@ impl Fulgur {
                     && stored
                         .iter()
                         .zip(&self.tabs)
-                        .all(|(menu_tab, tab)| menu_tab_matches(menu_tab, tab.read(cx)))
+                        .all(|(menu_tab, tab)| menu_tab_matches(menu_tab, tab.read(cx), cx))
             });
         if unchanged {
             return;
@@ -64,7 +65,7 @@ impl Fulgur {
                 let tab = tab.read(cx);
                 WindowMenuTab {
                     path: menu_tab_path(tab).map(Path::to_path_buf),
-                    title: tab.title(),
+                    title: tab.title(cx),
                 }
             })
             .collect();
@@ -87,7 +88,7 @@ impl Fulgur {
         cx: &mut Context<Self>,
     ) {
         let path = action.0.clone();
-        self.activate_tab_matching(move |tab| tab.has_file_path(&path), window, cx);
+        self.activate_tab_matching(move |tab, _cx| tab.has_file_path(&path), window, cx);
     }
 
     /// Handle the `DockActivateTabByTitle` action: focus the tab with the given title,
@@ -104,7 +105,7 @@ impl Fulgur {
         cx: &mut Context<Self>,
     ) {
         let title = action.0.clone();
-        self.activate_tab_matching(move |tab| tab.title() == title, window, cx);
+        self.activate_tab_matching(move |tab, cx| tab.title(cx) == title, window, cx);
     }
 
     /// Activate the first tab satisfying a predicate, searching this window first
@@ -115,7 +116,7 @@ impl Fulgur {
     /// - `cx`: The application context
     fn activate_tab_matching(
         &mut self,
-        matches: impl Fn(&Tab) -> bool + 'static,
+        matches: impl Fn(&Tab, &App) -> bool + 'static,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
@@ -166,7 +167,7 @@ impl Fulgur {
     /// - `None`: If no other live window holds a matching tab
     fn find_other_window_with_tab(
         &self,
-        matches: &impl Fn(&Tab) -> bool,
+        matches: &impl Fn(&Tab, &App) -> bool,
         cx: &App,
     ) -> Option<(WindowId, Entity<Fulgur>)> {
         let manager = cx.global::<WindowManager>();

@@ -14,10 +14,10 @@ impl Fulgur {
     #[must_use]
     pub fn find_tab_matching(
         &self,
-        matches: impl Fn(&Tab) -> bool,
+        matches: impl Fn(&Tab, &gpui_kit::App) -> bool,
         cx: &gpui_kit::App,
     ) -> Option<usize> {
-        self.tabs.iter().position(|tab| matches(tab.read(cx)))
+        self.tabs.iter().position(|tab| matches(tab.read(cx), cx))
     }
 
     /// Find the index of a tab with the given file path
@@ -31,7 +31,7 @@ impl Fulgur {
     /// - `None`: If the tab was not found
     #[must_use]
     pub fn find_tab_by_path(&self, path: &Path, cx: &gpui_kit::App) -> Option<usize> {
-        self.find_tab_matching(|tab| tab.has_file_path(path), cx)
+        self.find_tab_matching(|tab, _cx| tab.has_file_path(path), cx)
     }
 
     /// Find the index of an editor tab opened from the same remote location.

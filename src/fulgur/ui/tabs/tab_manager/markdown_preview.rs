@@ -8,15 +8,14 @@ use crate::fulgur::{
         tab::TabId,
     },
 };
-use gpui_kit::{App, Context, Entity, SharedString, Window};
+use gpui_kit::{App, Context, Entity, Window};
 
 impl Fulgur {
     /// Build a Markdown preview tab bound to a source editor tab
     ///
     /// ### Arguments
     /// - `source_tab_id`: Identifier of the editor tab the preview mirrors
-    /// - `source_title`: Title of the source editor tab, used to derive the preview title
-    /// - `source_tab`: The source editor tab, whose content the preview renders
+    /// - `source_tab`: The source editor tab, whose content and title the preview follows
     /// - `cx`: The application context, used to allocate the per-preview source
     ///
     /// ### Returns
@@ -25,14 +24,12 @@ impl Fulgur {
     fn build_preview_tab(
         &mut self,
         source_tab_id: TabId,
-        source_title: &str,
         source_tab: &Entity<Tab>,
         cx: &mut Context<Self>,
     ) -> Option<Tab> {
         let preview = MarkdownPreviewSource::for_editor_tab(source_tab, cx)?;
         Some(Tab::MarkdownPreview(MarkdownPreviewTab {
             id: self.allocate_tab_id(),
-            title: SharedString::from(format!("Preview - {source_title}")),
             source_tab_id,
             preview,
         }))
@@ -45,13 +42,13 @@ impl Fulgur {
     /// - `cx`: The application context
     ///
     /// ### Returns
-    /// - `Some((TabId, SharedString, Entity<Tab>))`: The tab is a Markdown editor tab eligible for a preview
+    /// - `Some((TabId, Entity<Tab>))`: The tab is a Markdown editor tab eligible for a preview
     /// - `None`: The position holds no tab, a non-editor tab, a large file, or a non-Markdown language
     fn markdown_preview_source_at(
         &self,
         tab_index: usize,
         cx: &App,
-    ) -> Option<(TabId, SharedString, Entity<Tab>)> {
+    ) -> Option<(TabId, Entity<Tab>)> {
         let tab = self.tabs.get(tab_index)?;
         match tab.read(cx) {
             Tab::Editor(editor_tab)
@@ -59,7 +56,7 @@ impl Fulgur {
                     && (editor_tab.language == SupportedLanguage::Markdown
                         || editor_tab.language == SupportedLanguage::MarkdownInline) =>
             {
-                Some((editor_tab.id, editor_tab.title.clone(), tab.clone()))
+                Some((editor_tab.id, tab.clone()))
             }
             _ => None,
         }
@@ -94,14 +91,11 @@ impl Fulgur {
             if editor_tab.large_file {
                 return;
             }
-            let source_title = editor_tab.title.clone();
             let editor_pos = self.active_tab_index(cx).unwrap_or(0);
             let Some(source_tab) = self.tabs.get(editor_pos).cloned() else {
                 return;
             };
-            let Some(preview_tab) =
-                self.build_preview_tab(editor_id, &source_title, &source_tab, cx)
-            else {
+            let Some(preview_tab) = self.build_preview_tab(editor_id, &source_tab, cx) else {
                 return;
             };
             self.tabs
@@ -125,10 +119,8 @@ impl Fulgur {
         let mut offset = 0;
         for orig_idx in 0..original_count {
             let actual_idx = orig_idx + offset;
-            if let Some((editor_id, title, source_tab)) =
-                self.markdown_preview_source_at(actual_idx, cx)
-                && let Some(preview_tab) =
-                    self.build_preview_tab(editor_id, &title, &source_tab, cx)
+            if let Some((editor_id, source_tab)) = self.markdown_preview_source_at(actual_idx, cx)
+                && let Some(preview_tab) = self.build_preview_tab(editor_id, &source_tab, cx)
             {
                 self.tabs
                     .insert(actual_idx + 1, preview_tab.into_entity(cx));
@@ -153,9 +145,8 @@ impl Fulgur {
         {
             return;
         }
-        if let Some((editor_id, title, source_tab)) =
-            self.markdown_preview_source_at(editor_tab_index, cx)
-            && let Some(preview_tab) = self.build_preview_tab(editor_id, &title, &source_tab, cx)
+        if let Some((editor_id, source_tab)) = self.markdown_preview_source_at(editor_tab_index, cx)
+            && let Some(preview_tab) = self.build_preview_tab(editor_id, &source_tab, cx)
         {
             self.tabs
                 .insert(editor_tab_index + 1, preview_tab.into_entity(cx));

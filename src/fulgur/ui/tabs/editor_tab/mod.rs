@@ -22,7 +22,7 @@ pub use operations::{replace_editor_range, replace_editor_text, replace_editor_t
 use gpui_kit::component::input::{EditorState, Rope, TabSize};
 use gpui_kit::component::table::TableState;
 use gpui_kit::{App, AppContext, Context, Entity, SharedString, Window};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::time::SystemTime;
 
@@ -31,6 +31,7 @@ use crate::fulgur::languages::supported_languages::{SupportedLanguage, language_
 use crate::fulgur::settings::EditorSettings;
 use crate::fulgur::sync::ssh::sftp::RemoteBaseline;
 use crate::fulgur::ui::bars::search_bar::{SearchBarSnapshot, TabSearchBar};
+use crate::fulgur::ui::components_utils::UNTITLED;
 use crate::fulgur::ui::tabs::color_tag::ColorTag;
 use crate::fulgur::ui::tabs::tab::TabId;
 
@@ -47,6 +48,22 @@ pub const LARGE_FILE_THRESHOLD_BYTES: u64 = 50 * 1024 * 1024;
 /// - `bool`: `true` when the length exceeds `LARGE_FILE_THRESHOLD_BYTES`
 pub fn is_large_file(content_len: usize) -> bool {
     content_len as u64 > LARGE_FILE_THRESHOLD_BYTES
+}
+
+/// Derive the tab title of a local file from its path.
+///
+/// ### Arguments
+/// - `path`: The local file path
+///
+/// ### Returns
+/// - `SharedString`: The file name, or `UNTITLED` when the path has no
+///   UTF-8 file name
+pub(crate) fn local_file_title(path: &Path) -> SharedString {
+    path.file_name()
+        .and_then(|name| name.to_str())
+        .unwrap_or(UNTITLED)
+        .to_string()
+        .into()
 }
 
 /// How a session snapshot learns that a local tab's file is gone.
