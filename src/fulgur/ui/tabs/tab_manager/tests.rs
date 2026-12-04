@@ -849,6 +849,69 @@ fn test_open_markdown_preview_tab_toggle_removes_preview_tab(cx: &mut TestAppCon
     });
 }
 
+/// Read the title of the first Markdown preview tab of a window
+///
+/// ### Arguments
+/// - `fulgur`: The window state holding the preview
+/// - `cx`: The application context
+///
+/// ### Returns
+/// - `String`: The preview tab's title
+fn preview_tab_title(fulgur: &Fulgur, cx: &App) -> String {
+    fulgur
+        .tabs
+        .iter()
+        .find(|tab| tab.read(cx).as_markdown_preview().is_some())
+        .expect("expected a preview tab")
+        .read(cx)
+        .title(cx)
+        .to_string()
+}
+
+#[gpui_kit::test]
+fn test_preview_tab_title_follows_a_renamed_source(cx: &mut TestAppContext) {
+    let (fulgur, mut visual_cx) = setup_fulgur(cx);
+    visual_cx.update(|window, cx| {
+        fulgur.update(cx, |this, cx| {
+            this.update_active_editor_tab(cx, |editor, _| {
+                editor.language = SupportedLanguage::Markdown;
+            });
+            let source_id = this.active_tab_id.expect("expected an active tab");
+            let source_title = this.active_tab(cx).expect("active tab").title(cx);
+            this.open_markdown_preview_tab(window, cx);
+            assert_eq!(
+                preview_tab_title(this, cx),
+                format!("Preview - {source_title}")
+            );
+
+            assert!(this.rename_tab(source_id, "notes.md", window, cx));
+
+            assert_eq!(preview_tab_title(this, cx), "Preview - notes.md");
+        });
+    });
+}
+
+#[gpui_kit::test]
+fn test_preview_tab_title_follows_a_retargeted_source(cx: &mut TestAppContext) {
+    let (fulgur, mut visual_cx) = setup_fulgur(cx);
+    let dir = std::env::temp_dir().join("fulgur_preview_title_docs");
+    visual_cx.update(|window, cx| {
+        fulgur.update(cx, |this, cx| {
+            this.update_active_editor_tab(cx, |editor, _| {
+                editor.language = SupportedLanguage::Markdown;
+            });
+            let source_id = this.active_tab_id.expect("expected an active tab");
+            this.open_markdown_preview_tab(window, cx);
+
+            this.update_editor_tab(source_id, cx, |editor, cx| {
+                editor.retarget_local(dir.join("moved.md"), cx);
+            });
+
+            assert_eq!(preview_tab_title(this, cx), "Preview - moved.md");
+        });
+    });
+}
+
 #[gpui_kit::test]
 fn test_open_markdown_preview_tab_is_noop_in_panel_mode(cx: &mut TestAppContext) {
     let (fulgur, mut visual_cx) = setup_fulgur(cx);

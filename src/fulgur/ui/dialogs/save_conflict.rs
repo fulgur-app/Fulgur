@@ -53,7 +53,7 @@ impl ConflictedFile {
     fn file_name(&self) -> &str {
         match self {
             Self::Local(path) => path.file_name().and_then(|name| name.to_str()),
-            Self::Remote { spec, .. } => spec.path.rsplit('/').next(),
+            Self::Remote { spec, .. } => Some(spec.file_name()),
         }
         .unwrap_or("file")
     }

@@ -106,7 +106,7 @@ impl Fulgur {
         else {
             return false;
         };
-        let file_name = spec.path.rsplit('/').next().unwrap_or(&spec.path);
+        let file_name = spec.file_name();
         let message = format!("File '{file_name}' is already open in another window");
         window.push_notification((NotificationType::Info, SharedString::from(message)), cx);
         log::debug!(

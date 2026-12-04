@@ -1,8 +1,4 @@
-use crate::fulgur::{
-    Fulgur,
-    tab::{Tab, TabId},
-    ui::components_utils::MAX_TAB_NAME_LENGTH,
-};
+use crate::fulgur::{Fulgur, tab::TabId, ui::components_utils::MAX_TAB_NAME_LENGTH};
 use gpui_kit::{Context, Window};
 
 impl Fulgur {
@@ -33,39 +29,10 @@ impl Fulgur {
         };
         let renamed = tab_entity.update(cx, |tab, cx| tab.rename_editor(&new_name, cx));
         if renamed {
-            self.retitle_preview_tabs_of(tab_id, &new_name, cx);
             self.save_state_async(cx, window);
             cx.notify();
         }
         renamed
-    }
-
-    /// Refresh the title of the Markdown preview tabs of a renamed editor tab
-    ///
-    /// ### Arguments
-    /// - `tab_id`: The identifier of the renamed editor tab
-    /// - `new_name`: The new name of the renamed editor tab
-    /// - `cx`: The application context
-    fn retitle_preview_tabs_of(&self, tab_id: TabId, new_name: &str, cx: &mut Context<Self>) {
-        let previews: Vec<_> = self
-            .tabs
-            .iter()
-            .filter(|tab| {
-                tab.read(cx)
-                    .as_markdown_preview()
-                    .is_some_and(|preview| preview.source_tab_id == tab_id)
-            })
-            .cloned()
-            .collect();
-        let title = gpui_kit::SharedString::from(format!("Preview - {new_name}"));
-        for preview in previews {
-            preview.update(cx, |tab, cx| {
-                if let Tab::MarkdownPreview(preview_tab) = tab {
-                    preview_tab.title = title.clone();
-                    cx.notify();
-                }
-            });
-        }
     }
 
     /// Reorder a tab from one index to another within this window.

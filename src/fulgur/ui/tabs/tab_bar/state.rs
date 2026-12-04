@@ -145,14 +145,16 @@ impl TabBar {
     /// ### Arguments
     /// - `tab`: The tab to get the title for
     /// - `filename_counts`: Precomputed filename frequencies for all open tabs
+    /// - `cx`: The application context, used to read a preview's source tab
     ///
     /// ### Returns
     /// - `(String, Option<String>)`: A tuple of (filename, optional parent folder)
     pub(crate) fn get_tab_display_title(
         tab: &Tab,
         filename_counts: &HashMap<String, usize>,
+        cx: &App,
     ) -> (String, Option<String>) {
-        let base_title = tab.title();
+        let base_title = tab.title(cx);
         if let Some(editor_tab) = tab.as_editor()
             && let Some(path) = editor_tab.file_path()
         {

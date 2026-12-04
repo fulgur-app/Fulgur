@@ -3,6 +3,7 @@
 mod edit_save_restore;
 mod external_conflict;
 mod find_replace;
+mod markdown_preview;
 mod unsaved_close;
 
 use crate::fulgur::ui::menus::OpenFile;

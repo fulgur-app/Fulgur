@@ -32,6 +32,15 @@ impl RemoteSpec {
             && self.user == other.user
             && self.path == other.path
     }
+
+    /// Return the last segment of the remote path, used as the file's display name.
+    ///
+    /// ### Returns
+    /// - `&str`: The text after the last `/`, or the whole path when it has none
+    #[must_use]
+    pub fn file_name(&self) -> &str {
+        self.path.rsplit('/').next().unwrap_or(&self.path)
+    }
 }
 
 /// Build a stable `ssh://` URL from a `RemoteSpec` for persistence and recents.

@@ -100,7 +100,7 @@ mod tests {
                 .first()
                 .expect("expected at least one tab")
                 .read(cx)
-                .title()
+                .title(cx)
                 .to_string()
         })
     }

@@ -115,7 +115,7 @@ impl Fulgur {
                         spec.host,
                         spec.path
                     );
-                    let file_name = spec.path.rsplit('/').next().unwrap_or(&spec.path);
+                    let file_name = spec.file_name();
                     window.push_notification(
                         (
                             NotificationType::Warning,
@@ -219,14 +219,7 @@ impl Fulgur {
                 remote_file.file_size,
                 remote_file.version.and_then(|version| version.modified()),
             );
-            let filename = remote_file
-                .spec
-                .path
-                .rsplit('/')
-                .next()
-                .unwrap_or(&remote_file.spec.path)
-                .to_string();
-            editor_tab.title = filename.into();
+            editor_tab.title = remote_file.spec.file_name().to_string().into();
             let language = crate::fulgur::languages::supported_languages::language_from_content(
                 editor_tab.title.as_ref(),
                 &remote_file.content,

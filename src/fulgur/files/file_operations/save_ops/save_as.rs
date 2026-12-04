@@ -3,10 +3,7 @@ use super::completion::{SaveCompletion, SavedSnapshot};
 use super::save_as_duplicates::canonical_destination;
 use super::snapshot::{EncodedSave, SaveSnapshot};
 use crate::fulgur::ui::tabs::tab::TabId;
-use crate::fulgur::{
-    Fulgur, editor_tab::TabLocation, tab::Tab, ui::components_utils::UNTITLED,
-    utils::atomic_write::atomic_write_file,
-};
+use crate::fulgur::{Fulgur, tab::Tab, utils::atomic_write::atomic_write_file};
 use gpui_kit::{App, Context, Window};
 use std::fs::Metadata;
 use std::path::{Path, PathBuf};
@@ -145,14 +142,7 @@ impl Fulgur {
             .tab_entity_of(tab_id, cx)
             .and_then(|tab| tab.read(cx).as_editor()?.file_path().cloned());
         self.update_editor_tab(tab_id, cx, |editor_tab, cx| {
-            editor_tab.location = TabLocation::Local(path.to_path_buf());
-            editor_tab.title = path
-                .file_name()
-                .and_then(|n| n.to_str())
-                .unwrap_or(UNTITLED)
-                .to_string()
-                .into();
-            editor_tab.update_language(cx);
+            editor_tab.retarget_local(path.to_path_buf(), cx);
             cx.notify();
         });
         cx.notify();

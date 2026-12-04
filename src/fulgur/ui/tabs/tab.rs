@@ -55,13 +55,16 @@ impl Tab {
 
     /// Get the tab title
     ///
+    /// ### Arguments
+    /// - `cx`: The application context, used to read a preview's source tab
+    ///
     /// ### Returns
     /// - `SharedString`: The title of the tab
-    pub fn title(&self) -> SharedString {
+    pub fn title(&self, cx: &App) -> SharedString {
         match self {
             Tab::Editor(tab) => tab.title.clone(),
             Tab::Settings(tab) => tab.title.clone(),
-            Tab::MarkdownPreview(tab) => tab.title.clone(),
+            Tab::MarkdownPreview(tab) => tab.title(cx),
         }
     }
 
