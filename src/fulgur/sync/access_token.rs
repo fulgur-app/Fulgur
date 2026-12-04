@@ -1,8 +1,9 @@
 use crate::fulgur::settings::ServerProfile;
 use crate::fulgur::sync::synchronization::{SynchronizationError, handle_ureq_error};
 use crate::fulgur::utils::crypto_helper::load_device_api_key_from_keychain;
+use crate::fulgur::utils::drop_guard::DropGuard;
 use fulgur_common::api::sync::AccessTokenResponse;
-use parking_lot::{Condvar, Mutex};
+use parking_lot::{Condvar, Mutex, MutexGuard};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
@@ -320,30 +321,43 @@ fn acquire_token(
         }
     }
 
-    // We're the thread responsible for refreshing the token
-    state.is_refreshing_token = true;
-
-    // Release lock while performing the network request
-    drop(state);
+    let _refresh = token_manager.begin_refresh(state);
 
     log::debug!("Access token expired or missing, requesting new token");
-    let token_response = request_access_token(profile, http_agent);
-    let mut state = token_manager.state.lock();
-    state.is_refreshing_token = false;
-    let token_response = match token_response {
-        Ok(response) => response,
-        Err(e) => {
-            token_manager.refresh_notify.notify_all();
-            return Err(e);
-        }
-    };
+    let token_response = request_access_token(profile, http_agent)?;
     let lifetime = Duration::from_secs(u64::try_from(token_response.expires_in).unwrap_or(0));
-    state.access_token = Some(token_response.access_token.clone());
-    state.token_refresh_at = Some(refresh_deadline(Instant::now(), lifetime));
-    token_manager.refresh_notify.notify_all();
+    {
+        let mut state = token_manager.state.lock();
+        state.access_token = Some(token_response.access_token.clone());
+        state.token_refresh_at = Some(refresh_deadline(Instant::now(), lifetime));
+    }
 
     log::debug!("Access token refreshed successfully");
     Ok((token_response.access_token, TokenSource::Minted))
+}
+
+impl TokenStateManager {
+    /// Claim the token refresh and release the lock for the network request
+    ///
+    /// ### Arguments
+    /// - `state`: The locked token state, released by this call
+    ///
+    /// ### Returns
+    /// - `DropGuard`: Ends the refresh when dropped, on success, error or panic
+    fn begin_refresh(&self, mut state: MutexGuard<'_, TokenState>) -> DropGuard<impl FnOnce()> {
+        state.is_refreshing_token = true;
+        drop(state);
+        DropGuard::new(move || self.end_refresh())
+    }
+
+    /// Clear the refresh flag and wake the threads waiting on the refresh
+    ///
+    /// Waiters re-check the cache, so this must run after a new token is stored.
+    fn end_refresh(&self) {
+        let mut state = self.state.lock();
+        state.is_refreshing_token = false;
+        self.refresh_notify.notify_all();
+    }
 }
 
 impl TokenStateManager {
@@ -367,10 +381,26 @@ impl TokenStateManager {
 
 #[cfg(test)]
 mod tests {
-    use super::{MAX_REFRESH_BUFFER, is_token_valid, refresh_deadline};
+    use super::{MAX_REFRESH_BUFFER, TokenStateManager, is_token_valid, refresh_deadline};
+    use std::panic::{AssertUnwindSafe, catch_unwind};
     use std::time::{Duration, Instant};
 
     const ONE_HOUR: Duration = Duration::from_hours(1);
+
+    #[test]
+    fn a_panicking_refresh_releases_the_refresh_flag() {
+        let manager = TokenStateManager::new();
+        let result = catch_unwind(AssertUnwindSafe(|| {
+            let _refresh = manager.begin_refresh(manager.state.lock());
+            assert!(manager.state.lock().is_refreshing_token);
+            panic!("simulated panic inside the token request");
+        }));
+        assert!(result.is_err());
+        assert!(
+            !manager.state.lock().is_refreshing_token,
+            "A panic during a refresh must not wedge every later token request"
+        );
+    }
 
     #[test]
     fn a_long_lived_token_is_refreshed_five_minutes_before_expiry() {

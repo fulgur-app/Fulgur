@@ -1,5 +1,6 @@
 pub mod atomic_write;
 pub mod crypto_helper;
+pub mod drop_guard;
 pub mod http;
 #[cfg(any(windows, unix))]
 pub mod instance_key;
