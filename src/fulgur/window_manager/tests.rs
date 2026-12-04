@@ -13,8 +13,8 @@ use crate::fulgur::{
 use gpui_kit::base::actions::{Cancel, Confirm};
 use gpui_kit::component::{WindowExt, input::InputEvent, notification::NotificationType};
 use gpui_kit::{
-    Action, AnyWindowHandle, BorrowAppContext, Bounds, Entity, Modifiers, Pixels, SharedString,
-    TestAppContext, VisualTestContext, WindowId, WindowOptions,
+    Action, AnyWindowHandle, BorrowAppContext, Bounds, Entity, EntityId, Modifiers, Pixels,
+    SharedString, TestAppContext, VisualTestContext, WeakEntity, WindowId, WindowOptions,
 };
 use parking_lot::Mutex;
 use std::{
@@ -331,6 +331,43 @@ fn test_register_unregister_and_focus_tracking(cx: &mut TestAppContext) {
         manager.unregister(window_id_two);
         assert_eq!(manager.window_count(), 0);
         assert_eq!(manager.get_last_focused(), None);
+    });
+}
+
+#[gpui_kit::test]
+fn test_window_iteration_follows_registration_order_across_unregister(cx: &mut TestAppContext) {
+    setup_test_globals(cx);
+    // Registered in reverse opening order so a map ordered by `WindowId` would also fail.
+    let windows: Vec<(WindowId, Entity<Fulgur>)> = (0..6)
+        .map(|_| open_window_with_fulgur(cx))
+        .collect::<Vec<_>>()
+        .into_iter()
+        .rev()
+        .collect();
+    cx.update(|_| {
+        let mut manager = WindowManager::new();
+        for (window_id, fulgur) in &windows {
+            manager.register(*window_id, fulgur.downgrade());
+        }
+        manager.unregister(windows[2].0);
+        let expected: Vec<WindowId> = windows
+            .iter()
+            .map(|(window_id, _)| *window_id)
+            .filter(|window_id| *window_id != windows[2].0)
+            .collect();
+        assert_eq!(manager.get_all_window_ids(), expected);
+        let entity_ids: Vec<EntityId> = manager
+            .get_all_windows()
+            .iter()
+            .filter_map(WeakEntity::upgrade)
+            .map(|entity| entity.entity_id())
+            .collect();
+        let expected_entity_ids: Vec<EntityId> = windows
+            .iter()
+            .filter(|(window_id, _)| *window_id != windows[2].0)
+            .map(|(_, fulgur)| fulgur.entity_id())
+            .collect();
+        assert_eq!(entity_ids, expected_entity_ids);
     });
 }
 

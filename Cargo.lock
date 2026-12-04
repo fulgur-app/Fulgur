@@ -44,6 +44,7 @@ dependencies = [
  "gpui-pre-reqwest-client",
  "hex",
  "hmac 0.13.0",
+ "indexmap",
  "keyring-core",
  "log",
  "lsp-types",
