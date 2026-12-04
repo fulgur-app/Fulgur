@@ -342,6 +342,26 @@ pub fn register_window_in_global_manager(
     });
 }
 
+/// Open a second Fulgur window and register both windows with the window manager.
+///
+/// ### Arguments
+/// - `first`: The Fulgur entity of the already open window
+/// - `cx`: The test application context
+///
+/// ### Returns
+/// - `Entity<Fulgur>`: The Fulgur entity of the second window
+#[cfg(feature = "gpui-test-support")]
+pub fn open_second_registered_window(
+    first: &Entity<Fulgur>,
+    cx: &mut TestAppContext,
+) -> Entity<Fulgur> {
+    let first_window_id = first.read_with(cx, |this, _| this.window_id);
+    register_window_in_global_manager(cx, first_window_id, first);
+    let (second_window_id, second) = open_window_with_fulgur(cx);
+    register_window_in_global_manager(cx, second_window_id, &second);
+    second
+}
+
 /// Dispatch a dialog action, as a dialog's OK or Cancel button does, and let the result settle.
 ///
 /// ### Arguments

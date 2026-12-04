@@ -57,7 +57,7 @@ impl Fulgur {
     ///
     /// ### Returns
     /// - `Vec<(WindowId, Entity<Fulgur>)>`: Every live window other than this one
-    fn other_windows(&self, cx: &App) -> Vec<(WindowId, Entity<Self>)> {
+    pub(super) fn other_windows(&self, cx: &App) -> Vec<(WindowId, Entity<Self>)> {
         let manager = cx.global::<WindowManager>();
         manager
             .get_all_window_ids()
@@ -118,7 +118,7 @@ impl Fulgur {
             "Refusing Save As to {}: another tab has unsaved changes for it",
             path.display()
         );
-        self.cancel_close_after_failed_local_save(tab_id);
+        self.cancel_close_after_failed_local_save(tab_id, cx);
         let file_name = path
             .file_name()
             .and_then(|name| name.to_str())
@@ -217,13 +217,11 @@ mod tests {
     use crate::fulgur::{
         Fulgur,
         editor_tab::TabLocation,
-        files::file_operations::test_helpers::{
-            notification_count, open_window_with_fulgur, setup_fulgur_with_root,
-        },
+        files::file_operations::test_helpers::{notification_count, setup_fulgur_with_root},
         tab::{Tab, TabId},
         ui::components_utils::UTF_8,
     };
-    use crate::test_support::register_window_in_global_manager;
+    use crate::test_support::open_second_registered_window;
     use gpui_kit::{Entity, TestAppContext, VisualTestContext};
     use std::path::{Path, PathBuf};
     use tempfile::TempDir;
@@ -327,22 +325,6 @@ mod tests {
         })
     }
 
-    /// Open a second Fulgur window and register both windows with the window manager.
-    ///
-    /// ### Arguments
-    /// - `first`: The Fulgur entity of the already open window
-    /// - `cx`: The test application context
-    ///
-    /// ### Returns
-    /// - `Entity<Fulgur>`: The Fulgur entity of the second window
-    fn open_second_window(first: &Entity<Fulgur>, cx: &mut TestAppContext) -> Entity<Fulgur> {
-        let first_window_id = first.read_with(cx, |this, _| this.window_id);
-        register_window_in_global_manager(cx, first_window_id, first);
-        let (second_window_id, second) = open_window_with_fulgur(cx);
-        register_window_in_global_manager(cx, second_window_id, &second);
-        second
-    }
-
     #[gpui_kit::test]
     fn save_as_over_a_clean_tab_closes_it_and_keeps_the_watch(cx: &mut TestAppContext) {
         let (fulgur, mut visual_cx) = setup_fulgur_with_root(cx);
@@ -407,7 +389,7 @@ mod tests {
     #[gpui_kit::test]
     fn save_as_over_a_clean_tab_in_another_window_closes_it(cx: &mut TestAppContext) {
         let (fulgur, mut visual_cx) = setup_fulgur_with_root(cx);
-        let second = open_second_window(&fulgur, cx);
+        let second = open_second_registered_window(&fulgur, cx);
         let dir = TempDir::new().expect("failed to create temp dir");
         let path = existing_file(&dir);
         back_first_tab_with(&second, &path, false, cx);
@@ -425,7 +407,7 @@ mod tests {
     #[gpui_kit::test]
     fn save_as_over_an_unsaved_tab_in_another_window_is_refused(cx: &mut TestAppContext) {
         let (fulgur, mut visual_cx) = setup_fulgur_with_root(cx);
-        let second = open_second_window(&fulgur, cx);
+        let second = open_second_registered_window(&fulgur, cx);
         let dir = TempDir::new().expect("failed to create temp dir");
         let path = existing_file(&dir);
         let unsaved_tab_id = back_first_tab_with(&second, &path, true, cx);

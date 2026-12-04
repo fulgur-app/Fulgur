@@ -84,6 +84,18 @@ impl Fulgur {
         cx.defer(move |cx| Self::drive_close_plan(plan, cx));
     }
 
+    /// Start an application close plan led by `initiator`, outside the current
+    /// entity update.
+    ///
+    /// ### Arguments
+    /// - `initiator`: Window whose quit request leads the plan, even when
+    ///   another window resumes the quit after its saves resolve
+    /// - `cx`: The application context
+    pub(crate) fn start_application_close_plan(initiator: WindowId, cx: &mut App) {
+        let plan = ClosePlan::new(initiator, CloseScope::Application);
+        cx.defer(move |cx| Self::drive_close_plan(plan, cx));
+    }
+
     /// Describe one tab if it currently needs a large-file close warning.
     ///
     /// ### Arguments

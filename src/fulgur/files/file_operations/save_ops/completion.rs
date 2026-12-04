@@ -3,7 +3,7 @@ use crate::fulgur::editor_tab::EditorTab;
 use crate::fulgur::ui::tabs::tab::TabId;
 use crate::fulgur::{Fulgur, PendingSaveCloseAction};
 use gpui_kit::component::{WindowExt, notification::NotificationType};
-use gpui_kit::{App, Context, SharedString, Window};
+use gpui_kit::{App, Context, SharedString, Window, WindowId};
 use std::fs::Metadata;
 use std::path::PathBuf;
 
@@ -63,6 +63,9 @@ impl Fulgur {
     /// Defer an application or window close until every local save in this
     /// window resolves.
     ///
+    /// A pending application quit already covers this window, so a later
+    /// window close request does not replace it.
+    ///
     /// ### Arguments
     /// - `action`: Close operation to resume after all pending saves succeed
     ///
@@ -74,8 +77,45 @@ impl Fulgur {
             return false;
         }
         self.pending_save_tab_closes.clear();
+        if action == PendingSaveCloseAction::Window && self.awaits_saves_before_quit() {
+            return true;
+        }
         self.pending_save_close_action = Some(action);
         true
+    }
+
+    /// Defer an application quit until no window has a local save in flight.
+    ///
+    /// ### Arguments
+    /// - `initiator`: Window whose quit request leads the close plan
+    /// - `cx`: The application context
+    ///
+    /// ### Returns
+    /// - `true`: At least one window has a save pending and the quit was queued
+    /// - `false`: No window has a pending local save
+    pub(crate) fn defer_quit_for_pending_saves(
+        &mut self,
+        initiator: WindowId,
+        cx: &mut Context<Self>,
+    ) -> bool {
+        let action = PendingSaveCloseAction::Quit { initiator };
+        let mut deferred = self.defer_close_for_pending_saves(action);
+        for (_, other) in self.other_windows(cx) {
+            deferred |= other.update(cx, |this, _| this.defer_close_for_pending_saves(action));
+        }
+        deferred
+    }
+
+    /// Whether this window holds a queued application quit waiting for its saves.
+    ///
+    /// ### Returns
+    /// - `true`: An application quit resumes when this window's saves resolve
+    /// - `false`: No quit is waiting on this window
+    fn awaits_saves_before_quit(&self) -> bool {
+        matches!(
+            self.pending_save_close_action,
+            Some(PendingSaveCloseAction::Quit { .. })
+        )
     }
 
     /// Continue close work that was waiting for a successful local save.
@@ -95,7 +135,15 @@ impl Fulgur {
         {
             self.pending_save_tab_closes.clear();
             match action {
-                PendingSaveCloseAction::Quit => self.quit(window, cx),
+                PendingSaveCloseAction::Quit { initiator } => {
+                    let another_window_still_saving = self
+                        .other_windows(cx)
+                        .iter()
+                        .any(|(_, other)| other.read(cx).awaits_saves_before_quit());
+                    if !another_window_still_saving {
+                        self.request_application_quit(initiator, cx);
+                    }
+                }
                 PendingSaveCloseAction::Window => {
                     if self.on_window_close_requested(window, cx) {
                         window.remove_window();
@@ -114,9 +162,25 @@ impl Fulgur {
     ///
     /// ### Arguments
     /// - `tab_id`: Stable identifier of the tab whose save failed
-    pub(super) fn cancel_close_after_failed_local_save(&mut self, tab_id: TabId) {
+    /// - `cx`: The application context
+    pub(super) fn cancel_close_after_failed_local_save(
+        &mut self,
+        tab_id: TabId,
+        cx: &mut Context<Self>,
+    ) {
         self.pending_save_tab_closes.remove(&tab_id);
+        let cancelled_quit = self.awaits_saves_before_quit();
         self.pending_save_close_action = None;
+        if !cancelled_quit {
+            return;
+        }
+        for (_, other) in self.other_windows(cx) {
+            other.update(cx, |this, _| {
+                if this.awaits_saves_before_quit() {
+                    this.pending_save_close_action = None;
+                }
+            });
+        }
     }
 
     /// Report a failed background save while preserving the live dirty buffer.
@@ -146,5 +210,162 @@ impl Fulgur {
             cx,
         );
         cx.notify();
+    }
+}
+
+#[cfg(all(test, feature = "gpui-test-support"))]
+mod tests {
+    use crate::fulgur::ui::tabs::tab::TabId;
+    use crate::fulgur::{Fulgur, PendingSaveCloseAction};
+    use crate::test_support::{
+        has_active_dialog, open_second_registered_window, setup_fulgur_with_root,
+    };
+    use gpui_kit::{AppContext, Entity, TestAppContext};
+
+    /// Mark the window's last tab as having a background local save in flight.
+    ///
+    /// ### Arguments
+    /// - `fulgur`: The window whose tab is being saved
+    /// - `cx`: The test application context
+    ///
+    /// ### Returns
+    /// - `TabId`: The id of the tab with the simulated save
+    fn start_simulated_save(fulgur: &Entity<Fulgur>, cx: &mut TestAppContext) -> TabId {
+        fulgur.update(cx, |this, cx| {
+            let tab_id = this.tabs.last().expect("expected a tab").read(cx).id();
+            this.inflight_saves
+                .insert(tab_id, std::env::temp_dir().join("simulated-save.txt"));
+            tab_id
+        })
+    }
+
+    /// The close action a window is waiting to run once its saves resolve.
+    ///
+    /// ### Arguments
+    /// - `fulgur`: The window to inspect
+    /// - `cx`: The test application context
+    ///
+    /// ### Returns
+    /// - `Some(PendingSaveCloseAction)`: The queued close action
+    /// - `None`: No close is waiting on this window
+    fn queued_close(
+        fulgur: &Entity<Fulgur>,
+        cx: &mut TestAppContext,
+    ) -> Option<PendingSaveCloseAction> {
+        fulgur.read_with(cx, |this, _| this.pending_save_close_action)
+    }
+
+    #[gpui_kit::test]
+    fn test_quit_waits_for_a_save_in_another_window(cx: &mut TestAppContext) {
+        let (first, mut visual_cx) = setup_fulgur_with_root(cx);
+        let second = open_second_registered_window(&first, cx);
+        let initiator = first.read_with(cx, |this, _| this.window_id);
+        let tab_id = start_simulated_save(&second, cx);
+
+        visual_cx.update(|window, cx| first.update(cx, |this, cx| this.quit(window, cx)));
+        visual_cx.run_until_parked();
+
+        let queued_quit = Some(PendingSaveCloseAction::Quit { initiator });
+        assert_eq!(queued_close(&first, cx), None);
+        assert_eq!(queued_close(&second, cx), queued_quit);
+        let window_close_deferred = second.update(cx, |this, _| {
+            this.defer_close_for_pending_saves(PendingSaveCloseAction::Window)
+        });
+        assert!(window_close_deferred);
+        assert_eq!(
+            queued_close(&second, cx),
+            queued_quit,
+            "a window close must not replace the queued application quit"
+        );
+        assert!(!has_active_dialog(&mut visual_cx));
+
+        second.update(cx, |this, _| {
+            this.inflight_saves.remove(&tab_id);
+            this.pending_save_close_action = None;
+        });
+    }
+
+    #[gpui_kit::test]
+    fn test_last_window_to_finish_saving_resumes_the_quit_in_the_initiator(
+        cx: &mut TestAppContext,
+    ) {
+        let (first, mut visual_cx) = setup_fulgur_with_root(cx);
+        let second = open_second_registered_window(&first, cx);
+        let first_tab = start_simulated_save(&first, cx);
+        let second_tab = start_simulated_save(&second, cx);
+        visual_cx.update(|window, cx| {
+            first.update(cx, |this, cx| {
+                this.settings.app_settings.confirm_exit = true;
+                this.quit(window, cx);
+            });
+        });
+
+        visual_cx.update(|window, cx| {
+            first.update(cx, |this, cx| {
+                this.inflight_saves.remove(&first_tab);
+                this.resume_after_local_save(first_tab, window, cx);
+            });
+        });
+        visual_cx.run_until_parked();
+        assert!(
+            !has_active_dialog(&mut visual_cx),
+            "the quit must keep waiting while the other window is saving"
+        );
+
+        let second_handle = cx
+            .update(|cx| cx.windows())
+            .into_iter()
+            .find(|handle| handle.window_id() == second.read_with(cx, |this, _| this.window_id))
+            .expect("second window handle");
+        cx.update_window(second_handle, |_, window, cx| {
+            second.update(cx, |this, cx| {
+                this.inflight_saves.remove(&second_tab);
+                this.resume_after_local_save(second_tab, window, cx);
+            });
+        })
+        .expect("second window must be live");
+        visual_cx.run_until_parked();
+
+        assert!(
+            has_active_dialog(&mut visual_cx),
+            "the quit confirmation must open in the window that requested the quit"
+        );
+    }
+
+    #[gpui_kit::test]
+    fn test_failed_save_cancels_the_queued_quit_in_every_window(cx: &mut TestAppContext) {
+        let (first, mut visual_cx) = setup_fulgur_with_root(cx);
+        let second = open_second_registered_window(&first, cx);
+        let first_tab = start_simulated_save(&first, cx);
+        let second_tab = start_simulated_save(&second, cx);
+        visual_cx.update(|window, cx| first.update(cx, |this, cx| this.quit(window, cx)));
+
+        second.update(cx, |this, cx| {
+            this.inflight_saves.remove(&second_tab);
+            this.cancel_close_after_failed_local_save(second_tab, cx);
+        });
+
+        assert_eq!(queued_close(&first, cx), None);
+        assert_eq!(queued_close(&second, cx), None);
+        first.update(cx, |this, _| {
+            this.inflight_saves.remove(&first_tab);
+        });
+    }
+
+    #[gpui_kit::test]
+    fn test_quit_without_pending_saves_queues_nothing(cx: &mut TestAppContext) {
+        let (first, mut visual_cx) = setup_fulgur_with_root(cx);
+        let second = open_second_registered_window(&first, cx);
+        let initiator = first.read_with(cx, |this, _| this.window_id);
+
+        let deferred = visual_cx.update(|_, cx| {
+            first.update(cx, |this, cx| {
+                this.defer_quit_for_pending_saves(initiator, cx)
+            })
+        });
+
+        assert!(!deferred);
+        assert_eq!(queued_close(&first, cx), None);
+        assert_eq!(queued_close(&second, cx), None);
     }
 }

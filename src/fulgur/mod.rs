@@ -40,8 +40,11 @@ pub(crate) use ui::themes;
 /// Close operation deferred until pending local saves finish successfully.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum PendingSaveCloseAction {
-    /// Quit the entire application.
-    Quit,
+    /// Quit the entire application, once no window has a local save in flight.
+    Quit {
+        /// Window whose quit request started the wait, which leads the close plan
+        initiator: WindowId,
+    },
     /// Close only the current window.
     Window,
 }
