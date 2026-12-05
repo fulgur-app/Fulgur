@@ -7,6 +7,7 @@ use crate::fulgur::editor_tab::replace_editor_text;
 use crate::fulgur::editor_tab::{LARGE_FILE_THRESHOLD_BYTES, TabLocation};
 use crate::fulgur::files::file_watcher::FileWatchEvent;
 use crate::fulgur::files::file_watcher::test_helpers::setup_fulgur;
+use crate::fulgur::files::line_ending::LineEnding;
 use crate::fulgur::ui::tabs::editor_tab::content_fingerprint_from_str;
 use crate::fulgur::ui::tabs::tab::TabId;
 use crate::test_support::{
@@ -848,4 +849,44 @@ fn test_read_new_log_bytes_caps_one_read_and_resumes_from_its_end() {
     assert_eq!(second.text, "x".repeat(10));
     assert_eq!(second.position.byte_offset, MAX_TAIL_READ_BYTES + 10);
     assert!(!second.more_pending);
+}
+
+#[gpui_kit::test]
+fn test_crlf_log_resumes_without_a_reread_and_tails_in_buffer_form(cx: &mut TestAppContext) {
+    let (fulgur, mut visual_cx) = setup_fulgur(cx);
+    let dir = TempDir::new().expect("temp dir");
+    let path = dir.path().join("windows.log");
+    std::fs::write(&path, "line1\r\n").expect("write log file");
+
+    let tab_id = visual_cx.update(|window, cx| {
+        fulgur.update(cx, |this, cx| {
+            let tab = this.tabs.first().expect("expected one tab").clone();
+            let tab_id = tab.update(cx, |tab, cx| {
+                let editor_tab = tab.as_editor_mut().expect("editor tab");
+                editor_tab.location = TabLocation::Local(path.clone());
+                editor_tab.content.update(cx, |state, cx| {
+                    state.set_value("line1\n", window, cx);
+                });
+                editor_tab.adopt_line_ending(LineEnding::Crlf);
+                editor_tab.set_original_content_from_str("line1\n");
+                editor_tab.modified = false;
+                editor_tab.id
+            });
+            this.activate_log_view(tab_id, window, cx);
+            this.stop_log_poll_task(tab_id);
+            let state = this.log_tail_state.get(&tab_id).expect("tail state");
+            assert!(
+                !state.reseed_pending,
+                "a CRLF buffer in buffer form matches its file"
+            );
+            assert_eq!(state.byte_offset, 7);
+            this.apply_log_tail_chunk(tab_id, &appended("line2\r\n", 7), window, cx);
+            tab_id
+        })
+    });
+    visual_cx.run_until_parked();
+
+    let (text, modified) = read_tab(&fulgur, &mut visual_cx, tab_id);
+    assert_eq!(text, "line1\nline2\n");
+    assert!(!modified, "a tail write must not dirty the tab");
 }

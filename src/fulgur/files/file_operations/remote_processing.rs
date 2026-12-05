@@ -205,7 +205,12 @@ impl Fulgur {
             return;
         }
         tab_entity.update(cx, |tab, cx| {
-            tab.replace_with_saved_contents(&remote_file.content, window, cx);
+            tab.replace_with_saved_contents(
+                &remote_file.content,
+                remote_file.line_ending,
+                window,
+                cx,
+            );
             let Some(editor_tab) = tab.as_editor_mut() else {
                 return;
             };
@@ -234,6 +239,7 @@ impl Fulgur {
 #[cfg(all(test, feature = "gpui-test-support"))]
 mod tests {
     use super::{RemoteFileResult, RemoteOpenResult};
+    use crate::fulgur::files::line_ending::LineEnding;
     use crate::fulgur::{
         Fulgur,
         editor_tab::{LARGE_FILE_THRESHOLD_BYTES, TabLocation},
@@ -363,6 +369,7 @@ mod tests {
                             spec: remote_spec(),
                             content: "remote content".to_string(),
                             encoding: UTF_8.to_string(),
+                            line_ending: LineEnding::Lf,
                             lossy: false,
                             file_size: 14,
                             version: Some(server_version()),
@@ -430,6 +437,7 @@ mod tests {
                             spec: remote_spec(),
                             content: "caf\u{fffd}".to_string(),
                             encoding: UTF_8.to_string(),
+                            line_ending: LineEnding::Lf,
                             lossy: true,
                             file_size: 4,
                             version: Some(server_version()),
@@ -470,6 +478,7 @@ mod tests {
                             spec: remote_spec(),
                             content: "x".repeat(content_len),
                             encoding: UTF_8.to_string(),
+                            line_ending: LineEnding::Lf,
                             lossy: false,
                             file_size: content_len,
                             version: Some(server_version()),
@@ -553,6 +562,7 @@ mod tests {
                             spec: remote_spec(),
                             content: "server text".to_string(),
                             encoding: UTF_8.to_string(),
+                            line_ending: LineEnding::Lf,
                             lossy: false,
                             file_size: 11,
                             version: Some(server_version()),
@@ -685,6 +695,7 @@ mod tests {
                             spec: remote_spec(),
                             content: "remote content".to_string(),
                             encoding: UTF_8.to_string(),
+                            line_ending: LineEnding::Lf,
                             lossy: false,
                             file_size: 14,
                             version: Some(server_version()),

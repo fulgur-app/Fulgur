@@ -32,6 +32,8 @@ impl Fulgur {
             original_content_len: editor.original_content_len,
             saved_baseline_known: editor.saved_baseline_known,
             encoding: editor.encoding.clone(),
+            line_ending: editor.line_ending,
+            saved_line_ending: editor.saved_line_ending,
             lossy_decode: editor.lossy_decode,
             language: editor.language,
             show_markdown_toolbar: editor.show_markdown_toolbar,

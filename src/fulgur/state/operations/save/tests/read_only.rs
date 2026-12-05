@@ -57,6 +57,7 @@ fn untitled_tab_state(content: &str) -> TabState {
         share: None,
         encoding: None,
         lossy_decode: false,
+        line_ending: None,
     }
 }
 
@@ -77,6 +78,7 @@ fn read_only_session_locks_restored_tabs_without_persisting_the_lock(cx: &mut Te
         share: None,
         encoding: None,
         lossy_decode: false,
+        line_ending: None,
     };
     let (fulgur, mut visual_cx) = setup_fulgur(cx);
 

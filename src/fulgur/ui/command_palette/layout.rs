@@ -2,6 +2,7 @@
 //! grouped command list derived from it.
 
 use super::commands::{PaletteCommand, PaletteGroup};
+use crate::fulgur::files::line_ending::LineEnding;
 
 /// A snapshot of the window state that decides which commands the palette offers.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -30,6 +31,9 @@ pub struct PaletteContext {
     pub has_active_sync_profile: bool,
     /// The deepest fold nesting level of the active editor, `0` when nothing can be folded.
     pub fold_depth: usize,
+    /// The active editor tab's line-ending style, `None` when there is no editor
+    /// tab or it refuses edits.
+    pub convertible_line_ending: Option<LineEnding>,
 }
 
 /// Build the palette layout for a window state: the groups that have at least one
@@ -57,6 +61,7 @@ pub fn build_palette_layout(context: &PaletteContext) -> Vec<(PaletteGroup, Vec<
 mod tests {
     use super::{PaletteContext, build_palette_layout};
     use crate::fulgur::editor_tab::MAX_FOLD_LEVEL;
+    use crate::fulgur::files::line_ending::LineEnding;
     use crate::fulgur::ui::command_palette::commands::{PaletteCommand, PaletteGroup};
     use crate::fulgur::ui::menus::{KEY_CONTEXT_FULGUR, KEY_CONTEXT_INPUT};
     use core::prelude::v1::test;
@@ -77,6 +82,7 @@ mod tests {
             has_remote_history: true,
             has_active_sync_profile: true,
             fold_depth: MAX_FOLD_LEVEL,
+            convertible_line_ending: Some(LineEnding::Mixed),
         }
     }
 
@@ -171,6 +177,28 @@ mod tests {
             PaletteCommand::About,
         ]);
         assert_eq!(offered, expected);
+    }
+
+    #[test]
+    fn line_ending_conversions_offer_only_a_different_style() {
+        let offered_for = |line_ending: Option<LineEnding>| -> HashSet<PaletteCommand> {
+            let context = PaletteContext {
+                convertible_line_ending: line_ending,
+                ..permissive_context()
+            };
+            flattened(&build_palette_layout(&context))
+                .into_iter()
+                .collect()
+        };
+        let to_lf = PaletteCommand::ConvertLineEndingsToLf;
+        let to_crlf = PaletteCommand::ConvertLineEndingsToCrlf;
+
+        let lf = offered_for(Some(LineEnding::Lf));
+        assert!(!lf.contains(&to_lf) && lf.contains(&to_crlf));
+        let crlf = offered_for(Some(LineEnding::Crlf));
+        assert!(crlf.contains(&to_lf) && !crlf.contains(&to_crlf));
+        let locked = offered_for(None);
+        assert!(!locked.contains(&to_lf) && !locked.contains(&to_crlf));
     }
 
     #[test]

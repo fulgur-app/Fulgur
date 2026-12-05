@@ -1,7 +1,9 @@
 //! The `Fulgur` tail engine: the background poll task and chunk application.
 
+use crate::fulgur::files::line_ending::LineEnding;
 use crate::fulgur::ui::tabs::editor_tab::{is_large_file, replace_editor_text};
 use crate::fulgur::ui::tabs::tab::TabId;
+use std::borrow::Cow;
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -224,12 +226,25 @@ impl Fulgur {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let Some((content, follow)) = self
+        let Some((content, follow, line_ending)) = self
             .editor_tab(tab_id, cx)
             .filter(|editor| editor.log_view)
-            .map(|editor| (editor.content.clone(), editor.log_follow))
+            .map(|editor| {
+                (
+                    editor.content.clone(),
+                    editor.log_follow,
+                    editor.line_ending,
+                )
+            })
         else {
             return;
+        };
+        // A full reread detects the file's style afresh, as a reload does.
+        let (text, reread_line_ending) = if chunk.reset {
+            let (text, detected) = LineEnding::normalize(chunk.text.clone());
+            (Cow::Owned(text), Some(detected))
+        } else {
+            (line_ending.to_buffer_form(&chunk.text), None)
         };
 
         if let Some(state) = self.log_tail_state.get_mut(&tab_id) {
@@ -237,9 +252,9 @@ impl Fulgur {
         }
 
         let resulting_len = if chunk.reset {
-            chunk.text.len()
+            text.len()
         } else {
-            content.read(cx).text().len() + chunk.text.len()
+            content.read(cx).text().len() + text.len()
         };
         if is_large_file(resulting_len) {
             self.update_editor_tab(tab_id, cx, |editor, cx| {
@@ -250,14 +265,17 @@ impl Fulgur {
         if chunk.reset {
             // File was replaced or shrunk: rebuild the buffer from the new content.
             content.update(cx, |state, cx| {
-                replace_editor_text(state, chunk.text.as_str(), window, cx);
+                replace_editor_text(state, &text, window, cx);
             });
             snap_to_last_line(&content, window, cx);
         } else {
-            append_to_log_buffer(&content, &chunk.text, follow, window, cx);
+            append_to_log_buffer(&content, &text, follow, window, cx);
         }
 
         self.update_editor_tab(tab_id, cx, |editor, cx| {
+            if let Some(reread_line_ending) = reread_line_ending {
+                editor.adopt_line_ending(reread_line_ending);
+            }
             editor.mark_as_saved(cx);
             // The buffer now matches this disk version, so a save after leaving
             // the log view must not see the appends as an external change. A

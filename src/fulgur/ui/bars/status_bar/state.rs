@@ -1,6 +1,7 @@
 use super::widgets::SyncButtonState;
 use crate::fulgur::{
     Fulgur,
+    files::line_ending::LineEnding,
     languages::supported_languages::{SupportedLanguage, pretty_name},
     settings::{MarkdownPreviewMode, ServerProfile},
     sync::synchronization::SynchronizationStatus,
@@ -34,6 +35,7 @@ pub(crate) enum StatusBarEvent {
     ToggleLogFollow,
     OpenShareSheet,
     ToggleColorPicker,
+    ToggleLineEnding,
 }
 
 impl EventEmitter<StatusBarEvent> for StatusBar {}
@@ -43,6 +45,8 @@ pub(super) struct StatusBarLabels {
     pub(super) line_col: String,
     pub(super) language_label: SharedString,
     pub(super) encoding_label: String,
+    /// The active editor tab's line-ending style, `None` without an editor tab.
+    pub(super) line_ending: Option<LineEnding>,
     /// Explains why the buffer refuses edits and saves until its remote file loads.
     pub(super) not_loaded_label: Option<String>,
 }
@@ -66,7 +70,8 @@ impl StatusBar {
     /// - `cx`: The application context
     ///
     /// ### Returns
-    /// - `StatusBarLabels`: The line/column, language, encoding, and remote loading labels
+    /// - `StatusBarLabels`: The line/column, language, encoding, line-ending, and
+    ///   remote loading labels
     pub(super) fn compute_labels(active_tab: Option<&Tab>, cx: &App) -> StatusBarLabels {
         let (cursor_pos, language, encoding) = match active_tab {
             Some(tab) => {
@@ -97,6 +102,9 @@ impl StatusBar {
             .and_then(Tab::as_editor)
             .filter(|editor_tab| editor_tab.awaiting_content)
             .map(|_| NOT_LOADED_LABEL.to_string());
+        let line_ending = active_tab
+            .and_then(Tab::as_editor)
+            .map(|editor_tab| editor_tab.line_ending);
 
         StatusBarLabels {
             line_col: format!(
@@ -106,6 +114,7 @@ impl StatusBar {
             ),
             language_label,
             encoding_label,
+            line_ending,
             not_loaded_label,
         }
     }
@@ -241,6 +250,35 @@ impl Fulgur {
             StatusBarEvent::ToggleLogFollow => self.toggle_log_follow(window, cx),
             StatusBarEvent::OpenShareSheet => self.open_share_file_sheet(window, cx),
             StatusBarEvent::ToggleColorPicker => self.toggle_color_picker(window, cx),
+            StatusBarEvent::ToggleLineEnding => {
+                if let Some(current) = self.get_active_editor_tab(cx).map(|tab| tab.line_ending) {
+                    self.convert_active_line_endings(current.toggled(), window, cx);
+                }
+            }
+        }
+    }
+
+    /// Convert the active editor tab's line endings, as a user edit.
+    ///
+    /// ### Arguments
+    /// - `target`: The style to convert to
+    /// - `window`: The window context
+    /// - `cx`: The application context
+    pub(crate) fn convert_active_line_endings(
+        &mut self,
+        target: LineEnding,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let converted = self.update_active_editor_tab(cx, |editor_tab, cx| {
+            let converted = editor_tab.convert_line_endings(target, window, cx);
+            cx.notify();
+            converted
+        });
+        if converted == Some(true) {
+            // A style switch alone emits no `InputEvent::Change`.
+            crate::fulgur::state::schedule_session_autosave(cx);
+            cx.notify();
         }
     }
 }

@@ -9,7 +9,11 @@ use crate::fulgur::{
     languages::supported_languages::SupportedLanguage,
     settings::MarkdownPreviewMode,
     tab::Tab,
-    ui::{icons::CustomIcon, log_view::log_toggle_available, tabs::editor_tab::CsvViewMode},
+    ui::{
+        icons::CustomIcon,
+        log_view::log_toggle_available,
+        tabs::editor_tab::{CsvViewMode, EditorTab},
+    },
 };
 use gpui_kit::component::{ActiveTheme, Icon, StyledExt, h_flex, tooltip::Tooltip, v_flex};
 use gpui_kit::{
@@ -218,6 +222,33 @@ impl Render for StatusBar {
                 .build(window, cx)
             })
         });
+        let blocks_user_edits = active_editor_tab.is_some_and(EditorTab::blocks_user_edits);
+        let line_ending_item = labels.line_ending.map(|line_ending| {
+            if blocks_user_edits {
+                return status_bar_right_item_factory(
+                    line_ending.label().to_string(),
+                    cx.theme().border,
+                )
+                .into_any_element();
+            }
+            let convert_label =
+                format!("Convert line endings to {}", line_ending.toggled().label());
+            status_bar_button_factory(
+                "status-line-ending",
+                line_ending.label(),
+                cx.theme().border,
+                cx.theme().muted,
+            )
+            .aria_label(convert_label.clone())
+            .tooltip(move |window, cx| Tooltip::new(convert_label.clone()).build(window, cx))
+            .on_mouse_down(
+                MouseButton::Left,
+                cx.listener(|_, _event: &MouseDownEvent, _window, cx| {
+                    cx.emit(StatusBarEvent::ToggleLineEnding);
+                }),
+            )
+            .into_any_element()
+        });
         let color_picker_active = fulgur.color_picker_bar.read(cx).is_visible();
         let color_button = status_bar_toggle_button_factory(
             "status-color-picker",
@@ -283,7 +314,8 @@ impl Render for StatusBar {
                     .child(status_bar_right_item_factory(
                         labels.encoding_label,
                         cx.theme().border,
-                    )),
+                    ))
+                    .children(line_ending_item),
             )
             .into_any_element()
     }

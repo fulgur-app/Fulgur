@@ -14,7 +14,7 @@ pub use encoding::{
 };
 pub use remote_types::{
     PendingRemoteOpenOutcome, RemoteBrowseResult, RemoteFileResult, RemoteOpenResult,
-    RemoteSaveRequest, SaveContinuation,
+    RemoteSaveRequest, RemoteSavedContent, SaveContinuation,
 };
 pub(crate) use save_ops::{DiskChangePolicy, EncodedSave, SnapshotFingerprint, disk_changed_since};
 

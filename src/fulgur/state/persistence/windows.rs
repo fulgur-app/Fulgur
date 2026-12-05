@@ -224,6 +224,7 @@ mod tests {
             share: None,
             encoding: None,
             lossy_decode: false,
+            line_ending: None,
         }
     }
 
@@ -361,6 +362,7 @@ mod tests {
                         share: None,
                         encoding: None,
                         lossy_decode: false,
+                        line_ending: None,
                     }],
                     active_tab_index: Some(0),
                     window_bounds: SerializedWindowBounds {

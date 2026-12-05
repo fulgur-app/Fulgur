@@ -2,6 +2,7 @@
 
 use super::StateDb;
 use super::paths::path_from_bytes;
+use crate::fulgur::files::line_ending::LineEnding;
 use crate::fulgur::state::persistence::{
     SerializedRemoteSpec, SerializedWindowBounds, TabContent, TabState, WindowState, WindowsState,
 };
@@ -75,7 +76,8 @@ impl StateDb {
             .prepare(
                 "SELECT id, title, file_path, content, last_saved, log_view, color_tag,
                         remote_host, remote_port, remote_user, remote_path,
-                        share_device_name, share_shared_at, share_size, encoding, lossy_decode
+                        share_device_name, share_shared_at, share_size, encoding, lossy_decode,
+                        line_ending
                  FROM tabs
                  WHERE window_id = ?1
                  ORDER BY position, id",
@@ -168,5 +170,9 @@ fn tab_state_from_row(
         share,
         encoding: row.get(14)?,
         lossy_decode: row.get(15)?,
+        line_ending: row
+            .get::<_, Option<String>>(16)?
+            .as_deref()
+            .and_then(LineEnding::from_key),
     })
 }

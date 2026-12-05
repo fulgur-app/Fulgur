@@ -2,6 +2,7 @@ use super::{
     EditorTab, FromDuplicateParams, FromFileParams, TabLocation, TabTransferData, initial_csv_state,
 };
 use crate::fulgur::files::file_operations::RemoteFileResult;
+use crate::fulgur::files::line_ending::LineEnding;
 use crate::fulgur::languages::supported_languages::{
     language_from_content, language_registry_name,
 };
@@ -56,6 +57,8 @@ impl EditorTab {
             saved_baseline_known: true,
             encoding: UTF_8.to_string(),
             lossy_decode: false,
+            line_ending: LineEnding::Lf,
+            saved_line_ending: LineEnding::Lf,
             language,
             show_markdown_toolbar: settings.markdown_settings.show_markdown_toolbar,
             show_markdown_preview: settings.markdown_settings.show_markdown_preview,
@@ -101,15 +104,18 @@ impl EditorTab {
         cx: &mut App,
         settings: &EditorSettings,
     ) -> Self {
-        Self::from_unsaved_content(
+        let (contents, line_ending) = LineEnding::normalize(contents.to_string());
+        let mut tab = Self::from_unsaved_content(
             id,
-            contents.to_string(),
+            contents,
             file_name,
             TabLocation::Shared(origin),
             window,
             cx,
             settings,
-        )
+        );
+        tab.adopt_line_ending(line_ending);
+        tab
     }
 
     /// Create a modified tab whose content has never been saved to a file.
@@ -159,6 +165,8 @@ impl EditorTab {
             saved_baseline_known: true,
             encoding: UTF_8.to_string(),
             lossy_decode: false,
+            line_ending: LineEnding::Lf,
+            saved_line_ending: LineEnding::Lf,
             language,
             show_markdown_toolbar: settings.markdown_settings.show_markdown_toolbar,
             show_markdown_preview: settings.markdown_settings.show_markdown_preview,
@@ -231,6 +239,8 @@ impl EditorTab {
             saved_baseline_known: !params.is_modified,
             encoding: params.encoding,
             lossy_decode: false,
+            line_ending: params.line_ending,
+            saved_line_ending: params.line_ending,
             language,
             show_markdown_toolbar: settings.markdown_settings.show_markdown_toolbar,
             show_markdown_preview: settings.markdown_settings.show_markdown_preview,
@@ -284,6 +294,7 @@ impl EditorTab {
                 path,
                 contents: String::new(),
                 encoding: UTF_8.to_string(),
+                line_ending: LineEnding::Lf,
                 is_modified: false,
                 file_last_modified: None,
             },
@@ -343,6 +354,8 @@ impl EditorTab {
             saved_baseline_known: true,
             encoding: params.encoding,
             lossy_decode: params.lossy_decode,
+            line_ending: params.line_ending,
+            saved_line_ending: params.line_ending,
             language: params.language,
             show_markdown_toolbar: settings.markdown_settings.show_markdown_toolbar,
             show_markdown_preview: settings.markdown_settings.show_markdown_preview,
@@ -409,6 +422,8 @@ impl EditorTab {
             saved_baseline_known: true,
             encoding: UTF_8.to_string(),
             lossy_decode: false,
+            line_ending: LineEnding::Lf,
+            saved_line_ending: LineEnding::Lf,
             language,
             show_markdown_toolbar: settings.markdown_settings.show_markdown_toolbar,
             show_markdown_preview: settings.markdown_settings.show_markdown_preview,
@@ -477,6 +492,8 @@ impl EditorTab {
             saved_baseline_known: true,
             encoding: result.encoding,
             lossy_decode: result.lossy,
+            line_ending: result.line_ending,
+            saved_line_ending: result.line_ending,
             language,
             show_markdown_toolbar: settings.markdown_settings.show_markdown_toolbar,
             show_markdown_preview: settings.markdown_settings.show_markdown_preview,
@@ -550,6 +567,8 @@ impl EditorTab {
             saved_baseline_known: data.saved_baseline_known,
             encoding: data.encoding,
             lossy_decode: data.lossy_decode,
+            line_ending: data.line_ending,
+            saved_line_ending: data.saved_line_ending,
             language: data.language,
             show_markdown_toolbar: data.show_markdown_toolbar,
             show_markdown_preview: data.show_markdown_preview,

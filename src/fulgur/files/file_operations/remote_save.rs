@@ -1,7 +1,9 @@
 use super::{
     DiskChangePolicy,
     remote_ssh_task::{SshTaskContext, spawn_ssh_task},
-    remote_types::{RemoteSaveRequest, RemoteSaveTaskParams, SSH_SAVE_TIMEOUT_LABEL},
+    remote_types::{
+        RemoteSaveRequest, RemoteSaveTaskParams, RemoteSavedContent, SSH_SAVE_TIMEOUT_LABEL,
+    },
 };
 use crate::fulgur::ui::tabs::tab::TabId;
 use crate::fulgur::{
@@ -192,7 +194,7 @@ impl Fulgur {
                 let saved = fulgur.handle_remote_save_result(
                     tab_id,
                     request_id,
-                    saved_content.as_str(),
+                    &saved_content,
                     result,
                     window,
                     cx,
@@ -232,7 +234,7 @@ impl Fulgur {
     /// ### Arguments
     /// - `tab_id`: Stable editor-tab id associated with the save request
     /// - `request_id`: Monotonic save request token used to ignore stale completions
-    /// - `saved_content`: Snapshot that was sent to the remote host
+    /// - `saved_content`: Snapshot that was sent to the remote host, with its line-ending style
     /// - `result`: Save outcome from the worker task
     /// - `window`: The window used to report a failure or a conflict
     /// - `cx`: The application context
@@ -243,7 +245,7 @@ impl Fulgur {
         &mut self,
         tab_id: TabId,
         request_id: u64,
-        saved_content: &str,
+        saved_content: &RemoteSavedContent,
         result: Result<RemoteWriteOutcome, String>,
         window: &mut gpui_kit::Window,
         cx: &mut gpui_kit::Context<Self>,
@@ -259,7 +261,8 @@ impl Fulgur {
                     .update_editor_tab(tab_id, cx, |editor_tab, cx| {
                         // Keep async save semantics correct: if content changed after dispatch,
                         // this remains dirty because baseline is set to the persisted snapshot.
-                        editor_tab.set_original_content_from_str(saved_content);
+                        editor_tab
+                            .set_saved_baseline(&saved_content.text, saved_content.line_ending);
                         editor_tab.modified = false;
                         editor_tab.modified = editor_tab.content_differs_from_original(cx);
                         editor_tab.file_size_bytes = version.size;
@@ -429,7 +432,8 @@ mod conflict_tests {
     use crate::fulgur::{
         Fulgur,
         editor_tab::{TabLocation, replace_editor_text},
-        files::file_operations::test_helpers::setup_fulgur_with_root,
+        files::file_operations::{RemoteSavedContent, test_helpers::setup_fulgur_with_root},
+        files::line_ending::LineEnding,
         sync::ssh::{
             sftp::{RemoteConflict, RemoteFileVersion, RemoteWriteOutcome},
             url::RemoteSpec,
@@ -497,7 +501,10 @@ mod conflict_tests {
                 this.handle_remote_save_result(
                     tab_id,
                     REQUEST_ID,
-                    LOCAL_TEXT,
+                    &RemoteSavedContent {
+                        text: LOCAL_TEXT.to_string(),
+                        line_ending: LineEnding::Lf,
+                    },
                     Ok(outcome),
                     window,
                     cx,

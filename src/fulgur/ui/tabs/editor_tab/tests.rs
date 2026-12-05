@@ -2,6 +2,7 @@ use super::{
     EditorTab, FromDuplicateParams, FromFileParams, TabLocation, TabTransferData,
     content_fingerprint_from_str,
 };
+use crate::fulgur::files::line_ending::LineEnding;
 use crate::fulgur::languages::supported_languages::SupportedLanguage;
 use crate::fulgur::settings::EditorSettings;
 use crate::fulgur::sync::share::ShareOrigin;
@@ -45,6 +46,8 @@ fn make_transfer_data() -> TabTransferData {
         original_content_len: "fn main() {}".len(),
         saved_baseline_known: true,
         encoding: "UTF-8".to_string(),
+        line_ending: LineEnding::Lf,
+        saved_line_ending: LineEnding::Lf,
         lossy_decode: false,
         language: SupportedLanguage::Rust,
         show_markdown_toolbar: true,
@@ -160,6 +163,7 @@ fn test_editor_tab_from_file_construction(cx: &mut TestAppContext) {
         path: path.clone(),
         contents: contents.clone(),
         encoding: "UTF-8".to_string(),
+        line_ending: LineEnding::Lf,
         is_modified: true,
         file_last_modified: Some(disk_modified),
     };
@@ -242,6 +246,7 @@ fn test_editor_tab_from_duplicate_construction(cx: &mut TestAppContext) {
         title: SharedString::from("copy.rs"),
         current_content: "let value = 42;".to_string(),
         encoding: "UTF-8".to_string(),
+        line_ending: LineEnding::Lf,
         lossy_decode: false,
         language: SupportedLanguage::Rust,
     };
@@ -278,6 +283,7 @@ fn test_editor_tab_check_modified_and_mark_as_saved(cx: &mut TestAppContext) {
         path: temp_test_path("modified_state.md"),
         contents: "original".to_string(),
         encoding: "UTF-8".to_string(),
+        line_ending: LineEnding::Lf,
         is_modified: false,
         file_last_modified: None,
     };
@@ -323,6 +329,7 @@ fn test_recovered_file_stays_modified_after_edit_and_undo(cx: &mut TestAppContex
         path: temp_test_path("recovered.md"),
         contents: "recovered content".to_string(),
         encoding: "UTF-8".to_string(),
+        line_ending: LineEnding::Lf,
         is_modified: true,
         file_last_modified: None,
     };
@@ -361,6 +368,7 @@ fn test_editor_tab_check_modified_detects_same_length_content_change(cx: &mut Te
         path: temp_test_path("modified_same_len.md"),
         contents: "abcd".to_string(),
         encoding: "UTF-8".to_string(),
+        line_ending: LineEnding::Lf,
         is_modified: false,
         file_last_modified: None,
     };
@@ -387,6 +395,7 @@ fn test_editor_tab_check_modified_handles_multibyte_utf8_content(cx: &mut TestAp
         path: temp_test_path("modified_utf8.md"),
         contents: "\u{00E9}\u{1F642}\u{6F22}".to_string(),
         encoding: "UTF-8".to_string(),
+        line_ending: LineEnding::Lf,
         is_modified: false,
         file_last_modified: None,
     };
@@ -420,6 +429,7 @@ fn test_editor_tab_from_file_title_is_file_name_clean_and_dirty(cx: &mut TestApp
         path: temp_test_path("clean.md"),
         contents: "clean".to_string(),
         encoding: "UTF-8".to_string(),
+        line_ending: LineEnding::Lf,
         is_modified: false,
         file_last_modified: None,
     };
@@ -428,6 +438,7 @@ fn test_editor_tab_from_file_title_is_file_name_clean_and_dirty(cx: &mut TestApp
         path: temp_test_path("dirty.md"),
         contents: "dirty".to_string(),
         encoding: "UTF-8".to_string(),
+        line_ending: LineEnding::Lf,
         is_modified: true,
         file_last_modified: None,
     };
@@ -456,6 +467,7 @@ fn test_editor_tab_get_suggested_filename_of_modified_file(cx: &mut TestAppConte
         path: temp_test_path("suggested_name.md"),
         contents: "content".to_string(),
         encoding: "UTF-8".to_string(),
+        line_ending: LineEnding::Lf,
         is_modified: true,
         file_last_modified: None,
     };
@@ -484,6 +496,7 @@ fn test_share_file_name_uses_local_file_name(cx: &mut TestAppContext) {
         path: temp_test_path("shared_name.md"),
         contents: "content".to_string(),
         encoding: "UTF-8".to_string(),
+        line_ending: LineEnding::Lf,
         is_modified: true,
         file_last_modified: None,
     };
@@ -586,6 +599,8 @@ fn test_from_transfer_untitled_no_file_metadata(cx: &mut TestAppContext) {
         original_content_len: 0,
         saved_baseline_known: true,
         encoding: "UTF-8".to_string(),
+        line_ending: LineEnding::Lf,
+        saved_line_ending: LineEnding::Lf,
         lossy_decode: false,
         language: SupportedLanguage::Plain,
         show_markdown_toolbar: false,
@@ -629,6 +644,8 @@ fn test_from_transfer_modified_state_preserved(cx: &mut TestAppContext) {
         original_content_len: "original content".len(),
         saved_baseline_known: true,
         encoding: "UTF-8".to_string(),
+        line_ending: LineEnding::Lf,
+        saved_line_ending: LineEnding::Lf,
         lossy_decode: false,
         language: SupportedLanguage::Markdown,
         show_markdown_toolbar: false,
@@ -675,6 +692,8 @@ fn test_from_transfer_preserves_language(cx: &mut TestAppContext) {
         original_content_len: "print('hello')".len(),
         saved_baseline_known: true,
         encoding: "UTF-8".to_string(),
+        line_ending: LineEnding::Lf,
+        saved_line_ending: LineEnding::Lf,
         lossy_decode: false,
         language: SupportedLanguage::Python,
         show_markdown_toolbar: false,
@@ -715,6 +734,8 @@ fn test_from_transfer_preserves_markdown_flags(cx: &mut TestAppContext) {
         original_content_len: "# Note".len(),
         saved_baseline_known: true,
         encoding: "UTF-8".to_string(),
+        line_ending: LineEnding::Lf,
+        saved_line_ending: LineEnding::Lf,
         lossy_decode: false,
         language: SupportedLanguage::Markdown,
         show_markdown_toolbar: true,
@@ -752,6 +773,7 @@ fn test_editor_tab_from_file_csv_defaults_to_table(cx: &mut TestAppContext) {
         path: temp_test_path("data.csv"),
         contents: "name,age\nAlice,30\n".to_string(),
         encoding: "UTF-8".to_string(),
+        line_ending: LineEnding::Lf,
         is_modified: false,
         file_last_modified: None,
     };
@@ -796,6 +818,7 @@ fn test_editor_tab_from_file_csv_detects_semicolon(cx: &mut TestAppContext) {
         path: temp_test_path("euro.csv"),
         contents: "name;age\nAlice;30\n".to_string(),
         encoding: "UTF-8".to_string(),
+        line_ending: LineEnding::Lf,
         is_modified: false,
         file_last_modified: None,
     };
@@ -819,6 +842,7 @@ fn test_csv_table_insert_row_commits_to_buffer(cx: &mut TestAppContext) {
         path: temp_test_path("grid.csv"),
         contents: "a,b\n1,2\n".to_string(),
         encoding: "UTF-8".to_string(),
+        line_ending: LineEnding::Lf,
         is_modified: false,
         file_last_modified: None,
     };
@@ -847,6 +871,7 @@ fn test_csv_table_move_column_reorders_data(cx: &mut TestAppContext) {
         path: temp_test_path("reorder.csv"),
         contents: "a,b,c\n1,2,3\n".to_string(),
         encoding: "UTF-8".to_string(),
+        line_ending: LineEnding::Lf,
         is_modified: false,
         file_last_modified: None,
     };
@@ -883,6 +908,7 @@ fn fitted_csv_column_widths(cx: &mut TestAppContext, contents: &str) -> Vec<Pixe
         path: temp_test_path("fit.csv"),
         contents: contents.to_string(),
         encoding: "UTF-8".to_string(),
+        line_ending: LineEnding::Lf,
         is_modified: false,
         file_last_modified: None,
     };
@@ -953,6 +979,7 @@ fn test_csv_fit_leaves_the_row_number_column_alone(cx: &mut TestAppContext) {
         path: temp_test_path("fit_row_numbers.csv"),
         contents: "x\n1\n".to_string(),
         encoding: "UTF-8".to_string(),
+        line_ending: LineEnding::Lf,
         is_modified: false,
         file_last_modified: None,
     };
@@ -983,6 +1010,7 @@ fn test_enter_large_file_mode_drops_the_features_large_files_skip(cx: &mut TestA
         path: temp_test_path("grown_past_threshold.csv"),
         contents: "a,b\n1,2\n".to_string(),
         encoding: "UTF-8".to_string(),
+        line_ending: LineEnding::Lf,
         is_modified: false,
         file_last_modified: None,
     };
@@ -1016,6 +1044,92 @@ fn test_enter_large_file_mode_drops_the_features_large_files_skip(cx: &mut TestA
                 !tab.highlight_colors,
                 "a settings refresh must not turn features back on"
             );
+            cx.new(|_| EmptyView)
+        })
+        .expect("failed to open test window");
+    });
+}
+
+/// Build the parameters of a clean local tab holding a file in buffer form.
+///
+/// ### Arguments
+/// - `contents`: The buffer text
+/// - `line_ending`: The file's line-ending style
+///
+/// ### Returns
+/// - `FromFileParams`: The parameters of the tab
+fn clean_file_params(contents: &str, line_ending: LineEnding) -> FromFileParams {
+    FromFileParams {
+        id: TabId(21),
+        path: temp_test_path("line_endings.txt"),
+        contents: contents.to_string(),
+        encoding: "UTF-8".to_string(),
+        line_ending,
+        is_modified: false,
+        file_last_modified: None,
+    }
+}
+
+#[gpui_kit::test]
+fn test_converting_a_mixed_file_normalizes_its_buffer(cx: &mut TestAppContext) {
+    cx.update(gpui_kit::init);
+    let settings = EditorSettings::new();
+    let params = clean_file_params("a\r\nb\nc", LineEnding::Mixed);
+
+    cx.update(|cx| {
+        cx.open_window(WindowOptions::default(), |window, cx| {
+            let mut tab = EditorTab::from_file(params, window, cx, &settings);
+            assert!(tab.convert_line_endings(LineEnding::Crlf, window, cx));
+            assert_eq!(tab.line_ending, LineEnding::Crlf);
+            assert_eq!(tab.content.read(cx).text().to_string(), "a\nb\nc");
+            assert!(tab.modified, "a conversion is an unsaved change");
+            cx.new(|_| EmptyView)
+        })
+        .expect("failed to open test window");
+    });
+}
+
+#[gpui_kit::test]
+fn test_converting_line_endings_is_refused_by_a_read_only_tab(cx: &mut TestAppContext) {
+    cx.update(gpui_kit::init);
+    let settings = EditorSettings::new();
+    let params = clean_file_params("a\nb", LineEnding::Lf);
+
+    cx.update(|cx| {
+        cx.open_window(WindowOptions::default(), |window, cx| {
+            let mut tab = EditorTab::from_file(params, window, cx, &settings);
+            tab.make_read_only(cx);
+            assert!(!tab.convert_line_endings(LineEnding::Crlf, window, cx));
+            assert_eq!(tab.line_ending, LineEnding::Lf);
+            assert!(!tab.modified);
+            cx.new(|_| EmptyView)
+        })
+        .expect("failed to open test window");
+    });
+}
+
+#[gpui_kit::test]
+fn test_a_received_crlf_share_opens_in_buffer_form(cx: &mut TestAppContext) {
+    cx.update(gpui_kit::init);
+    let settings = EditorSettings::new();
+
+    cx.update(|cx| {
+        cx.open_window(WindowOptions::default(), |window, cx| {
+            let tab = EditorTab::from_share(
+                TabId(22),
+                "a\r\nb\r\n",
+                "shared.txt".to_string(),
+                ShareOrigin {
+                    source_device_name: None,
+                    shared_at: None,
+                    size_bytes: 8,
+                },
+                window,
+                cx,
+                &settings,
+            );
+            assert_eq!(tab.line_ending, LineEnding::Crlf);
+            assert_eq!(tab.content.read(cx).text().to_string(), "a\nb\n");
             cx.new(|_| EmptyView)
         })
         .expect("failed to open test window");

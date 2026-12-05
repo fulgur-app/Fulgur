@@ -5,7 +5,7 @@ use super::decision::{TabRestoreDecision, determine_tab_restore_strategy};
 use crate::fulgur::{
     Fulgur,
     editor_tab::{EditorTab, FromFileParams, TabLocation},
-    files::file_operations::RemoteFileResult,
+    files::{file_operations::RemoteFileResult, line_ending::LineEnding},
     tab::{Tab, TabId},
     ui::components_utils::{UNTITLED, UTF_8},
     ui::tabs::color_tag::ColorTag,
@@ -166,6 +166,7 @@ impl Fulgur {
         let color_tag = tab_state.color_tag.as_deref().and_then(ColorTag::from_key);
         let saved_encoding = tab_state.encoding.unwrap_or_else(|| UTF_8.to_string());
         let saved_lossy_decode = tab_state.lossy_decode;
+        let saved_line_ending = tab_state.line_ending;
         let file_exists = tab_state.file_path.as_ref().is_some_and(|p| p.exists());
         let file_modified_time = tab_state
             .file_path
@@ -193,7 +194,8 @@ impl Fulgur {
         let mut tab = match decision {
             TabRestoreDecision::RestoreRemote { remote, content } => {
                 let is_modified = content.is_some();
-                let restored_content = content.unwrap_or_default();
+                let (restored_content, line_ending) =
+                    LineEnding::restore(content.unwrap_or_default(), saved_line_ending);
                 let mut tab = EditorTab::from_remote_loaded(
                     tab_id,
                     RemoteFileResult {
@@ -201,6 +203,7 @@ impl Fulgur {
                         file_size: restored_content.len(),
                         content: restored_content,
                         encoding: saved_encoding,
+                        line_ending,
                         lossy: saved_lossy_decode,
                         version: None,
                     },
@@ -237,6 +240,7 @@ impl Fulgur {
                 changed_on_disk: file_changed,
             } => {
                 changed_on_disk = file_changed;
+                let (content, line_ending) = LineEnding::restore(content, saved_line_ending);
                 // The edits are still based on the version persisted with them,
                 // so an unresolved disk change keeps raising its conflict.
                 let mut tab = EditorTab::from_file(
@@ -245,6 +249,7 @@ impl Fulgur {
                         path,
                         contents: content,
                         encoding: saved_encoding,
+                        line_ending,
                         is_modified: true,
                         file_last_modified: persisted_baseline,
                     },
@@ -256,7 +261,8 @@ impl Fulgur {
                 tab
             }
             TabRestoreDecision::UseSavedContentNoPath { content } => {
-                EditorTab::from_unsaved_content(
+                let (content, line_ending) = LineEnding::restore(content, saved_line_ending);
+                let mut tab = EditorTab::from_unsaved_content(
                     tab_id,
                     content,
                     strip_legacy_modified_indicator(tab_state.title),
@@ -266,7 +272,9 @@ impl Fulgur {
                     window,
                     cx,
                     &self.settings.editor_settings,
-                )
+                );
+                tab.adopt_line_ending(line_ending);
+                tab
             }
             TabRestoreDecision::Skip => return None,
         };
