@@ -4,7 +4,7 @@ use std::{path::PathBuf, rc::Rc};
 use gpui_kit::component::{WindowExt, button::ButtonVariant, dialog::DialogButtonProps, v_flex};
 use gpui_kit::{Context, ParentElement, Styled, Window, div, px};
 
-use crate::fulgur::files::file_operations::{EncodedSave, SnapshotFingerprint};
+use crate::fulgur::files::file_operations::{DiskChangePolicy, EncodedSave, SnapshotFingerprint};
 use crate::fulgur::{Fulgur, ui::components_utils::UTF_8};
 
 impl Fulgur {
@@ -52,7 +52,7 @@ impl Fulgur {
                             editor_tab.encoding = UTF_8.to_string();
                             editor_tab.lossy_decode = false;
                         });
-                        this.save_file(window, cx);
+                        this.save_editor_tab(tab_id, DiskChangePolicy::Prompt, None, window, cx);
                     });
                     true
                 })
@@ -127,7 +127,7 @@ mod tests {
     use crate::fulgur::{
         Fulgur,
         editor_tab::{TabLocation, replace_editor_text},
-        tab::TabId,
+        tab::{Tab, TabId},
         ui::components_utils::UTF_8,
     };
     use crate::test_support::{dispatch_dialog_action, has_active_dialog, setup_fulgur_with_root};
@@ -360,6 +360,52 @@ mod tests {
         );
         assert_eq!(tab.encoding, UTF_8);
         assert!(!tab.modified);
+    }
+
+    #[gpui_kit::test]
+    fn test_lossy_save_confirm_saves_dialog_tab_not_active_tab(cx: &mut TestAppContext) {
+        let (fulgur, mut visual_cx) = setup_fulgur_with_root(cx);
+        let dir = TempDir::new().expect("failed to create temp dir");
+        let lossy_path = dir.path().join("legacy.txt");
+        let active_path = dir.path().join("active.txt");
+        let lossy_tab_id =
+            open_legacy_tab(&fulgur, &mut visual_cx, &lossy_path, UNMAPPABLE_TEXT, false);
+        visual_cx.update(|window, cx| fulgur.update(cx, |this, cx| this.new_tab(window, cx)));
+        let active_tab_id =
+            open_legacy_tab(&fulgur, &mut visual_cx, &active_path, "active edit", false);
+        assert_ne!(
+            visual_cx.update(|_, cx| fulgur.read(cx).active_tab(cx).map(Tab::id)),
+            Some(lossy_tab_id),
+            "the dialog's tab must not be the active one"
+        );
+
+        // A refused background write opens the dialog for its own tab, whichever tab is active.
+        visual_cx.update(|window, cx| {
+            fulgur.update(cx, |this, cx| {
+                this.show_lossy_save_dialog(lossy_tab_id, LEGACY_ENCODING, window, cx);
+            });
+        });
+        visual_cx.run_until_parked();
+        assert!(has_active_dialog(&mut visual_cx));
+
+        dispatch_dialog_action(&mut visual_cx, Confirm { secondary: false });
+        assert_eq!(
+            std::fs::read(&lossy_path).expect("file should exist"),
+            UNMAPPABLE_TEXT.as_bytes(),
+            "confirming must write the tab the dialog was opened for"
+        );
+        let lossy_tab = snapshot_tab(&fulgur, &mut visual_cx, lossy_tab_id);
+        assert_eq!(lossy_tab.encoding, UTF_8);
+        assert!(!lossy_tab.modified);
+
+        assert_eq!(
+            std::fs::read(&active_path).expect("file should exist"),
+            LEGACY_BYTES,
+            "the active tab must not be written by another tab's dialog"
+        );
+        let active_tab = snapshot_tab(&fulgur, &mut visual_cx, active_tab_id);
+        assert_eq!(active_tab.encoding, LEGACY_ENCODING);
+        assert!(active_tab.modified);
     }
 
     #[gpui_kit::test]
