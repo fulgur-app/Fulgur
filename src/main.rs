@@ -8,6 +8,7 @@ use parking_lot::Mutex;
 use rust_embed::RustEmbed;
 use std::{
     borrow::Cow,
+    ffi::{OsStr, OsString},
     path::PathBuf,
     sync::Arc,
     time::{Duration, Instant},
@@ -121,6 +122,9 @@ fn url_to_path(input: &str) -> Option<PathBuf> {
 /// Command-line flag opening every file of the session in read-only mode.
 const READ_ONLY_FLAG: &str = "--read-only";
 
+/// Command-line flags Fulgur interprets instead of opening them as files.
+const LAUNCHER_FLAGS: [&str; 3] = ["--new-tab", "--new-window", READ_ONLY_FLAG];
+
 /// Whether a command-line argument is a Fulgur flag rather than a file path.
 ///
 /// ### Arguments
@@ -129,8 +133,8 @@ const READ_ONLY_FLAG: &str = "--read-only";
 /// ### Returns
 /// - `true`: The argument is a flag and must not be opened as a file
 /// - `false`: The argument should be treated as a file path
-fn is_launcher_flag(arg: &str) -> bool {
-    matches!(arg, "--new-tab" | "--new-window" | READ_ONLY_FLAG)
+fn is_launcher_flag(arg: &OsStr) -> bool {
+    LAUNCHER_FLAGS.iter().any(|flag| arg == *flag)
 }
 
 /// Whether the command line asks for a read-only session.
@@ -141,7 +145,7 @@ fn is_launcher_flag(arg: &str) -> bool {
 /// ### Returns
 /// - `true`: The read-only flag is present after the program name
 /// - `false`: The read-only flag is absent
-fn is_read_only_requested(args: &[String]) -> bool {
+fn is_read_only_requested(args: &[OsString]) -> bool {
     args.iter().skip(1).any(|arg| arg == READ_ONLY_FLAG)
 }
 
@@ -169,7 +173,7 @@ enum LaunchForward {
 ///
 /// ### Returns
 /// - `LaunchForward`: The message for the running instance, or `Start`
-fn launch_forward(os: &str, args: &[String], has_files: bool) -> LaunchForward {
+fn launch_forward(os: &str, args: &[OsString], has_files: bool) -> LaunchForward {
     let has_flag = |flag: &str| args.iter().skip(1).any(|arg| arg == flag);
     match os {
         "windows" if has_flag("--new-tab") => LaunchForward::NewTab,
@@ -279,9 +283,10 @@ fn main() {
     fulgur::utils::jump_list::set_app_user_model_id();
 
     // Collect CLI args once so we can strip the dev-only `-d <path>` flag
-    // before the rest of main() interprets them as file paths.
+    // before the rest of main() interprets them as file paths. `args_os` keeps
+    // file names that are not valid Unicode, which `args` would panic on.
     #[cfg_attr(not(debug_assertions), allow(unused_mut))]
-    let mut args: Vec<String> = std::env::args().collect();
+    let mut args: Vec<OsString> = std::env::args_os().collect();
 
     // Dev-only `-d <path>` flag for development only
     #[cfg(debug_assertions)]
@@ -313,7 +318,7 @@ fn main() {
     log::info!("Architecture: {}", std::env::consts::ARCH);
     log::info!("Command-line arguments: {args:?}");
     if args.len() > 1 {
-        log::debug!("File to open from command-line: {}", args[1]);
+        log::debug!("File to open from command-line: {}", args[1].display());
     }
     let read_only = is_read_only_requested(&args);
     let cli_file_paths: Vec<PathBuf> = args
@@ -584,6 +589,10 @@ mod tests {
         LaunchForward, has_url_scheme, is_launcher_flag, is_read_only_requested, launch_forward,
         url_to_path,
     };
+    use std::{
+        ffi::{OsStr, OsString},
+        os::unix::ffi::OsStrExt,
+    };
     use tempfile::TempDir;
 
     /// Build a command line from string slices.
@@ -592,9 +601,9 @@ mod tests {
     /// - `args`: The arguments, starting with the program name
     ///
     /// ### Returns
-    /// - `Vec<String>`: The owned command line
-    fn command_line(args: &[&str]) -> Vec<String> {
-        args.iter().map(ToString::to_string).collect()
+    /// - `Vec<OsString>`: The owned command line
+    fn command_line(args: &[&str]) -> Vec<OsString> {
+        args.iter().map(OsString::from).collect()
     }
 
     #[test]
@@ -703,10 +712,24 @@ mod tests {
 
     #[test]
     fn test_launcher_flags_are_not_file_paths() {
-        assert!(is_launcher_flag("--read-only"));
-        assert!(is_launcher_flag("--new-tab"));
-        assert!(is_launcher_flag("--new-window"));
-        assert!(!is_launcher_flag("a.txt"));
+        assert!(is_launcher_flag(OsStr::new("--read-only")));
+        assert!(is_launcher_flag(OsStr::new("--new-tab")));
+        assert!(is_launcher_flag(OsStr::new("--new-window")));
+        assert!(!is_launcher_flag(OsStr::new("a.txt")));
+    }
+
+    #[test]
+    fn test_non_utf8_arguments_are_file_paths_and_keep_flags_detected() {
+        let non_utf8 = OsStr::from_bytes(b"caf\xe9.txt");
+        let args = vec![
+            OsString::from("fulgur"),
+            non_utf8.to_os_string(),
+            OsString::from("--read-only"),
+        ];
+
+        assert!(!is_launcher_flag(non_utf8));
+        assert!(is_read_only_requested(&args));
+        assert_eq!(launch_forward("linux", &args, true), LaunchForward::Files);
     }
 
     #[test]
