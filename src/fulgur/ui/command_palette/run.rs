@@ -4,6 +4,7 @@
 use super::{CommandPaletteEvent, PaletteCommand, PaletteContext};
 use crate::fulgur::{
     Fulgur,
+    files::line_ending::LineEnding,
     languages::supported_languages::SupportedLanguage,
     tab::Tab,
     ui::{
@@ -53,6 +54,9 @@ impl Fulgur {
             has_remote_history: !Self::shared_state(cx).remote_history.is_empty(),
             has_active_sync_profile: !self.collect_active_profiles().is_empty(),
             fold_depth: editor_tab.map_or(0, |tab| tab.fold_depth(cx)),
+            convertible_line_ending: editor_tab
+                .filter(|tab| !tab.blocks_user_edits())
+                .map(|tab| tab.line_ending),
         }
     }
 
@@ -134,6 +138,12 @@ impl Fulgur {
             }
             PaletteCommand::FoldAtLevel(level) => {
                 self.fold_active_tab_from_palette(FoldCommand::FoldAtLevel(level), window, cx);
+            }
+            PaletteCommand::ConvertLineEndingsToLf => {
+                self.convert_active_line_endings(LineEnding::Lf, window, cx);
+            }
+            PaletteCommand::ConvertLineEndingsToCrlf => {
+                self.convert_active_line_endings(LineEnding::Crlf, window, cx);
             }
             PaletteCommand::FindInFile => self.find_in_file(window, cx),
             PaletteCommand::FindAndReplace => self.find_and_replace(window, cx),
@@ -250,6 +260,7 @@ impl Fulgur {
 #[cfg(all(test, feature = "gpui-test-support"))]
 mod tests {
     use super::{CommandPaletteEvent, PaletteCommand, PaletteContext};
+    use crate::fulgur::files::line_ending::LineEnding;
     use crate::fulgur::{
         Fulgur,
         languages::supported_languages::SupportedLanguage,
@@ -331,6 +342,7 @@ mod tests {
                 tab_count: 1,
                 active_tab_index: Some(0),
                 has_editor_tab: true,
+                convertible_line_ending: Some(LineEnding::Lf),
                 ..PaletteContext::default()
             }
         );

@@ -128,6 +128,7 @@ impl Fulgur {
         let language = editor_tab.language;
         let title = editor_tab.title.clone();
         let encoding = editor_tab.encoding.clone();
+        let line_ending = editor_tab.line_ending;
         let lossy_decode = editor_tab.lossy_decode;
         let read_only = editor_tab.read_only;
         let settings = self.settings.editor_settings.clone();
@@ -138,6 +139,7 @@ impl Fulgur {
                 title,
                 current_content,
                 encoding,
+                line_ending,
                 lossy_decode,
                 language,
             },

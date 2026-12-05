@@ -3,6 +3,7 @@ use super::{notice_file_name, read_failure_notice};
 use crate::fulgur::{
     Fulgur,
     editor_tab::{ContentRevision, is_large_file, replace_editor_text},
+    files::line_ending::LineEnding,
     state::file_modified_system_time,
     tab::Tab,
     ui::tabs::tab::TabId,
@@ -24,12 +25,14 @@ impl Tab {
     /// from disk or from a server), and make it the tab's clean baseline.
     ///
     /// ### Arguments
-    /// - `content`: The new buffer text
+    /// - `content`: The new buffer text, in the form `LineEnding::normalize` produces
+    /// - `line_ending`: The line-ending style of the saved version
     /// - `window`: The window context
     /// - `cx`: The tab entity context
     pub(in crate::fulgur::files::file_operations) fn replace_with_saved_contents(
         &mut self,
         content: &str,
+        line_ending: LineEnding,
         window: &mut Window,
         cx: &mut Context<Tab>,
     ) {
@@ -46,6 +49,7 @@ impl Tab {
         editor_tab.content.update(cx, |input_state, cx| {
             replace_editor_text(input_state, content, window, cx);
         });
+        editor_tab.adopt_line_ending(line_ending);
         editor_tab.set_original_content_from_str(content);
         editor_tab.modified = false;
         if editor_tab.large_file {
@@ -79,7 +83,7 @@ impl Tab {
         window: &mut Window,
         cx: &mut Context<Tab>,
     ) {
-        self.replace_with_saved_contents(&decoded.content, window, cx);
+        self.replace_with_saved_contents(&decoded.content, decoded.line_ending, window, cx);
         let Some(editor_tab) = self.as_editor_mut() else {
             return;
         };

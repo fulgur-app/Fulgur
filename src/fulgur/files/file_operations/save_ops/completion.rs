@@ -40,8 +40,9 @@ impl SavedSnapshot {
             revision,
             content_hash,
             content_len,
+            line_ending,
         } = self.fingerprint;
-        editor_tab.mark_snapshot_as_saved(content_hash, content_len, revision, cx);
+        editor_tab.mark_snapshot_as_saved(content_hash, content_len, revision, line_ending, cx);
         editor_tab.record_file_metadata(self.byte_len, written.modified().ok());
     }
 }

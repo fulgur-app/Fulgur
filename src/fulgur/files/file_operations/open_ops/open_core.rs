@@ -172,6 +172,7 @@ impl Fulgur {
                             path: path.to_path_buf(),
                             contents: decoded.content,
                             encoding: decoded.encoding,
+                            line_ending: decoded.line_ending,
                             is_modified: false,
                             file_last_modified: disk_metadata
                                 .as_ref()

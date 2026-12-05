@@ -4,6 +4,7 @@
 //! for various character encodings and edge cases.
 
 use fulgur::fulgur::files::file_operations::detect_encoding_and_decode;
+use fulgur::fulgur::files::line_ending::LineEnding;
 use std::fmt::Write;
 
 #[test]
@@ -95,17 +96,18 @@ fn test_detect_encoding_with_various_newlines() {
     let unix_content = "Line1\nLine2\nLine3";
     let windows_content = "Line1\r\nLine2\r\nLine3";
     let mac_content = "Line1\rLine2\rLine3";
-    for (content, name) in [
-        (unix_content, "Unix"),
-        (windows_content, "Windows"),
-        (mac_content, "Mac"),
+    for (content, buffer, line_ending, name) in [
+        (unix_content, unix_content, LineEnding::Lf, "Unix"),
+        (windows_content, unix_content, LineEnding::Crlf, "Windows"),
+        (mac_content, mac_content, LineEnding::Lf, "Mac"),
     ] {
         let result = detect_encoding_and_decode(content.as_bytes().to_vec());
         assert_eq!(result.encoding, "UTF-8", "{name} newlines should be UTF-8");
         assert_eq!(
-            result.content, content,
-            "{name} newlines should decode correctly"
+            result.content, buffer,
+            "{name} newlines should decode to buffer form"
         );
+        assert_eq!(result.line_ending, line_ending, "{name} line-ending style");
     }
 }
 

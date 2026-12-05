@@ -1,5 +1,6 @@
 use super::{assert_recovery_content, restore_and_snapshot, sample_share_origin, startup_snapshot};
 use crate::fulgur::Fulgur;
+use crate::fulgur::files::line_ending::LineEnding;
 use crate::fulgur::state::SnapshotKind;
 use crate::fulgur::{
     shared_state::SharedAppState,
@@ -30,6 +31,7 @@ fn restore_consumes_the_window_slot_and_keeps_other_slots(cx: &mut TestAppContex
             share: None,
             encoding: None,
             lossy_decode: false,
+            line_ending: None,
         }],
         active_tab_index: Some(0),
         window_bounds: SerializedWindowBounds::default(),
@@ -46,6 +48,7 @@ fn restore_consumes_the_window_slot_and_keeps_other_slots(cx: &mut TestAppContex
         share: None,
         encoding: None,
         lossy_decode: false,
+        line_ending: None,
     });
     state.windows.push(untouched_window);
     let (fulgur, mut visual_cx) = setup_fulgur(cx);
@@ -101,6 +104,7 @@ fn restored_local_recovery_survives_repeated_snapshots(cx: &mut TestAppContext) 
         share: None,
         encoding: None,
         lossy_decode: false,
+        line_ending: None,
     };
     let (fulgur, mut visual_cx) = setup_fulgur(cx);
 
@@ -135,6 +139,7 @@ fn restored_local_recovery_keeps_encoding_and_lossy_flag(cx: &mut TestAppContext
         share: None,
         encoding: Some("windows-1252".to_string()),
         lossy_decode: true,
+        line_ending: None,
     };
     let (fulgur, mut visual_cx) = setup_fulgur(cx);
 
@@ -145,6 +150,53 @@ fn restored_local_recovery_keeps_encoding_and_lossy_flag(cx: &mut TestAppContext
         snapshot.tabs[0].lossy_decode,
         "a restored lossy buffer must still require save confirmation"
     );
+}
+
+/// Build the persisted state of an untitled tab holding unsaved text.
+///
+/// ### Arguments
+/// - `content`: The persisted buffer text
+/// - `line_ending`: The persisted line-ending style, `None` for a legacy row
+///
+/// ### Returns
+/// - `TabState`: The persisted tab
+fn untitled_recovery(content: &str, line_ending: Option<LineEnding>) -> TabState {
+    TabState {
+        tab_id: 6,
+        title: UNTITLED.to_string(),
+        file_path: None,
+        content: Some(TabContent::from(content)),
+        last_saved: None,
+        remote: None,
+        log_view: false,
+        color_tag: None,
+        share: None,
+        encoding: None,
+        lossy_decode: false,
+        line_ending,
+    }
+}
+
+#[gpui_kit::test]
+fn restored_recovery_keeps_its_persisted_line_ending(cx: &mut TestAppContext) {
+    let (fulgur, mut visual_cx) = setup_fulgur(cx);
+    let restored = untitled_recovery("a\nb", Some(LineEnding::Crlf));
+
+    let snapshot = restore_and_snapshot(&fulgur, &mut visual_cx, startup_snapshot(restored));
+
+    assert_recovery_content(&snapshot.tabs[0], "a\nb");
+    assert_eq!(snapshot.tabs[0].line_ending, Some(LineEnding::Crlf));
+}
+
+#[gpui_kit::test]
+fn restored_legacy_recovery_is_normalized_to_its_line_ending(cx: &mut TestAppContext) {
+    let (fulgur, mut visual_cx) = setup_fulgur(cx);
+    let restored = untitled_recovery("a\r\nb", None);
+
+    let snapshot = restore_and_snapshot(&fulgur, &mut visual_cx, startup_snapshot(restored));
+
+    assert_recovery_content(&snapshot.tabs[0], "a\nb");
+    assert_eq!(snapshot.tabs[0].line_ending, Some(LineEnding::Crlf));
 }
 
 #[gpui_kit::test]
@@ -166,6 +218,7 @@ fn restored_remote_tab_keeps_encoding_and_lossy_flag(cx: &mut TestAppContext) {
         share: None,
         encoding: Some("Shift_JIS".to_string()),
         lossy_decode: true,
+        line_ending: None,
     };
     let (fulgur, mut visual_cx) = setup_fulgur(cx);
 
@@ -194,6 +247,7 @@ fn only_a_restored_remote_tab_without_edits_awaits_its_content(cx: &mut TestAppC
         share: None,
         encoding: None,
         lossy_decode: false,
+        line_ending: None,
     };
     let (fulgur, mut visual_cx) = setup_fulgur(cx);
     let mut state = startup_snapshot(remote_tab(7, None));
@@ -237,6 +291,7 @@ fn restored_remote_recovery_survives_repeated_snapshots(cx: &mut TestAppContext)
         share: None,
         encoding: None,
         lossy_decode: false,
+        line_ending: None,
     };
     let (fulgur, mut visual_cx) = setup_fulgur(cx);
 
@@ -268,6 +323,7 @@ fn restored_shared_tab_keeps_its_origin(cx: &mut TestAppContext) {
         share: Some(origin.clone()),
         encoding: None,
         lossy_decode: false,
+        line_ending: None,
     };
     let (fulgur, mut visual_cx) = setup_fulgur(cx);
 
@@ -291,6 +347,7 @@ fn restored_untitled_tab_installs_color_provider(cx: &mut TestAppContext) {
         share: None,
         encoding: None,
         lossy_decode: false,
+        line_ending: None,
     };
     let (fulgur, mut visual_cx) = setup_fulgur(cx);
 
@@ -343,6 +400,7 @@ fn clean_local_tab(tab_id: u64, path: &Path) -> TabState {
         share: None,
         encoding: None,
         lossy_decode: false,
+        line_ending: None,
     }
 }
 

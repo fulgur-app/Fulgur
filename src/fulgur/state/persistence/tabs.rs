@@ -1,3 +1,4 @@
+use crate::fulgur::files::line_ending::LineEnding;
 use crate::fulgur::sync::share::ShareOrigin;
 use crate::fulgur::sync::ssh::url::RemoteSpec;
 use ropey::Rope;
@@ -208,6 +209,11 @@ pub struct TabState {
     /// Whether decoding the file was lossy, so saving still asks for confirmation.
     #[serde(default)]
     pub lossy_decode: bool,
+    /// Line-ending style the buffer is written back with. `None` for state
+    /// written before line endings were tracked, whose buffer holds the text as
+    /// read from disk and is normalized on restore.
+    #[serde(default)]
+    pub line_ending: Option<LineEnding>,
 }
 
 #[cfg(test)]

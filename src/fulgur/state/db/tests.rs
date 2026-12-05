@@ -1,6 +1,7 @@
 //! Tests for the `SQLite` session-state store.
 
 use super::StateDb;
+use crate::fulgur::files::line_ending::LineEnding;
 use crate::fulgur::state::persistence::{
     DeviceKeyPins, RemoteHistory, SerializedRemoteSpec, SerializedWindowBounds, TabContent,
     TabState, WindowState, WindowsState,
@@ -23,6 +24,7 @@ fn tab(tab_id: u64, title: &str, content: Option<&str>) -> TabState {
         share: None,
         encoding: None,
         lossy_decode: false,
+        line_ending: None,
     }
 }
 
@@ -155,6 +157,27 @@ fn tab_encoding_and_lossy_flag_roundtrip_without_rewriting_content() {
     let restored = &loaded.windows[0].tabs[0];
     assert_eq!(restored.encoding.as_deref(), Some("windows-1252"));
     assert!(restored.lossy_decode);
+}
+
+#[test]
+fn tab_line_ending_roundtrips_without_rewriting_content() {
+    let mut db = memory_db();
+    db.apply(&state_with(1, vec![tab(0, "build.bat", Some("echo\n"))]))
+        .expect("initial apply");
+
+    let mut converted = tab(0, "build.bat", Some("echo\n"));
+    converted.line_ending = Some(LineEnding::Crlf);
+    let stats = db
+        .apply(&state_with(1, vec![converted]))
+        .expect("apply line-ending change");
+    assert_eq!(stats.tabs_content_written, 0);
+    assert_eq!(stats.tabs_metadata_updated, 1);
+
+    let loaded = db.load().expect("load snapshot");
+    assert_eq!(
+        loaded.windows[0].tabs[0].line_ending,
+        Some(LineEnding::Crlf)
+    );
 }
 
 #[test]

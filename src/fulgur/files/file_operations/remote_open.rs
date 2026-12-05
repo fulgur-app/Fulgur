@@ -289,6 +289,7 @@ impl Fulgur {
                 file_size: decoded.byte_len,
                 content: decoded.content,
                 encoding: decoded.encoding,
+                line_ending: decoded.line_ending,
                 lossy: decoded.lossy,
                 version: Some(version),
             }),
@@ -533,6 +534,7 @@ impl Fulgur {
 #[cfg(test)]
 mod tests {
     use super::super::{RemoteFileResult, RemoteOpenResult};
+    use crate::fulgur::files::line_ending::LineEnding;
     use crate::fulgur::{Fulgur, sync::ssh::url::RemoteSpec, ui::components_utils::UTF_8};
     use parking_lot::Mutex;
     use std::sync::atomic::AtomicBool;
@@ -548,6 +550,7 @@ mod tests {
             },
             content: "ok".to_string(),
             encoding: UTF_8.to_string(),
+            line_ending: LineEnding::Lf,
             lossy: false,
             file_size: 2,
             version: None,

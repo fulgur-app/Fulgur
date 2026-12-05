@@ -27,6 +27,7 @@ use std::rc::Rc;
 use std::time::SystemTime;
 
 use crate::fulgur::files::csv_support::{DEFAULT_DELIMITER, detect_delimiter, parse_csv};
+use crate::fulgur::files::line_ending::LineEnding;
 use crate::fulgur::languages::supported_languages::{SupportedLanguage, language_registry_name};
 use crate::fulgur::settings::EditorSettings;
 use crate::fulgur::sync::ssh::sftp::RemoteBaseline;
@@ -103,6 +104,12 @@ pub struct EditorTab {
     /// saved or loaded version of this file.
     pub saved_baseline_known: bool,
     pub encoding: String,
+    /// The line-ending style the buffer is written back with. The buffer of an
+    /// `Lf` or `Crlf` tab holds `\n` terminators only (see `files::line_ending`).
+    pub line_ending: LineEnding,
+    /// The line-ending style of the saved version, so that converting the line
+    /// endings alone makes the tab modified.
+    pub(crate) saved_line_ending: LineEnding,
     /// Whether the file was decoded lossily (undecodable bytes replaced).
     pub lossy_decode: bool,
     pub language: SupportedLanguage,
@@ -174,6 +181,8 @@ pub struct TabTransferData {
     /// loaded version of the file.
     pub saved_baseline_known: bool,
     pub encoding: String,
+    pub line_ending: LineEnding,
+    pub saved_line_ending: LineEnding,
     pub lossy_decode: bool,
     pub language: SupportedLanguage,
     pub show_markdown_toolbar: bool,
@@ -199,6 +208,7 @@ pub struct FromDuplicateParams {
     pub title: SharedString,
     pub current_content: String,
     pub encoding: String,
+    pub line_ending: LineEnding,
     pub lossy_decode: bool,
     pub language: SupportedLanguage,
 }
@@ -441,8 +451,11 @@ pub(crate) fn content_fingerprint_from_rope(content: &Rope) -> (u64, usize) {
 pub struct FromFileParams {
     pub id: TabId,
     pub path: std::path::PathBuf,
+    /// The buffer text, in the form `LineEnding::normalize` produces
     pub contents: String,
     pub encoding: String,
+    /// The line-ending style the file is written back with
+    pub line_ending: LineEnding,
     pub is_modified: bool,
     /// Disk modification time of the version `contents` is based on.
     pub file_last_modified: Option<SystemTime>,
