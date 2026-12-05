@@ -1,5 +1,6 @@
 use super::DiskChangePolicy;
 use crate::fulgur::Fulgur;
+use crate::fulgur::files::line_ending::LineEnding;
 use crate::fulgur::sync::ssh::{
     save_queue::RemoteSavePermit,
     session::HostKeyDecision,
@@ -28,8 +29,11 @@ pub const SSH_SAVE_TIMEOUT_LABEL: &str = "SSH save timed out";
 /// Result of a successfully loaded remote file, delivered by the SSH background thread.
 pub struct RemoteFileResult {
     pub spec: RemoteSpec,
+    /// The buffer text, in the form `LineEnding::normalize` produces
     pub content: String,
     pub encoding: String,
+    /// The line-ending style the file is written back with
+    pub line_ending: LineEnding,
     pub lossy: bool,
     pub file_size: usize,
     /// Version of the file the content was read from, `None` when unknown.
@@ -165,7 +169,7 @@ pub struct RemoteSaveRequest {
     /// Remote file specification for the tab
     pub spec: RemoteSpec,
     /// Snapshot of editor text, used to reset the modified baseline
-    pub contents: String,
+    pub contents: RemoteSavedContent,
     /// The encoded file contents to write to the remote host
     pub bytes: Vec<u8>,
     /// What the save does if the file changed on the server
@@ -174,12 +178,21 @@ pub struct RemoteSaveRequest {
     pub on_saved: Option<SaveContinuation>,
 }
 
+/// The editor text a remote save sends, and the line-ending style it is
+/// written with, which become the tab's saved baseline once the write succeeds.
+pub struct RemoteSavedContent {
+    /// The buffer text of the snapshot
+    pub text: String,
+    /// The line-ending style the bytes were written with
+    pub line_ending: LineEnding,
+}
+
 /// Inputs required to execute a remote save in the SSH worker thread.
 pub struct RemoteSaveTaskParams {
     pub tab_id: TabId,
     pub request_id: u64,
     pub spec: RemoteSpec,
-    pub saved_content: Arc<String>,
+    pub saved_content: Arc<RemoteSavedContent>,
     pub saved_bytes: Arc<Vec<u8>>,
     /// What the save does if the file changed on the server
     pub(crate) disk_change_policy: DiskChangePolicy,

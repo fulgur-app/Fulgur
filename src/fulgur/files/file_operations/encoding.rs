@@ -1,3 +1,4 @@
+use crate::fulgur::files::line_ending::LineEnding;
 use crate::fulgur::ui::components_utils::UTF_8;
 use chardetng::{EncodingDetector, Iso2022JpDetection, Utf8Detection};
 
@@ -7,7 +8,10 @@ const BINARY_SNIFF_LEN: usize = 8_000;
 /// Outcome of decoding raw file bytes into editor text.
 pub struct DecodedContents {
     pub encoding: String,
+    /// The buffer text, normalized to `\n` terminators unless `line_ending` is `Mixed`
     pub content: String,
+    /// The line-ending style of the file, restored when the buffer is written
+    pub line_ending: LineEnding,
     pub lossy: bool,
     pub byte_len: usize,
 }
@@ -18,37 +22,48 @@ pub enum EncodedContents {
     Lossy,
 }
 
-/// Detect encoding from file bytes
+/// Detect encoding and line endings from file bytes
 ///
 /// ### Arguments
 /// - `bytes`: The bytes to detect encoding from
 ///
 /// ### Returns
-/// - `DecodedContents`: The detected encoding, decoded text, the original byte
-///   length, and whether the decode was lossy
+/// - `DecodedContents`: The detected encoding, the decoded text in buffer form,
+///   the file's line-ending style, the original byte length, and whether the
+///   decode was lossy
 #[must_use]
 pub fn detect_encoding_and_decode(bytes: Vec<u8>) -> DecodedContents {
     let byte_len = bytes.len();
+    let (encoding, text, lossy) = decode_with_detected_encoding(bytes);
+    let (content, line_ending) = LineEnding::normalize(text);
+    DecodedContents {
+        encoding,
+        content,
+        line_ending,
+        lossy,
+        byte_len,
+    }
+}
+
+/// Detect the encoding of file bytes and decode them as is.
+///
+/// ### Arguments
+/// - `bytes`: The bytes to decode
+///
+/// ### Returns
+/// - `(String, String, bool)`: The encoding label, the decoded text, and
+///   whether the decode was lossy
+fn decode_with_detected_encoding(bytes: Vec<u8>) -> (String, String, bool) {
     if let Some((encoding, _)) = utf16_bom(&bytes) {
         let (decoded, had_errors) = encoding.decode_with_bom_removal(&bytes);
         let encoding_name = encoding.name().to_string();
         log::debug!("File encoding detected from BOM as: {encoding_name}");
-        return DecodedContents {
-            encoding: encoding_name,
-            content: decoded.into_owned(),
-            lossy: had_errors,
-            byte_len,
-        };
+        return (encoding_name, decoded.into_owned(), had_errors);
     }
     let bytes = match String::from_utf8(bytes) {
         Ok(text) => {
             log::debug!("File encoding detected as UTF-8");
-            return DecodedContents {
-                encoding: UTF_8.to_string(),
-                content: text,
-                lossy: false,
-                byte_len,
-            };
+            return (UTF_8.to_string(), text, false);
         }
         Err(error) => error.into_bytes(),
     };
@@ -58,35 +73,33 @@ pub fn detect_encoding_and_decode(bytes: Vec<u8>) -> DecodedContents {
     let (decoded, _, had_errors) = encoding.decode(&bytes);
     if had_errors {
         log::warn!("File encoding detection failed, using UTF-8 lossy conversion");
-        return DecodedContents {
-            encoding: UTF_8.to_string(),
-            content: String::from_utf8_lossy(&bytes).to_string(),
-            lossy: true,
-            byte_len,
-        };
+        return (
+            UTF_8.to_string(),
+            String::from_utf8_lossy(&bytes).to_string(),
+            true,
+        );
     }
     let encoding_name = encoding.name().to_string();
     log::debug!("File encoding detected as: {encoding_name}");
-    DecodedContents {
-        encoding: encoding_name,
-        content: decoded.to_string(),
-        lossy: false,
-        byte_len,
-    }
+    (encoding_name, decoded.to_string(), false)
 }
 
-/// Re-encode editor text into bytes using the tab's stored encoding label.
+/// Re-encode editor text into bytes using the tab's stored encoding label and
+/// line-ending style.
 ///
 /// ### Arguments
 /// - `contents`: The editor text to encode
 /// - `label`: The target encoding label (the tab's `encoding` field)
+/// - `line_ending`: The line-ending style to write (the tab's `line_ending` field)
 ///
 /// ### Returns
 /// - `EncodedContents::Encoded`: The encoded bytes ready to write
 /// - `EncodedContents::Lossy`: The text cannot be represented losslessly in the
 ///   target encoding
 #[must_use]
-pub fn encode_for_save(contents: &str, label: &str) -> EncodedContents {
+pub fn encode_for_save(contents: &str, label: &str, line_ending: LineEnding) -> EncodedContents {
+    let contents = line_ending.apply(contents);
+    let contents = contents.as_ref();
     match save_target_encoding(label) {
         SaveTargetEncoding::Utf8 => EncodedContents::Encoded(contents.as_bytes().to_vec()),
         SaveTargetEncoding::Utf16 { big_endian } => {
@@ -96,21 +109,29 @@ pub fn encode_for_save(contents: &str, label: &str) -> EncodedContents {
     }
 }
 
-/// Re-encode owned editor text, reusing its buffer when the target is UTF-8.
+/// Re-encode owned editor text, reusing its buffer when the target is UTF-8
+/// and the line endings need no conversion.
 ///
 /// ### Arguments
 /// - `contents`: The editor text to encode
 /// - `label`: The target encoding label (the tab's `encoding` field)
+/// - `line_ending`: The line-ending style to write (the tab's `line_ending` field)
 ///
 /// ### Errors
-/// - Hands `contents` back unchanged when the target encoding cannot represent
-///   every character, so the caller can offer a UTF-8 save without copying it.
+/// - Hands the text back, with its line endings already converted, when the
+///   target encoding cannot represent every character, so the caller can offer
+///   a UTF-8 save without copying it.
 ///
 /// ### Returns
 /// - `Ok(Vec<u8>)`: The encoded bytes ready to write
-/// - `Err(String)`: The text, handed back unchanged, cannot be represented
-///   losslessly in the target encoding
-pub fn encode_owned_for_save(contents: String, label: &str) -> Result<Vec<u8>, String> {
+/// - `Err(String)`: The text, in file form, cannot be represented losslessly
+///   in the target encoding
+pub fn encode_owned_for_save(
+    contents: String,
+    label: &str,
+    line_ending: LineEnding,
+) -> Result<Vec<u8>, String> {
+    let contents = line_ending.apply_owned(contents);
     let encoded = match save_target_encoding(label) {
         SaveTargetEncoding::Utf8 => return Ok(contents.into_bytes()),
         SaveTargetEncoding::Utf16 { big_endian } => {
@@ -280,6 +301,7 @@ mod tests {
         EncodedContents, decode_text_file, detect_encoding_and_decode, encode_for_save,
         encode_owned_for_save, looks_binary,
     };
+    use crate::fulgur::files::line_ending::LineEnding;
     use crate::fulgur::ui::components_utils::UTF_8;
 
     #[test]
@@ -315,7 +337,8 @@ mod tests {
         // "café" decoded from Latin-1, re-encoded must restore the original bytes.
         let original: &[u8] = &[0x63, 0x61, 0x66, 0xE9];
         let decoded = detect_encoding_and_decode(original.to_vec());
-        let EncodedContents::Encoded(bytes) = encode_for_save(&decoded.content, &decoded.encoding)
+        let EncodedContents::Encoded(bytes) =
+            encode_for_save(&decoded.content, &decoded.encoding, decoded.line_ending)
         else {
             panic!("expected lossless re-encode for Latin-1 content");
         };
@@ -324,7 +347,8 @@ mod tests {
 
     #[test]
     fn test_encode_for_save_utf8_passthrough() {
-        let EncodedContents::Encoded(bytes) = encode_for_save("héllo", UTF_8) else {
+        let EncodedContents::Encoded(bytes) = encode_for_save("héllo", UTF_8, LineEnding::Lf)
+        else {
             panic!("UTF-8 must always encode losslessly");
         };
         assert_eq!(bytes, "héllo".as_bytes());
@@ -334,12 +358,12 @@ mod tests {
     fn test_encode_for_save_reports_lossy_for_unrepresentable_chars() {
         // The euro sign maps to 0x80 in windows-1252, so it encodes cleanly.
         assert!(matches!(
-            encode_for_save("\u{20AC}", "windows-1252"),
+            encode_for_save("\u{20AC}", "windows-1252", LineEnding::Lf),
             EncodedContents::Encoded(_)
         ));
         // CJK characters have no windows-1252 representation, so encoding is lossy.
         assert!(matches!(
-            encode_for_save("你好", "windows-1252"),
+            encode_for_save("你好", "windows-1252", LineEnding::Lf),
             EncodedContents::Lossy
         ));
     }
@@ -347,16 +371,17 @@ mod tests {
     #[test]
     fn test_encode_owned_for_save_matches_borrowed_encoder() {
         for (text, label) in [
-            ("héllo", UTF_8),
-            ("café", "windows-1252"),
-            ("héllo", "UTF-16LE"),
-            ("héllo", "no-such-encoding"),
+            ("héllo\nworld", UTF_8),
+            ("café\n", "windows-1252"),
+            ("héllo\n", "UTF-16LE"),
+            ("héllo\n", "no-such-encoding"),
         ] {
-            let EncodedContents::Encoded(expected) = encode_for_save(text, label) else {
+            let EncodedContents::Encoded(expected) = encode_for_save(text, label, LineEnding::Crlf)
+            else {
                 panic!("expected a lossless encode of {text:?} in {label}");
             };
             assert_eq!(
-                encode_owned_for_save(text.to_string(), label),
+                encode_owned_for_save(text.to_string(), label, LineEnding::Crlf),
                 Ok(expected),
                 "owned and borrowed encoders must agree for {label}"
             );
@@ -366,8 +391,31 @@ mod tests {
     #[test]
     fn test_encode_owned_for_save_hands_back_unencodable_text() {
         assert_eq!(
-            encode_owned_for_save("你好".to_string(), "windows-1252"),
+            encode_owned_for_save("你好".to_string(), "windows-1252", LineEnding::Lf),
             Err("你好".to_string())
+        );
+    }
+
+    #[test]
+    fn test_crlf_legacy_file_with_a_typed_line_saves_crlf_only() {
+        // "café" lines in windows-1252, where the accented letter is 0xE9.
+        let original: &[u8] = b"caf\xe9\r\nline\r\n";
+        let decoded = detect_encoding_and_decode(original.to_vec());
+        assert_eq!(decoded.line_ending, LineEnding::Crlf);
+        let edited = format!("{}typed\n", decoded.content);
+        let EncodedContents::Encoded(bytes) =
+            encode_for_save(&edited, &decoded.encoding, decoded.line_ending)
+        else {
+            panic!("expected a lossless windows-1252 encode");
+        };
+        assert_eq!(bytes, b"caf\xe9\r\nline\r\ntyped\r\n");
+    }
+
+    #[test]
+    fn test_encode_owned_for_save_hands_back_unencodable_text_in_file_form() {
+        assert_eq!(
+            encode_owned_for_save("你好\n".to_string(), "windows-1252", LineEnding::Crlf),
+            Err("你好\r\n".to_string())
         );
     }
 
@@ -415,7 +463,12 @@ mod tests {
             let byte_len = bytes.len();
             let decoded = decode_text_file(bytes).expect("UTF-16 text must not look binary");
             assert_eq!(decoded.encoding, label);
-            assert_eq!(decoded.content, UTF16_SAMPLE, "the BOM must be stripped");
+            assert_eq!(
+                decoded.content,
+                UTF16_SAMPLE.replace("\r\n", "\n"),
+                "the BOM must be stripped and the CRLF normalized"
+            );
+            assert_eq!(decoded.line_ending, LineEnding::Crlf);
             assert!(!decoded.lossy);
             assert_eq!(decoded.byte_len, byte_len);
         }
@@ -427,7 +480,7 @@ mod tests {
             let original = utf16_file_bytes(UTF16_SAMPLE, big_endian);
             let decoded = detect_encoding_and_decode(original.clone());
             let EncodedContents::Encoded(bytes) =
-                encode_for_save(&decoded.content, &decoded.encoding)
+                encode_for_save(&decoded.content, &decoded.encoding, decoded.line_ending)
             else {
                 panic!("UTF-16 must always encode losslessly");
             };

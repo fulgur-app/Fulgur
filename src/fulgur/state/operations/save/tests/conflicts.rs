@@ -83,6 +83,7 @@ fn restored_local_recovery_survives_newer_file_and_queues_conflict(cx: &mut Test
         share: None,
         encoding: None,
         lossy_decode: false,
+        line_ending: None,
     };
     let (fulgur, mut visual_cx) = setup_fulgur(cx);
 

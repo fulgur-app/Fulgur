@@ -2,6 +2,7 @@
 
 use super::layout::PaletteContext;
 use crate::fulgur::editor_tab::MAX_FOLD_LEVEL;
+use crate::fulgur::files::line_ending::LineEnding;
 use crate::fulgur::ui::{
     icons::CustomIcon,
     menus::{
@@ -127,6 +128,8 @@ pub enum PaletteCommand {
     UnfoldAll,
     /// Fold the blocks at one nesting level, from 1 to `MAX_FOLD_LEVEL`.
     FoldAtLevel(usize),
+    ConvertLineEndingsToLf,
+    ConvertLineEndingsToCrlf,
     FindInFile,
     FindAndReplace,
     JumpToLine,
@@ -159,7 +162,7 @@ impl PaletteCommand {
     ///
     /// Grouping is derived from [`Self::group`], so a command added here lands in its
     /// group automatically and cannot go missing from the palette.
-    pub const ALL: [Self; 52] = [
+    pub const ALL: [Self; 54] = [
         Self::NewFile,
         Self::NewWindow,
         Self::OpenFile,
@@ -187,6 +190,8 @@ impl PaletteCommand {
         Self::FoldAtLevel(5),
         Self::FoldAtLevel(6),
         Self::FoldAtLevel(7),
+        Self::ConvertLineEndingsToLf,
+        Self::ConvertLineEndingsToCrlf,
         Self::FindInFile,
         Self::FindAndReplace,
         Self::JumpToLine,
@@ -240,7 +245,9 @@ impl PaletteCommand {
             | Self::ToggleFold
             | Self::FoldAll
             | Self::UnfoldAll
-            | Self::FoldAtLevel(_) => PaletteGroup::Edit,
+            | Self::FoldAtLevel(_)
+            | Self::ConvertLineEndingsToLf
+            | Self::ConvertLineEndingsToCrlf => PaletteGroup::Edit,
             Self::FindInFile | Self::FindAndReplace | Self::JumpToLine => PaletteGroup::Search,
             Self::SelectLanguage
             | Self::ToggleMarkdownPreview
@@ -292,6 +299,8 @@ impl PaletteCommand {
             Self::FoldAll => "Fold all",
             Self::UnfoldAll => "Unfold all",
             Self::FoldAtLevel(level) => FOLD_LEVEL_LABELS[level - 1],
+            Self::ConvertLineEndingsToLf => "Convert line endings to LF",
+            Self::ConvertLineEndingsToCrlf => "Convert line endings to CRLF",
             Self::FindInFile => "Find in file",
             Self::FindAndReplace => "Find and replace",
             Self::JumpToLine => "Jump to line...",
@@ -347,6 +356,8 @@ impl PaletteCommand {
             Self::FoldAll => &["code folding", "collapse", "outline"],
             Self::UnfoldAll => &["code folding", "expand", "reveal"],
             Self::FoldAtLevel(_) => &["code folding", "collapse", "depth", "nesting"],
+            Self::ConvertLineEndingsToLf => &["eol", "newline", "unix", "linux", "macos"],
+            Self::ConvertLineEndingsToCrlf => &["eol", "newline", "windows", "carriage return"],
             Self::FindInFile => &["search", "locate", "grep"],
             Self::FindAndReplace => &["search", "substitute", "swap"],
             Self::JumpToLine => &["goto", "go to", "line number"],
@@ -408,7 +419,9 @@ impl PaletteCommand {
             Self::FoldAtLevel(_) => CustomIcon::ListNumbered,
             Self::CloseWindow | Self::Quit => CustomIcon::WindowClose,
             Self::FindInFile => CustomIcon::Search,
-            Self::FindAndReplace => CustomIcon::Replace,
+            Self::FindAndReplace
+            | Self::ConvertLineEndingsToLf
+            | Self::ConvertLineEndingsToCrlf => CustomIcon::Replace,
             Self::JumpToLine | Self::ToggleLogView | Self::ViewLog => CustomIcon::List,
             Self::SelectLanguage | Self::ToggleFold => CustomIcon::Code,
             Self::ToggleMarkdownPreview => CustomIcon::FileCode,
@@ -466,6 +479,8 @@ impl PaletteCommand {
             Self::FoldAtLevel(level) => Some(KeybindingHint::fulgur(FoldAtLevel(level))),
             Self::ShareFile
             | Self::ClearRemoteHistory
+            | Self::ConvertLineEndingsToLf
+            | Self::ConvertLineEndingsToCrlf
             | Self::SelectLanguage
             | Self::ToggleMarkdownPreview
             | Self::ToggleMarkdownToolbar
@@ -524,6 +539,14 @@ impl PaletteCommand {
             Self::ClearRemoteHistory => context.has_remote_history,
             Self::ToggleFold | Self::FoldAll | Self::UnfoldAll => context.fold_depth > 0,
             Self::FoldAtLevel(level) => level <= context.fold_depth,
+            Self::ConvertLineEndingsToLf => matches!(
+                context.convertible_line_ending,
+                Some(LineEnding::Crlf | LineEnding::Mixed)
+            ),
+            Self::ConvertLineEndingsToCrlf => matches!(
+                context.convertible_line_ending,
+                Some(LineEnding::Lf | LineEnding::Mixed)
+            ),
             Self::ToggleMarkdownPreview => context.is_markdown && !context.is_large_file,
             Self::ToggleMarkdownToolbar => context.is_markdown,
             Self::ToggleCsvView => context.is_csv && !context.is_large_file,

@@ -1,3 +1,4 @@
+use crate::fulgur::files::line_ending::LineEnding;
 use crate::fulgur::{
     Fulgur,
     languages::supported_languages::{SupportedLanguage, language_registry_name},
@@ -1662,6 +1663,8 @@ fn make_transfer_data() -> TabTransferData {
         original_content_len: "let x = 42;".len(),
         saved_baseline_known: true,
         encoding: "UTF-8".to_string(),
+        line_ending: LineEnding::Lf,
+        saved_line_ending: LineEnding::Lf,
         lossy_decode: false,
         language: SupportedLanguage::Rust,
         show_markdown_toolbar: false,

@@ -1,5 +1,6 @@
 use super::super::encode_owned_for_save;
 use crate::fulgur::editor_tab::{ContentRevision, EditorTab, content_fingerprint_from_str};
+use crate::fulgur::files::line_ending::LineEnding;
 use gpui_kit::App;
 use gpui_kit::component::input::Rope;
 
@@ -11,6 +12,8 @@ pub(super) struct SaveSnapshot {
     revision: ContentRevision,
     /// Whether the tab tracks its saved baseline without a content hash
     large_file: bool,
+    /// The line-ending style the text is written with
+    line_ending: LineEnding,
 }
 
 /// Identity of the editor text a save snapshot holds.
@@ -22,6 +25,8 @@ pub(crate) struct SnapshotFingerprint {
     pub(crate) content_hash: u64,
     /// UTF-8 byte length of the snapshot text
     pub(crate) content_len: usize,
+    /// Line-ending style the snapshot text is written with
+    pub(crate) line_ending: LineEnding,
 }
 
 /// A save snapshot serialized and encoded off the UI thread.
@@ -57,7 +62,16 @@ impl SaveSnapshot {
             text: editor_tab.content.read(cx).text().clone(),
             revision: editor_tab.content_revision(cx),
             large_file: editor_tab.large_file,
+            line_ending: editor_tab.line_ending,
         }
+    }
+
+    /// The line-ending style the snapshot is written with.
+    ///
+    /// ### Returns
+    /// - `LineEnding`: The tab's style when the snapshot was taken
+    pub(super) const fn line_ending(&self) -> LineEnding {
+        self.line_ending
     }
 
     /// Materialize the snapshot text. Linear in the buffer size.
@@ -68,16 +82,18 @@ impl SaveSnapshot {
         self.text.to_string()
     }
 
-    /// Serialize, fingerprint and encode the snapshot. Linear in the buffer
-    /// size, so it must run on a background executor.
+    /// Serialize, fingerprint and encode the snapshot, writing its line breaks
+    /// in the tab's style. Linear in the buffer size, so it must run on a
+    /// background executor.
     ///
     /// ### Arguments
     /// - `encoding`: The target encoding label
     ///
     /// ### Returns
-    /// - `PreparedSave`: The fingerprint of the text and its encoded bytes
+    /// - `PreparedSave`: The fingerprint of the buffer text and its encoded bytes
     pub(super) fn prepare(self, encoding: &str) -> PreparedSave {
-        let (revision, large_file) = (self.revision, self.large_file);
+        let (revision, large_file, line_ending) =
+            (self.revision, self.large_file, self.line_ending);
         let contents = self.into_string();
         let (content_hash, content_len) = if large_file {
             (0, contents.len())
@@ -89,8 +105,9 @@ impl SaveSnapshot {
                 revision,
                 content_hash,
                 content_len,
+                line_ending,
             },
-            encoded: encode_owned_for_save(contents, encoding),
+            encoded: encode_owned_for_save(contents, encoding, line_ending),
         }
     }
 }

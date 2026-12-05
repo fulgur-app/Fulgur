@@ -2,6 +2,7 @@ use super::{
     ContentRevision, CsvViewMode, EditorTab, FileMissingProbe, Jump, TabLocation,
     hex_color_provider, local_file_title,
 };
+use crate::fulgur::files::line_ending::LineEnding;
 use crate::fulgur::languages::supported_languages::{
     SupportedLanguage, language_from_rope, language_registry_name,
 };
@@ -98,7 +99,9 @@ pub fn replace_editor_range(
 ///
 /// ### Returns
 /// - `Some((Range<usize>, &str))`: The span of `old` to replace, on character
-///   boundaries, and the slice of `new` to put there
+///   boundaries and never between the `\r` and `\n` of a line break, which the
+///   editor treats as one grapheme and would not split, and the slice of `new`
+///   to put there
 /// - `None`: Both texts are identical
 fn changed_span<'a>(old: &str, new: &'a str) -> Option<(Range<usize>, &'a str)> {
     if old == new {
@@ -114,6 +117,9 @@ fn changed_span<'a>(old: &str, new: &'a str) -> Option<(Range<usize>, &'a str)> 
     while !old.is_char_boundary(prefix) {
         prefix -= 1;
     }
+    if splits_crlf(old_bytes, prefix) {
+        prefix -= 1;
+    }
     let max_suffix = old.len().min(new.len()) - prefix;
     let mut suffix = old_bytes
         .iter()
@@ -125,7 +131,22 @@ fn changed_span<'a>(old: &str, new: &'a str) -> Option<(Range<usize>, &'a str)> 
     while !old.is_char_boundary(old.len() - suffix) {
         suffix -= 1;
     }
+    if splits_crlf(old_bytes, old.len() - suffix) {
+        suffix -= 1;
+    }
     Some((prefix..old.len() - suffix, &new[prefix..new.len() - suffix]))
+}
+
+/// Whether a byte offset falls between the `\r` and `\n` of a line break.
+///
+/// ### Arguments
+/// - `bytes`: The text
+/// - `offset`: The byte offset to check
+///
+/// ### Returns
+/// - `bool`: `true` when `bytes[offset - 1]` is `\r` and `bytes[offset]` is `\n`
+fn splits_crlf(bytes: &[u8], offset: usize) -> bool {
+    offset > 0 && bytes.get(offset - 1) == Some(&b'\r') && bytes.get(offset) == Some(&b'\n')
 }
 
 impl EditorTab {
@@ -266,6 +287,7 @@ impl EditorTab {
         self.original_content_hash = hash;
         self.original_content_len = len;
         self.saved_baseline_known = true;
+        self.saved_line_ending = self.line_ending;
         self.modified = false;
     }
 
@@ -275,26 +297,41 @@ impl EditorTab {
     /// - `saved_hash`: Fingerprint of the content dispatched to the writer
     /// - `saved_len`: Byte length of the content dispatched to the writer
     /// - `saved_revision`: Revision of the buffer when the snapshot was taken
+    /// - `saved_line_ending`: Line-ending style the snapshot was written with
     /// - `cx`: The application context
     pub(crate) fn mark_snapshot_as_saved(
         &mut self,
         saved_hash: u64,
         saved_len: usize,
         saved_revision: ContentRevision,
+        saved_line_ending: LineEnding,
         cx: &App,
     ) {
         self.original_content_hash = if self.large_file { 0 } else { saved_hash };
         self.original_content_len = saved_len;
         self.saved_baseline_known = true;
+        self.saved_line_ending = saved_line_ending;
         self.modified =
             self.content_revision(cx) != saved_revision && self.content_differs_from_original(cx);
     }
 
-    /// Establish a known original-content fingerprint from a string source.
+    /// Establish a known original-content fingerprint from a string source,
+    /// saved with the tab's current line-ending style.
     ///
     /// ### Arguments
     /// - `content`: Content to set as the new saved baseline
     pub fn set_original_content_from_str(&mut self, content: &str) {
+        self.set_saved_baseline(content, self.line_ending);
+    }
+
+    /// Establish a known saved baseline from the buffer text a write sent and
+    /// the line-ending style it was written with.
+    ///
+    /// ### Arguments
+    /// - `content`: Buffer text of the saved version
+    /// - `line_ending`: Line-ending style of the saved version
+    pub fn set_saved_baseline(&mut self, content: &str, line_ending: LineEnding) {
+        self.saved_line_ending = line_ending;
         let (hash, len) = if self.large_file {
             (0, content.len())
         } else {
@@ -303,6 +340,54 @@ impl EditorTab {
         self.original_content_hash = hash;
         self.original_content_len = len;
         self.saved_baseline_known = true;
+    }
+
+    /// Set the line-ending style of both the buffer and its saved version, for
+    /// a tab whose content was just loaded or restored.
+    ///
+    /// ### Arguments
+    /// - `line_ending`: The style of the loaded content
+    pub fn adopt_line_ending(&mut self, line_ending: LineEnding) {
+        self.line_ending = line_ending;
+        self.saved_line_ending = line_ending;
+    }
+
+    /// Convert the tab's line endings, as a user edit.
+    ///
+    /// ### Arguments
+    /// - `target`: The style to convert to; `Mixed` is not a conversion target
+    /// - `window`: The window context
+    /// - `cx`: The application context
+    ///
+    /// ### Returns
+    /// - `true`: The buffer or its line-ending style changed
+    /// - `false`: Nothing changed, the target is `Mixed`, or the tab refuses edits
+    pub fn convert_line_endings(
+        &mut self,
+        target: LineEnding,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> bool {
+        if target == LineEnding::Mixed || self.blocks_user_edits() {
+            return false;
+        }
+        let text = self.content.read(cx).text().to_string();
+        let buffer_changed = text.contains("\r\n") && {
+            let normalized = text.replace("\r\n", "\n");
+            self.content.update(cx, |state, cx| {
+                let (cursor, scroll_offset) = (state.cursor(), state.scroll_offset());
+                let removed_before_cursor = text[..cursor].matches("\r\n").count();
+                let changed = replace_editor_text_undoable(state, &normalized, window, cx);
+                let cursor = cursor - removed_before_cursor;
+                state.set_selected_range(cursor..cursor, cx);
+                state.set_scroll_offset(scroll_offset, cx);
+                changed
+            })
+        };
+        let style_changed = self.line_ending != target;
+        self.line_ending = target;
+        self.check_modified(cx);
+        buffer_changed || style_changed
     }
 
     /// Mark the saved-content baseline as unknown after recovering unsaved text
@@ -421,7 +506,7 @@ impl EditorTab {
     /// ### Returns
     /// - `True` when content differs from baseline, `False` otherwise
     pub fn content_differs_from_original(&self, cx: &App) -> bool {
-        if !self.saved_baseline_known {
+        if !self.saved_baseline_known || self.line_ending != self.saved_line_ending {
             return true;
         }
         let current_text = self.content.read(cx).text();
@@ -584,6 +669,12 @@ mod tests {
         assert_eq!(changed_span("abc", "ac"), Some((1..2, "")));
         assert_eq!(changed_span("", "x"), Some((0..0, "x")));
         assert_eq!(changed_span("x", ""), Some((0..1, "")));
+    }
+
+    #[test]
+    fn test_changed_span_never_splits_a_crlf_line_break() {
+        assert_eq!(changed_span("a\r\nb", "a\nb"), Some((1..3, "\n")));
+        assert_eq!(changed_span("x\r\n", "y\n"), Some((0..3, "y\n")));
     }
 
     #[test]

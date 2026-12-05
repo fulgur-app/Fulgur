@@ -1,4 +1,6 @@
-use super::super::{EncodedContents, RemoteSaveRequest, SaveContinuation, encode_for_save};
+use super::super::{
+    EncodedContents, RemoteSaveRequest, RemoteSavedContent, SaveContinuation, encode_for_save,
+};
 use super::completion::{SaveCompletion, SavedSnapshot};
 use super::snapshot::SaveSnapshot;
 use crate::fulgur::ui::dialogs::save_conflict::ConflictedFile;
@@ -190,15 +192,21 @@ impl Fulgur {
                 self.spawn_local_save(completion, target, snapshot, encoding, window, cx);
             }
             TabLocation::Remote(spec) => {
+                let line_ending = snapshot.line_ending();
                 let contents = snapshot.into_string();
-                let EncodedContents::Encoded(bytes) = encode_for_save(&contents, &encoding) else {
+                let EncodedContents::Encoded(bytes) =
+                    encode_for_save(&contents, &encoding, line_ending)
+                else {
                     self.show_lossy_save_dialog(tab_id, &encoding, window, cx);
                     return;
                 };
                 let request = RemoteSaveRequest {
                     tab_id,
                     spec,
-                    contents,
+                    contents: RemoteSavedContent {
+                        text: contents,
+                        line_ending,
+                    },
                     bytes,
                     disk_change_policy,
                     on_saved,

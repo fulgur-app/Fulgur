@@ -30,7 +30,8 @@ struct ProfileShareResources {
     max_file_size_bytes: u64,
 }
 
-/// Capture the file content snapshot from the active editor tab.
+/// Capture the file content snapshot from the active editor tab, with its line
+/// breaks written in the tab's style so the recipient gets the file as it is on disk.
 ///
 /// ### Arguments
 /// - `entity`: The Fulgur entity owning the active tab.
@@ -43,7 +44,7 @@ fn capture_share_context(entity: &Entity<Fulgur>, cx: &mut App) -> ShareContext 
         let active_tab = this.get_active_editor_tab(cx);
         let content: Arc<str> = active_tab.as_ref().map_or_else(
             || Arc::from(""),
-            |tab| Arc::from(tab.content.read(cx).value().as_str()),
+            |tab| Arc::from(tab.line_ending.apply(tab.content.read(cx).value().as_str())),
         );
         let file_path = active_tab.as_ref().and_then(|tab| tab.file_path().cloned());
         let file_name = active_tab

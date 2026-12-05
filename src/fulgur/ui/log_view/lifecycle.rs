@@ -1,6 +1,8 @@
 //! `Fulgur` user actions and the log-view activation lifecycle.
 
+use crate::fulgur::files::line_ending::LineEnding;
 use crate::fulgur::ui::tabs::tab::TabId;
+use gpui_kit::component::input::RopeExt;
 use gpui_kit::component::{WindowExt, notification::NotificationType};
 use gpui_kit::{Context, SharedString, Window};
 
@@ -113,12 +115,13 @@ impl Fulgur {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let Some((path, content, encoding_label)) =
+        let Some((path, content, encoding_label, line_ending)) =
             self.editor_tab(tab_id, cx).and_then(|editor| {
                 Some((
                     editor.file_path().cloned()?,
                     editor.content.clone(),
                     editor.encoding.clone(),
+                    editor.line_ending,
                 ))
             })
         else {
@@ -134,7 +137,13 @@ impl Fulgur {
             });
             return;
         };
-        let buffer_len = content.read(cx).text().len() as u64;
+        let text = content.read(cx).text();
+        // A CRLF buffer holds one `\r` less per line break than its file.
+        let stripped_carriage_returns = match line_ending {
+            LineEnding::Crlf => text.lines_len() - 1,
+            LineEnding::Lf | LineEnding::Mixed => 0,
+        };
+        let buffer_len = (text.len() + stripped_carriage_returns) as u64;
         let tail_state = match log_file_position(&path) {
             Some(position) if position.byte_offset == buffer_len => {
                 LogTailState::new(position, encoding)

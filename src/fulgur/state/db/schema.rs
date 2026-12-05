@@ -5,7 +5,7 @@ use rusqlite::{Connection, TransactionBehavior};
 
 /// Schema version this build expects. Bumping it requires appending a step to
 /// `MIGRATIONS`; the existing steps must never be edited.
-pub const SCHEMA_VERSION: i64 = 5;
+pub const SCHEMA_VERSION: i64 = 6;
 
 /// Ordered schema migrations. Index `n` upgrades `user_version` from `n` to
 /// `n + 1`, so a fresh database runs every step in order.
@@ -15,6 +15,7 @@ const MIGRATIONS: &[&str] = &[
     include_str!("migrations/003_tab_encoding.sql"),
     include_str!("migrations/004_remote_history.sql"),
     include_str!("migrations/005_device_key_pins.sql"),
+    include_str!("migrations/006_tab_line_ending.sql"),
 ];
 
 /// How long a connection waits for a lock held by another connection.
@@ -319,6 +320,36 @@ mod tests {
             .query_row("SELECT count(*) FROM device_key_pins", [], |row| row.get(0))
             .expect("count device key pins");
         assert_eq!(pins, 0, "no device key is trusted before the first sight");
+    }
+
+    #[test]
+    fn upgrading_from_version_five_leaves_existing_tabs_without_a_line_ending() {
+        let mut conn = Connection::open_in_memory().expect("open in-memory database");
+        apply_pragmas(&conn).expect("apply pragmas");
+        for migration in &super::MIGRATIONS[..5] {
+            conn.execute_batch(migration)
+                .expect("apply the first five migrations");
+        }
+        conn.pragma_update(None, "user_version", 5)
+            .expect("record version five");
+        conn.execute_batch(
+            "INSERT INTO windows (id, position, bounds_state, bounds_x, bounds_y, bounds_width, bounds_height)
+             VALUES (1, 0, 'Windowed', 0.0, 0.0, 100.0, 100.0);
+             INSERT INTO tabs (window_id, id, position, title, log_view) VALUES (1, 0, 0, 'a.txt', 0);",
+        )
+        .expect("seed a version five tab");
+
+        assert!(migrate(&mut conn).expect("migrate to the current version"));
+
+        let line_ending: Option<String> = conn
+            .query_row("SELECT line_ending FROM tabs WHERE id = 0", [], |row| {
+                row.get(0)
+            })
+            .expect("read the new line-ending column");
+        assert_eq!(
+            line_ending, None,
+            "existing buffers hold raw file text and must be normalized on restore"
+        );
     }
 
     #[test]
