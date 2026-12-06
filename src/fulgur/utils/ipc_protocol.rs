@@ -139,6 +139,10 @@ fn path_from_native_bytes(bytes: Vec<u8>) -> Option<PathBuf> {
 /// - `Some(PathBuf)`: The path the bytes describe
 /// - `None`: The bytes are not a valid native path encoding
 #[cfg(windows)]
+#[allow(
+    clippy::needless_pass_by_value,
+    reason = "shares its signature with the Unix variant, which consumes the bytes"
+)]
 fn path_from_native_bytes(bytes: Vec<u8>) -> Option<PathBuf> {
     use std::os::windows::ffi::OsStringExt;
     let (units, remainder) = bytes.as_chunks::<2>();
