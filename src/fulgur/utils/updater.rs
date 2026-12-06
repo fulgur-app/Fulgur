@@ -1,3 +1,4 @@
+use crate::fulgur::utils::http_agent::new_http_agent;
 use semver::Version;
 use serde::Deserialize;
 use url::Url;
@@ -81,11 +82,9 @@ pub fn is_valid_release_page_url(url: &str) -> bool {
 /// - `Ok(None)`: If no update is available
 /// - `Err(anyhow::Error)`: If the update check could not be performed
 pub fn check_for_updates(current_version: &str) -> anyhow::Result<Option<UpdateInfo>> {
-    let agent = ureq::Agent::new_with_config(
-        ureq::config::Config::builder()
-            .timeout_connect(Some(std::time::Duration::from_secs(5)))
-            .timeout_global(Some(std::time::Duration::from_secs(10)))
-            .build(),
+    let agent = new_http_agent(
+        Some(std::time::Duration::from_secs(5)),
+        Some(std::time::Duration::from_secs(10)),
     );
     let mut response = agent
         .get(GITHUB_API_URL)

@@ -13,6 +13,7 @@ use crate::fulgur::sync::ssh::credentials::SshCredentialCache;
 use crate::fulgur::sync::ssh::pool::SshSessionPool;
 use crate::fulgur::sync::ssh::save_queue::RemoteSaveQueue;
 use crate::fulgur::utils::crypto_helper::check_private_public_keys;
+use crate::fulgur::utils::http_agent::new_http_agent;
 use crate::fulgur::utils::updater::UpdateInfo;
 use crate::fulgur::{
     settings::Settings, settings::SettingsWriter, settings::Themes,
@@ -160,17 +161,13 @@ impl SharedAppState {
             pending_ipc_commands: Arc::new(Mutex::new(Vec::new())),
             #[cfg(any(windows, unix))]
             ipc_listener: None,
-            http_agent: Arc::new(ureq::Agent::new_with_config(
-                ureq::config::Config::builder()
-                    .timeout_connect(Some(std::time::Duration::from_secs(5)))
-                    .timeout_global(Some(std::time::Duration::from_secs(10)))
-                    .build(),
+            http_agent: Arc::new(new_http_agent(
+                Some(std::time::Duration::from_secs(5)),
+                Some(std::time::Duration::from_secs(10)),
             )),
-            sse_http_agent: Arc::new(ureq::Agent::new_with_config(
-                ureq::config::Config::builder()
-                    .timeout_connect(Some(std::time::Duration::from_secs(5)))
-                    .timeout_global(Some(std::time::Duration::from_secs(90)))
-                    .build(),
+            sse_http_agent: Arc::new(new_http_agent(
+                Some(std::time::Duration::from_secs(5)),
+                Some(std::time::Duration::from_secs(90)),
             )),
             ssh_session_cache: Arc::new(Mutex::new(SshCredentialCache::new())),
             ssh_session_pool: Arc::new(SshSessionPool::new()),

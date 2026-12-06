@@ -3,10 +3,11 @@ use crate::fulgur::settings::ServerProfile;
 use crate::fulgur::sync::share::{Device, ShareFileRequest};
 use crate::fulgur::sync::{access_token::TokenStateManager, synchronization::SynchronizationError};
 use crate::fulgur::utils::crypto_helper::generate_key_pair;
+use crate::fulgur::utils::http_agent::new_http_agent;
 use std::sync::Arc;
 
 fn make_http_agent() -> ureq::Agent {
-    ureq::Agent::new_with_config(ureq::config::Config::builder().build())
+    new_http_agent(None, None)
 }
 
 /// Build a `ServerProfile` whose server URL points at a port that
@@ -65,7 +66,7 @@ fn test_share_file_rejects_content_larger_than_limit() {
         &request,
         &[],
         &Arc::new(TokenStateManager::new()),
-        &ureq::Agent::new_with_config(ureq::config::Config::default()),
+        &new_http_agent(None, None),
         MAX_SYNC_SHARE_PAYLOAD_BYTES as u64,
     );
 
@@ -95,7 +96,7 @@ fn test_share_file_accepts_content_at_exact_limit() {
         &request,
         &[],
         &Arc::new(TokenStateManager::new()),
-        &ureq::Agent::new_with_config(ureq::config::Config::default()),
+        &new_http_agent(None, None),
         MAX_SYNC_SHARE_PAYLOAD_BYTES as u64,
     );
 

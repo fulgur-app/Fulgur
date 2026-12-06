@@ -1,6 +1,7 @@
 use fulgur::fulgur::sync::synchronization::{
     SynchronizationError, SynchronizationStatus, handle_ureq_error,
 };
+use fulgur::fulgur::utils::http_agent::new_http_agent;
 use std::io;
 use std::time::Duration;
 
@@ -118,10 +119,7 @@ fn test_handle_ureq_error_unclassified_io_kinds_are_retried() {
 fn test_handle_ureq_error_real_resolver_failure_is_retried() {
     // `.invalid` never resolves (RFC 6761), so this exercises the real
     // resolver error path, online or offline.
-    let agent = ureq::Agent::config_builder()
-        .timeout_global(Some(Duration::from_secs(10)))
-        .build()
-        .new_agent();
+    let agent = new_http_agent(None, Some(Duration::from_secs(10)));
     let error = agent
         .get("http://fulgur-sync-test.invalid/")
         .call()

@@ -1,0 +1,14 @@
+# ureq is built without its `ring` fallback: an agent built elsewhere than
+# `utils::http_agent::new_http_agent` has no pinned rustls provider, so it loses
+# post-quantum TLS or panics on its first TLS connection.
+disallowed-methods = [
+    { path = "ureq::Agent::new_with_config", reason = "use utils::http_agent::new_http_agent" },
+    { path = "ureq::Agent::new_with_defaults", reason = "use utils::http_agent::new_http_agent" },
+    { path = "ureq::Agent::config_builder", reason = "use utils::http_agent::new_http_agent" },
+    { path = "ureq::config::Config::builder", reason = "use utils::http_agent::new_http_agent" },
+    { path = "ureq::config::Config::new_agent", reason = "use utils::http_agent::new_http_agent" },
+    { path = "ureq::get", reason = "use an agent from utils::http_agent::new_http_agent" },
+    { path = "ureq::post", reason = "use an agent from utils::http_agent::new_http_agent" },
+    { path = "ureq::put", reason = "use an agent from utils::http_agent::new_http_agent" },
+    { path = "ureq::delete", reason = "use an agent from utils::http_agent::new_http_agent" },
+]
