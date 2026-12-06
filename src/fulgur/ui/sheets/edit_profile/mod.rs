@@ -15,7 +15,6 @@ use gpui_kit::component::{
     h_flex,
     input::InputState,
     notification::NotificationType,
-    v_flex,
 };
 use gpui_kit::{AppContext, Context, ParentElement, SharedString, Styled, Window, div, px};
 use handlers::{
@@ -135,7 +134,6 @@ impl Fulgur {
         });
 
         let entity = cx.entity();
-        let viewport_height = window.viewport_size().height;
         let title: SharedString = if is_new {
             "Add Fulgurant instance"
         } else {
@@ -154,22 +152,12 @@ impl Fulgur {
             let entity_begin = entity.clone();
             let entity_delete = entity.clone();
             let entity_cancel = entity.clone();
-            #[cfg(target_os = "linux")]
-            let sheet_overhead = px(220.0);
-            #[cfg(not(target_os = "linux"))]
-            let sheet_overhead = px(170.0);
-            let max_height = px((viewport_height - sheet_overhead).into());
             sheet
                 .title(title.clone())
                 .size(px(440.))
                 .overlay(true)
                 .on_close(move |_, _, _| handle_dismiss(&state_for_close))
-                .child(
-                    v_flex()
-                        .gap_3()
-                        .h(max_height)
-                        .child(render_form_body(&state_for_body, cx)),
-                )
+                .child(render_form_body(&state_for_body, cx))
                 .footer({
                     let mut footer = h_flex().w_full().gap_2().justify_between();
                     if is_new {
