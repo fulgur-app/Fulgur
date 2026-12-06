@@ -1,21 +1,23 @@
-use super::paths::known_hosts_path;
 use hmac::{Hmac, KeyInit, Mac};
 use sha1::Sha1;
-use ssh_key::known_hosts::{Entry as KnownHostEntry, HostPatterns, KnownHosts};
-use std::path::Path;
+use ssh_key::known_hosts::{Entry as KnownHostEntry, HostPatterns};
 
 /// Build an SSH host-key algorithm preference from existing `known_hosts` entries.
 ///
 /// ### Arguments
+/// - `entries`: Entries parsed from every `known_hosts` file OpenSSH reads.
 /// - `host`: Hostname or IP used for the SSH connection.
 /// - `port`: SSH port used for the SSH connection.
 ///
 /// ### Returns
 /// - `Some(String)`: Comma-separated `MethodType::HostKey` preference string.
-/// - `None`: No known key types were found or `known_hosts` could not be parsed.
-pub(super) fn hostkey_method_preferences_from_known_hosts(host: &str, port: u16) -> Option<String> {
-    let known_hosts_path = known_hosts_path().ok()?;
-    let known_types = known_host_algorithms_for_target(host, port, &known_hosts_path)?;
+/// - `None`: No entry applies to this target.
+pub(super) fn hostkey_method_preferences_from_known_hosts(
+    entries: &[KnownHostEntry],
+    host: &str,
+    port: u16,
+) -> Option<String> {
+    let known_types = known_host_algorithms_for_target(entries, host, port);
     if known_types.is_empty() {
         return None;
     }
@@ -33,26 +35,24 @@ pub(super) fn hostkey_method_preferences_from_known_hosts(host: &str, port: u16)
 /// Extract matching host-key algorithms from parsed `known_hosts` entries.
 ///
 /// ### Arguments
+/// - `entries`: Parsed `known_hosts` entries.
 /// - `host`: Hostname or IP used for lookup.
 /// - `port`: SSH port used for lookup.
-/// - `known_hosts_path`: Path to the `known_hosts` file.
 ///
 /// ### Returns
-/// - `Some(Vec<String>)`: Distinct algorithm names in first-seen order.
-/// - `None`: The file could not be parsed.
+/// - `Vec<String>`: Distinct algorithm names in first-seen order.
 fn known_host_algorithms_for_target(
+    entries: &[KnownHostEntry],
     host: &str,
     port: u16,
-    known_hosts_path: &Path,
-) -> Option<Vec<String>> {
-    let entries = KnownHosts::read_file(known_hosts_path).ok()?;
+) -> Vec<String> {
     let mut key_types: Vec<String> = Vec::new();
     for entry in entries {
-        if known_host_entry_matches_target(&entry, host, port) {
+        if known_host_entry_matches_target(entry, host, port) {
             push_unique_hostkey_alg(&mut key_types, entry.public_key().algorithm().as_ref());
         }
     }
-    Some(key_types)
+    key_types
 }
 
 /// Check whether a `known_hosts` entry matches a target host and port.
@@ -233,10 +233,25 @@ fn default_hostkey_algorithms() -> &'static [&'static str] {
 
 #[cfg(test)]
 mod tests {
+    use super::super::known_hosts::KnownHostsStore;
     use super::{
-        default_hostkey_algorithms, known_host_algorithms_for_target, push_unique_hostkey_alg,
-        wildcard_pattern_matches,
+        default_hostkey_algorithms, hostkey_method_preferences_from_known_hosts,
+        known_host_algorithms_for_target, push_unique_hostkey_alg, wildcard_pattern_matches,
     };
+
+    /// Write `contents` to a temporary `known_hosts` file and load it through the shared loader.
+    ///
+    /// ### Arguments
+    /// - `contents`: File contents to seed.
+    ///
+    /// ### Returns
+    /// - `KnownHostsStore`: The parsed store.
+    fn store_with(contents: &str) -> KnownHostsStore {
+        let dir = tempfile::tempdir().expect("failed to create temp dir");
+        let path = dir.path().join("known_hosts");
+        std::fs::write(&path, contents).expect("failed to write known_hosts");
+        KnownHostsStore::load_from(vec![path])
+    }
 
     #[test]
     fn wildcard_pattern_matches_supports_globs() {
@@ -247,19 +262,28 @@ mod tests {
 
     #[test]
     fn known_host_algorithms_for_target_deduplicates_preserving_order() {
-        let dir = tempfile::tempdir().expect("failed to create temp dir");
-        let known_hosts_path = dir.path().join("known_hosts");
-        std::fs::write(
-            &known_hosts_path,
+        let store = store_with(
             "\
 example.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIJdD7y3aLq454yWBdwLWbieU1ebz9/cu7/QEXn9OIeZJ
 example.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIA6rWI3G1sz07DnfFlrouTcysQlj2P+jpNSOEWD9OJ3X",
-        )
-        .expect("failed to write known_hosts");
+        );
 
-        let key_types =
-            known_host_algorithms_for_target("example.com", 22, &known_hosts_path).unwrap();
+        let key_types = known_host_algorithms_for_target(store.entries(), "example.com", 22);
         assert_eq!(key_types, vec!["ssh-ed25519".to_string()]);
+    }
+
+    #[test]
+    fn a_malformed_line_keeps_the_host_key_preference() {
+        let store = store_with(
+            "this is not a valid entry\n\
+example.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIJdD7y3aLq454yWBdwLWbieU1ebz9/cu7/QEXn9OIeZJ\n",
+        );
+
+        let preferences =
+            hostkey_method_preferences_from_known_hosts(store.entries(), "example.com", 22)
+                .expect("the parsable entry should yield a preference");
+
+        assert!(preferences.starts_with("ssh-ed25519,"));
     }
 
     #[test]

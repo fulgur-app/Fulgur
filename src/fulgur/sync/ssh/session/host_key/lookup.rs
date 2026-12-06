@@ -1,9 +1,8 @@
 use crate::fulgur::sync::ssh::session::host_patterns::known_host_entry_matches_target;
 use ssh_key::{
     PublicKey,
-    known_hosts::{Entry as KnownHostEntry, KnownHosts, Marker as KnownHostMarker},
+    known_hosts::{Entry as KnownHostEntry, Marker as KnownHostMarker},
 };
-use std::path::Path;
 
 /// Resolve host-key check result with a pure-Rust `known_hosts` fallback.
 ///
@@ -12,6 +11,7 @@ use std::path::Path;
 /// - `host`: Hostname or IP used for the SSH connection.
 /// - `port`: SSH port used for the SSH connection.
 /// - `key`: Raw server host key returned by libssh2.
+/// - `entries`: Entries parsed from every `known_hosts` file OpenSSH reads.
 ///
 /// ### Returns
 /// - `ssh2::CheckResult`: Resolved check result after optional fallback refinement.
@@ -20,10 +20,10 @@ pub(super) fn resolve_known_host_check_result_with_known_hosts_fallback(
     host: &str,
     port: u16,
     key: &[u8],
-    known_hosts_path: &Path,
+    entries: &[KnownHostEntry],
 ) -> ssh2::CheckResult {
     let primary = resolve_known_host_check_result(known_hosts, host, port, key);
-    let fallback = check_known_hosts_with_parser(host, port, key, known_hosts_path);
+    let fallback = check_known_hosts_with_parser(host, port, key, entries);
     merge_known_host_check_results(primary, fallback)
 }
 
@@ -102,30 +102,26 @@ fn resolve_known_host_check_result(
     }
 }
 
-/// Parse `known_hosts` with `ssh-key` and compare keys with the server key.
+/// Compare the server key with `known_hosts` entries parsed by `ssh-key`.
 ///
 /// ### Arguments
 /// - `host`: Hostname or IP used for the SSH connection.
 /// - `port`: SSH port used for the SSH connection.
 /// - `key`: Raw server host key returned by libssh2.
-/// - `known_hosts_path`: Path to the `known_hosts` file.
+/// - `entries`: Entries parsed from every `known_hosts` file OpenSSH reads.
 ///
 /// ### Returns
 /// - `Some(ParsedKnownHostCheckResult)`: Parsed result from known-host entries.
-/// - `None`: The file could not be read or the server key format is unsupported.
+/// - `None`: The server key format is unsupported by `ssh-key`.
 fn check_known_hosts_with_parser(
     host: &str,
     port: u16,
     key: &[u8],
-    known_hosts_path: &Path,
+    entries: &[KnownHostEntry],
 ) -> Option<ParsedKnownHostCheckResult> {
-    let contents = std::fs::read_to_string(known_hosts_path).ok()?;
-    let entries = KnownHosts::new(&contents)
-        .filter_map(Result::ok)
-        .collect::<Vec<_>>();
     let server_key = PublicKey::from_bytes(key).ok()?;
     Some(resolve_known_host_check_result_from_entries(
-        &entries,
+        entries,
         host,
         port,
         &server_key,
@@ -210,6 +206,7 @@ fn aggregate_check_results(
 
 #[cfg(test)]
 mod tests {
+    use super::super::super::known_hosts::KnownHostsStore;
     use super::super::append::{append_known_hosts_entry, known_hosts_entry_host};
     use super::super::test_fixtures::{
         SERVER_KEY_OPENSSH, parse_known_host_entries, server_key, server_key_bytes,
@@ -330,7 +327,74 @@ mod tests {
         )
         .expect("failed to seed known_hosts");
 
-        let result = check_known_hosts_with_parser("example.com", 22, &server_key_bytes(), &path);
+        let store = KnownHostsStore::load_from(vec![path]);
+
+        let result =
+            check_known_hosts_with_parser("example.com", 22, &server_key_bytes(), store.entries());
+
+        assert_eq!(result, Some(ParsedKnownHostCheckResult::Revoked));
+    }
+
+    /// Seed a user and a global `known_hosts` file, then check the server key against both.
+    ///
+    /// ### Arguments
+    /// - `user_contents`: Contents of the user's `known_hosts`.
+    /// - `global_contents`: Contents of the system-wide `ssh_known_hosts`.
+    ///
+    /// ### Returns
+    /// - `Option<ParsedKnownHostCheckResult>`: The parser verdict for `example.com:22`.
+    fn check_with_user_and_global(
+        user_contents: &str,
+        global_contents: &str,
+    ) -> Option<ParsedKnownHostCheckResult> {
+        let dir = tempfile::tempdir().expect("failed to create temp dir");
+        let user = dir.path().join("known_hosts");
+        let global = dir.path().join("ssh_known_hosts");
+        std::fs::write(&user, user_contents).expect("failed to seed user known_hosts");
+        std::fs::write(&global, global_contents).expect("failed to seed global known_hosts");
+        let store = KnownHostsStore::load_from(vec![user, global]);
+        check_known_hosts_with_parser("example.com", 22, &server_key_bytes(), store.entries())
+    }
+
+    #[test]
+    fn a_global_entry_trusts_a_host_absent_from_the_user_file() {
+        let key = SERVER_KEY_OPENSSH.trim_end_matches(" server");
+
+        let result = check_with_user_and_global("", &format!("example.com {key}\n"));
+
+        assert_eq!(result, Some(ParsedKnownHostCheckResult::Match));
+    }
+
+    #[test]
+    fn a_global_entry_with_another_key_is_a_mismatch_not_an_unknown_host() {
+        let result = check_with_user_and_global(
+            "",
+            "example.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIA6rWI3G1sz07DnfFlrouTcysQlj2P+jpNSOEWD9OJ3X\n",
+        );
+
+        assert_eq!(result, Some(ParsedKnownHostCheckResult::Mismatch));
+    }
+
+    #[test]
+    fn a_rotated_global_key_overrides_a_stale_user_entry() {
+        let key = SERVER_KEY_OPENSSH.trim_end_matches(" server");
+
+        let result = check_with_user_and_global(
+            "example.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIA6rWI3G1sz07DnfFlrouTcysQlj2P+jpNSOEWD9OJ3X\n",
+            &format!("example.com {key}\n"),
+        );
+
+        assert_eq!(result, Some(ParsedKnownHostCheckResult::Match));
+    }
+
+    #[test]
+    fn a_global_revocation_overrides_a_user_entry() {
+        let key = SERVER_KEY_OPENSSH.trim_end_matches(" server");
+
+        let result = check_with_user_and_global(
+            &format!("example.com {key}\n"),
+            &format!("@revoked example.com {key}\n"),
+        );
 
         assert_eq!(result, Some(ParsedKnownHostCheckResult::Revoked));
     }

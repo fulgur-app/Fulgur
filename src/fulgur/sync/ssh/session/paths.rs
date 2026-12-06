@@ -10,6 +10,27 @@ pub(super) fn known_hosts_path() -> Result<PathBuf, SshError> {
     Ok(home_dir()?.join(".ssh").join("known_hosts"))
 }
 
+/// Return the system-wide `known_hosts` files OpenSSH reads by default (`GlobalKnownHostsFile`).
+///
+/// ### Description
+/// Managed fleets pin host keys there so users never go through trust on first use. The files
+/// are only read, never written.
+///
+/// ### Returns
+/// - `Vec<PathBuf>`: `/etc/ssh/ssh_known_hosts` and `ssh_known_hosts2` on Unix, the same names
+///   under `%PROGRAMDATA%\ssh` on Windows (empty when `PROGRAMDATA` is unset).
+pub(super) fn global_known_hosts_paths() -> Vec<PathBuf> {
+    #[cfg(windows)]
+    let ssh_dir = std::env::var_os("PROGRAMDATA").map(|data| PathBuf::from(data).join("ssh"));
+    #[cfg(not(windows))]
+    let ssh_dir = Some(PathBuf::from("/etc").join("ssh"));
+
+    ssh_dir
+        .into_iter()
+        .flat_map(|dir| ["ssh_known_hosts", "ssh_known_hosts2"].map(|name| dir.join(name)))
+        .collect()
+}
+
 /// Create `~/.ssh` with mode `0700` on Unix if it does not already exist.
 ///
 /// ### Returns
