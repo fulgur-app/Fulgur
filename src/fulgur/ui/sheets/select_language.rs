@@ -1,6 +1,4 @@
-use gpui_kit::component::{
-    ActiveTheme, Placement, WindowExt, h_flex, scroll::ScrollableElement, v_flex,
-};
+use gpui_kit::component::{ActiveTheme, Placement, WindowExt, h_flex};
 use gpui_kit::prelude::FluentBuilder;
 use gpui_kit::{
     App, Context, Div, Element, Entity, InteractiveElement, ParentElement,
@@ -134,15 +132,15 @@ impl Fulgur {
     pub fn render_select_language_sheet(&self, window: &mut Window, cx: &mut Context<Self>) {
         let entity = cx.entity();
         let current_language = self.current_sheet_language(cx);
-        let viewport_height = window.viewport_size().height;
-        let max_height = px((viewport_height - px(100.0)).into()); //TODO: Make this dynamic based on the content
         window.open_sheet_at(Placement::Left, cx, move |sheet, _window, cx| {
             sheet
                 .title("Select Language")
                 .size(px(400.))
                 .overlay(true)
-                .child(v_flex().overflow_y_scrollbar().gap_2().h(max_height).child(
-                    make_select_language_list(entity.clone(), current_language, cx),
+                .child(make_select_language_list(
+                    entity.clone(),
+                    current_language,
+                    cx,
                 ))
         });
     }

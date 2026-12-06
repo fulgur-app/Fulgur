@@ -6,10 +6,8 @@ pub use state::ShareSheetState;
 
 use crate::fulgur::{Fulgur, settings::ServerProfile};
 use actions::{pin_loaded_device_keys, spawn_profile_device_fetch};
-use gpui_kit::component::{
-    WindowExt, notification::NotificationType, scroll::ScrollableElement, v_flex,
-};
-use gpui_kit::{Context, ParentElement, SharedString, Styled, Window, px};
+use gpui_kit::component::{WindowExt, notification::NotificationType};
+use gpui_kit::{Context, ParentElement, SharedString, Window, px};
 use std::{sync::Arc, time::Duration};
 use view::{make_device_list, render_footer};
 
@@ -144,13 +142,7 @@ impl Fulgur {
     /// - `cx`: The application context.
     fn show_share_sheet(state: Arc<ShareSheetState>, window: &mut Window, cx: &mut Context<Self>) {
         let entity = cx.entity();
-        let viewport_height = window.viewport_size().height;
         window.open_sheet(cx, move |sheet, _window, cx| {
-            #[cfg(target_os = "linux")]
-            let sheet_overhead = px(200.0);
-            #[cfg(not(target_os = "linux"))]
-            let sheet_overhead = px(150.0);
-            let max_height = px((viewport_height - sheet_overhead).into());
             let state_for_list = Arc::clone(&state);
             let state_for_footer = Arc::clone(&state);
             let state_for_close = Arc::clone(&state);
@@ -164,13 +156,7 @@ impl Fulgur {
                         this.release_share_sheet_state(&state_for_close);
                     });
                 })
-                .child(
-                    v_flex()
-                        .overflow_y_scrollbar()
-                        .gap_2()
-                        .h(max_height)
-                        .child(make_device_list(&state_for_list, cx)),
-                )
+                .child(make_device_list(&state_for_list, cx))
                 .footer(render_footer(state_for_footer, entity.clone()))
         });
     }
