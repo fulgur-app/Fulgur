@@ -121,10 +121,11 @@ mod tests {
     use crate::fulgur::sync::{
         access_token::TokenStateManager, synchronization::SynchronizationError,
     };
+    use crate::fulgur::utils::http_agent::new_http_agent;
     use std::sync::Arc;
 
     fn make_http_agent() -> ureq::Agent {
-        ureq::Agent::new_with_config(ureq::config::Config::builder().build())
+        new_http_agent(None, None)
     }
 
     #[test]

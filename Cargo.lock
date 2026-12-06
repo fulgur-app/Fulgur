@@ -57,6 +57,7 @@ dependencies = [
  "ropey",
  "rusqlite",
  "rust-embed",
+ "rustls",
  "rustls-webpki",
  "semver",
  "serde",

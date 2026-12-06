@@ -14,6 +14,7 @@ use fulgur::fulgur::sync::sse::{SseAgents, SseEvent, SseShareState, SseState, co
 use fulgur::fulgur::sync::synchronization::{
     SynchronizationError, SynchronizationStatus, set_sync_server_connection_status,
 };
+use fulgur::fulgur::utils::http_agent::new_http_agent;
 use fulgur::fulgur::utils::worker::Worker;
 use fulgur_common::api::shares::SharedFileResponse;
 use parking_lot::Mutex;
@@ -38,7 +39,7 @@ fn make_sse_share_state() -> SseShareState {
 // ---------------------------------------------------------------------------
 
 fn make_http_agent() -> ureq::Agent {
-    ureq::Agent::new_with_config(ureq::config::Config::builder().build())
+    new_http_agent(None, None)
 }
 
 fn make_sse_agents() -> SseAgents {

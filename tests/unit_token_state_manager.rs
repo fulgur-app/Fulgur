@@ -3,6 +3,7 @@ use fulgur::fulgur::sync::access_token::{
     TokenState, TokenStateManager, get_valid_token, with_valid_token,
 };
 use fulgur::fulgur::sync::synchronization::SynchronizationError;
+use fulgur::fulgur::utils::http_agent::new_http_agent;
 use std::sync::Arc;
 use std::thread;
 use std::time::{Duration, Instant};
@@ -173,7 +174,7 @@ fn test_token_state_field_access() {
 // --- get_valid_token fast path and error path tests ---
 
 fn make_http_agent() -> ureq::Agent {
-    ureq::Agent::new_with_config(ureq::config::Config::builder().build())
+    new_http_agent(None, None)
 }
 
 /// Inject a valid token (expires 1 hour from now) into the manager.
