@@ -29,6 +29,7 @@ pub struct CsvDialect {
     pub has_bom: bool,
     pub crlf: bool,
     pub trailing_newline: bool,
+    pub quote_all: bool,
 }
 
 impl Default for CsvDialect {
@@ -39,7 +40,7 @@ impl Default for CsvDialect {
 
 impl CsvDialect {
     /// Build the dialect of a freshly written CSV document: no BOM, `\n` line
-    /// endings, and a final newline.
+    /// endings, a final newline, and fields quoted only when needed.
     ///
     /// ### Arguments
     /// - `delimiter`: The field delimiter byte
@@ -53,10 +54,12 @@ impl CsvDialect {
             has_bom: false,
             crlf: false,
             trailing_newline: true,
+            quote_all: false,
         }
     }
 
-    /// Detect the BOM, dominant line terminator, and final newline of a document.
+    /// Detect the BOM, dominant line terminator, final newline, and quoting
+    /// style of a document.
     ///
     /// ### Arguments
     /// - `text`: The full CSV document text
@@ -64,16 +67,19 @@ impl CsvDialect {
     ///
     /// ### Returns
     /// - `CsvDialect`: The dialect observed in `text`; CRLF wins when at least
-    ///   half of the line feeds are preceded by a carriage return
+    ///   half of the line feeds are preceded by a carriage return, and
+    ///   `quote_all` is set only when every field of every record is quoted
     #[must_use]
     pub fn detect(text: &str, delimiter: u8) -> Self {
         let line_feeds = text.matches('\n').count();
         let crlf_line_feeds = text.matches("\r\n").count();
+        let body = text.strip_prefix(UTF8_BOM).unwrap_or(text);
         Self {
             delimiter,
             has_bom: text.starts_with(UTF8_BOM),
             crlf: line_feeds > 0 && crlf_line_feeds * 2 >= line_feeds,
             trailing_newline: text.is_empty() || text.ends_with('\n'),
+            quote_all: every_field_quoted(body.as_bytes(), delimiter),
         }
     }
 
@@ -85,6 +91,51 @@ impl CsvDialect {
     pub const fn line_terminator(&self) -> &'static str {
         if self.crlf { "\r\n" } else { "\n" }
     }
+}
+
+/// Whether every field of every record in a CSV document is enclosed in
+/// double quotes, as written by `QUOTE_ALL` style exports.
+///
+/// ### Arguments
+/// - `bytes`: The document bytes, without a byte order mark
+/// - `delimiter`: The field delimiter byte
+///
+/// ### Returns
+/// - `true`: The document has at least one field and all of them are quoted
+/// - `false`: A field is unquoted, a quote is unterminated, or there is no field
+fn every_field_quoted(bytes: &[u8], delimiter: u8) -> bool {
+    let mut index = 0;
+    let mut saw_field = false;
+    let mut expecting_field = false;
+    while index < bytes.len() {
+        if !expecting_field && matches!(bytes[index], b'\r' | b'\n') {
+            index += 1;
+            continue;
+        }
+        if bytes[index] != b'"' {
+            return false;
+        }
+        index += 1;
+        loop {
+            match bytes.get(index) {
+                None => return false,
+                Some(b'"') if bytes.get(index + 1) == Some(&b'"') => index += 2,
+                Some(b'"') => break,
+                Some(_) => index += 1,
+            }
+        }
+        index += 1;
+        saw_field = true;
+        match bytes.get(index) {
+            None | Some(b'\r' | b'\n') => expecting_field = false,
+            Some(&byte) if byte == delimiter => {
+                index += 1;
+                expecting_field = true;
+            }
+            Some(_) => return false,
+        }
+    }
+    saw_field && !expecting_field
 }
 
 /// The outcome of parsing CSV text: the table model, the dialect needed to
@@ -202,7 +253,8 @@ pub fn header_record(headers: &[String], header_len: usize) -> &[String] {
 /// - `headers`: The column headers, written as the first record; pass a padded
 ///   header row through [`header_record`] first
 /// - `rows`: The data rows
-/// - `dialect`: The delimiter, BOM, line terminator, and final newline to write
+/// - `dialect`: The delimiter, BOM, line terminator, final newline, and
+///   quoting style to write
 ///
 /// ### Errors
 /// Returns an `Err(String)` describing the failure if a record cannot be
@@ -223,6 +275,11 @@ pub fn serialize_csv(
     } else {
         csv::Terminator::Any(b'\n')
     };
+    let quote_style = if dialect.quote_all {
+        csv::QuoteStyle::Always
+    } else {
+        csv::QuoteStyle::Necessary
+    };
     let mut output = Vec::new();
     if dialect.has_bom {
         output.extend_from_slice(UTF8_BOM.as_bytes());
@@ -230,6 +287,7 @@ pub fn serialize_csv(
     let mut writer = csv::WriterBuilder::new()
         .delimiter(dialect.delimiter)
         .terminator(terminator)
+        .quote_style(quote_style)
         .flexible(true)
         .from_writer(output);
 
@@ -402,8 +460,50 @@ mod tests {
                 has_bom: true,
                 crlf: true,
                 trailing_newline: true,
+                quote_all: false,
             }
         );
+    }
+
+    #[test]
+    fn test_detect_quote_all() {
+        let detect = |text: &str| CsvDialect::detect(text, b',').quote_all;
+        assert!(detect("\"a\",\"b\"\n\"1\",\"\"\n"));
+        assert!(detect(
+            "\u{feff}\"a\",\"b\"\r\n\r\n\"say \"\"hi\"\"\",\"x,\ny\"\r\n"
+        ));
+        assert!(detect("\"a\",\"b\""));
+        assert!(!detect("\"a\",b\n"));
+        assert!(!detect("\"a\",\"b\"\n\"1\",\n"));
+        assert!(!detect("\"a\",\"b\"\n,\"2\"\n"));
+        assert!(!detect("\"a\" ,\"b\"\n"));
+        assert!(!detect("\"a\",\"b\n"));
+        assert!(!detect(""));
+        assert!(!detect("\n\n"));
+    }
+
+    #[test]
+    fn test_roundtrip_quote_all() {
+        let text = "\"name\",\"note\"\n\"Alice\",\"\"\n\"Bob\",\"say \"\"hi\"\"\"\n";
+        assert_eq!(roundtrip(text), Ok(text.to_string()));
+    }
+
+    #[test]
+    fn test_quote_all_edit_quotes_new_cells() {
+        let outcome = parse_csv("\"a\";\"b\"\r\n\"1\";\"2\"\r\n", b';');
+        let mut rows = outcome.data.rows;
+        rows[0][1] = "3".to_string();
+        rows.push(vec!["4".to_string(), String::new()]);
+        assert_eq!(
+            serialize_csv(&outcome.data.headers, &rows, &outcome.dialect),
+            Ok("\"a\";\"b\"\r\n\"1\";\"3\"\r\n\"4\";\"\"\r\n".to_string())
+        );
+    }
+
+    #[test]
+    fn test_roundtrip_mixed_quoting_stays_minimal() {
+        let text = "\"a\",\"b\"\n1,\"x,y\"\n";
+        assert_eq!(roundtrip(text), Ok("a,b\n1,\"x,y\"\n".to_string()));
     }
 
     #[test]
