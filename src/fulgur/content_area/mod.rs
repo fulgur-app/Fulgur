@@ -8,6 +8,7 @@ mod markdown_preview;
 mod markdown_preview_tests;
 
 use crate::fulgur::ui::tabs::markdown_preview_source::MarkdownPreviewSource;
+use crate::fulgur::ui::tabs::settings_tab::SettingsTab;
 use crate::fulgur::ui::tabs::tab::TabId;
 use crate::fulgur::{
     Fulgur, editor_tab, languages::supported_languages::SupportedLanguage, tab::Tab,
@@ -54,7 +55,7 @@ impl Fulgur {
                 csv_table: Option<Entity<TableState<editor_tab::CsvTableDelegate>>>,
                 blocks_user_edits: bool,
             },
-            Settings,
+            Settings(SettingsTab),
             MarkdownPreview {
                 preview: Entity<MarkdownPreviewSource>,
             },
@@ -98,7 +99,7 @@ impl Fulgur {
                     csv_table: editor_tab.csv_table.clone(),
                     blocks_user_edits: editor_tab.blocks_user_edits(),
                 },
-                Tab::Settings(_) => ActiveTabRenderData::Settings,
+                Tab::Settings(settings_tab) => ActiveTabRenderData::Settings(settings_tab.clone()),
                 Tab::MarkdownPreview(preview_tab) => ActiveTabRenderData::MarkdownPreview {
                     preview: preview_tab.preview.clone(),
                 },
@@ -190,13 +191,13 @@ impl Fulgur {
                         .child(editor_input)
                         .into_any_element();
                 }
-                ActiveTabRenderData::Settings => {
+                ActiveTabRenderData::Settings(settings_tab) => {
                     return v_flex()
                         .id("settings-tab-scrollable")
                         .w_full()
                         .flex_1()
                         .overflow_y_scrollbar()
-                        .child(self.render_settings(window, cx))
+                        .child(self.render_settings(&settings_tab, window, cx))
                         .into_any_element();
                 }
                 ActiveTabRenderData::MarkdownPreview { preview } => {

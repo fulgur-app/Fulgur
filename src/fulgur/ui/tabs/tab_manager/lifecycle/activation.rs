@@ -1,4 +1,7 @@
-use crate::fulgur::{Fulgur, tab::TabId};
+use crate::fulgur::{
+    Fulgur,
+    tab::{Tab, TabId},
+};
 use gpui_kit::{App, Context, Focusable, Window};
 
 impl Fulgur {
@@ -41,11 +44,31 @@ impl Fulgur {
         {
             self.stop_log_poll_task(previous_id);
         }
+        if self.active_tab_id != Some(tab_id) {
+            self.reveal_settings_group(tab_id, cx);
+        }
         self.active_tab_id = Some(tab_id);
         // Deferred like every other tab bar scroll, so the latest request wins over an
         // older one (such as the restored tab's) still waiting for the bar's layout.
         self.request_tab_scroll(tab_id, cx);
         cx.notify();
+    }
+
+    /// Bring a settings tab coming back on screen to the group it was showing
+    ///
+    /// ### Arguments
+    /// - `tab_id`: The id of the tab becoming active, ignored unless it is the settings tab
+    /// - `cx`: The application context
+    fn reveal_settings_group(&self, tab_id: TabId, cx: &mut App) {
+        let settings_tab = self
+            .tab_entity_of(tab_id, cx)
+            .and_then(|tab| match tab.read(cx) {
+                Tab::Settings(settings_tab) => Some(settings_tab.clone()),
+                _ => None,
+            });
+        if let Some(settings_tab) = settings_tab {
+            settings_tab.reveal_selected_group(cx);
+        }
     }
 
     /// Run the effects a tab needs when it becomes the active one
