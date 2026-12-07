@@ -48,7 +48,10 @@ rusqlite = { version = "0.43.0", features = ["bundled"] }
 
 # Cryptography & security
 base64 = "0.23.1"
-age = "0.12.1"
+# TODO(pq-transition): `legacy` keeps X25519 shares working during the post-quantum
+# migration; drop it (and set `default-features = false`) once the bridge ends, see
+# `StoredIdentity` in src/fulgur/utils/crypto_helper/crypto.rs.
+age = { version = "0.13.0", features = ["legacy"] }
 zeroize = "1.9.2"
 sha2 = "0.11.3"
 sha1 = "0.11.0"
