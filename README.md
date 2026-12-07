@@ -42,7 +42,7 @@ Fulgur doesn't try to replace VS Code, Zed, or Vim. It's the fast, dependable ed
 - **Multiple cursors and column selection**: edit several places at once (see the shortcuts below)
 
 ### Sync and remote
-- **End-to-end encrypted file sharing** between your devices: X25519 keys per device (stored in the system keychain), encryption via [age](https://github.com/FiloSottile/age), zero-knowledge server
+- **End-to-end encrypted file sharing** between your devices: hybrid post-quantum keys (ML-KEM-768 + X25519) per device (stored in the system keychain), encryption via [age](https://github.com/FiloSottile/age), zero-knowledge server
 - **Self-hostable sync server**: [Fulgurant](https://github.com/fulgur-app/fulgurant) is open source; run your own, or several at once (e.g. personal + work)
 - **Edit files over SSH** directly on remote servers, with an integrated file browser
 - **File watching**: files changed on disk reload automatically, with conflict handling for unsaved edits

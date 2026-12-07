@@ -12,4 +12,9 @@ ignore = [
     # Optional dependency of ssh-key 0.6.7, recorded in Cargo.lock only through the weak
     # `rsa?/std` feature. Fulgur does not enable ssh-key's `rsa` feature, so it is never built.
     "RUSTSEC-2023-0071",
+    # crypto-bigint 0.5 - non-constant-time arithmetic; fixed only in 0.7.6. Recorded in
+    # Cargo.lock only through ssh-key 0.6.7's optional p256/p384/p521 0.13 -> elliptic-curve 0.13
+    # chain. Fulgur does not enable those ssh-key features, so it is never built (age 0.13 moved
+    # to p256 0.14 and crypto-bigint 0.7).
+    "RUSTSEC-2026-0387",
 ]
