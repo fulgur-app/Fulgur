@@ -81,6 +81,7 @@ pub enum SynchronizationError {
     ConnectionFailed,
     ContentMissing,
     ContentTooLarge { file_size: usize, max_size: usize },
+    ContentTooCompressible { file_size: usize, max_size: usize },
     DeviceIdsMissing,
     DeviceKeyMissing,
     EmailMissing,
@@ -119,6 +120,15 @@ impl fmt::Display for SynchronizationError {
             } => write!(
                 f,
                 "File is too large to share ({} KB, max {} KB)",
+                file_size / 1024,
+                max_size / 1024
+            ),
+            SynchronizationError::ContentTooCompressible {
+                file_size,
+                max_size,
+            } => write!(
+                f,
+                "File is too repetitive to share ({} KB): it compresses so well that receivers only accept {} KB of it",
                 file_size / 1024,
                 max_size / 1024
             ),
@@ -172,6 +182,7 @@ impl SynchronizationError {
             | SynchronizationError::CompressionFailed
             | SynchronizationError::ContentMissing
             | SynchronizationError::ContentTooLarge { .. }
+            | SynchronizationError::ContentTooCompressible { .. }
             | SynchronizationError::DeviceIdsMissing
             | SynchronizationError::DeviceKeyMissing
             | SynchronizationError::EmailMissing
