@@ -2,12 +2,14 @@
 
 use crate::fulgur::Fulgur;
 use crate::fulgur::languages::supported_languages::SupportedLanguage;
+use crate::fulgur::ui::tabs::tab::Tab;
 use crate::test_support::{
     open_fulgur_with_root, open_rendered_window, register_window_in_global_manager,
 };
 use gpui_kit::component::input::EditorState;
-use gpui_kit::test::TestWindowExt;
-use gpui_kit::{Entity, Focusable, Modifiers, TestAppContext, VisualTestContext};
+use gpui_kit::component::setting::SelectIndex;
+use gpui_kit::test::{TestQueryExt, TestWindowExt};
+use gpui_kit::{Entity, Focusable, Modifiers, Pixels, Role, TestAppContext, VisualTestContext};
 
 /// Accessibility label of the switch under test, as shown on the Editor settings page.
 const AUTO_CLOSE_PAIRS: &str = "Auto Close Pairs";
@@ -101,6 +103,134 @@ fn click_auto_close_switch(visual_cx: &mut VisualTestContext) {
     });
     visual_cx.simulate_click(center, Modifiers::none());
     visual_cx.run_until_parked();
+}
+
+/// Click an entry of the settings sidebar, a page or one of its groups.
+///
+/// ### Arguments
+/// - `label`: The title of the page or group, as listed in the sidebar
+/// - `visual_cx`: The visual test context of the window showing the settings tab
+fn click_sidebar_entry(label: &str, visual_cx: &mut VisualTestContext) {
+    let center = visual_cx.update(|window, cx| {
+        window.render_frame(cx);
+        window
+            .find_all_by_role(Role::TreeItem)
+            .into_iter()
+            .find(|item| item.label() == Some(label))
+            .unwrap_or_else(|| panic!("the settings sidebar must list {label}"))
+            .bounds()
+            .center()
+    });
+    visual_cx.simulate_click(center, Modifiers::none());
+    visual_cx.run_until_parked();
+}
+
+/// Read whether the settings sidebar marks an entry as the one on display.
+///
+/// ### Arguments
+/// - `label`: The title of the page or group, as listed in the sidebar
+/// - `visual_cx`: The visual test context of the window showing the settings tab
+///
+/// ### Returns
+/// - `Some(bool)`: Whether the entry is marked selected
+/// - `None`: The entry is not listed or exposes no selection state
+fn sidebar_entry_selected(label: &str, visual_cx: &mut VisualTestContext) -> Option<bool> {
+    visual_cx.update(|window, cx| {
+        window.render_frame(cx);
+        window
+            .find_all_by_role(Role::TreeItem)
+            .into_iter()
+            .find(|item| item.label() == Some(label))
+            .and_then(|item| item.selected())
+    })
+}
+
+/// Read where every settings switch of the page on display sits vertically.
+///
+/// ### Arguments
+/// - `visual_cx`: The visual test context of the window showing the settings tab
+///
+/// ### Returns
+/// - `Vec<(String, Pixels)>`: Each switch's label and the top of its bounds, which move with
+///   the page's scroll position
+fn switch_positions(visual_cx: &mut VisualTestContext) -> Vec<(String, Pixels)> {
+    visual_cx.update(|window, cx| {
+        window.render_frame(cx);
+        window
+            .find_all(SETTING_SWITCH)
+            .into_iter()
+            .filter_map(|switch| Some((switch.label()?.to_string(), switch.bounds().origin.y)))
+            .collect()
+    })
+}
+
+#[gpui_kit::test]
+fn test_settings_tab_keeps_its_page_and_group_across_a_tab_switch(cx: &mut TestAppContext) {
+    let (fulgur, _handle, mut visual_cx) = open_fulgur_with_root(cx);
+    visual_cx.update(|window, cx| {
+        fulgur.update(cx, |this, cx| this.open_settings(window, cx));
+    });
+    visual_cx.run_until_parked();
+
+    click_sidebar_entry("Application", &mut visual_cx);
+    let page_top = switch_positions(&mut visual_cx);
+    click_sidebar_entry("Synchronization", &mut visual_cx);
+    let at_group = switch_positions(&mut visual_cx);
+    assert!(
+        !at_group.is_empty(),
+        "the Application page must show switches"
+    );
+    assert_ne!(
+        page_top, at_group,
+        "selecting a lower group must scroll the page"
+    );
+
+    visual_cx.update(|window, cx| {
+        fulgur.update(cx, |this, cx| {
+            let editor_index = this
+                .tabs
+                .iter()
+                .position(|tab| matches!(tab.read(cx), Tab::Editor(_)))
+                .expect("the window must keep its editor tab");
+            this.set_active_tab(editor_index, window, cx);
+        });
+        window.render_frame(cx);
+    });
+    visual_cx.run_until_parked();
+    assert!(
+        sidebar_entry_selected("Application", &mut visual_cx).is_none(),
+        "the settings must be unmounted while the editor tab is active"
+    );
+
+    visual_cx.update(|window, cx| {
+        fulgur.update(cx, |this, cx| this.open_settings(window, cx));
+    });
+    visual_cx.run_until_parked();
+
+    let selected_index = visual_cx.update(|_window, cx| {
+        let Some(Tab::Settings(settings_tab)) = fulgur.read(cx).active_tab(cx) else {
+            panic!("the settings tab must be active again");
+        };
+        settings_tab.state.read(cx).selected_index()
+    });
+    assert_eq!(
+        selected_index,
+        SelectIndex {
+            page_ix: 1,
+            group_ix: Some(2),
+        },
+        "the Application page and its Synchronization group must stay selected"
+    );
+    assert_eq!(
+        sidebar_entry_selected("Synchronization", &mut visual_cx),
+        Some(true),
+        "the sidebar must still mark the Synchronization group"
+    );
+    assert_eq!(
+        switch_positions(&mut visual_cx),
+        at_group,
+        "the page must come back scrolled to the Synchronization group"
+    );
 }
 
 #[gpui_kit::test]

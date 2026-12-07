@@ -2,7 +2,7 @@ use gpui_kit::component::{
     ActiveTheme, IndexPath, Sizable, Size,
     group_box::GroupBoxVariant,
     select::{SearchableVec, SelectState},
-    setting::{SettingPage, Settings as SettingsComponent},
+    setting::{SettingPage, Settings as SettingsComponent, SettingsState},
     v_flex,
 };
 use gpui_kit::{
@@ -10,10 +10,7 @@ use gpui_kit::{
     StatefulInteractiveElement, Styled, Window, div, prelude::FluentBuilder, px,
 };
 
-use crate::fulgur::{
-    Fulgur,
-    ui::tabs::tab::{Tab, TabId},
-};
+use crate::fulgur::{Fulgur, ui::tabs::tab::TabId};
 
 mod application_page;
 mod editor_page;
@@ -26,6 +23,9 @@ pub struct SettingsTab {
     pub id: TabId,
     pub title: SharedString,
     pub font_family_select: Entity<SelectState<SearchableVec<SharedString>>>,
+    /// Selected page, marked group and search of the settings, kept for the tab's lifetime so
+    /// they survive the settings element unmounting while another tab is active
+    pub state: Entity<SettingsState>,
 }
 
 impl SettingsTab {
@@ -41,11 +41,26 @@ impl SettingsTab {
     /// - `Self`: The settings tab
     pub fn new(id: TabId, current_font: &str, window: &mut Window, cx: &mut App) -> Self {
         let font_family_select = Self::build_font_select(current_font, window, cx);
+        let state = cx.new(|cx| SettingsState::new(window, cx));
         Self {
             id,
             title: SharedString::from("Settings"),
             font_family_select,
+            state,
         }
+    }
+
+    /// Scroll the page on display back to the group the sidebar marks
+    ///
+    /// ### Arguments
+    /// - `cx`: The application context
+    pub fn reveal_selected_group(&self, cx: &mut App) {
+        self.state.update(cx, |state, cx| {
+            let selected_index = state.selected_index();
+            if selected_index.group_ix.is_some() {
+                state.set_selected_index(selected_index, cx);
+            }
+        });
     }
 
     /// Build the font family select entity populated with all system fonts.
@@ -85,27 +100,16 @@ impl Fulgur {
     /// Create settings pages using the Settings component
     ///
     /// ### Arguments
-    /// - `window`: The window
+    /// - `font_family_select`: The font family selector of the settings tab
     /// - `cx`: The context
     ///
     /// ### Returns
-    /// - `Vec<SettingPage>`: The settings pages, or an empty vector when no settings tab is open
+    /// - `Vec<SettingPage>`: The settings pages
     fn create_settings_pages(
-        &self,
-        _window: &mut Window,
+        font_family_select: Entity<SelectState<SearchableVec<SharedString>>>,
         cx: &mut Context<Self>,
     ) -> Vec<SettingPage> {
         let entity = cx.entity();
-        let Some(font_family_select) = self.tabs.iter().find_map(|t| {
-            if let Tab::Settings(s) = t.read(cx) {
-                Some(s.font_family_select.clone())
-            } else {
-                None
-            }
-        }) else {
-            log::error!("Cannot build the settings pages: no settings tab is open");
-            return Vec::new();
-        };
         let mut pages = vec![
             editor_page::create_editor_page(&entity, font_family_select),
             application_page::create_application_page(&entity),
@@ -120,12 +124,18 @@ impl Fulgur {
     /// Render the settings
     ///
     /// ### Arguments
+    /// - `settings_tab`: The settings tab to render
     /// - `window`: The window
     /// - `cx`: The context
     ///
     /// ### Returns
     /// - `impl IntoElement`: The settings UI
-    pub fn render_settings(&self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    pub fn render_settings(
+        &self,
+        settings_tab: &SettingsTab,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> impl IntoElement {
         const MAX_WIDTH: f32 = 1400.0;
         let show_side_borders = window.viewport_size().width >= px(MAX_WIDTH);
         div()
@@ -146,9 +156,13 @@ impl Fulgur {
                     })
                     .child(
                         SettingsComponent::new("fulgur-settings")
+                            .state(&settings_tab.state)
                             .with_size(Size::Medium)
                             .with_group_variant(GroupBoxVariant::Outline)
-                            .pages(self.create_settings_pages(window, cx)),
+                            .pages(Self::create_settings_pages(
+                                settings_tab.font_family_select.clone(),
+                                cx,
+                            )),
                     ),
             )
     }
