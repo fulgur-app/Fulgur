@@ -6,8 +6,8 @@ mod secrets_file;
 pub use backend::init_keychain_backend;
 pub use crypto::{
     ProfileKeyFailure, check_private_public_keys, decrypt_bytes, encrypt_bytes,
-    ensure_profile_keypair, generate_key_pair, is_valid_public_key, public_key_fingerprint,
-    serialize,
+    ensure_profile_keypair, generate_key_pair, is_post_quantum_key_upgrade, is_valid_public_key,
+    public_key_fingerprint, serialize,
 };
 pub use keychain::{
     load_device_api_key_from_keychain, load_private_key_from_keychain,

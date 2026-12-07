@@ -1,7 +1,7 @@
 //! Integration tests for Encryption with Real Key Pairs
 //!
 //! These tests verify the complete encryption flow:
-//! 1. Key pair generation (x25519)
+//! 1. Key pair generation (hybrid post-quantum ML-KEM-768 + X25519)
 //! 2. Encryption/decryption roundtrip using age
 //!
 //! Keychain-related tests live in `integration_keychain.rs` (all `#[ignore]`d)

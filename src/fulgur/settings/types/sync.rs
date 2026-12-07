@@ -36,7 +36,8 @@ fn default_profile_name() -> String {
 /// - `is_active`: Per-profile activation flag (independent of the master switch).
 /// - `server_url`: Sync server URL, or `None` if not yet configured.
 /// - `email`: Login email for the sync server, or `None`.
-/// - `public_key`: X25519 public key advertised to the server. Paired with
+/// - `public_key`: age public key advertised to the server, post-quantum
+///   (`age1pq1...`) or, before the one-time rotation, X25519. Paired with
 ///   the per-profile private key stored in the system keychain.
 /// - `is_deduplication`: When true, the server deduplicates shares of the
 ///   same file path.

@@ -6,7 +6,7 @@ use crate::fulgur::{
     state::DeviceKeyStatus,
     sync::share::{Device, get_icon},
     ui::icons::CustomIcon,
-    utils::crypto_helper::public_key_fingerprint,
+    utils::crypto_helper::{is_post_quantum_key_upgrade, public_key_fingerprint},
 };
 use gpui_kit::component::{
     ActiveTheme, Icon, Sizable, WindowExt,
@@ -36,6 +36,17 @@ use std::sync::Arc;
 fn make_key_line(device: &Device, key_status: Option<&DeviceKeyStatus>, cx: &App) -> Div {
     let line = div().text_xs();
     match (key_status, device.public_key.as_deref()) {
+        // TODO(pq-transition): drop this arm (and its import) once the classical
+        // bridge ends; see `StoredIdentity` in `crypto_helper/crypto.rs`.
+        (Some(DeviceKeyStatus::Changed { pinned_key }), Some(reported_key))
+            if is_post_quantum_key_upgrade(pinned_key, reported_key) =>
+        {
+            line.text_color(cx.theme().warning).child(format!(
+                "Key upgraded to post-quantum: trusted {}, server now reports {}. Compare with the fingerprint shown on that device before trusting it.",
+                public_key_fingerprint(pinned_key),
+                public_key_fingerprint(reported_key)
+            ))
+        }
         (Some(DeviceKeyStatus::Changed { pinned_key }), Some(reported_key)) => line
             .text_color(cx.theme().danger)
             .child(format!(
