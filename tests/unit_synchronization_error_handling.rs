@@ -204,6 +204,10 @@ fn test_sync_status_from_error_other_variants() {
             file_size: 2048,
             max_size: 1024,
         },
+        SynchronizationError::ContentTooCompressible {
+            file_size: 2048,
+            max_size: 1024,
+        },
         SynchronizationError::DeviceIdsMissing,
         SynchronizationError::DeviceKeyMissing,
         SynchronizationError::EmailMissing,
@@ -345,6 +349,13 @@ fn test_sync_error_display_all_simple_variants() {
                 max_size: 0,
             },
             "File is too large to share (rejected by server)",
+        ),
+        (
+            SynchronizationError::ContentTooCompressible {
+                file_size: 2048,
+                max_size: 1024,
+            },
+            "File is too repetitive to share (2 KB): it compresses so well that receivers only accept 1 KB of it",
         ),
         (
             SynchronizationError::DeviceIdsMissing,

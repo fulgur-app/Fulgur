@@ -28,6 +28,25 @@ pub(super) fn compress_content(content: &str) -> anyhow::Result<Vec<u8>> {
     Ok(compressed)
 }
 
+/// Compute the largest decompressed size a receiver accepts for a share
+///
+/// ### Arguments
+/// - `compressed_len`: The length of the gzip payload in bytes
+/// - `max_size`: The server-advertised maximum file size in bytes. `u64::MAX`
+///   means the user configured the server for no limit.
+///
+/// ### Returns
+/// - `usize`: The maximum number of decompressed bytes accepted
+pub(super) fn decompressed_size_cap(compressed_len: usize, max_size: u64) -> usize {
+    if max_size == u64::MAX {
+        compressed_len
+            .saturating_mul(MAX_COMPRESSION_RATIO)
+            .max(MIN_DECOMPRESSION_BUFFER_BYTES)
+    } else {
+        usize::try_from(max_size).unwrap_or(usize::MAX)
+    }
+}
+
 /// Decompress content that was compressed with gzip
 ///
 /// ### Arguments
@@ -36,44 +55,41 @@ pub(super) fn compress_content(content: &str) -> anyhow::Result<Vec<u8>> {
 ///   means the user configured the server for no limit.
 ///
 /// ### Errors
-/// Returns an error if the compressed payload exceeds the advertised limit,
-/// if the decompressed output exceeds the ratio-bounded cap or the absolute
-/// limit, or if the decompressed bytes are not valid UTF-8.
+/// - Returns an error if the compressed payload exceeds the advertised limit,
+///   if the gzip stream is corrupt, if the decompressed output exceeds
+///   `decompressed_size_cap`, or if the decompressed bytes are not valid UTF-8.
 ///
 /// ### Returns
 /// - `Ok(String)`: The decompressed content as string
 /// - `Err(anyhow::Error)`: If the compressed payload is oversized for the
-///   advertised limit, the decompressed payload exceeds the ratio-bounded cap
-///   or the absolute limit, or the output is not valid UTF-8
+///   advertised limit, the stream is corrupt, the decompressed payload exceeds
+///   the cap, or the output is not valid UTF-8
 pub fn decompress_content(compressed: &[u8], max_size: u64) -> anyhow::Result<String> {
-    let max_size_usize = if max_size == u64::MAX {
-        usize::MAX
-    } else {
-        usize::try_from(max_size).unwrap_or(usize::MAX)
-    };
-    if max_size != u64::MAX && compressed.len() > max_size_usize {
+    let decompressed_cap = decompressed_size_cap(compressed.len(), max_size);
+    if max_size != u64::MAX && compressed.len() > decompressed_cap {
         return Err(anyhow::anyhow!(
-            "Compressed payload ({} bytes) exceeds server max file size ({} bytes)",
-            compressed.len(),
-            max_size_usize
+            "Compressed payload ({} bytes) exceeds server max file size ({decompressed_cap} bytes)",
+            compressed.len()
         ));
     }
-    let effective_floor = MIN_DECOMPRESSION_BUFFER_BYTES.min(max_size_usize);
-    let decompressed_cap = compressed
-        .len()
-        .saturating_mul(MAX_COMPRESSION_RATIO)
-        .clamp(effective_floor, max_size_usize);
-    let initial_capacity = compressed
-        .len()
-        .saturating_mul(INITIAL_BUFFER_RATIO)
-        .clamp(effective_floor, decompressed_cap);
+    let initial_capacity = compressed.len().saturating_mul(INITIAL_BUFFER_RATIO).clamp(
+        MIN_DECOMPRESSION_BUFFER_BYTES.min(decompressed_cap),
+        decompressed_cap,
+    );
     let decoder = GzDecoder::new(compressed);
     let mut limited_reader = decoder.take((decompressed_cap as u64).saturating_add(1));
     let mut decompressed_bytes = Vec::with_capacity(initial_capacity);
-    limited_reader.read_to_end(&mut decompressed_bytes)?;
+    limited_reader
+        .read_to_end(&mut decompressed_bytes)
+        .map_err(|e| anyhow::anyhow!("Failed to decompress shared content: {e}"))?;
     if decompressed_bytes.len() > decompressed_cap {
+        let bound = if max_size == u64::MAX {
+            "ratio-bounded gzip bomb defense"
+        } else {
+            "server max file size"
+        };
         return Err(anyhow::anyhow!(
-            "Decompressed payload exceeds {decompressed_cap} bytes cap (ratio-bounded gzip bomb defense)"
+            "Decompressed payload exceeds {decompressed_cap} bytes cap ({bound})"
         ));
     }
     let decompressed = String::from_utf8(decompressed_bytes)
@@ -83,7 +99,10 @@ pub fn decompress_content(compressed: &[u8], max_size: u64) -> anyhow::Result<St
 
 #[cfg(test)]
 mod tests {
-    use super::{compress_content, decompress_content};
+    use super::{
+        MAX_COMPRESSION_RATIO, MIN_DECOMPRESSION_BUFFER_BYTES, compress_content,
+        decompress_content, decompressed_size_cap,
+    };
     use crate::fulgur::sync::share::MAX_SYNC_SHARE_PAYLOAD_BYTES;
 
     /// Default test cap used by roundtrip tests: no server-advertised limit.
@@ -224,6 +243,45 @@ fn main() {
             msg.contains("ratio-bounded"),
             "bomb rejection should cite the ratio cap, got: {msg}"
         );
+    }
+
+    #[test]
+    fn test_decompress_accepts_high_ratio_content_within_a_finite_server_max() {
+        let original = "A".repeat(MAX_SYNC_SHARE_PAYLOAD_BYTES);
+        let compressed = compress_content(&original).unwrap();
+        assert!(
+            compressed.len() * MAX_COMPRESSION_RATIO < original.len(),
+            "precondition: content must exceed the ratio cap, got {} compressed bytes",
+            compressed.len()
+        );
+        let decompressed =
+            decompress_content(&compressed, MAX_SYNC_SHARE_PAYLOAD_BYTES as u64).unwrap();
+        assert_eq!(decompressed, original);
+    }
+
+    #[test]
+    fn test_decompressed_size_cap_is_the_server_max_when_finite() {
+        assert_eq!(decompressed_size_cap(10, 1_000_000_000), 1_000_000_000);
+        assert_eq!(decompressed_size_cap(10, 100), 100);
+    }
+
+    #[test]
+    fn test_decompressed_size_cap_is_ratio_bounded_with_a_floor_when_unlimited() {
+        assert_eq!(
+            decompressed_size_cap(1, TEST_NO_LIMIT),
+            MIN_DECOMPRESSION_BUFFER_BYTES
+        );
+        assert_eq!(
+            decompressed_size_cap(1_000, TEST_NO_LIMIT),
+            1_000 * MAX_COMPRESSION_RATIO
+        );
+    }
+
+    #[test]
+    fn test_decompress_rejects_corrupt_gzip_stream() {
+        let err = decompress_content(b"not a gzip stream", TEST_NO_LIMIT)
+            .expect_err("corrupt stream must be rejected");
+        assert!(err.to_string().contains("decompress"));
     }
 
     #[test]

@@ -313,6 +313,59 @@ fn test_share_file_with_valid_device_key_fails_at_network() {
 }
 
 #[test]
+fn test_share_file_rejects_content_receivers_would_refuse_on_an_unlimited_server() {
+    let profile = make_profile_with_server_url();
+    let token_manager = make_token_manager_with_valid_token();
+    let (_, public_key) = generate_key_pair();
+    let device = make_device("device-valid-key", "server", Some(&public_key.to_string()));
+    let request = ShareFileRequest {
+        content: Arc::from("A".repeat(MAX_SYNC_SHARE_PAYLOAD_BYTES)),
+        file_name: "padding.txt".to_string(),
+        device_ids: vec!["device-valid-key".to_string()],
+        file_path: None,
+    };
+    let result = share_file(
+        &profile,
+        &request,
+        &[device],
+        &token_manager,
+        &make_http_agent(),
+        u64::MAX,
+    );
+    assert!(
+        matches!(
+            result,
+            Err(SynchronizationError::ContentTooCompressible { .. })
+        ),
+        "Expected ContentTooCompressible, got: {result:?}"
+    );
+}
+
+#[test]
+fn test_share_file_lets_highly_compressible_content_through_under_a_finite_limit() {
+    let profile = make_profile_with_server_url();
+    let token_manager = make_token_manager_with_valid_token();
+    let (_, public_key) = generate_key_pair();
+    let device = make_device("device-valid-key", "server", Some(&public_key.to_string()));
+    let request = ShareFileRequest {
+        content: Arc::from("A".repeat(MAX_SYNC_SHARE_PAYLOAD_BYTES)),
+        file_name: "padding.txt".to_string(),
+        device_ids: vec!["device-valid-key".to_string()],
+        file_path: None,
+    };
+    let result = share_file(
+        &profile,
+        &request,
+        &[device],
+        &token_manager,
+        &make_http_agent(),
+        MAX_SYNC_SHARE_PAYLOAD_BYTES as u64,
+    )
+    .expect("the server limit alone bounds the share, so only the per-device send fails");
+    assert_eq!(result.failures.len(), 1);
+}
+
+#[test]
 fn test_share_file_fails_fast_on_first_invalid_device() {
     // Upfront validation iterates device_ids in order; the first invalid one
     // fails the whole request before any compression or encryption occurs.
