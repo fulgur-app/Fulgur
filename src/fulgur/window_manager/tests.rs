@@ -10,6 +10,7 @@ use crate::fulgur::{
     state::{StateDb, StateWriter},
     sync::ssh::url::RemoteSpec,
 };
+use crate::test_support::open_test_window_with;
 use gpui_kit::base::actions::{Cancel, Confirm};
 use gpui_kit::component::{WindowExt, input::InputEvent, notification::NotificationType};
 use gpui_kit::{
@@ -18,7 +19,6 @@ use gpui_kit::{
 };
 use parking_lot::Mutex;
 use std::{
-    cell::RefCell,
     path::{Path, PathBuf},
     sync::Arc,
 };
@@ -67,21 +67,11 @@ fn install_ephemeral_fallback_writer(cx: &mut TestAppContext, path: &Path) {
 /// ### Returns
 /// - `(WindowId, Entity<Fulgur>)`: The window ID and the associated `Fulgur` entity.
 fn open_window_with_fulgur(cx: &mut TestAppContext) -> (WindowId, Entity<Fulgur>) {
-    let fulgur_slot: RefCell<Option<Entity<Fulgur>>> = RefCell::new(None);
-    let window = cx.update(|cx| {
-        cx.open_window(WindowOptions::default(), |window, cx| {
-            let (fulgur, root) = mount_fulgur_window(window, cx, WindowInit::Empty, |_, _| {});
-            *fulgur_slot.borrow_mut() = Some(fulgur);
-            root
-        })
-        .expect("failed to open test window")
+    let (window, fulgur) = open_test_window_with(cx, WindowOptions::default(), |window, cx| {
+        let (fulgur, root) = mount_fulgur_window(window, cx, WindowInit::Empty, |_, _| {});
+        (root, fulgur)
     });
-    (
-        window.window_id(),
-        fulgur_slot
-            .into_inner()
-            .expect("failed to capture test Fulgur entity"),
-    )
+    (window.window_id(), fulgur)
 }
 
 /// Build an OS-agnostic temporary path for file lookup tests.

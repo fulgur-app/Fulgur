@@ -219,7 +219,7 @@ fn spawn_new_window(
 ) {
     cx.to_async()
         .spawn(async move |cx| {
-            if let Err(error) = open_registered_window(init, on_registered, cx) {
+            if let Err(error) = open_registered_window(init, on_registered, cx).await {
                 log::error!("Failed to open a new window: {error}");
                 cx.update(|cx| {
                     cx.global::<SharedAppState>()
@@ -247,9 +247,9 @@ fn spawn_new_window(
 /// - `Ok(())`: The window is open and active
 /// - `Err(E)`: The window could not be opened, so `on_registered` never ran, or could not be
 ///   activated
-fn open_registered_window(
+async fn open_registered_window(
     init: WindowInit,
-    on_registered: impl FnOnce(&Entity<Fulgur>, &mut App),
+    on_registered: impl FnOnce(&Entity<Fulgur>, &mut App) + 'static,
     cx: &mut AsyncApp,
 ) -> anyhow::Result<()> {
     let window_options = WindowOptions {
@@ -257,9 +257,11 @@ fn open_registered_window(
         window_decorations: Some(gpui_kit::WindowDecorations::Client),
         ..gpui_kit::component::TitleBar::window_options()
     };
-    let window = cx.open_window(window_options, move |window, cx| {
-        mount_fulgur_window(window, cx, init, on_registered).1
-    })?;
+    let window = cx
+        .open_window(window_options, move |window, cx| {
+            mount_fulgur_window(window, cx, init, on_registered).1
+        })
+        .await?;
     window.update(cx, |_, window, _| {
         window.activate_window();
     })?;

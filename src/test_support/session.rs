@@ -1,15 +1,16 @@
 //! Production-like application sessions for workflow tests.
 
 use super::driver::{UiDriver, bind_default_keys};
-use super::{finish_window, init_test_app, test_settings, test_window_options};
+use super::{
+    init_test_app, open_test_window_with, settle_window, test_settings, test_window_options,
+};
 use crate::fulgur::settings::Settings;
 use crate::fulgur::shared_state::{SharedAppState, spawn_notification_consumer};
 use crate::fulgur::state::{StateDb, WindowsState};
 use crate::fulgur::window_manager::{WindowManager, mount_fulgur_window};
 use crate::fulgur::{Fulgur, WindowInit};
-use gpui_kit::{Entity, TestAppContext};
+use gpui_kit::TestAppContext;
 use parking_lot::Mutex;
-use std::cell::RefCell;
 use std::path::Path;
 use std::sync::Arc;
 
@@ -64,17 +65,9 @@ pub fn launch_session_with(
         Fulgur::register_app_quit_state_save(cx);
         spawn_notification_consumer(cx);
     });
-    let fulgur_slot: RefCell<Option<Entity<Fulgur>>> = RefCell::new(None);
-    let window = cx
-        .update(|cx| {
-            cx.open_window(test_window_options(), |window, cx| {
-                let (fulgur, root) =
-                    mount_fulgur_window(window, cx, WindowInit::Restore(0), |_, _| {});
-                *fulgur_slot.borrow_mut() = Some(fulgur);
-                root
-            })
-        })
-        .expect("open the first window");
-    let (fulgur, _handle, visual_cx) = finish_window(window.into(), fulgur_slot, cx);
-    UiDriver::new(fulgur, visual_cx)
+    let (window, fulgur) = open_test_window_with(cx, test_window_options(), |window, cx| {
+        let (fulgur, root) = mount_fulgur_window(window, cx, WindowInit::Restore(0), |_, _| {});
+        (root, fulgur)
+    });
+    UiDriver::new(fulgur, settle_window(window.into(), cx))
 }

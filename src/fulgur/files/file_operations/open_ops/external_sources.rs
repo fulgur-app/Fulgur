@@ -177,12 +177,13 @@ mod tests {
         ui::tabs::editor_tab::TabLocation,
         window_manager::WindowManager,
     };
+    use crate::test_support::open_test_window_with;
     use gpui_kit::component::{Root, WindowExt};
     use gpui_kit::{
         AppContext, BorrowAppContext, Entity, Focusable, TestAppContext, VisualTestContext,
         WindowOptions,
     };
-    use std::{cell::RefCell, path::Path};
+    use std::path::Path;
     use tempfile::TempDir;
 
     /// Queue a file as if it came from outside the app (open event, argument, other instance).
@@ -305,40 +306,34 @@ mod tests {
             .expect("failed to canonicalize temp file");
         queue_external_file(cx, &path);
 
-        let fulgur_slot: RefCell<Option<Entity<Fulgur>>> = RefCell::new(None);
-        let handle = cx
-            .update(|cx| {
-                cx.open_window(WindowOptions::default(), |window, cx| {
-                    let window_id = window.window_handle().window_id();
-                    let fulgur = Fulgur::new(window, cx, window_id, WindowInit::Empty);
-                    fulgur.update(cx, |this, cx| {
-                        this.new_tab(window, cx);
-                        this.tabs[1].clone().update(cx, |tab, cx| {
-                            let editor_tab = tab.as_editor_mut().expect("expected an editor tab");
-                            editor_tab.location = TabLocation::Local(path.clone());
-                            editor_tab.content.update(cx, |state, cx| {
-                                state.set_value("local unsaved edits", window, cx);
-                            });
-                            editor_tab.set_original_content_from_str("content on disk");
-                            editor_tab.modified = true;
+        let local_path = path.clone();
+        let (handle, fulgur) =
+            open_test_window_with(cx, WindowOptions::default(), move |window, cx| {
+                let window_id = window.window_handle().window_id();
+                let fulgur = Fulgur::new(window, cx, window_id, WindowInit::Empty);
+                fulgur.update(cx, |this, cx| {
+                    this.new_tab(window, cx);
+                    this.tabs[1].clone().update(cx, |tab, cx| {
+                        let editor_tab = tab.as_editor_mut().expect("expected an editor tab");
+                        editor_tab.location = TabLocation::Local(local_path);
+                        editor_tab.content.update(cx, |state, cx| {
+                            state.set_value("local unsaved edits", window, cx);
                         });
-                        // As restored: another tab is active and its activation is deferred.
-                        let restored_active = this.tabs[0].read(cx).id();
-                        this.active_tab_id = Some(restored_active);
-                        this.pending_initial_active_tab = Some(restored_active);
-                        this.focus_active_tab(window, cx);
+                        editor_tab.set_original_content_from_str("content on disk");
+                        editor_tab.modified = true;
                     });
-                    cx.update_global::<WindowManager, _>(|manager, _| {
-                        manager.register(window_id, fulgur.downgrade());
-                    });
-                    *fulgur_slot.borrow_mut() = Some(fulgur.clone());
-                    cx.new(|cx| Root::new(fulgur, window, cx))
-                })
-            })
-            .expect("failed to open test window");
-        let fulgur = fulgur_slot
-            .into_inner()
-            .expect("failed to capture Fulgur entity");
+                    // As restored: another tab is active and its activation is deferred.
+                    let restored_active = this.tabs[0].read(cx).id();
+                    this.active_tab_id = Some(restored_active);
+                    this.pending_initial_active_tab = Some(restored_active);
+                    this.focus_active_tab(window, cx);
+                });
+                cx.update_global::<WindowManager, _>(|manager, _| {
+                    manager.register(window_id, fulgur.downgrade());
+                });
+                let root = cx.new(|cx| Root::new(fulgur.clone(), window, cx));
+                (root, fulgur)
+            });
         cx.update(Fulgur::deliver_external_open_requests);
 
         let mut visual_cx = VisualTestContext::from_window(handle.into(), cx);

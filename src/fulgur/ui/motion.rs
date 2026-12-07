@@ -154,6 +154,7 @@ fn reveal(
 #[cfg(all(test, feature = "gpui-test-support"))]
 mod tests {
     use super::{AFFORDANCE_DURATION, SURFACE_DURATION, presence, revealed_bar, surface};
+    use crate::test_support::open_test_window_with;
     use gpui_kit::base::motion::PresencePhase;
     use gpui_kit::test::TestWindowExt;
     use gpui_kit::{
@@ -215,26 +216,20 @@ mod tests {
         VisualTestContext,
     ) {
         let frames: Rc<RefCell<Vec<Frame>>> = Rc::new(RefCell::new(Vec::new()));
-        let probe_slot: RefCell<Option<Entity<MotionProbe>>> = RefCell::new(None);
-        let window = cx
-            .update(|cx| {
-                gpui_kit::init(cx);
-                cx.set_reduce_motion(reduce_motion);
-                cx.open_window(WindowOptions::default(), |_, cx| {
-                    let probe = cx.new(|_| MotionProbe {
-                        present: false,
-                        frames: Rc::clone(&frames),
-                    });
-                    *probe_slot.borrow_mut() = Some(probe.clone());
-                    probe
-                })
-            })
-            .expect("failed to open test window");
+        cx.update(|cx| {
+            gpui_kit::init(cx);
+            cx.set_reduce_motion(reduce_motion);
+        });
+        let probe_frames = Rc::clone(&frames);
+        let (window, probe) = open_test_window_with(cx, WindowOptions::default(), |_, cx| {
+            let probe = cx.new(|_| MotionProbe {
+                present: false,
+                frames: probe_frames,
+            });
+            (probe.clone(), probe)
+        });
         let visual_cx = VisualTestContext::from_window(window.into(), cx);
         visual_cx.run_until_parked();
-        let probe = probe_slot
-            .into_inner()
-            .expect("failed to capture the probe entity");
         frames.borrow_mut().clear();
         (probe, frames, visual_cx)
     }
