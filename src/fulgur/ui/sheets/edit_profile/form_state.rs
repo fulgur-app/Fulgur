@@ -210,6 +210,7 @@ pub(super) mod gpui_tests {
     use crate::fulgur::utils::crypto_helper::{
         load_device_api_key_from_keychain, save_device_api_key_to_keychain,
     };
+    use crate::test_support::open_test_window;
     use gpui_kit::component::input::InputState;
     use gpui_kit::{App, AppContext, TestAppContext, Window, WindowOptions};
     use parking_lot::Mutex;
@@ -266,110 +267,101 @@ pub(super) mod gpui_tests {
     #[gpui_kit::test]
     fn build_profile_round_trips_every_field(cx: &mut TestAppContext) {
         cx.update(gpui_kit::init);
-        cx.update(|cx| {
-            cx.open_window(WindowOptions::default(), |window, cx| {
-                let state = make_form_state(
-                    "profile-1",
-                    false,
-                    "My Server",
-                    "https://example.com",
-                    "user@example.com",
-                    DEVICE_KEY_PLACEHOLDER,
-                    true,
-                    false,
-                    window,
-                    cx,
-                );
-                let public_key = Some("pubkey".to_string());
-                let profile = build_profile_from_form(&state, public_key.clone(), cx);
-                assert_eq!(profile.id, "profile-1");
-                assert_eq!(profile.name, "My Server");
-                assert_eq!(profile.server_url, Some("https://example.com".to_string()));
-                assert_eq!(profile.email, Some("user@example.com".to_string()));
-                assert_eq!(profile.public_key, public_key);
-                assert!(profile.is_active);
-                assert!(!profile.is_deduplication);
-                cx.new(|_| EmptyView)
-            })
-            .expect("failed to open test window");
+        open_test_window(cx, WindowOptions::default(), move |window, cx| {
+            let state = make_form_state(
+                "profile-1",
+                false,
+                "My Server",
+                "https://example.com",
+                "user@example.com",
+                DEVICE_KEY_PLACEHOLDER,
+                true,
+                false,
+                window,
+                cx,
+            );
+            let public_key = Some("pubkey".to_string());
+            let profile = build_profile_from_form(&state, public_key.clone(), cx);
+            assert_eq!(profile.id, "profile-1");
+            assert_eq!(profile.name, "My Server");
+            assert_eq!(profile.server_url, Some("https://example.com".to_string()));
+            assert_eq!(profile.email, Some("user@example.com".to_string()));
+            assert_eq!(profile.public_key, public_key);
+            assert!(profile.is_active);
+            assert!(!profile.is_deduplication);
+            cx.new(|_| EmptyView)
         });
     }
 
     #[gpui_kit::test]
     fn build_profile_normalizes_whitespace_fields(cx: &mut TestAppContext) {
         cx.update(gpui_kit::init);
-        cx.update(|cx| {
-            cx.open_window(WindowOptions::default(), |window, cx| {
-                let state = make_form_state(
-                    "profile-2",
-                    true,
-                    "  Trimmed Name  ",
-                    "   ",
-                    "",
-                    DEVICE_KEY_PLACEHOLDER,
-                    false,
-                    true,
-                    window,
-                    cx,
-                );
-                let profile = build_profile_from_form(&state, None, cx);
-                assert_eq!(profile.name, "Trimmed Name");
-                assert_eq!(profile.server_url, None);
-                assert_eq!(profile.email, None);
-                assert_eq!(profile.public_key, None);
-                cx.new(|_| EmptyView)
-            })
-            .expect("failed to open test window");
+        open_test_window(cx, WindowOptions::default(), move |window, cx| {
+            let state = make_form_state(
+                "profile-2",
+                true,
+                "  Trimmed Name  ",
+                "   ",
+                "",
+                DEVICE_KEY_PLACEHOLDER,
+                false,
+                true,
+                window,
+                cx,
+            );
+            let profile = build_profile_from_form(&state, None, cx);
+            assert_eq!(profile.name, "Trimmed Name");
+            assert_eq!(profile.server_url, None);
+            assert_eq!(profile.email, None);
+            assert_eq!(profile.public_key, None);
+            cx.new(|_| EmptyView)
         });
     }
 
     #[gpui_kit::test]
     fn read_device_key_edit_classifies_each_state(cx: &mut TestAppContext) {
         cx.update(gpui_kit::init);
-        cx.update(|cx| {
-            cx.open_window(WindowOptions::default(), |window, cx| {
-                let untouched = make_form_state(
-                    "p",
-                    false,
-                    "n",
-                    "",
-                    "",
-                    DEVICE_KEY_PLACEHOLDER,
-                    true,
-                    false,
-                    window,
-                    cx,
-                );
-                assert!(matches!(
-                    read_device_key_edit(&untouched, cx),
-                    DeviceKeyEdit::Untouched
-                ));
+        open_test_window(cx, WindowOptions::default(), move |window, cx| {
+            let untouched = make_form_state(
+                "p",
+                false,
+                "n",
+                "",
+                "",
+                DEVICE_KEY_PLACEHOLDER,
+                true,
+                false,
+                window,
+                cx,
+            );
+            assert!(matches!(
+                read_device_key_edit(&untouched, cx),
+                DeviceKeyEdit::Untouched
+            ));
 
-                let cleared = make_form_state("p", false, "n", "", "", "", true, false, window, cx);
-                assert!(matches!(
-                    read_device_key_edit(&cleared, cx),
-                    DeviceKeyEdit::Clear
-                ));
+            let cleared = make_form_state("p", false, "n", "", "", "", true, false, window, cx);
+            assert!(matches!(
+                read_device_key_edit(&cleared, cx),
+                DeviceKeyEdit::Clear
+            ));
 
-                let set = make_form_state(
-                    "p",
-                    false,
-                    "n",
-                    "",
-                    "",
-                    "secret-key",
-                    true,
-                    false,
-                    window,
-                    cx,
-                );
-                assert!(matches!(
-                    read_device_key_edit(&set, cx),
-                    DeviceKeyEdit::Set(value) if value == "secret-key"
-                ));
-                cx.new(|_| EmptyView)
-            })
-            .expect("failed to open test window");
+            let set = make_form_state(
+                "p",
+                false,
+                "n",
+                "",
+                "",
+                "secret-key",
+                true,
+                false,
+                window,
+                cx,
+            );
+            assert!(matches!(
+                read_device_key_edit(&set, cx),
+                DeviceKeyEdit::Set(value) if value == "secret-key"
+            ));
+            cx.new(|_| EmptyView)
         });
     }
 
@@ -379,7 +371,7 @@ pub(super) mod gpui_tests {
         profile_id: &str,
         initial: Option<&str>,
         is_new: bool,
-        finish: impl FnOnce(&ProfileFormState),
+        finish: impl FnOnce(&ProfileFormState) + 'static,
         cx: &mut TestAppContext,
     ) -> Option<String> {
         let profile_id = profile_id.to_string();
@@ -387,32 +379,29 @@ pub(super) mod gpui_tests {
         let result = Arc::new(Mutex::new(None));
         let result_out = Arc::clone(&result);
         cx.update(gpui_kit::init);
-        cx.update(|cx| {
-            cx.open_window(WindowOptions::default(), |window, cx| {
-                save_device_api_key_to_keychain(&profile_id, initial.as_deref())
-                    .expect("seed keychain");
-                let state = make_form_state(
-                    &profile_id,
-                    is_new,
-                    "n",
-                    "",
-                    "",
-                    "typed-key",
-                    true,
-                    false,
-                    window,
-                    cx,
-                );
-                snapshot_device_key_for_rollback(&state);
-                apply_device_key_edit(&profile_id, &read_device_key_edit(&state, cx))
-                    .expect("test-connection write");
-                finish(&state);
-                *result_out.lock() =
-                    load_device_api_key_from_keychain(&profile_id).expect("read keychain");
-                save_device_api_key_to_keychain(&profile_id, None).expect("clean keychain");
-                cx.new(|_| EmptyView)
-            })
-            .expect("failed to open test window");
+        open_test_window(cx, WindowOptions::default(), move |window, cx| {
+            save_device_api_key_to_keychain(&profile_id, initial.as_deref())
+                .expect("seed keychain");
+            let state = make_form_state(
+                &profile_id,
+                is_new,
+                "n",
+                "",
+                "",
+                "typed-key",
+                true,
+                false,
+                window,
+                cx,
+            );
+            snapshot_device_key_for_rollback(&state);
+            apply_device_key_edit(&profile_id, &read_device_key_edit(&state, cx))
+                .expect("test-connection write");
+            finish(&state);
+            *result_out.lock() =
+                load_device_api_key_from_keychain(&profile_id).expect("read keychain");
+            save_device_api_key_to_keychain(&profile_id, None).expect("clean keychain");
+            cx.new(|_| EmptyView)
         });
         result.lock().take()
     }

@@ -2,7 +2,7 @@ use crate::fulgur::editor_tab::replace_editor_text;
 use crate::fulgur::languages::supported_languages::SupportedLanguage;
 use crate::fulgur::settings::MarkdownPreviewMode;
 use crate::fulgur::shared_state::SharedAppState;
-use crate::test_support::{open_rendered_window, setup_test_globals_with};
+use crate::test_support::{open_rendered_window, open_test_window_with, setup_test_globals_with};
 use core::prelude::v1::test;
 use gpui_kit::base::text::TextView;
 use gpui_kit::component::text::{FrontmatterPlugin, MarkdownExtensions, TextViewState};
@@ -211,22 +211,17 @@ impl Render for PreviewView {
 /// - `String`: The text the renderer produced for the parsed document
 fn render_preview(source: &str, frontmatter: bool, cx: &mut TestAppContext) -> String {
     cx.update(gpui_kit::init);
-    let state_slot: std::cell::RefCell<Option<Entity<TextViewState>>> =
-        std::cell::RefCell::new(None);
-    let window = cx
-        .update(|cx| {
-            cx.open_window(WindowOptions::default(), |_window, cx| {
-                let state = cx.new(|cx| TextViewState::markdown(source, cx));
-                *state_slot.borrow_mut() = Some(state.clone());
-                cx.new(|_| PreviewView { state, frontmatter })
-            })
-        })
-        .expect("failed to open the preview test window");
+    let source = source.to_string();
+    let (window, state) = open_test_window_with(cx, WindowOptions::default(), move |_, cx| {
+        let state = cx.new(|cx| TextViewState::markdown(&source, cx));
+        let view = cx.new(|_| PreviewView {
+            state: state.clone(),
+            frontmatter,
+        });
+        (view, state)
+    });
     let visual_cx = VisualTestContext::from_window(window.into(), cx);
     visual_cx.run_until_parked();
-    let state = state_slot
-        .into_inner()
-        .expect("failed to capture the preview state");
     state.update(cx, |state, cx| {
         state.select_all(cx);
     });

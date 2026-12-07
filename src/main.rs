@@ -481,7 +481,7 @@ fn main() {
         if restore_bounds.is_empty() {
             log::info!("No saved state, creating initial window");
             cx.spawn(async move |cx| {
-                if let Err(e) = create_window(cx, 0, None) {
+                if let Err(e) = create_window(cx, 0, None).await {
                     report_window_creation_failure(0, false, &e, cx);
                 }
             })
@@ -491,7 +491,7 @@ fn main() {
             for (index, window_bounds) in restore_bounds.into_iter().enumerate() {
                 let saved_bounds = Some(window_bounds);
                 cx.spawn(async move |cx| {
-                    if let Err(e) = create_window(cx, index, saved_bounds.as_ref()) {
+                    if let Err(e) = create_window(cx, index, saved_bounds.as_ref()).await {
                         report_window_creation_failure(index, true, &e, cx);
                     }
                 })
@@ -544,7 +544,7 @@ fn report_window_creation_failure(
 /// ### Returns
 /// - `Ok(())`: The window is open and the queued files were handed to a window
 /// - `Err(E)`: The window could not be opened or activated
-fn create_window(
+async fn create_window(
     cx: &mut gpui_kit::AsyncApp,
     window_index: usize,
     saved_bounds: Option<&fulgur::state::SerializedWindowBounds>,
@@ -565,15 +565,17 @@ fn create_window(
         window_decorations: Some(gpui_kit::WindowDecorations::Client),
         ..gpui_kit::component::TitleBar::window_options()
     };
-    let window = cx.open_window(window_options, |window, cx| {
-        fulgur::window_manager::mount_fulgur_window(
-            window,
-            cx,
-            fulgur::WindowInit::Restore(window_index),
-            |_, _| {},
-        )
-        .1
-    })?;
+    let window = cx
+        .open_window(window_options, move |window, cx| {
+            fulgur::window_manager::mount_fulgur_window(
+                window,
+                cx,
+                fulgur::WindowInit::Restore(window_index),
+                |_, _| {},
+            )
+            .1
+        })
+        .await?;
     window.update(cx, |_, window, _| {
         window.activate_window();
     })?;

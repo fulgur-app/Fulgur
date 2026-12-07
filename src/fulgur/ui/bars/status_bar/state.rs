@@ -302,7 +302,6 @@ mod tests {
     };
     use parking_lot::Mutex;
     use std::{
-        cell::RefCell,
         sync::Arc,
         time::{Duration, Instant},
     };
@@ -315,7 +314,7 @@ mod tests {
         }
     }
 
-    use crate::test_support::setup_fulgur;
+    use crate::test_support::{open_test_window_with, setup_fulgur};
 
     /// Set up a `Fulgur` instance with one active sync profile seeded into settings.
     ///
@@ -346,23 +345,14 @@ mod tests {
             cx.set_global(WindowManager::new());
         });
 
-        let fulgur_slot: RefCell<Option<Entity<Fulgur>>> = RefCell::new(None);
-        let window = cx
-            .update(|cx| {
-                cx.open_window(WindowOptions::default(), |window, cx| {
-                    let window_id = window.window_handle().window_id();
-                    let fulgur = Fulgur::new(window, cx, window_id, WindowInit::Empty);
-                    *fulgur_slot.borrow_mut() = Some(fulgur);
-                    cx.new(|_| EmptyView)
-                })
-            })
-            .expect("failed to open test window");
+        let (window, fulgur) = open_test_window_with(cx, WindowOptions::default(), |window, cx| {
+            let window_id = window.window_handle().window_id();
+            let fulgur = Fulgur::new(window, cx, window_id, WindowInit::Empty);
+            (cx.new(|_| EmptyView), fulgur)
+        });
 
         let visual_cx = VisualTestContext::from_window(window.into(), cx);
         visual_cx.run_until_parked();
-        let fulgur = fulgur_slot
-            .into_inner()
-            .expect("failed to capture Fulgur entity");
         (fulgur, visual_cx, profile_id)
     }
 
@@ -601,21 +591,14 @@ mod tests {
             cx.set_global(WindowManager::new());
         });
 
-        let fulgur_slot: RefCell<Option<Entity<Fulgur>>> = RefCell::new(None);
-        let window = cx
-            .update(|cx| {
-                cx.open_window(WindowOptions::default(), |window, cx| {
-                    let window_id = window.window_handle().window_id();
-                    let fulgur = Fulgur::new(window, cx, window_id, WindowInit::Empty);
-                    *fulgur_slot.borrow_mut() = Some(fulgur);
-                    cx.new(|_| EmptyView)
-                })
-            })
-            .expect("failed to open test window");
+        let (window, fulgur) = open_test_window_with(cx, WindowOptions::default(), |window, cx| {
+            let window_id = window.window_handle().window_id();
+            let fulgur = Fulgur::new(window, cx, window_id, WindowInit::Empty);
+            (cx.new(|_| EmptyView), fulgur)
+        });
 
         let mut visual_cx = VisualTestContext::from_window(window.into(), cx);
         visual_cx.run_until_parked();
-        let fulgur = fulgur_slot.into_inner().expect("failed to capture Fulgur");
 
         visual_cx.update(|_window, cx| {
             fulgur.update(cx, |this, cx| {

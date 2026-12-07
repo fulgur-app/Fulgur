@@ -15,12 +15,12 @@ use gpui_kit::component::input::{EditorState, FoldRange};
 use gpui_kit::{
     Action, AnyWindowHandle, AppContext, BorrowAppContext, Bounds, Context, Entity, IntoElement,
     Modifiers, MouseButton, Render, TestAppContext, VisualTestContext, Window, WindowBounds,
-    WindowId, WindowOptions, div, point, px, size,
+    WindowHandle, WindowId, WindowOptions, div, point, px, size,
 };
 #[cfg(feature = "gpui-test-support")]
 use parking_lot::Mutex;
 #[cfg(feature = "gpui-test-support")]
-use std::{cell::RefCell, path::PathBuf, sync::Arc};
+use std::{cell::RefCell, path::PathBuf, rc::Rc, sync::Arc};
 
 #[cfg(feature = "gpui-test-support")]
 mod driver;
@@ -152,6 +152,55 @@ fn test_window_options() -> WindowOptions {
     }
 }
 
+/// Open a window through the asynchronous `App::open_window` and wait until it is open.
+///
+/// ### Arguments
+/// - `cx`: The test application context
+/// - `options`: The options of the new window
+/// - `build_root_view`: Builds the window's root view
+///
+/// ### Returns
+/// - `WindowHandle<V>`: The handle of the opened window
+#[cfg(feature = "gpui-test-support")]
+#[allow(clippy::missing_panics_doc)]
+pub fn open_test_window<V: Render + 'static>(
+    cx: &mut TestAppContext,
+    options: WindowOptions,
+    build_root_view: impl FnOnce(&mut Window, &mut App) -> Entity<V> + 'static,
+) -> WindowHandle<V> {
+    let opening = cx.update(|cx| cx.open_window(options, build_root_view));
+    cx.foreground_executor()
+        .block_test(opening)
+        .expect("failed to open test window")
+}
+
+/// Open a window like `open_test_window` and hand back a value its builder produced.
+///
+/// ### Arguments
+/// - `cx`: The test application context
+/// - `options`: The options of the new window
+/// - `build`: Builds the window's root view, paired with the value to hand back
+///
+/// ### Returns
+/// - `(WindowHandle<V>, T)`: The handle of the opened window and the builder's value
+#[cfg(feature = "gpui-test-support")]
+#[allow(clippy::missing_panics_doc)]
+pub fn open_test_window_with<V: Render + 'static, T: 'static>(
+    cx: &mut TestAppContext,
+    options: WindowOptions,
+    build: impl FnOnce(&mut Window, &mut App) -> (Entity<V>, T) + 'static,
+) -> (WindowHandle<V>, T) {
+    let produced: Rc<RefCell<Option<T>>> = Rc::default();
+    let slot = Rc::clone(&produced);
+    let window = open_test_window(cx, options, move |window, cx| {
+        let (root, value) = build(window, cx);
+        *slot.borrow_mut() = Some(value);
+        root
+    });
+    let value = produced.take().expect("the window builder ran");
+    (window, value)
+}
+
 /// Create the `Fulgur` root entity for a freshly opened test window.
 ///
 /// ### Arguments
@@ -176,17 +225,11 @@ fn new_fulgur(window: &mut Window, cx: &mut App) -> Entity<Fulgur> {
 #[cfg(feature = "gpui-test-support")]
 #[allow(clippy::missing_panics_doc)]
 pub fn open_inert_window(cx: &mut TestAppContext) -> (Entity<Fulgur>, VisualTestContext) {
-    let fulgur_slot: RefCell<Option<Entity<Fulgur>>> = RefCell::new(None);
-    let window = cx
-        .update(|cx| {
-            cx.open_window(test_window_options(), |window, cx| {
-                *fulgur_slot.borrow_mut() = Some(new_fulgur(window, cx));
-                cx.new(|_| EmptyView)
-            })
-        })
-        .expect("failed to open test window");
-    let (fulgur, _handle, visual_cx) = finish_window(window.into(), fulgur_slot, cx);
-    (fulgur, visual_cx)
+    let (window, fulgur) = open_test_window_with(cx, test_window_options(), |window, cx| {
+        let fulgur = new_fulgur(window, cx);
+        (cx.new(|_| EmptyView), fulgur)
+    });
+    (fulgur, settle_window(window.into(), cx))
 }
 
 /// Open a window rendering `Fulgur` inside a `Root`, assuming globals exist.
@@ -202,41 +245,28 @@ pub fn open_inert_window(cx: &mut TestAppContext) -> (Entity<Fulgur>, VisualTest
 pub fn open_rendered_window(
     cx: &mut TestAppContext,
 ) -> (Entity<Fulgur>, AnyWindowHandle, VisualTestContext) {
-    let fulgur_slot: RefCell<Option<Entity<Fulgur>>> = RefCell::new(None);
-    let window = cx
-        .update(|cx| {
-            cx.open_window(test_window_options(), |window, cx| {
-                let fulgur = new_fulgur(window, cx);
-                *fulgur_slot.borrow_mut() = Some(fulgur.clone());
-                cx.new(|cx| gpui_kit::component::Root::new(fulgur, window, cx))
-            })
-        })
-        .expect("failed to open test window");
-    finish_window(window.into(), fulgur_slot, cx)
+    let (window, fulgur) = open_test_window_with(cx, test_window_options(), |window, cx| {
+        let fulgur = new_fulgur(window, cx);
+        let root = cx.new(|cx| gpui_kit::component::Root::new(fulgur.clone(), window, cx));
+        (root, fulgur)
+    });
+    let handle: AnyWindowHandle = window.into();
+    (fulgur, handle, settle_window(handle, cx))
 }
 
-/// Drain pending effects and unwrap the captured `Fulgur` entity.
+/// Wrap a freshly opened window in a visual test context and drain its pending effects.
 ///
 /// ### Arguments
 /// - `handle`: The handle of the window that was just opened
-/// - `fulgur_slot`: The slot the window builder wrote its `Fulgur` entity into
 /// - `cx`: The test application context
 ///
 /// ### Returns
-/// - `(Entity<Fulgur>, AnyWindowHandle, VisualTestContext)`: The Fulgur entity, the handle it was
-///   given and the visual test context
+/// - `VisualTestContext`: The visual test context of the settled window
 #[cfg(feature = "gpui-test-support")]
-fn finish_window(
-    handle: AnyWindowHandle,
-    fulgur_slot: RefCell<Option<Entity<Fulgur>>>,
-    cx: &TestAppContext,
-) -> (Entity<Fulgur>, AnyWindowHandle, VisualTestContext) {
+fn settle_window(handle: AnyWindowHandle, cx: &TestAppContext) -> VisualTestContext {
     let visual_cx = VisualTestContext::from_window(handle, cx);
     visual_cx.run_until_parked();
-    let fulgur = fulgur_slot
-        .into_inner()
-        .expect("failed to capture Fulgur entity");
-    (fulgur, handle, visual_cx)
+    visual_cx
 }
 
 /// Install the test globals and open a window hosting `Fulgur` under an inert view.
@@ -303,24 +333,11 @@ pub fn open_fulgur_with_root(
 #[cfg(feature = "gpui-test-support")]
 #[allow(clippy::missing_panics_doc)]
 pub fn open_window_with_fulgur(cx: &mut TestAppContext) -> (WindowId, Entity<Fulgur>) {
-    let window_id_slot: RefCell<Option<WindowId>> = RefCell::new(None);
-    let fulgur_slot: RefCell<Option<Entity<Fulgur>>> = RefCell::new(None);
-    cx.update(|cx| {
-        cx.open_window(test_window_options(), |window, cx| {
-            *window_id_slot.borrow_mut() = Some(window.window_handle().window_id());
-            *fulgur_slot.borrow_mut() = Some(new_fulgur(window, cx));
-            cx.new(|_| EmptyView)
-        })
-        .expect("failed to open test window");
+    let (window, fulgur) = open_test_window_with(cx, test_window_options(), |window, cx| {
+        let fulgur = new_fulgur(window, cx);
+        (cx.new(|_| EmptyView), fulgur)
     });
-    (
-        window_id_slot
-            .into_inner()
-            .expect("failed to capture test window id"),
-        fulgur_slot
-            .into_inner()
-            .expect("failed to capture test Fulgur entity"),
-    )
+    (window.window_id(), fulgur)
 }
 
 /// Register a window in the global `WindowManager`, as the real window opener does.

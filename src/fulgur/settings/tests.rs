@@ -953,10 +953,11 @@ mod gpui_settings_propagation_tests {
     use crate::fulgur::{Fulgur, shared_state::SharedAppState};
     use gpui_kit::{AppContext, BorrowAppContext, Entity, TestAppContext, WindowId, WindowOptions};
 
-    use std::cell::RefCell;
     use std::path::PathBuf;
 
-    use crate::test_support::{register_window_in_global_manager, setup_test_globals};
+    use crate::test_support::{
+        open_test_window_with, register_window_in_global_manager, setup_test_globals,
+    };
 
     /// Open a test window with a mounted `Fulgur` root view.
     ///
@@ -966,26 +967,13 @@ mod gpui_settings_propagation_tests {
     /// ### Returns
     /// - `(WindowId, Entity<Fulgur>)`: The opened window ID and owned `Fulgur` entity.
     fn open_window_with_fulgur(cx: &mut TestAppContext) -> (WindowId, Entity<Fulgur>) {
-        let window_id_slot: RefCell<Option<WindowId>> = RefCell::new(None);
-        let fulgur_slot: RefCell<Option<Entity<Fulgur>>> = RefCell::new(None);
-        cx.update(|cx| {
-            cx.open_window(WindowOptions::default(), |window, cx| {
-                let window_id = window.window_handle().window_id();
-                let fulgur = Fulgur::new(window, cx, window_id, WindowInit::Empty);
-                *window_id_slot.borrow_mut() = Some(window_id);
-                *fulgur_slot.borrow_mut() = Some(fulgur.clone());
-                cx.new(|cx| gpui_kit::component::Root::new(fulgur, window, cx))
-            })
-            .expect("failed to open test window");
+        let (window, fulgur) = open_test_window_with(cx, WindowOptions::default(), |window, cx| {
+            let window_id = window.window_handle().window_id();
+            let fulgur = Fulgur::new(window, cx, window_id, WindowInit::Empty);
+            let root = cx.new(|cx| gpui_kit::component::Root::new(fulgur.clone(), window, cx));
+            (root, fulgur)
         });
-        (
-            window_id_slot
-                .into_inner()
-                .expect("failed to capture test window id"),
-            fulgur_slot
-                .into_inner()
-                .expect("failed to capture test Fulgur entity"),
-        )
+        (window.window_id(), fulgur)
     }
 
     #[gpui_kit::test]

@@ -5,7 +5,7 @@ use tempfile::tempdir;
 #[cfg(feature = "gpui-test-support")]
 use crate::fulgur::ui::{dialogs::file_browser::PARENT_FOLDER_BUTTON_ID, menus::GoToParentFolder};
 #[cfg(feature = "gpui-test-support")]
-use crate::test_support::{bind_default_keys, press_action_in};
+use crate::test_support::{bind_default_keys, open_test_window, press_action_in};
 #[cfg(feature = "gpui-test-support")]
 use gpui_kit::component::input::{InputEvent, InputState, Undo};
 #[cfg(feature = "gpui-test-support")]
@@ -32,11 +32,8 @@ fn open_browser_at(
     VisualTestContext,
 ) {
     cx.update(gpui_kit::init);
-    let window = cx.update(|cx| {
-        cx.open_window(WindowOptions::default(), |window, cx| {
-            cx.new(|cx| super::PathBrowser::new(window, cx))
-        })
-        .expect("failed to open test window")
+    let window = open_test_window(cx, WindowOptions::default(), |window, cx| {
+        cx.new(|cx| super::PathBrowser::new(window, cx))
     });
     let mut visual_cx = VisualTestContext::from_window(window.into(), cx);
     let browser = window
@@ -157,11 +154,8 @@ fn test_gpui_input_change_updates_entries_list(cx: &mut TestAppContext) {
     std::fs::write(temp_dir.path().join("beta.txt"), "beta")
         .expect("failed to create beta.txt fixture");
 
-    let window = cx.update(|cx| {
-        cx.open_window(WindowOptions::default(), |window, cx| {
-            cx.new(|cx| super::PathBrowser::new(window, cx))
-        })
-        .expect("failed to open test window")
+    let window = open_test_window(cx, WindowOptions::default(), |window, cx| {
+        cx.new(|cx| super::PathBrowser::new(window, cx))
     });
     let mut visual_cx = VisualTestContext::from_window(window.into(), cx);
     let browser = window
@@ -228,11 +222,8 @@ fn test_gpui_input_change_to_invalid_path_clears_entries(cx: &mut TestAppContext
     std::fs::write(temp_dir.path().join("alpha.txt"), "alpha")
         .expect("failed to create alpha.txt fixture");
 
-    let window = cx.update(|cx| {
-        cx.open_window(WindowOptions::default(), |window, cx| {
-            cx.new(|cx| super::PathBrowser::new(window, cx))
-        })
-        .expect("failed to open test window")
+    let window = open_test_window(cx, WindowOptions::default(), |window, cx| {
+        cx.new(|cx| super::PathBrowser::new(window, cx))
     });
     let mut visual_cx = VisualTestContext::from_window(window.into(), cx);
     let browser = window
