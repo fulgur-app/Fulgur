@@ -165,6 +165,9 @@ apple-native-keyring-store = { version = "1.0.3", features = ["keychain"] }
 dbus-secret-service-keyring-store = { version = "1.1.0", features = ["crypto-rust"] }
 
 [target.'cfg(target_os = "windows")'.dependencies]
+# Switch libssh2 from WinCNG (no ML-KEM) to vendored OpenSSL so Windows negotiates
+# `mlkem768x25519-sha256` like macOS and Linux. Not used from code, only sets features.
+libssh2-sys = { version = "0.3.4", features = ["openssl-on-win32", "vendored-openssl"] }
 windows-native-keyring-store = "1.1.0"
 windows = { version = "0.101.0", features = [
     "Win32_Foundation",
@@ -202,6 +205,7 @@ embed-resource = "3.0.12"
 
 [package.metadata.cargo-udeps.ignore]
 build = ["embed-resource"]  # Windows-only build dependency
+normal = ["libssh2-sys"]     # Feature switch only (OpenSSL backend on Windows)
 
 # ============================================================================
 # cargo-packager configuration
