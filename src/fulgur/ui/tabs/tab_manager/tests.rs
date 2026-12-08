@@ -674,6 +674,96 @@ fn test_close_tabs_to_right_stops_at_modified_tab(cx: &mut TestAppContext) {
     });
 }
 
+// ========== bulk close keeping a Markdown preview tests ==========
+
+/// Turn an editor tab into Markdown and open its dedicated preview tab
+///
+/// ### Arguments
+/// - `fulgur`: The window state owning the editor tab
+/// - `source_id`: The id of the editor tab to preview
+/// - `window`: The window context
+/// - `cx`: The application context
+///
+/// ### Returns
+/// - `TabId`: The id of the new preview tab, inserted right after its source
+fn open_preview_for(
+    fulgur: &mut Fulgur,
+    source_id: TabId,
+    window: &mut Window,
+    cx: &mut Context<Fulgur>,
+) -> TabId {
+    let source_index = fulgur
+        .tab_index_of(source_id, cx)
+        .expect("expected the source tab to be open");
+    fulgur.set_active_tab(source_index, window, cx);
+    fulgur.update_active_editor_tab(cx, |editor, _| {
+        editor.language = SupportedLanguage::Markdown;
+    });
+    fulgur.open_markdown_preview_tab(window, cx);
+    let preview_id = fulgur
+        .active_tab_id
+        .expect("expected the preview to be active");
+    assert_ne!(preview_id, source_id, "expected a preview tab to open");
+    preview_id
+}
+
+#[gpui_kit::test]
+fn test_close_other_tabs_keeping_a_preview_spares_its_source(cx: &mut TestAppContext) {
+    let (fulgur, mut visual_cx) = setup_fulgur(cx);
+
+    visual_cx.update(|window, cx| {
+        fulgur.update(cx, |this, cx| {
+            let ids = open_extra_tabs(this, 2, window, cx);
+            let preview_id = open_preview_for(this, ids[1], window, cx);
+
+            this.close_other_tabs(preview_id, window, cx);
+
+            assert_eq!(tab_ids(this, cx), vec![ids[1], preview_id]);
+            assert_eq!(this.active_tab_id, Some(preview_id));
+        });
+    });
+}
+
+#[gpui_kit::test]
+fn test_close_tabs_to_left_of_a_preview_spares_its_source(cx: &mut TestAppContext) {
+    let (fulgur, mut visual_cx) = setup_fulgur(cx);
+
+    visual_cx.update(|window, cx| {
+        fulgur.update(cx, |this, cx| {
+            let ids = open_extra_tabs(this, 2, window, cx);
+            let preview_id = open_preview_for(this, ids[1], window, cx);
+            let preview_index = this
+                .tab_index_of(preview_id, cx)
+                .expect("expected the preview to be open");
+
+            this.close_tabs_to_left(preview_index, window, cx);
+
+            assert_eq!(tab_ids(this, cx), vec![ids[1], preview_id, ids[2]]);
+            assert_eq!(this.active_tab_id, Some(preview_id));
+        });
+    });
+}
+
+#[gpui_kit::test]
+fn test_close_tabs_to_right_of_a_preview_spares_its_source(cx: &mut TestAppContext) {
+    let (fulgur, mut visual_cx) = setup_fulgur(cx);
+
+    visual_cx.update(|window, cx| {
+        fulgur.update(cx, |this, cx| {
+            let ids = open_extra_tabs(this, 2, window, cx);
+            let preview_id = open_preview_for(this, ids[1], window, cx);
+            // Drag the preview in front of its source.
+            this.tabs.swap(1, 2);
+            assert_eq!(tab_ids(this, cx), vec![ids[0], preview_id, ids[1], ids[2]]);
+
+            this.close_tabs_to_right(1, window, cx);
+
+            assert_eq!(tab_ids(this, cx), vec![ids[0], preview_id, ids[1]]);
+            assert_eq!(this.active_tab_id, Some(preview_id));
+        });
+    });
+}
+
 // ========== close_all_tabs tests ==========
 
 #[gpui_kit::test]

@@ -124,9 +124,11 @@ impl Fulgur {
             return;
         }
         let keep_id = self.tabs[index].read(cx).id();
+        let spared_source_id = self.preview_source_id(keep_id, cx);
         let tab_ids: Vec<TabId> = self.tabs[0..index]
             .iter()
             .map(|t| t.read(cx).id())
+            .filter(|id| Some(*id) != spared_source_id)
             .collect();
         for tab_id in tab_ids {
             if !self.tabs.iter().any(|t| t.read(cx).id() == tab_id) {
@@ -175,9 +177,11 @@ impl Fulgur {
             return;
         }
         let keep_id = self.tabs[index].read(cx).id();
+        let spared_source_id = self.preview_source_id(keep_id, cx);
         let tab_ids: Vec<TabId> = self.tabs[(index + 1)..]
             .iter()
             .map(|t| t.read(cx).id())
+            .filter(|id| Some(*id) != spared_source_id)
             .collect();
         for tab_id in tab_ids {
             if !self.tabs.iter().any(|t| t.read(cx).id() == tab_id) {
@@ -225,11 +229,12 @@ impl Fulgur {
         if self.tabs.len() <= 1 || self.tab_index_of(keep_id, cx).is_none() {
             return;
         }
+        let spared_source_id = self.preview_source_id(keep_id, cx);
         let tab_ids: Vec<TabId> = self
             .tabs
             .iter()
             .map(|t| t.read(cx).id())
-            .filter(|id| *id != keep_id)
+            .filter(|id| *id != keep_id && Some(*id) != spared_source_id)
             .collect();
         for tab_id in tab_ids {
             if !self.tabs.iter().any(|t| t.read(cx).id() == tab_id) {
@@ -260,6 +265,24 @@ impl Fulgur {
         }
         self.save_state_async(cx, window);
         cx.notify();
+    }
+
+    /// Find the source editor of a Markdown preview tab
+    ///
+    /// ### Arguments
+    /// - `tab_id`: The ID of the candidate preview tab
+    /// - `cx`: The application context
+    ///
+    /// ### Returns
+    /// - `Some(TabId)`: The source editor of the preview tab `tab_id`
+    /// - `None`: If `tab_id` is not an open Markdown preview tab
+    fn preview_source_id(&self, tab_id: TabId, cx: &gpui_kit::App) -> Option<TabId> {
+        self.tabs
+            .iter()
+            .map(|t| t.read(cx))
+            .find(|t| t.id() == tab_id)?
+            .as_markdown_preview()
+            .map(|preview| preview.source_tab_id)
     }
 
     /// Check if a tab has unsaved modifications
