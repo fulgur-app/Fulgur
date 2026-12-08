@@ -172,7 +172,10 @@ fn establish_session(
     session
         .handshake()
         .map_err(|e| SshError::ConnectionFailed(e.to_string()))?;
-    log::debug!("SSH handshake with {target} completed");
+    log::debug!(
+        "SSH handshake with {target} completed (kex: {})",
+        session.methods(ssh2::MethodType::Kex).unwrap_or("unknown")
+    );
 
     check_host_key(
         &session,

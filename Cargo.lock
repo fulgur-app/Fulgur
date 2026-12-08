@@ -46,6 +46,7 @@ dependencies = [
  "hmac 0.13.0",
  "indexmap",
  "keyring-core",
+ "libssh2-sys",
  "log",
  "lsp-types",
  "markdown",
