@@ -1,8 +1,14 @@
-use crate::fulgur::{Fulgur, settings::MAX_PROFILES, utils::crypto_helper};
+use crate::fulgur::{
+    Fulgur,
+    settings::MAX_PROFILES,
+    sync::synchronization::{SynchronizationStatus, set_sync_server_connection_status},
+    utils::crypto_helper,
+};
 use gpui_kit::component::{
     ActiveTheme, Sizable, WindowExt,
     button::{Button, ButtonVariants},
     h_flex,
+    notification::NotificationType,
     setting::SettingItem,
     switch::Switch,
     v_flex,
@@ -80,8 +86,8 @@ pub(super) fn render_master_switch(entity: &Entity<Fulgur>) -> SettingItem {
                     .checked(is_activated)
                     .on_click({
                         let entity = entity.clone();
-                        move |val: &bool, _window: &mut Window, cx: &mut App| {
-                            handle_master_toggle(&entity, *val, cx);
+                        move |val: &bool, window: &mut Window, cx: &mut App| {
+                            handle_master_toggle(&entity, *val, window, cx);
                         }
                     }),
             )
@@ -94,16 +100,19 @@ pub(super) fn render_master_switch(entity: &Entity<Fulgur>) -> SettingItem {
 /// ### Arguments
 /// - `entity`: The Fulgur entity.
 /// - `value`: The new master switch value.
+/// - `window`: The window showing the key failure notification.
 /// - `cx`: The application context.
-fn handle_master_toggle(entity: &Entity<Fulgur>, value: bool, cx: &mut App) {
-    let active_profile_ids = entity.update(cx, |this, cx| {
+fn handle_master_toggle(entity: &Entity<Fulgur>, value: bool, window: &mut Window, cx: &mut App) {
+    let (active_profile_ids, key_failures) = entity.update(cx, |this, cx| {
         this.settings
             .app_settings
             .synchronization_settings
             .is_synchronization_activated = value;
-        if value && let Err(e) = crypto_helper::check_private_public_keys(&mut this.settings) {
-            log::error!("Failed to save the generated encryption keys: {e}");
-        }
+        let key_failures = if value {
+            crypto_helper::ensure_active_profile_keypairs(&mut this.settings)
+        } else {
+            Vec::new()
+        };
         if let Err(e) = this.update_and_propagate_settings(cx) {
             log::error!("Failed to save settings: {e}");
         }
@@ -117,17 +126,37 @@ fn handle_master_toggle(entity: &Entity<Fulgur>, value: bool, cx: &mut App) {
             .map(|p| p.id.clone())
             .collect();
         for profile_id in &ids {
-            if value {
-                this.restart_sse_connection_for(profile_id, cx);
-            } else {
+            if !value {
                 this.stop_sse_connection_for(profile_id, cx);
+            } else if key_failures
+                .iter()
+                .any(|failure| &failure.profile_id == profile_id)
+            {
+                set_sync_server_connection_status(
+                    &Fulgur::shared_state(cx)
+                        .sync_state_for(profile_id)
+                        .connection_status,
+                    SynchronizationStatus::Disconnected,
+                );
+            } else {
+                this.restart_sse_connection_for(profile_id, cx);
             }
         }
-        ids
+        (ids, key_failures)
     });
+    if !key_failures.is_empty() {
+        window.push_notification(
+            (
+                NotificationType::Error,
+                SharedString::from(crypto_helper::describe_key_failures(&key_failures)),
+            ),
+            cx,
+        );
+    }
     log::debug!(
-        "Master switch toggled to {value}; refreshed SSE for {} active profile(s)",
-        active_profile_ids.len()
+        "Master switch toggled to {value}; refreshed SSE for {} active profile(s), {} skipped for key failures",
+        active_profile_ids.len(),
+        key_failures.len()
     );
 }
 
@@ -164,7 +193,7 @@ pub(super) fn render_add_server_button(entity: &Entity<Fulgur>) -> SettingItem {
                         if already_at_cap {
                             window.push_notification(
                                 (
-                                    gpui_kit::component::notification::NotificationType::Error,
+                                    NotificationType::Error,
                                     SharedString::from(format!(
                                         "Maximum of {MAX_PROFILES} Fulgurant instances reached."
                                     )),
