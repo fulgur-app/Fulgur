@@ -177,6 +177,17 @@ mod tests {
         assert_eq!(loaded_uri(r"\\attacker\share\x.png", Some(&base())), None);
     }
 
+    #[cfg(windows)]
+    #[test]
+    fn relative_image_resolves_against_canonical_verbatim_base() {
+        let dir = tempfile::tempdir().expect("temp dir");
+        let canonical = std::fs::canonicalize(dir.path()).expect("canonicalize temp dir");
+        assert!(canonical.to_string_lossy().starts_with(r"\\?\"));
+        let loaded = loaded_uri("img/logo.png", Some(&canonical)).expect("relative image loads");
+        assert!(loaded.starts_with("file:///"), "{loaded}");
+        assert!(loaded.ends_with("/img/logo.png"), "{loaded}");
+    }
+
     #[test]
     fn document_images_with_escaped_alt_or_quoted_title_resolve() {
         let source = "![a\\]b](a.png) ![t](b.png \"say \\\"hi\\\"\") ![t](<c d.png> 'x')";
