@@ -1,7 +1,7 @@
 use super::{AppNotification, SharedAppState, SyncState};
 use crate::fulgur::settings::ProfileId;
 use crate::fulgur::state::{DeviceKeyPins, RemoteHistory, StateDb};
-use crate::fulgur::utils::crypto_helper::ProfileKeyFailure;
+use crate::fulgur::utils::crypto_helper::{ProfileKeyFailure, describe_key_failures};
 use crate::fulgur::{
     settings::Settings, settings::Themes, sync::synchronization::SynchronizationStatus,
 };
@@ -78,22 +78,13 @@ impl SharedAppState {
         }
         match check_keys(settings) {
             Ok(failures) if failures.is_empty() => StartupKeyCheck::default(),
-            Ok(failures) => {
-                let details = failures
-                    .iter()
-                    .map(|failure| format!("{}: {}", failure.profile_name, failure.error))
-                    .collect::<Vec<_>>()
-                    .join("; ");
-                StartupKeyCheck {
-                    failed_profiles: failures
-                        .into_iter()
-                        .map(|failure| failure.profile_id)
-                        .collect(),
-                    error: Some(format!(
-                        "Failed to initialize encryption keys. The affected servers stay disconnected until you reconnect them or restart Fulgur. Error: {details}"
-                    )),
-                }
-            }
+            Ok(failures) => StartupKeyCheck {
+                error: Some(describe_key_failures(&failures)),
+                failed_profiles: failures
+                    .into_iter()
+                    .map(|failure| failure.profile_id)
+                    .collect(),
+            },
             Err(e) => {
                 let error_msg = format!("Failed to save the generated encryption keys: {e}");
                 log::error!("{error_msg}");

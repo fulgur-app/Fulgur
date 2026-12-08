@@ -252,6 +252,100 @@ pub fn check_private_public_keys(
     check_private_public_keys_with(settings, ensure_profile_keypair, Settings::save)
 }
 
+/// Ensure each active profile has a keypair without persisting settings, for
+/// callers that persist them right after through `SettingsWriter`.
+///
+/// Every active profile is checked: a failing profile is reported and skipped,
+/// never stopping the check of the others.
+///
+/// ### Arguments
+/// - `settings`: The application settings; active profiles missing a public
+///   key are mutated to carry one.
+///
+/// ### Returns
+/// - `Vec<ProfileKeyFailure>`: The active profiles whose keypair could not be
+///   ensured, empty when every active profile has valid keys.
+pub fn ensure_active_profile_keypairs(settings: &mut Settings) -> Vec<ProfileKeyFailure> {
+    ensure_active_profile_keypairs_with(settings, ensure_profile_keypair).failures
+}
+
+/// Build the user-facing message reporting profiles whose keypair could not be ensured.
+///
+/// ### Arguments
+/// - `failures`: The failing profiles, expected to be non-empty.
+///
+/// ### Returns
+/// - `String`: The message naming each failing profile with its error.
+#[must_use]
+pub fn describe_key_failures(failures: &[ProfileKeyFailure]) -> String {
+    let details = failures
+        .iter()
+        .map(|failure| format!("{}: {}", failure.profile_name, failure.error))
+        .collect::<Vec<_>>()
+        .join("; ");
+    format!(
+        "Failed to initialize encryption keys. The affected servers stay disconnected until you reconnect them or restart Fulgur. Error: {details}"
+    )
+}
+
+/// Outcome of ensuring the keypairs of the active profiles.
+struct ActiveKeypairsCheck {
+    /// Whether at least one profile's public key changed and settings need persisting.
+    settings_changed: bool,
+    /// The active profiles whose keypair could not be ensured.
+    failures: Vec<ProfileKeyFailure>,
+}
+
+/// Ensure each active profile has a keypair through `ensure_keypair`, without
+/// persisting settings. Does nothing while synchronization is off.
+///
+/// ### Arguments
+/// - `settings`: The application settings; active profiles missing a public
+///   key are mutated to carry one.
+/// - `ensure_keypair`: Ensures one profile has a keypair, called once per active profile.
+///
+/// ### Returns
+/// - `ActiveKeypairsCheck`: Whether settings changed, and the failing profiles.
+fn ensure_active_profile_keypairs_with(
+    settings: &mut Settings,
+    mut ensure_keypair: impl FnMut(&mut ServerProfile) -> anyhow::Result<bool>,
+) -> ActiveKeypairsCheck {
+    let mut check = ActiveKeypairsCheck {
+        settings_changed: false,
+        failures: Vec::new(),
+    };
+    if !settings
+        .app_settings
+        .synchronization_settings
+        .is_synchronization_activated
+    {
+        return check;
+    }
+    let active_profiles = settings
+        .app_settings
+        .synchronization_settings
+        .profiles
+        .iter_mut()
+        .filter(|p| p.is_active);
+    for profile in active_profiles {
+        match ensure_keypair(profile) {
+            Ok(changed) => check.settings_changed |= changed,
+            Err(error) => {
+                log::error!(
+                    "Profile '{}': failed to ensure its encryption keypair: {error}",
+                    profile.name
+                );
+                check.failures.push(ProfileKeyFailure {
+                    profile_id: profile.id.clone(),
+                    profile_name: profile.name.clone(),
+                    error,
+                });
+            }
+        }
+    }
+    check
+}
+
 /// Ensure each active profile has a keypair through `ensure_keypair`, persisting
 /// settings through `save` only when at least one profile's public key changed.
 ///
@@ -270,45 +364,15 @@ pub fn check_private_public_keys(
 /// - `Err(anyhow::Error)`: Persisting the settings failed.
 fn check_private_public_keys_with(
     settings: &mut Settings,
-    mut ensure_keypair: impl FnMut(&mut ServerProfile) -> anyhow::Result<bool>,
+    ensure_keypair: impl FnMut(&mut ServerProfile) -> anyhow::Result<bool>,
     save: impl FnOnce(&Settings) -> anyhow::Result<()>,
 ) -> anyhow::Result<Vec<ProfileKeyFailure>> {
-    let mut failures = Vec::new();
-    if !settings
-        .app_settings
-        .synchronization_settings
-        .is_synchronization_activated
-    {
-        return Ok(failures);
-    }
-    let mut settings_changed = false;
-    let active_profiles = settings
-        .app_settings
-        .synchronization_settings
-        .profiles
-        .iter_mut()
-        .filter(|p| p.is_active);
-    for profile in active_profiles {
-        match ensure_keypair(profile) {
-            Ok(changed) => settings_changed |= changed,
-            Err(error) => {
-                log::error!(
-                    "Profile '{}': failed to ensure its encryption keypair: {error}",
-                    profile.name
-                );
-                failures.push(ProfileKeyFailure {
-                    profile_id: profile.id.clone(),
-                    profile_name: profile.name.clone(),
-                    error,
-                });
-            }
-        }
-    }
-    if settings_changed {
+    let check = ensure_active_profile_keypairs_with(settings, ensure_keypair);
+    if check.settings_changed {
         log::debug!("Saving updated settings after key generation");
         save(settings)?;
     }
-    Ok(failures)
+    Ok(check.failures)
 }
 
 /// Parse a device public key of either supported type into an age recipient.
@@ -481,7 +545,8 @@ mod tests {
         save_private_key_to_keychain,
     };
     use super::{
-        BASE64, check_private_public_keys_with, decrypt_bytes, encrypt_bytes,
+        BASE64, ProfileKeyFailure, check_private_public_keys_with, decrypt_bytes,
+        describe_key_failures, encrypt_bytes, ensure_active_profile_keypairs,
         ensure_profile_keypair, generate_key_pair, is_post_quantum_key_upgrade,
         is_valid_public_key, public_key_fingerprint, serialize,
     };
@@ -642,6 +707,48 @@ mod tests {
         assert!(failures.is_empty());
         assert_eq!(saves.get(), 0, "unchanged settings must not be saved");
         remove_profile_keys(&settings);
+    }
+
+    #[test]
+    fn test_ensure_active_profile_keypairs_generates_keys_for_active_profiles_only() {
+        let mut settings = settings_with_profiles(
+            true,
+            vec![profile("Active", true), profile("Inactive", false)],
+        );
+
+        let failures = ensure_active_profile_keypairs(&mut settings);
+
+        assert!(failures.is_empty());
+        let profiles = &settings.app_settings.synchronization_settings.profiles;
+        assert!(profiles[0].public_key.is_some());
+        assert!(
+            profiles[1].public_key.is_none(),
+            "an inactive profile must not gain a public key"
+        );
+        remove_profile_keys(&settings);
+    }
+
+    #[test]
+    fn test_describe_key_failures_names_every_failing_profile() {
+        let failures = vec![
+            ProfileKeyFailure {
+                profile_id: "one".to_string(),
+                profile_name: "Work".to_string(),
+                error: anyhow::anyhow!("keychain locked"),
+            },
+            ProfileKeyFailure {
+                profile_id: "two".to_string(),
+                profile_name: "Home".to_string(),
+                error: anyhow::anyhow!("bad key"),
+            },
+        ];
+
+        let message = describe_key_failures(&failures);
+
+        assert!(
+            message.contains("Work: keychain locked; Home: bad key"),
+            "{message}"
+        );
     }
 
     #[test]
