@@ -90,6 +90,7 @@ pub(super) fn find_matches(
     let mut length_changes_scratch = Vec::new();
     find_matches_with_scratch(
         text,
+        0,
         query,
         match_case,
         match_whole_word,
@@ -98,10 +99,11 @@ pub(super) fn find_matches(
     )
 }
 
-/// Find all matches in the text while reusing caller-provided scratch buffers.
+/// Find the matches starting at or after an offset while reusing caller-provided scratch buffers.
 ///
 /// ### Arguments
 /// - `text`: The text to search in
+/// - `scan_from`: The char-boundary byte offset the scan starts at
 /// - `query`: The search query
 /// - `match_case`: Whether to match case
 /// - `match_whole_word`: Whether to match whole words only
@@ -112,6 +114,7 @@ pub(super) fn find_matches(
 /// - `Vec<SearchMatch>`: A vector of search matches with offsets into the original `text`
 pub(super) fn find_matches_with_scratch(
     text: &str,
+    scan_from: usize,
     query: &str,
     match_case: bool,
     match_whole_word: bool,
@@ -123,10 +126,11 @@ pub(super) fn find_matches_with_scratch(
         return matches;
     }
 
+    let scanned_text = &text[scan_from..];
     let search_text = if match_case {
-        text
+        scanned_text
     } else {
-        rebuild_lowercase_text(text, lowercase_text_scratch, length_changes_scratch);
+        rebuild_lowercase_text(scanned_text, lowercase_text_scratch, length_changes_scratch);
         lowercase_text_scratch.as_str()
     };
     let search_query: Cow<str> = if match_case {
@@ -142,11 +146,11 @@ pub(super) fn find_matches_with_scratch(
         // Map both endpoints from search-text space back to original-text space.
         // With case-sensitive search the two spaces are identical.
         let (match_start, match_end) = if match_case {
-            (search_start, search_end)
+            (scan_from + search_start, scan_from + search_end)
         } else {
             (
-                lowered_to_original(search_start, length_changes_scratch),
-                lowered_to_original(search_end, length_changes_scratch),
+                scan_from + lowered_to_original(search_start, length_changes_scratch),
+                scan_from + lowered_to_original(search_end, length_changes_scratch),
             )
         };
         if match_whole_word {
@@ -173,6 +177,20 @@ pub(super) fn find_matches_with_scratch(
         start_pos = advance_past_char(search_text, search_start);
     }
     matches
+}
+
+/// Count the characters a match of the query can span in the original text
+///
+/// ### Arguments
+/// - `query`: The search query
+///
+/// ### Returns
+/// - `usize`: The most characters of the searched text one match can cover
+pub(super) fn max_match_chars(query: &str) -> usize {
+    query
+        .chars()
+        .count()
+        .max(query.to_lowercase().chars().count())
 }
 
 /// Advance a scan cursor past the character starting at `pos`, staying on a char boundary.

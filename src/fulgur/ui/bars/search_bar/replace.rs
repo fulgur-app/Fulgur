@@ -71,6 +71,7 @@ impl SearchBar {
             content.set_scroll_offset(scroll_offset, cx);
         });
         self.search_matches.clear();
+        self.scanned_text_len = None;
         self.current_match_index = None;
         self.clear_match_decorations(cx);
         cx.notify();

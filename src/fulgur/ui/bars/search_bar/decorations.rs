@@ -25,19 +25,48 @@ impl SearchBar {
             return;
         }
         let (all, _) = self.decorations_for(editor, cx);
+        all.set(self.match_highlights_from(0, cx), cx);
+        self.apply_current_match_decoration(editor, cx);
+    }
+
+    /// Paint the matches from `first_new` on, keeping the highlights of the earlier ones
+    ///
+    /// ### Arguments
+    /// - `editor`: The bar's editor, which the matches were found in
+    /// - `first_new`: The index of the first match not painted yet
+    /// - `cx`: The application context
+    pub(super) fn append_match_decorations(
+        &mut self,
+        editor: &Entity<EditorState>,
+        first_new: usize,
+        cx: &mut App,
+    ) {
+        if first_new < self.search_matches.len() {
+            let (all, _) = self.decorations_for(editor, cx);
+            all.append(self.match_highlights_from(first_new, cx), cx);
+        }
+        self.apply_current_match_decoration(editor, cx);
+    }
+
+    /// Build the non-current highlights of the matches from `first` on
+    ///
+    /// ### Arguments
+    /// - `first`: The index of the first match to highlight
+    /// - `cx`: The application context
+    ///
+    /// ### Returns
+    /// - `Vec<TextDecoration>`: One highlight per match, in match order
+    fn match_highlights_from(&self, first: usize, cx: &App) -> Vec<TextDecoration> {
         let all_style = HighlightStyle {
             background_color: Some(cx.theme().selection.alpha(ALL_MATCHES_ALPHA)),
             ..Default::default()
         };
-        let every_match = self
-            .search_matches
+        self.search_matches[first..]
             .iter()
             .map(|search_match| {
                 TextDecoration::new(search_match.start..search_match.end, all_style)
             })
-            .collect();
-        all.set(every_match, cx);
-        self.apply_current_match_decoration(editor, cx);
+            .collect()
     }
 
     /// Move the accent onto the current match, leaving the other highlights untouched

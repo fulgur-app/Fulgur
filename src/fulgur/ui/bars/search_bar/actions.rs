@@ -1,10 +1,10 @@
-use gpui_kit::component::input::{InputEvent, RopeExt};
+use gpui_kit::component::input::{InputEditsEvent, InputEvent, RopeExt};
 use gpui_kit::{App, Context, Focusable, Window};
 use std::time::Duration;
 
-use super::matching::{find_matches_with_scratch, first_match_from};
+use super::matching::{find_matches_with_scratch, first_match_from, max_match_chars};
 use super::scratch::{free_search_scratch, with_search_scratch};
-use super::{SearchBar, SearchBarEvent};
+use super::{SearchBar, SearchBarEvent, SearchMatch};
 
 /// Largest buffer, in bytes, rescanned synchronously after each edit or query change
 pub(super) const MAX_IMMEDIATE_RESCAN_BYTES: usize = 256 * 1024;
@@ -76,9 +76,11 @@ impl SearchBar {
     pub(super) fn close(&mut self, cx: &mut Context<Self>) {
         self.show_search = false;
         self.pending_rescan = None;
-        self.editor_subscription = None;
+        self.editor_subscriptions.clear();
+        self.change_already_scanned = false;
         self.clear_match_decorations(cx);
         self.search_matches = Vec::new();
+        self.scanned_text_len = None;
         self.current_match_index = None;
         free_search_scratch();
         cx.emit(SearchBarEvent::Closed);
@@ -120,6 +122,7 @@ impl SearchBar {
     pub(super) fn rescan_matches(&mut self, cx: &mut Context<Self>) {
         self.pending_rescan = None;
         self.search_matches.clear();
+        self.scanned_text_len = None;
         self.current_match_index = None;
         if let Some(editor) = self.editor() {
             let query = self.search_input.read(cx).text().to_string();
@@ -132,6 +135,7 @@ impl SearchBar {
                     }
                     let matches = find_matches_with_scratch(
                         scratch.text.as_str(),
+                        0,
                         &query,
                         self.match_case,
                         self.match_whole_word,
@@ -143,6 +147,7 @@ impl SearchBar {
                 self.search_matches = matches;
                 self.current_match_index = first_match_from(&self.search_matches, cursor_pos);
             }
+            self.scanned_text_len = Some(editor.read(cx).text().len());
             self.apply_match_decorations(&editor, cx);
         }
         cx.notify();
@@ -152,19 +157,100 @@ impl SearchBar {
     ///
     /// ### Description
     /// The bar keeps following its editor while its tab is inactive, so a reload
-    /// of a background tab is reflected when the user returns to it.
+    /// of a background tab is reflected when the user returns to it. The editor
+    /// emits the edits of a change just before the change itself, which lets an
+    /// append be scanned on its own before the `Change` would rescan everything.
     ///
     /// ### Arguments
     /// - `cx`: The search bar context
     pub(super) fn watch_editor(&mut self, cx: &mut Context<Self>) {
         self.pending_rescan = None;
-        self.editor_subscription = self.editor().map(|editor| {
-            cx.subscribe(&editor, |this: &mut Self, _, event: &InputEvent, cx| {
-                if matches!(event, InputEvent::Change) {
-                    this.on_editor_changed(cx);
-                }
-            })
+        self.change_already_scanned = false;
+        self.editor_subscriptions = self.editor().map_or_else(Vec::new, |editor| {
+            vec![
+                cx.subscribe(
+                    &editor,
+                    |this: &mut Self, _, event: &InputEditsEvent, cx| {
+                        this.change_already_scanned = this.scan_appended_text(event, cx);
+                    },
+                ),
+                cx.subscribe(&editor, |this: &mut Self, _, event: &InputEvent, cx| {
+                    if matches!(event, InputEvent::Change) {
+                        this.on_editor_changed(cx);
+                    }
+                }),
+            ]
         });
+    }
+
+    /// Scan only the end of the buffer after an append, when the matches are current up to it
+    ///
+    /// ### Arguments
+    /// - `event`: The edits of the change and the text after each one
+    /// - `cx`: The search bar context
+    ///
+    /// ### Returns
+    /// - `true`: The append was scanned, so the following `Change` has nothing left to do
+    /// - `false`: The following `Change` must rescan as usual
+    fn scan_appended_text(&mut self, event: &InputEditsEvent, cx: &mut Context<Self>) -> bool {
+        let [(edit, text_after)] = event.edits() else {
+            return false;
+        };
+        let is_append =
+            edit.start_byte == edit.old_end_byte && edit.new_end_byte == text_after.len();
+        let matches_are_current =
+            self.pending_rescan.is_none() && self.scanned_text_len == Some(edit.start_byte);
+        if !self.show_search || !is_append || !matches_are_current {
+            return false;
+        }
+        let Some(editor) = self.editor() else {
+            return false;
+        };
+        self.scanned_text_len = Some(text_after.len());
+        let query = self.search_input.read(cx).text().to_string();
+        if query.is_empty() {
+            return true;
+        }
+
+        let old_end_char = text_after.offset_to_char_index(edit.start_byte);
+        let rescan_start_char = old_end_char.saturating_sub(max_match_chars(&query));
+        let rescan_start = text_after.char_index_to_offset(rescan_start_char);
+        // One character earlier, so the whole-word check sees what precedes the rescan.
+        let context_start = text_after.char_index_to_offset(rescan_start_char.saturating_sub(1));
+
+        let kept = self
+            .search_matches
+            .partition_point(|search_match| search_match.start < rescan_start);
+        let dropped_any = kept < self.search_matches.len();
+        self.search_matches.truncate(kept);
+        let rescanned = with_search_scratch(|scratch| {
+            scratch.text.clear();
+            for chunk in text_after.slice(context_start..).chunks() {
+                scratch.text.push_str(chunk);
+            }
+            find_matches_with_scratch(
+                scratch.text.as_str(),
+                rescan_start - context_start,
+                &query,
+                self.match_case,
+                self.match_whole_word,
+                &mut scratch.lowercase_text,
+                &mut scratch.length_changes,
+            )
+        });
+        self.search_matches
+            .extend(rescanned.into_iter().map(|search_match| SearchMatch {
+                start: context_start + search_match.start,
+                end: context_start + search_match.end,
+            }));
+        self.current_match_index = first_match_from(&self.search_matches, editor.read(cx).cursor());
+        if dropped_any {
+            self.apply_match_decorations(&editor, cx);
+        } else {
+            self.append_match_decorations(&editor, kept, cx);
+        }
+        cx.notify();
+        true
     }
 
     /// Rescan the matches after the editor's text changed, keeping its caret
@@ -172,7 +258,8 @@ impl SearchBar {
     /// ### Arguments
     /// - `cx`: The search bar context
     fn on_editor_changed(&mut self, cx: &mut Context<Self>) {
-        if !self.show_search {
+        let already_scanned = std::mem::take(&mut self.change_already_scanned);
+        if already_scanned || !self.show_search {
             return;
         }
         let large_buffer = self
