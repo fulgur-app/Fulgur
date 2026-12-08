@@ -7,14 +7,14 @@
 //! with "New Tab" and "New Window" entries that launch a fresh Fulgur instance.
 
 use crate::fulgur::{ui::menus::DockMenuTab, utils::portable};
-use std::path::PathBuf;
+use std::{collections::HashSet, path::PathBuf};
 use windows::{
     Win32::{
-        Foundation::PROPERTYKEY,
+        Foundation::{E_ACCESSDENIED, PROPERTYKEY},
         System::{
             Com::{
                 CLSCTX_INPROC_SERVER, COINIT_APARTMENTTHREADED, CoCreateInstance, CoInitializeEx,
-                CoTaskMemAlloc,
+                CoTaskMemAlloc, CoUninitialize,
                 StructuredStorage::{PROPVARIANT, PropVariantClear},
             },
             Variant::{VARENUM, VT_LPWSTR},
@@ -36,6 +36,10 @@ const PKEY_TITLE: PROPERTYKEY = PROPERTYKEY {
     pid: 2,
 };
 
+/// Buffer size, in UTF-16 units, used to read a removed destination's
+/// arguments; matches the maximum Windows command-line length
+const MAX_ARGUMENTS_LEN: usize = 32_768;
+
 /// Set the process-wide Application User Model ID
 ///
 /// Must be called once at the very start of `main()`, before any window is
@@ -56,27 +60,110 @@ pub fn set_app_user_model_id() {
 
 /// Build and apply the Windows taskbar Jump List
 ///
-/// Delegates to the unsafe COM implementation. Any error is logged and
-/// swallowed - a broken jump list must never crash the app.
+/// Initializes COM for the duration of the update (balanced by a matching
+/// `CoUninitialize`) and delegates to the unsafe COM implementation. Any error
+/// is logged and swallowed - a broken jump list must never crash the app.
 ///
 /// ### Arguments
 /// - `windows_data`: Tab lists for every open window; only file-backed tabs are shown
 /// - `recent_files`: Ordered list of recently opened file paths
 pub fn update_windows_jump_list(windows_data: &[Vec<DockMenuTab>], recent_files: &[PathBuf]) {
+    let _com = ComGuard::init();
     if let Err(e) = unsafe { try_update_jump_list(windows_data, recent_files) } {
         log::warn!("Failed to update Windows jump list: {e}");
     }
 }
 
+/// Keeps COM initialized on the current thread and balances it on drop
+struct ComGuard {
+    initialized: bool,
+}
+
+impl ComGuard {
+    /// Initialize COM as a single-threaded apartment on the current thread
+    ///
+    /// ### Description
+    /// COM may already be initialized by GPUI: `S_FALSE` still counts as a
+    /// successful call that must be balanced. `RPC_E_CHANGED_MODE` means the
+    /// thread already uses another apartment model; COM is usable but this
+    /// call did not add a reference, so nothing is released on drop.
+    ///
+    /// ### Returns
+    /// - `ComGuard`: A guard that calls `CoUninitialize` on drop when needed
+    fn init() -> Self {
+        let hr = unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED) };
+        Self {
+            initialized: hr.is_ok(),
+        }
+    }
+}
+
+impl Drop for ComGuard {
+    /// Balance a successful `CoInitializeEx` call
+    fn drop(&mut self) {
+        if self.initialized {
+            unsafe { CoUninitialize() };
+        }
+    }
+}
+
+/// A jump-list destination to append to a custom category
+struct Destination {
+    /// The command-line arguments that identify and launch the destination
+    arguments: String,
+    /// The visible label and tooltip of the destination
+    name: String,
+}
+
+impl Destination {
+    /// Create a destination that reopens a file
+    ///
+    /// ### Arguments
+    /// - `path`: The file to reopen
+    /// - `name`: The visible label
+    ///
+    /// ### Returns
+    /// - `Destination`: The destination with its quoted argument string
+    fn for_file(path: &std::path::Path, name: &str) -> Self {
+        Self {
+            arguments: join_windows_args(&[path.to_string_lossy().as_ref()]),
+            name: name.to_string(),
+        }
+    }
+}
+
+/// Drop the destinations the user removed from the jump list
+///
+/// ### Description
+/// Windows rejects `AppendCategory` when a category contains a destination
+/// that `BeginList` reported as removed. All Fulgur destinations share the
+/// same executable path, so their argument string is their identity.
+///
+/// ### Arguments
+/// - `destinations`: The candidate destinations, in display order
+/// - `removed`: The argument strings of the destinations the user removed
+///
+/// ### Returns
+/// - `Vec<Destination>`: The destinations to show, in their original order
+fn filter_removed(destinations: Vec<Destination>, removed: &HashSet<String>) -> Vec<Destination> {
+    destinations
+        .into_iter()
+        .filter(|d| !removed.contains(&d.arguments))
+        .collect()
+}
+
 /// Build and commit the jump list via the Windows COM API
 ///
-/// Creates the `ICustomDestinationList`, appends the Tasks section ("New Tab",
-/// "New Window"), the "Recent Files" category, and the "Open Tabs" category
-/// (file-backed tabs only), then commits the list.
+/// Creates the `ICustomDestinationList`, starts a list build, fills it with
+/// [`build_list`] and commits it. On any failure after `BeginList` the build
+/// is explicitly aborted so no half-built list stays pending.
 ///
 /// ### Arguments
 /// - `windows_data`: Tab lists for every open window; only file-backed tabs are shown
 /// - `recent_files`: Ordered list of recently opened file paths
+///
+/// ### Errors
+/// Returns the failing COM call's error.
 ///
 /// ### Returns
 /// - `Ok(())`: The jump list was built and committed successfully
@@ -85,23 +172,51 @@ unsafe fn try_update_jump_list(
     windows_data: &[Vec<DockMenuTab>],
     recent_files: &[PathBuf],
 ) -> windows::core::Result<()> {
-    // COM may already be initialised by GPUI; S_FALSE here is not an error.
-    let _ = CoInitializeEx(None, COINIT_APARTMENTTHREADED);
-    let exe_path = std::env::current_exe().unwrap_or_default();
-    let exe_hstr = HSTRING::from(exe_path.to_string_lossy().as_ref());
     let dest_list: ICustomDestinationList =
         CoCreateInstance(&DestinationList, None, CLSCTX_INPROC_SERVER)?;
     // Associate this jump list with the app's taskbar button.
     let app_id = HSTRING::from(portable::app_user_model_id());
     dest_list.SetAppID(PCWSTR(app_id.as_ptr()))?;
     let mut max_slots: u32 = 0;
-    // BeginList returns items removed since the last commit; we discard them.
-    let _removed: IObjectArray = dest_list.BeginList(&mut max_slots)?;
+    let removed: IObjectArray = dest_list.BeginList(&mut max_slots)?;
+    let result = build_list(&dest_list, &removed, windows_data, recent_files)
+        .and_then(|()| dest_list.CommitList());
+    if result.is_err()
+        && let Err(e) = dest_list.AbortList()
+    {
+        log::debug!("Failed to abort jump list build: {e}");
+    }
+    result
+}
+
+/// Append the Tasks section and the custom categories to a list being built
+///
+/// ### Arguments
+/// - `dest_list`: The destination list, between `BeginList` and `CommitList`
+/// - `removed`: The destinations `BeginList` reported as removed by the user
+/// - `windows_data`: Tab lists for every open window; only file-backed tabs are shown
+/// - `recent_files`: Ordered list of recently opened file paths
+///
+/// ### Errors
+/// Returns the failing COM call's error. A category denied by the user's
+/// privacy settings (`E_ACCESSDENIED`) is skipped instead, so the Tasks
+/// section still gets committed.
+///
+/// ### Returns
+/// - `Ok(())`: Every section that may be shown was appended
+/// - `Err(e)`: A COM call failed; the caller aborts the build
+unsafe fn build_list(
+    dest_list: &ICustomDestinationList,
+    removed: &IObjectArray,
+    windows_data: &[Vec<DockMenuTab>],
+    recent_files: &[PathBuf],
+) -> windows::core::Result<()> {
+    let exe_path = std::env::current_exe().unwrap_or_default();
+    let exe_hstr = HSTRING::from(exe_path.to_string_lossy().as_ref());
 
     // ── Tasks ────────────────────────────────────────────────────────────────
-    // Both "New Tab" and "New Window" launch the executable without arguments,
-    // which opens a new Fulgur instance with an empty tab - the closest Windows
-    // equivalent to the macOS in-process actions.
+    // "New Tab" and "New Window" launch a fresh Fulgur process with the
+    // matching flag; it forwards the request to the running instance.
     let tasks: IObjectCollection =
         CoCreateInstance(&EnumerableObjectCollection, None, CLSCTX_INPROC_SERVER)?;
     tasks.AddObject(&make_shell_link(
@@ -118,61 +233,118 @@ unsafe fn try_update_jump_list(
     )?)?;
     dest_list.AddUserTasks(&tasks.cast::<IObjectArray>()?)?;
 
+    let removed = removed_arguments(removed);
+
     // ── Recent Files category ────────────────────────────────────────────────
-    if !recent_files.is_empty() {
-        let col: IObjectCollection =
-            CoCreateInstance(&EnumerableObjectCollection, None, CLSCTX_INPROC_SERVER)?;
-        for file in recent_files {
+    let recent: Vec<Destination> = recent_files
+        .iter()
+        .map(|file| {
             let name = file
                 .file_name()
                 .and_then(|n| n.to_str())
                 .unwrap_or("Untitled");
-            col.AddObject(&make_shell_link(
-                &exe_hstr,
-                &[file.to_string_lossy().as_ref()],
-                name,
-                name,
-            )?)?;
-        }
-        let cat_name = HSTRING::from("Recent Files");
-        dest_list.AppendCategory(PCWSTR(cat_name.as_ptr()), &col.cast::<IObjectArray>()?)?;
-    }
+            Destination::for_file(file, name)
+        })
+        .collect();
+    append_category(
+        dest_list,
+        &exe_hstr,
+        "Recent Files",
+        &filter_removed(recent, &removed),
+    )?;
 
     // ── Open Tabs category ───────────────────────────────────────────────────
     // Only file-backed tabs can be meaningfully re-opened from a jump list.
-    let open_tabs: Vec<(&PathBuf, &str)> = windows_data
+    let open_tabs: Vec<Destination> = windows_data
         .iter()
         .flat_map(|w| {
             w.iter().filter_map(|tab| match tab {
-                DockMenuTab::File { path, name } => Some((path, name.as_ref())),
+                DockMenuTab::File { path, name } => Some(Destination::for_file(path, name)),
                 DockMenuTab::Titled { .. } => None,
             })
         })
         .collect();
+    append_category(
+        dest_list,
+        &exe_hstr,
+        "Open Tabs",
+        &filter_removed(open_tabs, &removed),
+    )
+}
 
-    if !open_tabs.is_empty() {
-        let col: IObjectCollection =
-            CoCreateInstance(&EnumerableObjectCollection, None, CLSCTX_INPROC_SERVER)?;
-        for (path, name) in &open_tabs {
-            col.AddObject(&make_shell_link(
-                &exe_hstr,
-                &[path.to_string_lossy().as_ref()],
-                name,
-                name,
-            )?)?;
-        }
-        let cat_name = HSTRING::from("Open Tabs");
-        dest_list.AppendCategory(PCWSTR(cat_name.as_ptr()), &col.cast::<IObjectArray>()?)?;
+/// Append one custom category to a list being built
+///
+/// ### Arguments
+/// - `dest_list`: The destination list, between `BeginList` and `CommitList`
+/// - `exe_hstr`: Wide-string path to the executable the destinations launch
+/// - `category`: The visible category name
+/// - `destinations`: The destinations to show; nothing is appended when empty
+///
+/// ### Errors
+/// Returns the failing COM call's error, except `E_ACCESSDENIED`: the user's
+/// privacy settings disable custom categories, which is logged and skipped.
+///
+/// ### Returns
+/// - `Ok(())`: The category was appended, skipped as empty, or denied
+/// - `Err(e)`: A COM call failed
+unsafe fn append_category(
+    dest_list: &ICustomDestinationList,
+    exe_hstr: &HSTRING,
+    category: &str,
+    destinations: &[Destination],
+) -> windows::core::Result<()> {
+    if destinations.is_empty() {
+        return Ok(());
     }
+    let col: IObjectCollection =
+        CoCreateInstance(&EnumerableObjectCollection, None, CLSCTX_INPROC_SERVER)?;
+    for destination in destinations {
+        col.AddObject(&make_shell_link_raw(
+            exe_hstr,
+            &destination.arguments,
+            &destination.name,
+            &destination.name,
+        )?)?;
+    }
+    let cat_name = HSTRING::from(category);
+    match dest_list.AppendCategory(PCWSTR(cat_name.as_ptr()), &col.cast::<IObjectArray>()?) {
+        Err(e) if e.code() == E_ACCESSDENIED => {
+            log::debug!("Jump list category \"{category}\" disabled by privacy settings");
+            Ok(())
+        }
+        other => other,
+    }
+}
 
-    dest_list.CommitList()?;
-    Ok(())
+/// Collect the argument strings of the destinations the user removed
+///
+/// ### Description
+/// Items that are not shell links, or whose arguments cannot be read, are
+/// skipped: Fulgur only ever adds shell links, so they cannot match anyway.
+///
+/// ### Arguments
+/// - `removed`: The collection returned by `BeginList`
+///
+/// ### Returns
+/// - `HashSet<String>`: The argument strings of the removed shell links
+unsafe fn removed_arguments(removed: &IObjectArray) -> HashSet<String> {
+    let count = removed.GetCount().unwrap_or(0);
+    let mut buffer = vec![0u16; MAX_ARGUMENTS_LEN];
+    (0..count)
+        .filter_map(|i| {
+            let link: IShellLinkW = removed.GetAt(i).ok()?;
+            buffer.fill(0);
+            link.GetArguments(&mut buffer).ok()?;
+            let len = buffer.iter().position(|&c| c == 0).unwrap_or(buffer.len());
+            Some(String::from_utf16_lossy(&buffer[..len]))
+        })
+        .collect()
 }
 
 /// Create an `IShellLinkW` that launches the given executable
 ///
-/// Sets the path, optional arguments, tooltip description, and visible
-/// jump-list label (via `IPropertyStore` / `PKEY_Title`).
+/// Quotes the logical arguments with [`join_windows_args`] and delegates to
+/// [`make_shell_link_raw`].
 ///
 /// ### Arguments
 /// - `exe_hstr`: Wide-string path to the executable to launch
@@ -181,6 +353,9 @@ unsafe fn try_update_jump_list(
 ///   reach the new process as a single argument
 /// - `description`: Tooltip text shown when hovering over the item
 /// - `title`: Visible label displayed in the jump list
+///
+/// ### Errors
+/// Returns the failing COM call's error.
 ///
 /// ### Returns
 /// - `Ok(IShellLinkW)`: The configured shell link ready to be added to the jump list
@@ -191,10 +366,37 @@ unsafe fn make_shell_link(
     description: &str,
     title: &str,
 ) -> windows::core::Result<IShellLinkW> {
+    make_shell_link_raw(exe_hstr, &join_windows_args(args), description, title)
+}
+
+/// Create an `IShellLinkW` from an already quoted argument string
+///
+/// Sets the path, optional arguments, tooltip description, and visible
+/// jump-list label (via `IPropertyStore` / `PKEY_Title`).
+///
+/// ### Arguments
+/// - `exe_hstr`: Wide-string path to the executable to launch
+/// - `arguments`: The command-line argument string, built by [`join_windows_args`]
+///   (empty for none)
+/// - `description`: Tooltip text shown when hovering over the item
+/// - `title`: Visible label displayed in the jump list
+///
+/// ### Errors
+/// Returns the failing COM call's error.
+///
+/// ### Returns
+/// - `Ok(IShellLinkW)`: The configured shell link ready to be added to the jump list
+/// - `Err(e)`: A COM call failed
+unsafe fn make_shell_link_raw(
+    exe_hstr: &HSTRING,
+    arguments: &str,
+    description: &str,
+    title: &str,
+) -> windows::core::Result<IShellLinkW> {
     let link: IShellLinkW = CoCreateInstance(&ShellLink, None, CLSCTX_INPROC_SERVER)?;
     link.SetPath(PCWSTR(exe_hstr.as_ptr()))?;
-    if !args.is_empty() {
-        let args_hstr = HSTRING::from(join_windows_args(args));
+    if !arguments.is_empty() {
+        let args_hstr = HSTRING::from(arguments);
         link.SetArguments(PCWSTR(args_hstr.as_ptr()))?;
     }
     if !description.is_empty() {
@@ -287,8 +489,10 @@ unsafe fn propvariant_from_str(s: &str) -> PROPVARIANT {
 
 #[cfg(test)]
 mod tests {
-    use super::{join_windows_args, quote_windows_arg, update_windows_jump_list};
-    use std::path::PathBuf;
+    use super::{
+        Destination, filter_removed, join_windows_args, quote_windows_arg, update_windows_jump_list,
+    };
+    use std::{collections::HashSet, path::PathBuf};
     use windows::{
         Win32::{
             Foundation::{HLOCAL, LocalFree},
@@ -357,6 +561,38 @@ mod tests {
             let expected: Vec<String> = args.iter().map(ToString::to_string).collect();
             assert_eq!(parse_args(&line), expected, "command line: {line}");
         }
+    }
+
+    /// A destination's identity is the quoted argument string its link carries.
+    #[test]
+    fn test_destination_for_file_uses_quoted_arguments() {
+        let path = PathBuf::from(r"C:\Users\Jane Doe\notes.txt");
+        let destination = Destination::for_file(&path, "notes.txt");
+        assert_eq!(destination.arguments, r#""C:\Users\Jane Doe\notes.txt""#);
+        assert_eq!(destination.name, "notes.txt");
+    }
+
+    /// Destinations removed by the user are dropped; the rest keep their order.
+    #[test]
+    fn test_filter_removed_drops_removed_destinations() {
+        let destinations = vec![
+            Destination::for_file(&PathBuf::from(r"C:\a.txt"), "a.txt"),
+            Destination::for_file(&PathBuf::from(r"C:\my docs\b.txt"), "b.txt"),
+            Destination::for_file(&PathBuf::from(r"C:\c.txt"), "c.txt"),
+        ];
+        let removed: HashSet<String> = [join_windows_args(&[r"C:\my docs\b.txt"])].into();
+        let kept: Vec<String> = filter_removed(destinations, &removed)
+            .into_iter()
+            .map(|d| d.name)
+            .collect();
+        assert_eq!(kept, ["a.txt", "c.txt"]);
+    }
+
+    /// With nothing removed, every destination is kept.
+    #[test]
+    fn test_filter_removed_keeps_all_when_nothing_removed() {
+        let destinations = vec![Destination::for_file(&PathBuf::from(r"C:\a.txt"), "a.txt")];
+        assert_eq!(filter_removed(destinations, &HashSet::new()).len(), 1);
     }
 
     /// Smoke-test: calling with empty data must not panic.
