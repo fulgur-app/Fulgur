@@ -19,6 +19,61 @@ pub fn new_profile_id() -> ProfileId {
     uuid::Uuid::new_v4().to_string()
 }
 
+/// Why a sync server URL cannot be used as a profile's base URL.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum InvalidServerUrl {
+    /// The value does not parse as a URL
+    Malformed,
+    /// The scheme is neither `http` nor `https` (`example.com:3000` parses with scheme `example.com`)
+    UnsupportedScheme,
+    /// The URL has no host to connect to
+    MissingHost,
+    /// A query or fragment would swallow the API paths appended to the base URL
+    QueryOrFragment,
+}
+
+impl std::fmt::Display for InvalidServerUrl {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let message = match self {
+            Self::Malformed => "Server URL is not a valid URL.",
+            Self::UnsupportedScheme => "Server URL must start with http:// or https://.",
+            Self::MissingHost => "Server URL must include a host name.",
+            Self::QueryOrFragment => "Server URL cannot contain a query (?) or a fragment (#).",
+        };
+        f.write_str(message)
+    }
+}
+
+impl std::error::Error for InvalidServerUrl {}
+
+/// Check a sync server URL and normalize it into the base every API path is appended to.
+///
+/// ### Arguments
+/// - `raw`: The URL as typed or stored; surrounding whitespace is ignored.
+///
+/// ### Errors
+/// - Returns an `InvalidServerUrl` when the value is not an `http`/`https` URL
+///   with a host, or carries a query or fragment.
+///
+/// ### Returns
+/// - `Ok(String)`: The trimmed URL without trailing slashes, as typed otherwise
+///   (`Url::to_string` is avoided because it re-adds a slash and rewrites the host).
+/// - `Err(InvalidServerUrl)`: Why the URL was rejected.
+pub fn normalize_server_url(raw: &str) -> Result<String, InvalidServerUrl> {
+    let trimmed = raw.trim();
+    let url = url::Url::parse(trimmed).map_err(|_| InvalidServerUrl::Malformed)?;
+    if !matches!(url.scheme(), "http" | "https") {
+        return Err(InvalidServerUrl::UnsupportedScheme);
+    }
+    if url.host().is_none() {
+        return Err(InvalidServerUrl::MissingHost);
+    }
+    if url.query().is_some() || url.fragment().is_some() {
+        return Err(InvalidServerUrl::QueryOrFragment);
+    }
+    Ok(trimmed.trim_end_matches('/').to_string())
+}
+
 /// Default name used when a profile is deserialized without a name field
 /// (only happens with hand-edited config files).
 ///
@@ -189,4 +244,52 @@ impl SynchronizationSettings {
 /// - `true`: enable deduplication by default
 fn default_is_deduplication() -> bool {
     true
+}
+
+#[cfg(test)]
+mod tests {
+    use super::InvalidServerUrl::{Malformed, QueryOrFragment, UnsupportedScheme};
+    use super::normalize_server_url;
+
+    #[test]
+    fn normalize_server_url_keeps_http_and_https_urls_as_typed() {
+        for url in [
+            "https://sync.example.com",
+            "http://localhost:3000",
+            "https://Sync.Example.com/fulgurant",
+            "http://[::1]:8080",
+        ] {
+            assert_eq!(normalize_server_url(url).as_deref(), Ok(url), "{url}");
+        }
+    }
+
+    #[test]
+    fn normalize_server_url_strips_whitespace_and_trailing_slashes() {
+        assert_eq!(
+            normalize_server_url("  https://sync.example.com/  ").as_deref(),
+            Ok("https://sync.example.com")
+        );
+        assert_eq!(
+            normalize_server_url("https://sync.example.com/fulgurant///").as_deref(),
+            Ok("https://sync.example.com/fulgurant")
+        );
+    }
+
+    #[test]
+    fn normalize_server_url_rejects_each_unusable_url() {
+        let cases = [
+            ("", Malformed),
+            ("not a url", Malformed),
+            ("https://", Malformed),
+            ("example.com:3000", UnsupportedScheme),
+            ("file:///etc/passwd", UnsupportedScheme),
+            ("ftp://sync.example.com", UnsupportedScheme),
+            ("wss://sync.example.com", UnsupportedScheme),
+            ("https://sync.example.com?x=1", QueryOrFragment),
+            ("https://sync.example.com/#top", QueryOrFragment),
+        ];
+        for (url, expected) in cases {
+            assert_eq!(normalize_server_url(url), Err(expected), "{url:?}");
+        }
+    }
 }

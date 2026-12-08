@@ -11,6 +11,7 @@ use gpui_kit::component::{
     v_flex,
 };
 use gpui_kit::{App, Entity, ParentElement, SharedString, Styled, Window, div, px};
+use std::rc::Rc;
 use std::sync::Arc;
 
 /// Handle the Test connection button.
@@ -26,6 +27,25 @@ pub(super) fn handle_test_connection(
     window: &mut Window,
     cx: &mut App,
 ) {
+    handle_test_connection_internal(entity, state, window, cx, true);
+}
+
+/// Test the connection, asking first when the URL would send credentials over plain HTTP.
+///
+/// ### Arguments
+/// - `entity`: The Fulgur entity (used to look up the existing public key).
+/// - `state`: The shared form state.
+/// - `window`: The window to attach the progress notification or confirmation to.
+/// - `cx`: The application context.
+/// - `warn_on_http`: Whether to show an HTTP confirmation before writing the
+///   device key and contacting the server.
+fn handle_test_connection_internal(
+    entity: &Entity<Fulgur>,
+    state: &Arc<ProfileFormState>,
+    window: &mut Window,
+    cx: &mut App,
+    warn_on_http: bool,
+) {
     let url_raw = state.server_url_input.read(cx).value().trim().to_string();
     let Some(server_url) = optional_text(&url_raw) else {
         window.push_notification(
@@ -39,6 +59,18 @@ pub(super) fn handle_test_connection(
     };
     if let Err(msg) = validate_url(&server_url) {
         window.push_notification((NotificationType::Error, msg), cx);
+        return;
+    }
+    if warn_on_http && should_warn_for_http_url(&server_url) {
+        let entity = entity.clone();
+        let state = Arc::clone(state);
+        confirm_insecure_http(
+            server_url,
+            "Are you sure you want to test the connection to this server?",
+            move |window, cx| handle_test_connection_internal(&entity, &state, window, cx, false),
+            window,
+            cx,
+        );
         return;
     }
     let device_key_edit = read_device_key_edit(state, cx);
@@ -117,7 +149,15 @@ fn handle_save_internal(
     }
     let server_url_value = state.server_url_input.read(cx).value().trim().to_string();
     if warn_on_http && should_warn_for_http_url(&server_url_value) {
-        confirm_http_save(entity, state, window, cx);
+        let entity = entity.clone();
+        let state = Arc::clone(state);
+        confirm_insecure_http(
+            server_url_value,
+            "Are you sure you want to continue saving this server?",
+            move |window, cx| handle_save_internal(&entity, &state, window, cx, false),
+            window,
+            cx,
+        );
         return;
     }
     let device_key_edit = read_device_key_edit(state, cx);
@@ -196,25 +236,24 @@ fn handle_save_internal(
     }
 }
 
-/// Ask for explicit confirmation before saving an `http://` server URL.
+/// Ask for explicit confirmation before sending credentials to an `http://` server URL.
 ///
 /// ### Arguments
-/// - `entity`: The Fulgur entity.
-/// - `state`: The shared form state.
+/// - `server_url`: The URL shown in the warning.
+/// - `question`: The closing question naming the action about to run.
+/// - `on_continue`: The action to run when the user confirms.
 /// - `window`: The window to attach the alert dialog to.
 /// - `cx`: The application context.
-fn confirm_http_save(
-    entity: &Entity<Fulgur>,
-    state: &Arc<ProfileFormState>,
+fn confirm_insecure_http(
+    server_url: String,
+    question: &'static str,
+    on_continue: impl Fn(&mut Window, &mut App) + 'static,
     window: &mut Window,
     cx: &mut App,
 ) {
-    let server_url = state.server_url_input.read(cx).value().trim().to_string();
-    let entity_for_confirm = entity.clone();
-    let state_for_confirm = Arc::clone(state);
+    let on_continue = Rc::new(on_continue);
     window.open_alert_dialog(cx, move |modal, _, _| {
-        let entity_ok = entity_for_confirm.clone();
-        let state_ok = Arc::clone(&state_for_confirm);
+        let on_continue = Rc::clone(&on_continue);
         modal
             .title(div().text_size(px(16.)).child("Insecure HTTP connection"))
             .keyboard(true)
@@ -233,10 +272,10 @@ fn confirm_http_save(
                     .child(format!(
                         "The server URL \"{server_url}\" uses HTTP and can expose credentials in transit."
                     ))
-                    .child("Are you sure you want to continue saving this server?"),
+                    .child(question),
             )
             .on_ok(move |_, window, cx| {
-                handle_save_internal(&entity_ok, &state_ok, window, cx, false);
+                on_continue(window, cx);
                 true
             })
             .on_cancel(|_, _, _| true)

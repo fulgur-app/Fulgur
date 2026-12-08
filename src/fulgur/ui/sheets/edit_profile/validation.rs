@@ -1,5 +1,6 @@
 use super::form_state::ProfileFormState;
 use crate::fulgur::Fulgur;
+use crate::fulgur::settings::normalize_server_url;
 use gpui_kit::{App, Entity, SharedString};
 
 /// Validate a server URL string from the form.
@@ -8,15 +9,15 @@ use gpui_kit::{App, Entity, SharedString};
 /// - `value`: The form value (already trimmed by the caller).
 ///
 /// ### Returns
-/// - `Ok(())`: The URL is empty (allowed) or parses successfully.
+/// - `Ok(())`: The URL is empty (allowed) or is an `http`/`https` URL usable as a server base.
 /// - `Err(SharedString)`: A user-facing error message describing the failure.
 pub(super) fn validate_url(value: &str) -> Result<(), SharedString> {
     if value.is_empty() {
         return Ok(());
     }
-    url::Url::parse(value)
+    normalize_server_url(value)
         .map(|_| ())
-        .map_err(|_| SharedString::from("Server URL is not a valid URL."))
+        .map_err(|e| SharedString::from(e.to_string()))
 }
 
 /// Validate an email string from the form using the same heuristic the
@@ -110,6 +111,20 @@ mod tests {
     #[test]
     fn test_validate_url_accepts_https() {
         assert!(validate_url("https://example.com").is_ok());
+    }
+
+    #[test]
+    fn test_validate_url_rejects_a_host_parsed_as_scheme() {
+        assert_eq!(
+            validate_url("example.com:3000").map_err(|message| message.to_string()),
+            Err("Server URL must start with http:// or https://.".to_string())
+        );
+    }
+
+    #[test]
+    fn test_validate_url_rejects_file_and_ftp_schemes() {
+        assert!(validate_url("file:///etc/passwd").is_err());
+        assert!(validate_url("ftp://example.com").is_err());
     }
 
     #[test]
@@ -222,6 +237,13 @@ mod gpui_tests {
                 "not-a-url",
                 "",
                 Err("Server URL is not a valid URL."),
+            ),
+            case(
+                NEW_PROFILE_ID,
+                "Other",
+                "example.com:3000",
+                "",
+                Err("Server URL must start with http:// or https://."),
             ),
             case(
                 NEW_PROFILE_ID,
