@@ -30,8 +30,13 @@ pub(crate) struct SearchBar {
     pub(super) search_matches: Vec<SearchMatch>,
     pub(super) current_match_index: Option<usize>,
     pub(super) match_decorations: Option<MatchDecorations>,
-    pub(super) editor_subscription: Option<Subscription>,
+    /// Follows the editor's changes, and their edits for the appends scanned incrementally
+    pub(super) editor_subscriptions: Vec<Subscription>,
     pub(super) pending_rescan: Option<Task<()>>,
+    /// Byte length of the editor text `search_matches` was computed against
+    pub(super) scanned_text_len: Option<usize>,
+    /// Set when the edits of a change were scanned incrementally, so its `Change` is skipped
+    pub(super) change_already_scanned: bool,
     _search_input_subscription: Subscription,
 }
 
@@ -112,8 +117,10 @@ impl SearchBar {
             search_matches: Vec::new(),
             current_match_index: None,
             match_decorations: None,
-            editor_subscription: None,
+            editor_subscriptions: Vec::new(),
             pending_rescan: None,
+            scanned_text_len: None,
+            change_already_scanned: false,
             _search_input_subscription: search_input_subscription,
         }
     }

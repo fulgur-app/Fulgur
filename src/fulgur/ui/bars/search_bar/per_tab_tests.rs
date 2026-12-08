@@ -149,7 +149,7 @@ fn selection_of(editor: &Entity<EditorState>, visual_cx: &mut VisualTestContext)
 ///
 /// ### Returns
 /// - `Vec<Range<usize>>`: The ranges of the non-current matches collection
-fn painted_matches(
+pub(super) fn painted_matches(
     bar: &Entity<SearchBar>,
     visual_cx: &mut VisualTestContext,
 ) -> Vec<Range<usize>> {

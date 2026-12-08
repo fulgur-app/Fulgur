@@ -1,6 +1,7 @@
 //! Headless interaction tests for the search and replace bar.
 
 use super::SearchBar;
+use super::per_tab_tests::painted_matches;
 use crate::fulgur::ui::components_utils::SEARCH_BAR_HEIGHT;
 use crate::fulgur::ui::menus::{SearchNext, SearchPrevious};
 use crate::fulgur::ui::motion::SURFACE_DURATION;
@@ -8,6 +9,7 @@ use crate::test_support::{bind_default_keys, open_fulgur_with_root, press_action
 use gpui_kit::component::input::{EditorState, Paste};
 use gpui_kit::test::TestWindowExt;
 use gpui_kit::{ClipboardItem, Entity, Focusable, TestAppContext, VisualTestContext, point, px};
+use std::ops::Range;
 
 /// Open a window with the search bar visible over an editor holding `content`.
 ///
@@ -789,6 +791,123 @@ fn test_stepping_flushes_a_pending_large_buffer_rescan(cx: &mut TestAppContext) 
     );
     let current = current_match(&search_bar, &mut visual_cx).expect("expected a current match");
     assert_eq!(editor_cursor(&editor, &mut visual_cx), starts[current]);
+}
+
+/// Append text at the end of the editor the way a log tail poll does.
+///
+/// ### Arguments
+/// - `editor`: The editor content under test
+/// - `text`: The text to append
+/// - `visual_cx`: The visual test context driving the window
+fn append_like_a_log_tail(
+    editor: &Entity<EditorState>,
+    text: &str,
+    visual_cx: &mut VisualTestContext,
+) {
+    visual_cx.update(|window, cx| {
+        editor.update(cx, |editor, cx| {
+            let end = editor.text().len();
+            editor.set_selected_range(end..end, cx);
+            editor.insert(text.to_string(), window, cx);
+        });
+    });
+    visual_cx.run_until_parked();
+}
+
+/// Read the matches and highlights the bar holds, then those a full rescan computes.
+///
+/// ### Arguments
+/// - `search_bar`: The search bar under test
+/// - `visual_cx`: The visual test context driving the window
+///
+/// ### Returns
+/// - `(Vec<Range<usize>>, Vec<Range<usize>>)`: The held match ranges, then the full rescan's
+/// - `(Vec<Range<usize>>, Vec<Range<usize>>)`: The painted ranges, then the full rescan's
+#[allow(clippy::type_complexity)]
+fn held_and_rescanned(
+    search_bar: &Entity<SearchBar>,
+    visual_cx: &mut VisualTestContext,
+) -> (
+    (Vec<Range<usize>>, Vec<Range<usize>>),
+    (Vec<Range<usize>>, Vec<Range<usize>>),
+) {
+    let match_ranges = |visual_cx: &mut VisualTestContext| {
+        visual_cx.update(|_window, cx| {
+            search_bar
+                .read(cx)
+                .search_matches
+                .iter()
+                .map(|search_match| search_match.start..search_match.end)
+                .collect::<Vec<_>>()
+        })
+    };
+    let held = match_ranges(visual_cx);
+    let painted = painted_matches(search_bar, visual_cx);
+    visual_cx.update(|_window, cx| search_bar.update(cx, SearchBar::rescan_matches));
+    let rescanned = match_ranges(visual_cx);
+    let repainted = painted_matches(search_bar, visual_cx);
+    ((held, rescanned), (painted, repainted))
+}
+
+#[gpui_kit::test]
+fn test_a_large_buffer_append_is_scanned_at_once_without_a_full_rescan(cx: &mut TestAppContext) {
+    let content = large_buffer_ending_in_foo();
+    let (search_bar, editor, mut visual_cx) = setup_visible_search(cx, &content);
+    type_query(&mut visual_cx, "foo");
+    run_pending_rescan(&mut visual_cx);
+    assert_eq!(
+        match_starts(&search_bar, &mut visual_cx),
+        vec![content.len() - 3]
+    );
+
+    append_like_a_log_tail(&editor, "\nfoo bar\nfoo\n", &mut visual_cx);
+
+    let pending = visual_cx.update(|_window, cx| search_bar.read(cx).pending_rescan.is_some());
+    assert!(
+        !pending,
+        "an append must not wait for a whole-buffer rescan"
+    );
+    assert_eq!(
+        match_starts(&search_bar, &mut visual_cx),
+        vec![content.len() - 3, content.len() + 1, content.len() + 9],
+        "the existing match must be kept and the appended ones added at once"
+    );
+    let ((held, rescanned), (painted, repainted)) = held_and_rescanned(&search_bar, &mut visual_cx);
+    assert_eq!(held, rescanned);
+    assert_eq!(painted, repainted, "every appended match must be painted");
+}
+
+#[gpui_kit::test]
+fn test_appends_match_a_full_rescan_across_the_old_end(cx: &mut TestAppContext) {
+    let (search_bar, editor, mut visual_cx) = setup_visible_search(cx, "foo xfo");
+    type_query(&mut visual_cx, "foo");
+    visual_cx.update(|_window, cx| {
+        search_bar.update(cx, |bar, cx| {
+            bar.match_whole_word = true;
+            bar.rescan_matches(cx);
+        });
+    });
+
+    for appended in ["o foo", "bar", " FO", "\u{130}O foo", "\n"] {
+        append_like_a_log_tail(&editor, appended, &mut visual_cx);
+        let ((held, rescanned), (painted, repainted)) =
+            held_and_rescanned(&search_bar, &mut visual_cx);
+        assert_eq!(
+            held, rescanned,
+            "appending {appended:?} must match a full rescan"
+        );
+        assert_eq!(
+            painted, repainted,
+            "appending {appended:?} must repaint like a full rescan"
+        );
+    }
+    let final_text = visual_cx.update(|_window, cx| editor.read(cx).value().to_string());
+    assert_eq!(final_text, "foo xfoo foobar FO\u{130}O foo\n");
+    assert_eq!(
+        match_starts(&search_bar, &mut visual_cx),
+        vec![0, final_text.len() - 4],
+        "a match losing its word end to an append must be dropped"
+    );
 }
 
 /// Click a field of the bar and paste text into it.

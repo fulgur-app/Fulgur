@@ -1,7 +1,7 @@
 use super::SearchMatch;
 use super::matching::{
     apply_replacements, find_matches, find_matches_with_scratch, first_match_from,
-    lowered_to_original, offset_after_replacements, rebuild_lowercase_text,
+    lowered_to_original, max_match_chars, offset_after_replacements, rebuild_lowercase_text,
 };
 use core::prelude::v1::test;
 
@@ -503,6 +503,7 @@ fn test_find_matches_with_scratch_matches_baseline() {
     let mut lowercase_offsets_scratch = Vec::new();
     let with_scratch = find_matches_with_scratch(
         text,
+        0,
         query,
         false,
         false,
@@ -521,6 +522,7 @@ fn test_find_matches_with_scratch_rebuilds_offsets_between_calls() {
     let mut length_changes_scratch = Vec::new();
     let first = find_matches_with_scratch(
         "\u{1E9E}\u{1E9E} line1\nline2\nline3",
+        0,
         "line",
         false,
         false,
@@ -532,6 +534,7 @@ fn test_find_matches_with_scratch_rebuilds_offsets_between_calls() {
 
     let second = find_matches_with_scratch(
         "short",
+        0,
         "sh",
         false,
         false,
@@ -541,6 +544,56 @@ fn test_find_matches_with_scratch_rebuilds_offsets_between_calls() {
     assert_eq!(second.len(), 1);
     assert_eq!(second[0].start, 0);
     assert_eq!(second[0].end, 2);
+}
+
+#[test]
+fn test_a_scan_from_an_offset_is_the_tail_of_a_full_scan() {
+    let text = "Foo foo_bar \u{1E9E}FOO\u{130}foo xfoo foo\nfo\u{C9}foo";
+    let mut lowercase_text = String::new();
+    let mut length_changes = Vec::new();
+    for (query, match_case, match_whole_word) in [
+        ("foo", false, false),
+        ("foo", false, true),
+        ("FOO", true, false),
+        ("i\u{307}foo", false, false),
+        ("oo", false, true),
+    ] {
+        let full = find_matches(text, query, match_case, match_whole_word);
+        for (scan_from, _) in text.char_indices() {
+            let tail = find_matches_with_scratch(
+                text,
+                scan_from,
+                query,
+                match_case,
+                match_whole_word,
+                &mut lowercase_text,
+                &mut length_changes,
+            );
+            let expected: Vec<(usize, usize)> = full
+                .iter()
+                .filter(|search_match| search_match.start >= scan_from)
+                .map(|search_match| (search_match.start, search_match.end))
+                .collect();
+            let actual: Vec<(usize, usize)> = tail
+                .iter()
+                .map(|search_match| (search_match.start, search_match.end))
+                .collect();
+            assert_eq!(
+                actual, expected,
+                "query {query:?} scanned from {scan_from} must keep the full scan's tail"
+            );
+        }
+    }
+}
+
+#[test]
+fn test_max_match_chars_covers_both_forms_of_the_query() {
+    assert_eq!(max_match_chars("foo"), 3);
+    assert_eq!(
+        max_match_chars("\u{130}x"),
+        3,
+        "`\u{130}` lowercases to two characters"
+    );
 }
 
 #[test]
