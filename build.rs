@@ -13,4 +13,10 @@ fn main() {
     {
         panic!("failed to embed the Windows icon resource: {error}");
     }
+
+    // The vendored OpenSSL that libssh2 links on Windows ships no PDB, so MSVC emits one
+    // harmless LNK4099 ("PDB was not found") per object. Silence that warning only.
+    if std::env::var("CARGO_CFG_TARGET_ENV").as_deref() == Ok("msvc") {
+        println!("cargo:rustc-link-arg=/IGNORE:4099");
+    }
 }
