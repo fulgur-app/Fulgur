@@ -1,4 +1,8 @@
-use crate::fulgur::{Fulgur, settings::Themes, ui::icons::CustomIcon};
+use crate::fulgur::{
+    Fulgur,
+    settings::Themes,
+    ui::{dialogs::delete_theme::show_delete_theme_dialog, icons::CustomIcon},
+};
 use gpui_kit::component::{
     ActiveTheme, Sizable, StyledExt,
     button::Button,
@@ -21,7 +25,7 @@ impl Fulgur {
         let mut user_theme_items = Vec::new();
         let mut default_theme_items = Vec::new();
         for theme in &themes.user_themes {
-            let theme_name = theme.name.clone();
+            let theme_name = SharedString::from(theme.name.clone());
             let theme_author = theme.author.clone();
             let theme_path = theme.path.clone();
             let themes_info = theme
@@ -35,6 +39,7 @@ impl Fulgur {
             user_theme_items.push(SettingItem::render({
                 move |_options, _window, cx| {
                     let theme_path = theme_path.clone();
+                    let theme_name_to_delete = theme_name.clone();
                     h_flex()
                         .w_full()
                         .justify_between()
@@ -61,16 +66,13 @@ impl Fulgur {
                                 .accessibility_label(delete_label.clone())
                                 .small()
                                 .cursor_pointer()
-                                .on_click(move |_, _window, _cx| {
-                                    if let Err(e) = std::fs::remove_file(&theme_path) {
-                                        log::error!(
-                                            "Failed to delete theme file {}: {}",
-                                            theme_path.display(),
-                                            e
-                                        );
-                                    } else {
-                                        log::info!("Deleted theme file: {}", theme_path.display());
-                                    }
+                                .on_click(move |_, window, cx| {
+                                    show_delete_theme_dialog(
+                                        theme_name_to_delete.clone(),
+                                        theme_path.clone(),
+                                        window,
+                                        cx,
+                                    );
                                 }),
                         )
                         .into_any_element()
