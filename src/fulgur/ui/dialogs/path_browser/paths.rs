@@ -1,6 +1,7 @@
 use std::path::{Path, PathBuf};
 
 use super::super::file_browser::truncate_to_parent_folder;
+use crate::fulgur::sync::ssh::session::expand_tilde;
 
 /// Parse the raw input string into a `(parent_directory, filter_prefix)` pair.
 ///
@@ -15,16 +16,7 @@ pub(super) fn parse_input_path(raw: &str) -> Option<(PathBuf, String)> {
     if trimmed.is_empty() {
         return None;
     }
-    let expanded = if trimmed == "~" || trimmed.starts_with("~/") || trimmed.starts_with("~\\") {
-        let home = home_dir()?;
-        if trimmed == "~" {
-            home.to_string_lossy().to_string()
-        } else {
-            home.join(&trimmed[2..]).to_string_lossy().to_string()
-        }
-    } else {
-        trimmed.to_string()
-    };
+    let expanded = expand_home(trimmed).to_string_lossy().into_owned();
     // Special handling for paths ending with "/." or "\." to filter dotfiles
     // Without this, PathBuf::parent() treats "." as current directory
     if (expanded.ends_with("/.") || expanded.ends_with("\\.")) && expanded.len() > 2 {
@@ -80,6 +72,17 @@ pub(super) fn local_parent_folder(raw: &str) -> Option<String> {
         .map(str::to_owned)
 }
 
+/// Expand a leading `~` in a local path typed by the user.
+///
+/// ### Arguments
+/// - `raw`: The path as typed, already trimmed
+///
+/// ### Returns
+/// - `PathBuf`: The path with `~` expanded, or unchanged when the home directory is unknown
+pub(in crate::fulgur::ui::dialogs) fn expand_home(raw: &str) -> PathBuf {
+    home_dir().map_or_else(|| PathBuf::from(raw), |home| expand_tilde(raw, &home))
+}
+
 /// Get the user's home directory.
 ///
 /// ### Returns
@@ -98,9 +101,22 @@ pub(super) fn home_dir() -> Option<PathBuf> {
 
 #[cfg(all(test, feature = "gpui-test-support"))]
 mod tests {
-    use super::{home_dir, local_parent_folder, parse_input_path};
+    use super::{expand_home, home_dir, local_parent_folder, parse_input_path};
     use core::prelude::v1::test;
     use std::path::{MAIN_SEPARATOR, PathBuf};
+
+    #[test]
+    fn test_expand_home_resolves_a_file_below_home() {
+        let home = home_dir().expect("the test environment must define a home folder");
+        assert_eq!(expand_home("~/notes.txt"), home.join("notes.txt"));
+        assert_eq!(expand_home("~"), home);
+    }
+
+    #[test]
+    fn test_expand_home_leaves_other_paths_unchanged() {
+        assert_eq!(expand_home("/tmp/~notes"), PathBuf::from("/tmp/~notes"));
+        assert_eq!(expand_home("~notes"), PathBuf::from("~notes"));
+    }
 
     #[test]
     fn test_local_parent_folder_drops_the_last_folder_of_a_folder_path() {

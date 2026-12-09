@@ -22,6 +22,8 @@ use crate::fulgur::ui::menus::{GoToParentFolder, KEY_CONTEXT_PATH_BROWSER};
 use entries::{PathEntry, read_and_filter_entries};
 use paths::{home_dir, local_parent_folder, parse_input_path};
 
+pub(super) use paths::expand_home;
+
 const PATH_BROWSER_REFRESH_DEBOUNCE_MS: u64 = 150;
 const PATH_BROWSER_REFRESH_DEBOUNCE: Duration =
     Duration::from_millis(PATH_BROWSER_REFRESH_DEBOUNCE_MS);
