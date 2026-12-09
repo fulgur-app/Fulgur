@@ -85,6 +85,22 @@ pub fn atomic_write_private_file(path: &Path, contents: &[u8]) -> anyhow::Result
     write_atomically(path, contents, FilePermissions::OwnerOnly).map(|_| ())
 }
 
+/// Persist a directory's metadata (such as a rename into it) to disk.
+///
+/// ### Arguments
+/// - `dir`: the directory to sync
+///
+/// ### Errors
+/// - Returns the I/O error raised while opening or syncing the directory.
+///
+/// ### Returns
+/// - `Ok(())`: the directory metadata reached the disk
+/// - `Err(std::io::Error)`: the directory could not be opened or synced
+#[cfg(unix)]
+fn sync_directory(dir: &Path) -> std::io::Result<()> {
+    OpenOptions::new().read(true).open(dir)?.sync_all()
+}
+
 /// Shared implementation of the atomic writes.
 ///
 /// ### Arguments
@@ -197,22 +213,13 @@ fn write_atomically(
             )
         })?;
         #[cfg(unix)]
-        {
-            // Best effort: persist directory metadata (rename) to disk.
-            let dir = OpenOptions::new().read(true).open(parent).map_err(|e| {
-                anyhow::anyhow!(
-                    "Failed to open parent directory '{}' for sync: {}",
-                    parent.display(),
-                    e
-                )
-            })?;
-            dir.sync_all().map_err(|e| {
-                anyhow::anyhow!(
-                    "Failed to sync parent directory '{}' to disk: {}",
-                    parent.display(),
-                    e
-                )
-            })?;
+        if let Err(e) = sync_directory(parent) {
+            log::warn!(
+                "Wrote '{}' but could not sync its parent directory '{}' to disk: {}",
+                target.display(),
+                parent.display(),
+                e
+            );
         }
         Ok(written)
     })();
