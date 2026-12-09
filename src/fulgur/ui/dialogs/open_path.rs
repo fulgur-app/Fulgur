@@ -8,23 +8,24 @@ use gpui_kit::{
     AppContext, Context, Focusable, ParentElement, SharedString, Styled, Window, div, px,
 };
 
-use super::path_browser::PathBrowser;
+use super::path_browser::{PathBrowser, expand_home};
 use crate::fulgur::Fulgur;
 
 /// Validate a raw path string entered by the user for the open-file dialog.
 ///
 /// ### Arguments
-/// - `path_str`: The raw path string to validate (may include leading/trailing whitespace)
+/// - `path_str`: The raw path string to validate (may include leading/trailing whitespace
+///   and a leading `~`, expanded like the embedded path browser does)
 ///
 /// ### Returns
-/// - `Ok(PathBuf)`: a canonicalised `PathBuf` when the string names an existing file
+/// - `Ok(PathBuf)`: the trimmed path, with `~` expanded, when it names an existing file
 /// - `Err(SharedString)`: a human-readable error message for any other case
 fn validate_open_path(path_str: &str) -> Result<PathBuf, SharedString> {
     let trimmed = path_str.trim();
     if trimmed.is_empty() {
         return Err(SharedString::from("Please enter a file path"));
     }
-    let path = PathBuf::from(trimmed);
+    let path = expand_home(trimmed);
     if !path.exists() {
         return Err(SharedString::from(format!(
             "Path does not exist: {trimmed}"
@@ -138,6 +139,16 @@ mod tests {
         assert!(
             result.is_ok(),
             "leading/trailing whitespace should be trimmed before validation"
+        );
+    }
+
+    #[test]
+    fn test_validate_open_path_expands_the_home_tilde() {
+        let result = validate_open_path(" ~ ");
+        let message = result.expect_err("the home folder is not a file");
+        assert!(
+            message.starts_with("Path is not a file"),
+            "`~` must be expanded to the home folder before the existence check, got: {message}"
         );
     }
 
