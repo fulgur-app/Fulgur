@@ -1,4 +1,6 @@
-use super::{confirm_delete_profile, handle_cancel, handle_dismiss, handle_save};
+use super::{
+    confirm_delete_profile, handle_cancel, handle_dismiss, handle_save, handle_test_connection,
+};
 use crate::fulgur::Fulgur;
 use crate::fulgur::settings::ServerProfile;
 use crate::fulgur::ui::sheets::edit_profile::form_state::{
@@ -225,6 +227,23 @@ fn http_save_waits_for_confirmation(cx: &mut TestAppContext) {
     assert!(find_profile(&fulgur, &mut visual_cx, id).is_some());
     assert_eq!(stored_key(id).as_deref(), Some(TYPED_KEY));
     save_device_api_key_to_keychain(id, None).expect("clean keychain");
+}
+
+#[gpui_kit::test]
+fn http_test_connection_writes_no_key_until_confirmed(cx: &mut TestAppContext) {
+    let id = "handlers-test-http";
+    let (fulgur, mut visual_cx) = open_window_with_profile(None, cx);
+    let state = open_form(&mut visual_cx, id, true, "Plain", "http://example.com");
+
+    visual_cx.update(|window, cx| handle_test_connection(&fulgur, &state, window, cx));
+
+    assert!(has_active_dialog(&mut visual_cx));
+    assert_eq!(stored_key(id), None);
+
+    dispatch_dialog_action(&mut visual_cx, Cancel);
+
+    assert!(!has_active_dialog(&mut visual_cx));
+    assert_eq!(stored_key(id), None);
 }
 
 #[gpui_kit::test]

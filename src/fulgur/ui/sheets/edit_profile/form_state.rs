@@ -1,4 +1,4 @@
-use crate::fulgur::settings::{ProfileId, ServerProfile};
+use crate::fulgur::settings::{ProfileId, ServerProfile, normalize_server_url};
 use crate::fulgur::utils::crypto_helper::{
     load_device_api_key_from_keychain, save_device_api_key_to_keychain,
 };
@@ -38,14 +38,16 @@ pub(super) struct ProfileFormState {
 /// - `cx`: The application context (used to read input values).
 ///
 /// ### Returns
-/// - `ServerProfile`: A profile struct populated from the form.
+/// - `ServerProfile`: A profile struct populated from the form, its server URL
+///   normalized by `normalize_server_url` when it passes validation.
 pub(super) fn build_profile_from_form(
     state: &ProfileFormState,
     existing_public_key: Option<String>,
     cx: &App,
 ) -> ServerProfile {
     let name = state.name_input.read(cx).value().trim().to_string();
-    let server_url = optional_text(&state.server_url_input.read(cx).value());
+    let server_url = optional_text(&state.server_url_input.read(cx).value())
+        .map(|url| normalize_server_url(&url).unwrap_or(url));
     let email = optional_text(&state.email_input.read(cx).value());
     ServerProfile {
         id: state.profile_id.clone(),

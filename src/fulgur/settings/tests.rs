@@ -522,6 +522,28 @@ fn validate_keeps_valid_server_url() {
 }
 
 #[test]
+fn validate_clears_non_http_server_url() {
+    let mut settings = Settings::new();
+    push_profile(&mut settings).server_url = Some("example.com:3000".to_string());
+    settings.validate();
+    assert_eq!(
+        settings.app_settings.synchronization_settings.profiles[0].server_url,
+        None
+    );
+}
+
+#[test]
+fn validate_strips_trailing_slashes_from_server_url() {
+    let mut settings = Settings::new();
+    push_profile(&mut settings).server_url = Some("https://sync.example.com/".to_string());
+    settings.validate();
+    assert_eq!(
+        settings.app_settings.synchronization_settings.profiles[0].server_url,
+        Some("https://sync.example.com".to_string())
+    );
+}
+
+#[test]
 fn validate_keeps_none_server_url_unchanged() {
     let mut settings = Settings::new();
     push_profile(&mut settings).server_url = None;

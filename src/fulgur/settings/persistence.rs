@@ -1,4 +1,4 @@
-use super::{MAX_PROFILES, Settings};
+use super::{MAX_PROFILES, Settings, normalize_server_url};
 use crate::fulgur::utils::{
     atomic_write::{atomic_write_file, backup_path_for},
     portable::{self, PortableLayout},
@@ -272,15 +272,17 @@ impl Settings {
             sync.profiles.truncate(MAX_PROFILES);
         }
         for profile in &mut sync.profiles {
-            if let Some(ref url_str) = profile.server_url.clone()
-                && url::Url::parse(url_str).is_err()
-            {
-                log::warn!(
-                    "Invalid server_url for profile '{}', clearing: {}",
-                    profile.name,
-                    url_str
-                );
-                profile.server_url = None;
+            if let Some(url_str) = profile.server_url.take() {
+                profile.server_url = match normalize_server_url(&url_str) {
+                    Ok(normalized) => Some(normalized),
+                    Err(e) => {
+                        log::warn!(
+                            "Invalid server_url for profile '{}', clearing: {url_str} ({e})",
+                            profile.name
+                        );
+                        None
+                    }
+                };
             }
             if let Some(ref email) = profile.email.clone()
                 && !is_valid_email(email.trim())
