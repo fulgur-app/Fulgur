@@ -1,8 +1,9 @@
-use crate::fulgur::settings::{Settings, Themes};
+use crate::fulgur::settings::{Settings, ThemeFile, Themes};
 use crate::fulgur::shared_state::SharedAppState;
 
+use anyhow::anyhow;
 use gpui_kit::base::input::CursorBlink;
-use gpui_kit::component::{Theme, ThemeConfig, ThemeRegistry};
+use gpui_kit::component::{Theme, ThemeConfig, ThemeRegistry, ThemeSet};
 use gpui_kit::{App, BorrowAppContext, SharedString};
 use rust_embed::RustEmbed;
 use std::fs;
@@ -161,6 +162,29 @@ fn extract_bundled_themes(themes_dir: &PathBuf) -> anyhow::Result<()> {
     Ok(())
 }
 
+/// Check that JSON content is a theme file that both the theme registry and the settings
+/// catalog accept
+///
+/// ### Arguments
+/// - `json`: The content of the theme file
+///
+/// ### Errors
+/// - Returns an error if the content does not parse as a theme set, defines no theme, or lacks
+///   the name, author or theme modes the settings catalog needs to list it.
+///
+/// ### Returns
+/// - `Ok(())`: The content is a usable theme file
+/// - `Err(anyhow::Error)`: Why the content is not a usable theme file
+pub fn validate_theme_json(json: &str) -> anyhow::Result<()> {
+    let theme_set = serde_json::from_str::<ThemeSet>(json)
+        .map_err(|e| anyhow!("not a theme definition: {e}"))?;
+    if theme_set.themes.is_empty() {
+        return Err(anyhow!("it defines no theme"));
+    }
+    serde_json::from_str::<ThemeFile>(json).map_err(|e| anyhow!("missing theme metadata: {e}"))?;
+    Ok(())
+}
+
 /// Get the path to the themes directory
 ///
 /// ### Returns
@@ -196,7 +220,7 @@ pub fn reload_theme_catalog(cx: &mut App) {
 mod tests {
     use super::{
         BundledThemes, CURSOR_BLINK_IDLE_TIMEOUT, CURSOR_BLINK_INTERVAL, cursor_blink_policy,
-        extract_bundled_themes,
+        extract_bundled_themes, validate_theme_json,
     };
     use std::{
         fs,
@@ -271,6 +295,36 @@ mod tests {
             "existing file contents must not be overwritten by extraction"
         );
         fs::remove_dir_all(&themes_dir).expect("temporary themes test directory should be removed");
+    }
+
+    #[test]
+    fn validate_theme_json_accepts_every_bundled_theme() {
+        for file in BundledThemes::iter() {
+            let content = BundledThemes::get(&file).expect("bundled theme should be embedded");
+            let json = std::str::from_utf8(content.data.as_ref())
+                .expect("bundled theme should be valid UTF-8");
+            assert!(
+                validate_theme_json(json).is_ok(),
+                "bundled theme {file} should validate"
+            );
+        }
+    }
+
+    #[test]
+    fn validate_theme_json_rejects_malformed_json() {
+        assert!(validate_theme_json(r#"{"name": "Broken", "#).is_err());
+    }
+
+    #[test]
+    fn validate_theme_json_rejects_a_file_without_themes() {
+        assert!(validate_theme_json("{}").is_err());
+        assert!(validate_theme_json(r#"{"name": "Empty", "author": "me", "themes": []}"#).is_err());
+    }
+
+    #[test]
+    fn validate_theme_json_rejects_a_file_the_settings_catalog_cannot_list() {
+        let without_author = r#"{"name": "Anon", "themes": [{"name": "Anon", "mode": "dark"}]}"#;
+        assert!(validate_theme_json(without_author).is_err());
     }
 }
 
