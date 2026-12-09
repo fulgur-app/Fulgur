@@ -302,9 +302,6 @@ fn main() {
         Ok(()) => fulgur::utils::logger::install_panic_hook(),
         Err(e) => eprintln!("Failed to initialize logger: {e}"),
     }
-    if let Ok(config_dir) = fulgur::utils::paths::config_dir() {
-        fulgur::utils::atomic_write::cleanup_orphan_temp_files(&config_dir);
-    }
     let fulgur::settings::StartupSettings {
         mut settings,
         is_first_run,
@@ -346,6 +343,11 @@ fn main() {
     let forward = launch_forward(std::env::consts::OS, &args, !cli_file_paths.is_empty());
     if hand_over_to_running_instance(forward, &cli_file_paths, read_only) {
         return;
+    }
+    // Only the instance that keeps running cleans up, so a forwarding launch never touches
+    // the temporary files of the running instance's writes.
+    if let Ok(config_dir) = fulgur::utils::paths::config_dir() {
+        fulgur::utils::atomic_write::cleanup_orphan_temp_files(&config_dir);
     }
 
     // Closing the last window quits on every platform: macOS would otherwise keep a
