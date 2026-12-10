@@ -1141,9 +1141,15 @@ mod gpui_settings_propagation_tests {
 }
 
 #[test]
-fn app_settings_default_to_the_classic_title_bar() {
+fn app_settings_default_to_the_unified_title_bar() {
     let app_settings = AppSettings::new();
-    assert_eq!(app_settings.title_bar_style, TitleBarStyle::Classic);
+    assert_eq!(app_settings.title_bar_style, TitleBarStyle::Unified);
+}
+
+#[test]
+fn classic_title_bar_does_not_report_the_unified_layout() {
+    let mut app_settings = AppSettings::new();
+    app_settings.title_bar_style = TitleBarStyle::Classic;
     assert!(
         !app_settings.uses_unified_title_bar(),
         "the classic title bar must never report the unified layout"
@@ -1161,7 +1167,7 @@ fn unified_title_bar_is_reported_on_every_platform() {
 }
 
 #[test]
-fn settings_load_without_title_bar_style_defaults_to_classic() {
+fn settings_load_without_title_bar_style_defaults_to_unified() {
     // Settings files written before the option existed have no `title_bar_style` key.
     let json = r#"{
         "editor_settings": {
@@ -1191,19 +1197,19 @@ fn settings_load_without_title_bar_style_defaults_to_classic() {
     let settings: Settings = serde_json::from_str(json).unwrap();
     assert_eq!(
         settings.app_settings.title_bar_style,
-        TitleBarStyle::Classic
+        TitleBarStyle::Unified
     );
 }
 
 #[test]
 fn title_bar_style_survives_a_serde_round_trip() {
     let mut settings = Settings::new();
-    settings.app_settings.title_bar_style = TitleBarStyle::Unified;
+    settings.app_settings.title_bar_style = TitleBarStyle::Classic;
     let json = serde_json::to_string(&settings).unwrap();
     let restored: Settings = serde_json::from_str(&json).unwrap();
     assert_eq!(
         restored.app_settings.title_bar_style,
-        TitleBarStyle::Unified
+        TitleBarStyle::Classic
     );
 }
 
