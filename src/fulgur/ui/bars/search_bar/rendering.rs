@@ -2,7 +2,7 @@ use super::actions::MatchStep;
 use super::field::render_field;
 use super::{SearchBar, search_bar_button_factory, search_bar_toggle_button_factory};
 use crate::fulgur::ui::{
-    components_utils::{LINE_HEIGHT, SEARCH_BAR_HEIGHT},
+    components_utils::{LINE_HEIGHT, SEARCH_BAR_HEIGHT, bar_close_section},
     icons::CustomIcon,
 };
 use gpui_kit::component::{
@@ -240,23 +240,13 @@ impl SearchBar {
     /// ### Returns
     /// - `Div`: The rendered close button element
     fn render_search_close_button(cx: &mut Context<Self>) -> Div {
-        div()
-            .flex()
-            .items_center()
-            .p_0()
-            .m_0()
-            .border_l_1()
-            .border_color(cx.theme().border)
-            .child(
-                search_bar_button_factory(
-                    "close-search-button",
-                    "Close",
-                    CustomIcon::Close,
-                    cx.theme().border,
-                )
+        let border = cx.theme().border;
+        bar_close_section(
+            search_bar_button_factory("close-search-button", "Close", CustomIcon::Close, border)
                 .on_click(cx.listener(|this, _, _window, cx| {
                     this.close(cx);
                 })),
-            )
+            border,
+        )
     }
 }
