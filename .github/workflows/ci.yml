@@ -302,12 +302,12 @@ jobs:
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 
-  # Aggregator job named "CI" so branch protection can require a single stable
-  # status check instead of every individual job. Fails if any PR-gate job
-# failed; allows "skipped" so dev-push (which skips test) still
+  # Aggregator job named "CI" on pull requests so branch protection can require
+  # a single stable status check instead of every individual job. Fails if any
+  # gate job failed; allows "skipped" so dev-push (which skips test) still
   # reports green.
   ci:
-    name: CI
+    name: ${{ github.event_name == 'pull_request' && 'CI' || 'CI (dev smoke)' }}
     needs: [fmt, clippy, test]
     # Excludes workflow_dispatch: manual Windows runs report through their own
     # job statuses, not the branch-protection gate.
