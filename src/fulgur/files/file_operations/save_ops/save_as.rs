@@ -2,6 +2,8 @@ use super::super::SaveContinuation;
 use super::completion::{SaveCompletion, SavedSnapshot};
 use super::save_as_duplicates::canonical_destination;
 use super::snapshot::{EncodedSave, SaveSnapshot};
+use crate::fulgur::ui::components_utils::UTF_8;
+use crate::fulgur::ui::dialogs::lossy_save::LossySaveReason;
 use crate::fulgur::ui::tabs::tab::TabId;
 use crate::fulgur::{Fulgur, tab::Tab, utils::atomic_write::atomic_write_file};
 use gpui_kit::{App, Context, Window};
@@ -42,10 +44,10 @@ impl Fulgur {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let Some(encoding) = self
-            .tab_entity_of(tab_id, cx)
-            .and_then(|tab| Some(tab.read(cx).as_editor()?.encoding.clone()))
-        else {
+        let Some((encoding, lossy_decode)) = self.tab_entity_of(tab_id, cx).and_then(|tab| {
+            let editor_tab = tab.read(cx).as_editor()?;
+            Some((editor_tab.encoding.clone(), editor_tab.lossy_decode))
+        }) else {
             return;
         };
         let Some(path_future) = self.prompt_for_save_as_path(tab_id, cx) else {
@@ -64,8 +66,13 @@ impl Fulgur {
                     .flatten()
                 })
                 .ok()??;
-            // Re-encode with the source tab's encoding. If the text cannot be represented, defer to a confirm dialog instead of writing.
-            let prepare_encoding = encoding.clone();
+            // Re-encode with the source tab's encoding. If the text cannot be represented, or the
+            // file was decoded lossily, defer to a confirm dialog offering UTF-8 instead of writing.
+            let prepare_encoding = if lossy_decode {
+                UTF_8.to_string()
+            } else {
+                encoding.clone()
+            };
             let prepared = window
                 .background_executor()
                 .spawn(async move { snapshot.prepare(&prepare_encoding) })
@@ -74,6 +81,16 @@ impl Fulgur {
             window
                 .update(|window, cx| {
                     _ = view.update(cx, |this, cx| match prepared.encoded {
+                        Ok(utf8_bytes) if lossy_decode => {
+                            Self::show_lossy_save_as_dialog(
+                                tab_id,
+                                path,
+                                (utf8_bytes, fingerprint),
+                                LossySaveReason::LossyDecode,
+                                window,
+                                cx,
+                            );
+                        }
                         Ok(bytes) => {
                             let encoded = EncodedSave {
                                 bytes,
@@ -86,8 +103,8 @@ impl Fulgur {
                             Self::show_lossy_save_as_dialog(
                                 tab_id,
                                 path,
-                                (contents, fingerprint),
-                                &encoding,
+                                (contents.into_bytes(), fingerprint),
+                                LossySaveReason::Unrepresentable(encoding),
                                 window,
                                 cx,
                             );
@@ -262,6 +279,8 @@ impl Fulgur {
                 if self.tab_entity_of(tab_id, cx).is_some() {
                     self.update_editor_tab(tab_id, cx, |editor_tab, cx| {
                         editor_tab.encoding = encoding;
+                        // The new file's bytes are exactly the buffer, so nothing is lost on later saves.
+                        editor_tab.lossy_decode = false;
                         saved.record_on(editor_tab, &written, cx);
                     });
                     self.retarget_tab_to_saved_file(tab_id, path, cx);
