@@ -558,10 +558,18 @@ mod windows_tests {
     use parking_lot::Mutex;
     use std::{
         io::{ErrorKind, Write},
+        path::PathBuf,
+        process::{Command, Stdio},
         sync::Arc,
         thread,
         time::{Duration, Instant},
     };
+
+    /// Environment variable naming the pipe a re-executed test process forwards to.
+    const FORWARD_CHILD_PIPE_ENV: &str = "FULGUR_TEST_FORWARD_CHILD_PIPE";
+
+    /// Environment variable naming the file a re-executed test process forwards.
+    const FORWARD_CHILD_FILE_ENV: &str = "FULGUR_TEST_FORWARD_CHILD_FILE";
 
     /// Build a pipe name unique to one test, so tests never collide with a running Fulgur.
     ///
@@ -639,6 +647,75 @@ mod windows_tests {
         assert!(
             started.elapsed() < IPC_WORKER_JOIN_TIMEOUT,
             "the wakeup must unblock the pending connect so the worker joins"
+        );
+    }
+
+    /// Forward one file and exit, when run as the child of
+    /// `test_pipe_listener_accepts_a_client_that_already_exited`; a no-op otherwise.
+    #[test]
+    fn forward_child_process() {
+        let (Ok(name), Some(file)) = (
+            std::env::var(FORWARD_CHILD_PIPE_ENV),
+            std::env::var_os(FORWARD_CHILD_FILE_ENV),
+        ) else {
+            return;
+        };
+        forward_files(
+            windows_pipe::connect_trusted(&name).unwrap(),
+            &[PathBuf::from(file)],
+            false,
+        )
+        .unwrap();
+    }
+
+    #[test]
+    fn test_pipe_listener_accepts_a_client_that_already_exited() {
+        let name = test_pipe_name();
+        let dir = tempfile::tempdir().unwrap();
+        let forwarded = dir.path().join("forwarded.txt");
+        std::fs::write(&forwarded, "content").unwrap();
+        let listener = PipeListener::bind(&name).expect("failed to create test pipe");
+
+        // The child connects to the pending instance, writes and exits before the
+        // listener accepts, as Explorer's one-process-per-file launches do. Whether
+        // its process object is still there when the listener looks it up is up to
+        // Windows; `peer_user` covers the case where it is gone.
+        let child_test = module_path!()
+            .split_once("::")
+            .map(|(_, path)| format!("{path}::forward_child_process"))
+            .unwrap();
+        let status = Command::new(std::env::current_exe().unwrap())
+            .args([child_test.as_str(), "--exact", "--test-threads=1"])
+            .env(FORWARD_CHILD_PIPE_ENV, &name)
+            .env(FORWARD_CHILD_FILE_ENV, &forwarded)
+            .stdout(Stdio::null())
+            .status()
+            .unwrap();
+        assert!(status.success(), "the forwarding child failed: {status}");
+
+        let pending_files = Arc::new(Mutex::new(Vec::new()));
+        let (wake_tx, mut wake_rx) = unbounded();
+        let unblock_name = name.clone();
+        let _worker = spawn_ipc_listener(
+            listener,
+            move || {
+                let _ = windows_pipe::connect(&unblock_name);
+            },
+            Arc::clone(&pending_files),
+            Arc::new(Mutex::new(Vec::new())),
+            wake_tx,
+        );
+
+        assert!(
+            wait_for_wake(&mut wake_rx),
+            "the file of an exited client was not read"
+        );
+        assert_eq!(
+            *pending_files.lock(),
+            vec![ExternalOpenFile {
+                path: std::fs::canonicalize(&forwarded).unwrap(),
+                read_only: false,
+            }]
         );
     }
 

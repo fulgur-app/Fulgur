@@ -7,7 +7,9 @@
 //! - the first instance is created with `FILE_FLAG_FIRST_PIPE_INSTANCE`, so a pipe
 //!   pre-created by another process is never joined by the listener;
 //! - both ends check that the peer process runs as the same user, so a squatted pipe
-//!   is not trusted by a client and a foreign client is dropped by the listener.
+//!   is not trusted by a client and a foreign client is dropped by the listener; a
+//!   client that exited before the listener looked it up is accepted, since only the
+//!   current user can open the pipe.
 //!
 //! Connected ends are returned as `std::fs::File`, whose `Read` / `Write` map to
 //! `ReadFile` / `WriteFile` and which closes the pipe handle on drop.
@@ -29,7 +31,8 @@ use std::{
 use windows::{
     Win32::{
         Foundation::{
-            ERROR_NO_DATA, ERROR_PIPE_BUSY, ERROR_PIPE_CONNECTED, HANDLE, HLOCAL, LocalFree,
+            ERROR_INVALID_PARAMETER, ERROR_NO_DATA, ERROR_PIPE_BUSY, ERROR_PIPE_CONNECTED, HANDLE,
+            HLOCAL, LocalFree, STILL_ACTIVE,
         },
         Security::{
             Authorization::{
@@ -50,8 +53,8 @@ use windows::{
             },
             RemoteDesktop::ProcessIdToSessionId,
             Threading::{
-                GetCurrentProcess, GetCurrentProcessId, OpenProcess, OpenProcessToken,
-                PROCESS_QUERY_LIMITED_INFORMATION,
+                GetCurrentProcess, GetCurrentProcessId, GetExitCodeProcess, OpenProcess,
+                OpenProcessToken, PROCESS_QUERY_LIMITED_INFORMATION,
             },
         },
         UI::WindowsAndMessaging::AllowSetForegroundWindow,
@@ -156,6 +159,65 @@ fn current_user_sid() -> io::Result<String> {
     unsafe { process_user_sid(GetCurrentProcess()) }
 }
 
+/// Who a peer process of the pipe runs as.
+#[derive(Debug)]
+enum PeerUser {
+    /// The process runs as the current user
+    Current,
+    /// The process runs as another user
+    Other,
+    /// The process has already exited, so its user can no longer be read
+    Exited,
+    /// The user of a still-running process could not be determined
+    Unknown(io::Error),
+}
+
+/// Check whether a process has exited.
+///
+/// ### Arguments
+/// - `process`: A process handle with `PROCESS_QUERY_LIMITED_INFORMATION` access
+///
+/// ### Returns
+/// - `true`: The process has exited
+/// - `false`: It is still running, or its state could not be read
+///
+/// ### Safety
+/// `process` must be a valid process handle.
+unsafe fn process_has_exited(process: HANDLE) -> bool {
+    let mut exit_code = 0u32;
+    // SAFETY: the caller guarantees `process` is valid; `exit_code` is a valid out-pointer.
+    unsafe { GetExitCodeProcess(process, &mut exit_code) }.is_ok()
+        && exit_code != STILL_ACTIVE.0.cast_unsigned()
+}
+
+/// Find out who a peer process of the pipe runs as.
+///
+/// ### Arguments
+/// - `pid`: The id of the process to check
+///
+/// ### Returns
+/// - `PeerUser`: The user the process runs as, or why it cannot be told
+fn peer_user(pid: u32) -> PeerUser {
+    // SAFETY: `OpenProcess` has no pointer arguments.
+    let process = match unsafe { OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid) } {
+        Ok(process) => process,
+        Err(e) if e.code() == ERROR_INVALID_PARAMETER.to_hresult() => return PeerUser::Exited,
+        Err(e) => return PeerUser::Unknown(io::Error::other(e)),
+    };
+    // SAFETY: `OpenProcess` succeeded, so `process` is an owned, open handle.
+    let process = unsafe { OwnedHandle::from_raw_handle(process.0) };
+    let process = HANDLE(process.as_raw_handle());
+    // SAFETY: `process` is a valid handle opened with the required access right.
+    let peer = unsafe { process_user_sid(process) };
+    match (peer, current_user_sid()) {
+        (Ok(peer), Ok(current)) if peer == current => PeerUser::Current,
+        (Ok(_), Ok(_)) => PeerUser::Other,
+        // SAFETY: `process` is still open, with the access `GetExitCodeProcess` needs.
+        (Err(_), Ok(_)) if unsafe { process_has_exited(process) } => PeerUser::Exited,
+        (Err(e), _) | (_, Err(e)) => PeerUser::Unknown(e),
+    }
+}
+
 /// Check whether a process runs as the current user.
 ///
 /// ### Arguments
@@ -163,23 +225,16 @@ fn current_user_sid() -> io::Result<String> {
 ///
 /// ### Returns
 /// - `true`: The process runs as the current user
-/// - `false`: It runs as another user, or its user could not be determined
+/// - `false`: It runs as another user, has exited, or its user could not be determined
 fn process_is_current_user(pid: u32) -> bool {
-    // SAFETY: `OpenProcess` has no pointer arguments.
-    let process = match unsafe { OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid) } {
-        Ok(process) => process,
-        Err(e) => {
-            log::warn!("Single-instance: cannot open peer process {pid}: {e}");
-            return false;
+    match peer_user(pid) {
+        PeerUser::Current => true,
+        PeerUser::Other => false,
+        PeerUser::Exited => {
+            log::warn!("Single-instance: peer process {pid} has already exited");
+            false
         }
-    };
-    // SAFETY: `OpenProcess` succeeded, so `process` is an owned, open handle.
-    let process = unsafe { OwnedHandle::from_raw_handle(process.0) };
-    // SAFETY: `process` is a valid handle opened with the required access right.
-    let peer = unsafe { process_user_sid(HANDLE(process.as_raw_handle())) };
-    match (peer, current_user_sid()) {
-        (Ok(peer), Ok(current)) => peer == current,
-        (Err(e), _) | (_, Err(e)) => {
+        PeerUser::Unknown(e) => {
             log::warn!("Single-instance: cannot read the user of process {pid}: {e}");
             false
         }
@@ -286,8 +341,9 @@ impl PipeListener {
     ///
     /// ### Errors
     /// Returns an `io::Error` if waiting for a client fails, the next pipe
-    /// instance cannot be created, or the client does not run as the current
-    /// user (its connection is then closed).
+    /// instance cannot be created, or the client runs as another user or its
+    /// user cannot be read (its connection is then closed). A client that has
+    /// already exited is accepted: the pipe's DACL only admits the current user.
     ///
     /// ### Returns
     /// - `Ok(File)`: The connection to a client running as the current user
@@ -310,13 +366,24 @@ impl PipeListener {
         // SAFETY: `connection` owns a connected pipe handle; `pid` is a valid out-pointer.
         unsafe { GetNamedPipeClientProcessId(HANDLE(connection.as_raw_handle()), &mut pid) }
             .map_err(io::Error::other)?;
-        if !process_is_current_user(pid) {
-            return Err(io::Error::new(
+        match peer_user(pid) {
+            PeerUser::Current => Ok(connection),
+            // A forwarding client exits as soon as it has written, possibly before
+            // this lookup. The pipe's DACL only lets the current user open it, so a
+            // client that is already gone is still one of the current user's.
+            PeerUser::Exited => {
+                log::debug!("Single-instance: client process {pid} exited before its check");
+                Ok(connection)
+            }
+            PeerUser::Other => Err(io::Error::new(
                 io::ErrorKind::PermissionDenied,
                 format!("rejected client process {pid} not running as the current user"),
-            ));
+            )),
+            PeerUser::Unknown(e) => Err(io::Error::new(
+                io::ErrorKind::PermissionDenied,
+                format!("rejected client process {pid} whose user cannot be read: {e}"),
+            )),
         }
-        Ok(connection)
     }
 }
 
@@ -409,5 +476,35 @@ pub fn allow_server_foreground(connection: &File) {
     });
     if let Err(e) = result {
         log::debug!("Single-instance: could not hand the foreground to the running instance: {e}");
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{PeerUser, peer_user};
+    use std::process::{Command, Stdio};
+
+    #[test]
+    fn test_peer_user_reports_an_exited_process() {
+        let mut child = Command::new("cmd")
+            .args(["/c", "exit"])
+            .stdout(Stdio::null())
+            .spawn()
+            .unwrap();
+        let pid = child.id();
+        child.wait().unwrap();
+        // Closing the last handle releases the process object, so its id resolves to nothing.
+        drop(child);
+
+        let peer = peer_user(pid);
+
+        assert!(matches!(peer, PeerUser::Exited), "got {peer:?}");
+    }
+
+    #[test]
+    fn test_peer_user_reports_the_current_process_as_current_user() {
+        let peer = peer_user(std::process::id());
+
+        assert!(matches!(peer, PeerUser::Current), "got {peer:?}");
     }
 }
