@@ -106,7 +106,15 @@ impl CustomTitleBar {
     /// ### Returns
     /// - `AnyElement`: The rendered title row
     fn render_classic(&self, cx: &mut Context<Self>) -> AnyElement {
-        let mut title_bar = TitleBar::new().bg(cx.theme().tab_bar);
+        let fulgur = self.fulgur.clone();
+        let mut title_bar =
+            TitleBar::new()
+                .bg(cx.theme().tab_bar)
+                .on_close_window(move |_, window, cx| {
+                    if let Some(fulgur) = fulgur.upgrade() {
+                        fulgur.update(cx, |this, cx| this.request_window_close(window, cx));
+                    }
+                });
         #[cfg(not(target_os = "macos"))]
         {
             title_bar =
