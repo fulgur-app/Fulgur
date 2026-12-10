@@ -26,7 +26,7 @@ jobs:
       issues: write
     steps:
       - name: Checkout code
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
 
       # The two ignore lists drift silently: cargo-audit treats `unmaintained` as a
       # non-fatal warning, so a missing id here never turns the build red on its own.
