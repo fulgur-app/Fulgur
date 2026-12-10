@@ -238,12 +238,10 @@ impl Fulgur {
                 }
             }
             StatusBarEvent::ToggleMarkdownToolbar => {
-                self.update_active_editor_tab(cx, |active_editor_tab, cx| {
-                    active_editor_tab.show_markdown_toolbar =
-                        !active_editor_tab.show_markdown_toolbar;
-                    cx.notify();
-                });
-                cx.notify();
+                let shown = self
+                    .get_active_editor_tab(cx)
+                    .is_some_and(|editor_tab| editor_tab.show_markdown_toolbar);
+                self.set_markdown_toolbar_shown(!shown, cx);
             }
             StatusBarEvent::ToggleCsvView => self.toggle_csv_view_mode(window, cx),
             StatusBarEvent::ToggleLogView => self.toggle_log_view(window, cx),
