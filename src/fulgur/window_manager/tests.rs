@@ -693,10 +693,16 @@ fn test_close_window_palette_command_runs_the_guarded_close_lifecycle(cx: &mut T
 #[cfg(target_os = "linux")]
 #[gpui_kit::test]
 fn test_classic_title_bar_close_button_runs_the_guarded_close_lifecycle(cx: &mut TestAppContext) {
+    use crate::fulgur::settings::TitleBarStyle;
     use gpui_kit::test::TestWindowExt;
     use gpui_kit::{Decorations, Tiling};
 
     setup_test_globals(cx);
+    cx.update(|cx| {
+        cx.update_global::<SharedAppState, _>(|shared, _| {
+            shared.settings.app_settings.title_bar_style = TitleBarStyle::Classic;
+        });
+    });
     let (first_id, first) = open_window_with_fulgur(cx);
     let (_second_id, _second) = open_window_with_fulgur(cx);
     let classic = first.read_with(cx, |this, _| {

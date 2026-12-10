@@ -469,6 +469,62 @@ SectionEnd
   app_check_done:
 !macroend
 
+; File associations
+;
+; Each extension gets its own app-prefixed ProgID (`${PRODUCTNAME}.<ext>`), advertised
+; under `.<ext>\OpenWithProgids`. This lists the app in the "Open with" menu without
+; touching the default value of `.<ext>`, so it never replaces the current handler
+; (which matters most for executable scripts such as `.bat` and `.cmd`).
+; The `APP_ASSOCIATE` macros of FileAssociation.nsh are not used because they do
+; overwrite that default value.
+!macro RegisterOpenWith EXT DESCRIPTION
+  WriteRegStr SHCTX "Software\Classes\${PRODUCTNAME}.${EXT}" "" "${DESCRIPTION}"
+  WriteRegStr SHCTX "Software\Classes\${PRODUCTNAME}.${EXT}\DefaultIcon" "" "$INSTDIR\${MAINBINARYNAME}.exe,1"
+  WriteRegStr SHCTX "Software\Classes\${PRODUCTNAME}.${EXT}\shell" "" "open"
+  WriteRegStr SHCTX "Software\Classes\${PRODUCTNAME}.${EXT}\shell\open" "" "Open with ${PRODUCTNAME}"
+  WriteRegStr SHCTX "Software\Classes\${PRODUCTNAME}.${EXT}\shell\open\command" "" "$\"$INSTDIR\${MAINBINARYNAME}.exe$\" $\"%1$\""
+  WriteRegStr SHCTX "Software\Classes\.${EXT}\OpenWithProgids" "${PRODUCTNAME}.${EXT}" ""
+!macroend
+
+!macro UnregisterOpenWith EXT
+  DeleteRegValue SHCTX "Software\Classes\.${EXT}\OpenWithProgids" "${PRODUCTNAME}.${EXT}"
+  DeleteRegKey /ifempty SHCTX "Software\Classes\.${EXT}\OpenWithProgids"
+  DeleteRegKey /ifempty SHCTX "Software\Classes\.${EXT}"
+  DeleteRegKey SHCTX "Software\Classes\${PRODUCTNAME}.${EXT}"
+!macroend
+
+; Versions up to 0.15.0 took over the default value of `.<ext>` with an unprefixed class
+; ("Plain Text", "Batch File", ...), saved the previous one in `<class>_backup`, and never
+; restored it on uninstall. The two macros below undo that when upgrading.
+
+; Sets $R2 to 1 if FILECLASS opens files with this app, 0 otherwise. The class names are
+; generic, so the key may belong to another application and must then be left alone.
+!macro IsLegacyFileClassOwned FILECLASS
+  StrCpy $R2 0
+  ReadRegStr $R0 SHCTX "Software\Classes\${FILECLASS}\shell\open\command" ""
+  StrLen $R1 "\${MAINBINARYNAME}.exe $\"%1$\""
+  StrCpy $R0 $R0 "" -$R1
+  ${If} $R0 == "\${MAINBINARYNAME}.exe $\"%1$\""
+    StrCpy $R2 1
+  ${EndIf}
+!macroend
+
+!macro RestoreLegacyDefault EXT FILECLASS
+  ReadRegStr $R0 SHCTX "Software\Classes\.${EXT}" ""
+  ${If} $R0 == "${FILECLASS}"
+    ; The backup holds FILECLASS itself if the app was installed more than once, in which
+    ; case the original handler is unknown
+    ReadRegStr $R1 SHCTX "Software\Classes\.${EXT}" "${FILECLASS}_backup"
+    ${If} $R1 == ""
+    ${OrIf} $R1 == "${FILECLASS}"
+      DeleteRegValue SHCTX "Software\Classes\.${EXT}" ""
+    ${Else}
+      WriteRegStr SHCTX "Software\Classes\.${EXT}" "" "$R1"
+    ${EndIf}
+  ${EndIf}
+  DeleteRegValue SHCTX "Software\Classes\.${EXT}" "${FILECLASS}_backup"
+!macroend
+
 Section Install
   SetOutPath $INSTDIR
 
@@ -492,12 +548,26 @@ Section Install
     File /a "/oname={{this}}" "{{@key}}"
   {{/each}}
 
-  ; Create file associations
+  ; Undo the associations made by versions up to 0.15.0
+  {{#each file_associations as |association| ~}}
+    {{#if association.name ~}}
+      !insertmacro IsLegacyFileClassOwned "{{association.name}}"
+      ${If} $R2 = 1
+        {{#each association.extensions as |ext| ~}}
+          !insertmacro RestoreLegacyDefault "{{ext}}" "{{association.name}}"
+        {{/each}}
+        DeleteRegKey SHCTX "Software\Classes\\{{association.name}}"
+      ${EndIf}
+    {{/if}}
+  {{/each}}
+
+  ; Offer the app in the "Open with" menu of the supported file types
   {{#each file_associations as |association| ~}}
     {{#each association.extensions as |ext| ~}}
-       !insertmacro APP_ASSOCIATE "{{ext}}" "{{or association.name ext}}" "{{association-description association.description ext}}" "$INSTDIR\${MAINBINARYNAME}.exe,1" "Open with ${PRODUCTNAME}" "$INSTDIR\${MAINBINARYNAME}.exe $\"%1$\""
+      !insertmacro RegisterOpenWith "{{ext}}" "{{association-description association.description ext}}"
     {{/each}}
   {{/each}}
+  !insertmacro UPDATEFILEASSOC
 
   ; Register deep links
   {{#each deep_link_protocols as |protocol| ~}}
@@ -592,12 +662,13 @@ Section Uninstall
     Delete "$INSTDIR\\{{this}}"
   {{/each}}
 
-  ; Delete app associations
+  ; Remove the app from the "Open with" menu of the supported file types
   {{#each file_associations as |association| ~}}
-    {{#each association.ext as |ext| ~}}
-      !insertmacro APP_UNASSOCIATE "{{ext}}" "{{or association.name ext}}"
+    {{#each association.extensions as |ext| ~}}
+      !insertmacro UnregisterOpenWith "{{ext}}"
     {{/each}}
   {{/each}}
+  !insertmacro UPDATEFILEASSOC
 
   ; Delete deep links
   {{#each deep_link_protocols as |protocol| ~}}
