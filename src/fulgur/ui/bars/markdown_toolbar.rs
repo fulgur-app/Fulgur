@@ -1,13 +1,16 @@
 use crate::fulgur::{
     Fulgur,
     ui::bars::markdown_format::{MarkdownFormat, plan_markdown_edit},
-    ui::components_utils::{MARKDOWN_BAR_BUTTON_SIZE, MARKDOWN_BAR_HEIGHT, button_factory},
+    ui::components_utils::{
+        MARKDOWN_BAR_BUTTON_SIZE, MARKDOWN_BAR_HEIGHT, bar_close_section, button_factory,
+    },
     ui::icons::CustomIcon,
 };
 
 use gpui_kit::component::{ActiveTheme, button::Button, h_flex, input::EditorState};
 use gpui_kit::{
-    App, Context, Entity, Hsla, IntoElement, ParentElement, Render, Styled, WeakEntity, Window, div,
+    App, Context, Div, Entity, Hsla, InteractiveElement, IntoElement, ParentElement, Render,
+    StatefulInteractiveElement, Styled, WeakEntity, Window, div,
 };
 
 /// Create a markdown bar button
@@ -100,9 +103,34 @@ impl MarkdownToolbar {
             });
         }
     }
+
+    /// Hide the toolbar of the active tab
+    ///
+    /// ### Arguments
+    /// - `cx`: The application context
+    fn close(&self, cx: &mut Context<Self>) {
+        if let Some(fulgur) = self.fulgur.upgrade() {
+            fulgur.update(cx, |fulgur, cx| {
+                fulgur.set_markdown_toolbar_shown(false, cx);
+            });
+        }
+    }
 }
 
 impl Fulgur {
+    /// Show or hide the markdown toolbar of the active editor tab
+    ///
+    /// ### Arguments
+    /// - `shown`: Whether the tab should show its markdown toolbar
+    /// - `cx`: The application context
+    pub(crate) fn set_markdown_toolbar_shown(&self, shown: bool, cx: &mut Context<Self>) {
+        self.update_active_editor_tab(cx, |editor_tab, cx| {
+            editor_tab.show_markdown_toolbar = shown;
+            cx.notify();
+        });
+        cx.notify();
+    }
+
     /// Whether the markdown toolbar should be mounted for the active tab
     ///
     /// ### Arguments
@@ -131,12 +159,35 @@ impl Render for MarkdownToolbar {
         div()
             .flex()
             .items_center()
+            .justify_between()
             .p_0()
             .m_0()
+            .w_full()
             .h(MARKDOWN_BAR_HEIGHT)
             .bg(cx.theme().tab_bar)
             .border_t_1()
             .border_color(cx.theme().border)
+            .child(Self::render_format_buttons(cx))
+            .child(Self::render_close_button(cx))
+    }
+}
+
+impl MarkdownToolbar {
+    /// Render the formatting buttons, which scroll horizontally when the window is too narrow
+    ///
+    /// ### Arguments
+    /// - `cx`: The application context
+    ///
+    /// ### Returns
+    /// - `impl IntoElement`: The rendered formatting buttons
+    fn render_format_buttons(cx: &mut Context<Self>) -> impl IntoElement + use<> {
+        div()
+            .id("markdown-toolbar-scroll-container")
+            .flex()
+            .flex_1()
+            .items_center()
+            .h(MARKDOWN_BAR_HEIGHT)
+            .overflow_x_scroll()
             .child(
                 h_flex()
                     .border_r_1()
@@ -335,8 +386,6 @@ impl Render for MarkdownToolbar {
             )
             .child(
                 h_flex()
-                    .border_r_1()
-                    .border_color(cx.theme().border)
                     .child(
                         markdown_bar_button_factory(
                             "markdown-upload-button",
@@ -360,6 +409,29 @@ impl Render for MarkdownToolbar {
                         })),
                     ),
             )
+    }
+
+    /// Render the close button, which hides the toolbar of the active tab
+    ///
+    /// ### Arguments
+    /// - `cx`: The application context
+    ///
+    /// ### Returns
+    /// - `Div`: The rendered close button
+    fn render_close_button(cx: &mut Context<Self>) -> Div {
+        let border = cx.theme().border;
+        bar_close_section(
+            markdown_bar_button_factory(
+                "close-markdown-toolbar-button",
+                "Close",
+                CustomIcon::Close,
+                border,
+            )
+            .on_click(cx.listener(|this, _, _window, cx| {
+                this.close(cx);
+            })),
+            border,
+        )
     }
 }
 

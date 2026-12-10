@@ -1,6 +1,8 @@
 use super::state::{ColorPickerBar, ColorPickerBarEvent};
 use crate::fulgur::ui::{
-    components_utils::SEARCH_BAR_HEIGHT, copy_button::CopyButton, icons::CustomIcon,
+    components_utils::{SEARCH_BAR_HEIGHT, bar_close_section},
+    copy_button::CopyButton,
+    icons::CustomIcon,
     insert_button::InsertButton,
 };
 
@@ -178,24 +180,19 @@ impl ColorPickerBar {
     /// ### Returns
     /// - `Div`: The rendered close button
     fn render_close_button(cx: &mut Context<Self>) -> Div {
-        div()
-            .flex()
-            .items_center()
-            .p_0()
-            .m_0()
-            .border_l_1()
-            .border_color(cx.theme().border)
-            .child(
-                search_bar_button_factory(
-                    "close-color-picker-button",
-                    "Close",
-                    CustomIcon::Close,
-                    cx.theme().border,
-                )
-                .on_click(cx.listener(|this, _, _window, cx| {
-                    this.close(cx);
-                })),
+        let border = cx.theme().border;
+        bar_close_section(
+            search_bar_button_factory(
+                "close-color-picker-button",
+                "Close",
+                CustomIcon::Close,
+                border,
             )
+            .on_click(cx.listener(|this, _, _window, cx| {
+                this.close(cx);
+            })),
+            border,
+        )
     }
 }
 

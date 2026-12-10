@@ -5,8 +5,8 @@ use gpui_kit::component::{
     kbd::Kbd,
 };
 use gpui_kit::{
-    Action, AsKeystroke, Corners, DefiniteLength, Hsla, KeyContext, Pixels, Styled, Window, px,
-    relative,
+    Action, AsKeystroke, Corners, DefiniteLength, Div, Hsla, KeyContext, ParentElement, Pixels,
+    Styled, Window, div, px, relative,
 };
 use std::time::SystemTime;
 use time::{OffsetDateTime, UtcOffset};
@@ -72,6 +72,26 @@ pub fn button_factory(
         .border_color(border_color)
         .cursor_pointer()
         .corner_radii(CORNERS_SIZE)
+}
+
+/// Wrap the close button that ends a bar, separated from the bar's content by a border
+///
+/// ### Arguments
+/// - `button`: The close button, sized for the bar and with its click handler attached
+/// - `border_color`: The color of the separator
+///
+/// ### Returns
+/// - `Div`: The close section, which keeps its width when the bar runs out of space
+pub fn bar_close_section(button: Button, border_color: Hsla) -> Div {
+    div()
+        .flex()
+        .flex_none()
+        .items_center()
+        .p_0()
+        .m_0()
+        .border_l_1()
+        .border_color(border_color)
+        .child(button)
 }
 
 /// Returns the platform-appropriate label for the "reveal in file manager" action.
