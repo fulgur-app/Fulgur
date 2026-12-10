@@ -690,6 +690,53 @@ fn test_close_window_palette_command_runs_the_guarded_close_lifecycle(cx: &mut T
     });
 }
 
+#[cfg(target_os = "linux")]
+#[gpui_kit::test]
+fn test_classic_title_bar_close_button_runs_the_guarded_close_lifecycle(cx: &mut TestAppContext) {
+    use gpui_kit::test::TestWindowExt;
+    use gpui_kit::{Decorations, Tiling};
+
+    setup_test_globals(cx);
+    let (first_id, first) = open_window_with_fulgur(cx);
+    let (_second_id, _second) = open_window_with_fulgur(cx);
+    let classic = first.read_with(cx, |this, _| {
+        !this.settings.app_settings.uses_unified_title_bar()
+    });
+    assert!(classic, "the test settings must use the classic title bar");
+    dirty_every_tab(cx, first_id, &first, "unsaved classic title bar text");
+    let handle = find_window_handle(cx, first_id).expect("test window should be open");
+    cx.simulate_window_decorations_change(
+        handle,
+        Decorations::Client {
+            tiling: Tiling::default(),
+        },
+    );
+    cx.run_until_parked();
+
+    cx.update(|cx| {
+        handle
+            .update(cx, |_, window, cx| window.click("close", cx))
+            .expect("click the classic title bar close button");
+    });
+    cx.run_until_parked();
+
+    assert!(
+        find_window_handle(cx, first_id).is_some(),
+        "the close button must not remove a window with unsaved changes"
+    );
+    assert!(
+        window_has_dialog(cx, first_id),
+        "the close button must ask about unsaved changes"
+    );
+    cx.update(|cx| {
+        assert_eq!(
+            cx.global::<WindowManager>().window_count(),
+            2,
+            "the window must stay registered while the prompt is open"
+        );
+    });
+}
+
 #[gpui_kit::test]
 fn test_quit_action_without_focused_element_reaches_persistence_gate(cx: &mut TestAppContext) {
     setup_test_globals(cx);
