@@ -1,5 +1,6 @@
 use super::super::SaveContinuation;
 use super::completion::{SaveCompletion, SavedSnapshot};
+use super::queue::QueuedSave;
 use super::save_as_duplicates::canonical_destination;
 use super::snapshot::{EncodedSave, SaveSnapshot};
 use crate::fulgur::ui::components_utils::UTF_8;
@@ -174,7 +175,8 @@ impl Fulgur {
         crate::fulgur::state::schedule_session_autosave(cx);
     }
 
-    /// Write a "Save as" result to disk and update the originating tab on success.
+    /// Write a "Save as" result to disk and update the originating tab on success,
+    /// or queue it behind the local write the tab already has in flight.
     ///
     /// ### Arguments
     /// - `tab_id`: Stable identifier of the editor tab that started `save_file_as`
@@ -194,18 +196,22 @@ impl Fulgur {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        if self.inflight_saves.contains_key(&tab_id) {
+            self.queue_save(
+                tab_id,
+                QueuedSave::SaveAs {
+                    path: path.to_path_buf(),
+                    encoded,
+                    on_saved,
+                },
+            );
+            return;
+        }
         let EncodedSave {
             bytes,
             encoding,
             fingerprint,
         } = encoded;
-        if self.inflight_saves.contains_key(&tab_id) {
-            log::debug!(
-                "Save already in flight for tab {tab_id}; skipping Save As to {}",
-                path.display()
-            );
-            return;
-        }
         let destination = canonical_destination(path);
         if self.save_as_would_overwrite_unsaved_tab(tab_id, &destination, cx) {
             self.refuse_save_as_over_unsaved_tab(tab_id, &destination, window, cx);
@@ -272,6 +278,7 @@ impl Fulgur {
         let tab_id = completion.tab_id;
         let (saved, encoding) = written;
         self.inflight_saves.remove(&tab_id);
+        let succeeded = write_result.is_ok();
         match write_result {
             Ok((canonical_path, written)) => {
                 let path = canonical_path.as_path();
@@ -290,14 +297,10 @@ impl Fulgur {
                 } else {
                     log::warn!("Save As completed, but tab {tab_id} no longer exists");
                 }
-                self.resume_after_local_save(tab_id, window, cx);
-                self.run_on_saved(completion, window, cx);
             }
-            Err(e) => {
-                self.cancel_close_after_failed_local_save(tab_id, cx);
-                Self::handle_failed_save(completion, &e, window, cx);
-            }
+            Err(e) => Self::handle_failed_save(completion, &e, window, cx),
         }
+        self.settle_local_save(completion, succeeded, window, cx);
     }
 }
 
