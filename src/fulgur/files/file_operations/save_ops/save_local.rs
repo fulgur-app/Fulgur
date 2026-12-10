@@ -2,6 +2,7 @@ use super::super::{
     EncodedContents, RemoteSaveRequest, RemoteSavedContent, SaveContinuation, encode_for_save,
 };
 use super::completion::{SaveCompletion, SavedSnapshot};
+use super::queue::QueuedSave;
 use super::snapshot::SaveSnapshot;
 use crate::fulgur::ui::dialogs::lossy_save::LossySaveReason;
 use crate::fulgur::ui::dialogs::save_conflict::ConflictedFile;
@@ -124,7 +125,8 @@ impl Fulgur {
         self.save_editor_tab(tab_id, DiskChangePolicy::Prompt, None, window, cx);
     }
 
-    /// Save an editor tab to its backing location
+    /// Save an editor tab to its backing location, or queue the save behind the
+    /// local write the tab already has in flight
     ///
     /// ### Arguments
     /// - `tab_id`: Stable identifier of the tab to save
@@ -144,6 +146,16 @@ impl Fulgur {
         let Some(tab) = self.tab_entity_of(tab_id, cx) else {
             return;
         };
+        if self.inflight_saves.contains_key(&tab_id) {
+            self.queue_save(
+                tab_id,
+                QueuedSave::Resave {
+                    disk_change_policy,
+                    on_saved,
+                },
+            );
+            return;
+        }
         let (location, snapshot, encoding, lossy_decode, read_only, disk_baseline) =
             match tab.read(cx) {
                 Tab::Editor(editor_tab) => (
@@ -241,13 +253,6 @@ impl Fulgur {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        if self.inflight_saves.contains_key(&completion.tab_id) {
-            log::debug!(
-                "Save already in flight for {}; skipping duplicate save",
-                target.path.display()
-            );
-            return;
-        }
         log::debug!("Saving file: {}", target.path.display());
         self.inflight_saves
             .insert(completion.tab_id, target.path.clone());
@@ -283,6 +288,7 @@ impl Fulgur {
         cx: &mut Context<Self>,
     ) {
         self.inflight_saves.remove(&completion.tab_id);
+        let succeeded = matches!(write_result, Ok(LocalWriteOutcome::Written(..)));
         match write_result {
             Ok(LocalWriteOutcome::Written(written, saved)) => {
                 log::debug!("File saved successfully: {}", completion.path.display());
@@ -299,15 +305,12 @@ impl Fulgur {
                 });
                 cx.notify();
                 crate::fulgur::state::schedule_session_autosave(cx);
-                self.resume_after_local_save(completion.tab_id, window, cx);
-                self.run_on_saved(completion, window, cx);
             }
             Ok(LocalWriteOutcome::ChangedOnDisk) => {
                 log::warn!(
                     "Not saving {}: it changed on disk since it was last loaded or saved",
                     completion.path.display()
                 );
-                self.cancel_close_after_failed_local_save(completion.tab_id, cx);
                 self.show_save_conflict_dialog(
                     ConflictedFile::Local(completion.path.clone()),
                     completion.tab_id,
@@ -317,7 +320,6 @@ impl Fulgur {
                 cx.notify();
             }
             Ok(LocalWriteOutcome::Unencodable(encoding)) => {
-                self.cancel_close_after_failed_local_save(completion.tab_id, cx);
                 Self::show_lossy_save_dialog(
                     completion.tab_id,
                     LossySaveReason::Unrepresentable(encoding),
@@ -326,11 +328,9 @@ impl Fulgur {
                 );
                 cx.notify();
             }
-            Err(e) => {
-                self.cancel_close_after_failed_local_save(completion.tab_id, cx);
-                Self::handle_failed_save(completion, &e, window, cx);
-            }
+            Err(e) => Self::handle_failed_save(completion, &e, window, cx),
         }
+        self.settle_local_save(completion, succeeded, window, cx);
     }
 }
 

@@ -16,7 +16,9 @@ pub use remote_types::{
     PendingRemoteOpenOutcome, RemoteBrowseResult, RemoteFileResult, RemoteOpenResult,
     RemoteSaveRequest, RemoteSavedContent, SaveContinuation,
 };
-pub(crate) use save_ops::{DiskChangePolicy, EncodedSave, SnapshotFingerprint, disk_changed_since};
+pub(crate) use save_ops::{
+    DiskChangePolicy, EncodedSave, QueuedSave, SnapshotFingerprint, disk_changed_since,
+};
 
 #[cfg(test)]
 pub mod test_helpers;
