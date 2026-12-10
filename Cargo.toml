@@ -204,7 +204,7 @@ embed-resource = "3.0.12"
 # ============================================================================
 
 [package.metadata.cargo-udeps.ignore]
-build = ["embed-resource"]  # Windows-only build dependency
+build = ["embed-resource"]  # Used only by build.rs
 normal = ["libssh2-sys"]     # Feature switch only (OpenSSL backend on Windows)
 
 # ============================================================================
