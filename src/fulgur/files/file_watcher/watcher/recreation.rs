@@ -76,6 +76,7 @@ impl FileWatcher {
     /// ### Returns
     /// - `true`: The path is neither watched nor awaited, but sits in a directory watched for a recreation
     /// - `false`: The event concerns a watched file, or no directory watch could have produced it
+    #[must_use]
     pub fn is_unrelated_directory_event(&self, path: &Path) -> bool {
         !self.watched_paths.contains_key(path)
             && path
