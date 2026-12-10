@@ -1,10 +1,14 @@
 mod disk_signature;
 mod notify_events;
+#[cfg(not(any(target_os = "macos", target_os = "windows")))]
+mod recreation;
 
 use disk_signature::DiskSignature;
 use futures::channel::mpsc::{Receiver, Sender, channel};
 use notify::{Error as NotifyError, Event, RecommendedWatcher, RecursiveMode, Watcher};
 use std::collections::HashMap;
+#[cfg(not(any(target_os = "macos", target_os = "windows")))]
+use std::collections::HashSet;
 #[cfg(not(any(target_os = "macos", target_os = "windows")))]
 use std::path::Path;
 use std::path::PathBuf;
@@ -47,6 +51,10 @@ pub struct FileWatcher {
     /// Pending rename source for backends that split rename events into separate
     /// From and To notifications (Linux inotify, Windows) rather than a single two-path event.
     pub(super) pending_rename_from: PendingRenameSlot,
+    /// Parent directories watched until their deleted watched files come back,
+    /// with the awaited files of each (inotify cannot watch a missing file).
+    #[cfg(not(any(target_os = "macos", target_os = "windows")))]
+    awaited_recreations: HashMap<PathBuf, HashSet<PathBuf>>,
 }
 
 impl FileWatcher {
@@ -64,6 +72,8 @@ impl FileWatcher {
             watched_paths: HashMap::new(),
             event_tx,
             pending_rename_from: Arc::new(Mutex::new(None)),
+            #[cfg(not(any(target_os = "macos", target_os = "windows")))]
+            awaited_recreations: HashMap::new(),
         };
         (watcher, event_rx)
     }
@@ -155,7 +165,8 @@ impl FileWatcher {
     }
 
     /// Re-register the OS watch of a watched file whose inode may have been
-    /// replaced (atomic save by another program), keeping its known disk signature
+    /// replaced (atomic save by another program) or recreated after a deletion,
+    /// keeping its known disk signature and ending any wait for its recreation
     ///
     /// ### Arguments
     /// - `path`: The watched file to re-register
@@ -171,6 +182,7 @@ impl FileWatcher {
         if !self.watched_paths.contains_key(path) {
             return Ok(());
         }
+        self.stop_awaiting_recreation(path);
         let Some(watcher) = &mut self.watcher else {
             return Ok(());
         };
@@ -189,6 +201,8 @@ impl FileWatcher {
         if !self.watched_paths.contains_key(path) {
             return;
         }
+        #[cfg(not(any(target_os = "macos", target_os = "windows")))]
+        self.stop_awaiting_recreation(path);
         if let Some(watcher) = &mut self.watcher
             && let Err(e) = watcher.unwatch(path)
         {
@@ -201,9 +215,15 @@ impl FileWatcher {
 
     /// Stops the file watcher completely
     pub fn stop(&mut self) {
+        #[cfg(not(any(target_os = "macos", target_os = "windows")))]
+        let awaited_directories = self.take_awaited_directories();
         if let Some(mut watcher) = self.watcher.take() {
             for path in self.watched_paths.keys() {
                 let _ = watcher.unwatch(path);
+            }
+            #[cfg(not(any(target_os = "macos", target_os = "windows")))]
+            for directory in &awaited_directories {
+                let _ = watcher.unwatch(directory);
             }
         }
         self.watched_paths.clear();

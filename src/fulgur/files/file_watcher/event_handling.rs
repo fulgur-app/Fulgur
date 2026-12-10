@@ -68,7 +68,8 @@ impl Fulgur {
     /// - If a save of the editor is writing the path, nothing happens: its completion records the new state
     /// - If the file's size and modification time match the known state (an echo of the editor's own save, or a metadata-only change), nothing happens
     /// - If the file exists, it is an external modification (an atomic-rename replacement included): the tab is reloaded or a conflict is raised
-    /// - If the file is gone, the tab is marked modified and a deletion notification is shown
+    /// - If the file is gone, the tab is marked modified and a deletion notification is shown;
+    ///   on Linux its parent directory is then watched until the file is recreated
     ///
     /// ### Arguments
     /// - `path`: The path whose scheduled check fired
@@ -103,6 +104,28 @@ impl Fulgur {
         } else {
             self.mark_tab_deleted_externally(path, cx);
             Self::show_notification_file_deleted(path, window, cx);
+            #[cfg(not(any(target_os = "macos", target_os = "windows")))]
+            self.await_file_recreation(path, window, cx);
+        }
+    }
+
+    /// Keep noticing a deleted file once it is recreated, on inode-based backends
+    ///
+    /// ### Arguments
+    /// - `path`: The watched file found missing
+    /// - `window`: The window context
+    /// - `cx`: The application context
+    #[cfg(not(any(target_os = "macos", target_os = "windows")))]
+    fn await_file_recreation(&mut self, path: &Path, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(watcher) = &mut self.file_watch_state.file_watcher else {
+            return;
+        };
+        if let Err(e) = watcher.await_recreation(path) {
+            log::warn!("{e}");
+            return;
+        }
+        if path.exists() {
+            self.schedule_file_change_check(path.to_path_buf(), window, cx);
         }
     }
 
@@ -125,6 +148,15 @@ impl Fulgur {
     ) {
         match event {
             FileWatchEvent::Modified(path) | FileWatchEvent::Deleted(path) => {
+                #[cfg(not(any(target_os = "macos", target_os = "windows")))]
+                if self
+                    .file_watch_state
+                    .file_watcher
+                    .as_ref()
+                    .is_some_and(|watcher| watcher.is_unrelated_directory_event(&path))
+                {
+                    return;
+                }
                 self.schedule_file_change_check(path, window, cx);
             }
             FileWatchEvent::Renamed { from, to } => {
@@ -476,6 +508,79 @@ mod tests {
                     "the buffer is the only copy of a deleted file, whatever its text"
                 );
             });
+        });
+    }
+
+    #[cfg(not(any(target_os = "macos", target_os = "windows")))]
+    #[gpui_kit::test]
+    fn test_file_recreated_after_its_check_still_raises_a_conflict(cx: &mut TestAppContext) {
+        use crate::fulgur::files::file_watcher::FileWatcher;
+
+        let (fulgur, mut visual_cx) = setup_fulgur(cx);
+        let dir = TempDir::new().expect("failed to create temp dir");
+        let path = existing_file(&dir, "recreated_later.txt");
+        let sibling = dir.path().join("sibling.txt");
+        open_dirty_active_tab(&fulgur, &mut visual_cx, &path);
+        visual_cx.update(|_window, cx| {
+            fulgur.update(cx, |this, _| {
+                let (mut watcher, _events) = FileWatcher::new();
+                watcher.track_without_os_watch(&path);
+                this.file_watch_state.file_watcher = Some(watcher);
+            });
+        });
+
+        std::fs::remove_file(&path).expect("failed to delete test file");
+        deliver(
+            &fulgur,
+            &mut visual_cx,
+            FileWatchEvent::Deleted(path.clone()),
+        );
+        settle_file_checks(&mut visual_cx);
+        visual_cx.update(|_window, cx| {
+            let watcher = fulgur
+                .read(cx)
+                .file_watch_state
+                .file_watcher
+                .as_ref()
+                .expect("watcher");
+            assert!(
+                watcher.is_awaiting_recreation(&path),
+                "a file still missing at its check must be awaited through its directory"
+            );
+        });
+
+        deliver(
+            &fulgur,
+            &mut visual_cx,
+            FileWatchEvent::Modified(sibling.clone()),
+        );
+        visual_cx.update(|_window, cx| {
+            assert!(
+                !fulgur
+                    .read(cx)
+                    .file_watch_state
+                    .scheduled_checks
+                    .contains_key(&sibling),
+                "events for other entries of the directory must be dropped"
+            );
+        });
+
+        std::fs::write(&path, "recreated by the build").expect("failed to recreate test file");
+        deliver(
+            &fulgur,
+            &mut visual_cx,
+            FileWatchEvent::Modified(path.clone()),
+        );
+        settle_file_checks(&mut visual_cx);
+        visual_cx.update(|_window, cx| {
+            let state = &fulgur.read(cx).file_watch_state;
+            assert!(
+                state.open_conflict_dialogs.contains(&path),
+                "the recreated file must raise a conflict with the dirty tab"
+            );
+            let watcher = state.file_watcher.as_ref().expect("watcher");
+            assert!(!watcher.is_awaiting_recreation(&path));
+            assert!(watcher.is_watching(&path));
         });
     }
 
