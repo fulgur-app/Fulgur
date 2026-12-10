@@ -1,10 +1,13 @@
 //! Windows taskbar Jump List implementation.
-#![allow(unsafe_op_in_unsafe_fn)]
-#![allow(unsafe_code, reason = "Win32 COM calls build the taskbar Jump List")]
 //!
 //! Mirrors the macOS dock menu: shows a "Recent Files" category, an "Open Tabs"
 //! category for file-backed tabs across all open windows, and a Tasks section
 //! with "New Tab" and "New Window" entries that launch a fresh Fulgur instance.
+//!
+//! The COM helpers are safe functions: calling them on a thread where COM is not
+//! initialized makes object creation fail with `CO_E_NOTINITIALIZED`, and the
+//! interface types own their reference, so each one is valid while it is borrowed.
+#![allow(unsafe_code, reason = "Win32 COM calls build the taskbar Jump List")]
 
 use crate::fulgur::{ui::menus::DockMenuTab, utils::portable};
 use std::{collections::HashSet, path::PathBuf};
@@ -14,8 +17,7 @@ use windows::{
         System::{
             Com::{
                 CLSCTX_INPROC_SERVER, COINIT_APARTMENTTHREADED, CoCreateInstance, CoInitializeEx,
-                CoTaskMemAlloc, CoUninitialize,
-                StructuredStorage::{PROPVARIANT, PropVariantClear},
+                CoTaskMemAlloc, CoUninitialize, StructuredStorage::PROPVARIANT,
             },
             Variant::{VARENUM, VT_LPWSTR},
         },
@@ -49,19 +51,17 @@ const MAX_ARGUMENTS_LEN: usize = 32_768;
 /// A portable build must call it after `portable::enable`, which selects the
 /// portable AUMID.
 pub fn set_app_user_model_id() {
-    unsafe {
-        if let Err(e) = SetCurrentProcessExplicitAppUserModelID(PCWSTR(
-            HSTRING::from(portable::app_user_model_id()).as_ptr(),
-        )) {
-            log::warn!("Failed to set AppUserModelID: {e}");
-        }
+    let app_id = HSTRING::from(portable::app_user_model_id());
+    // SAFETY: `app_id` is a NUL-terminated wide string that outlives the call.
+    if let Err(e) = unsafe { SetCurrentProcessExplicitAppUserModelID(PCWSTR(app_id.as_ptr())) } {
+        log::warn!("Failed to set AppUserModelID: {e}");
     }
 }
 
 /// Build and apply the Windows taskbar Jump List
 ///
 /// Initializes COM for the duration of the update (balanced by a matching
-/// `CoUninitialize`) and delegates to the unsafe COM implementation. Any error
+/// `CoUninitialize`) and delegates to [`try_update_jump_list`]. Any error
 /// is logged and swallowed - a broken jump list must never crash the app.
 ///
 /// ### Arguments
@@ -69,7 +69,7 @@ pub fn set_app_user_model_id() {
 /// - `recent_files`: Ordered list of recently opened file paths
 pub fn update_windows_jump_list(windows_data: &[Vec<DockMenuTab>], recent_files: &[PathBuf]) {
     let _com = ComGuard::init();
-    if let Err(e) = unsafe { try_update_jump_list(windows_data, recent_files) } {
+    if let Err(e) = try_update_jump_list(windows_data, recent_files) {
         log::warn!("Failed to update Windows jump list: {e}");
     }
 }
@@ -91,6 +91,7 @@ impl ComGuard {
     /// ### Returns
     /// - `ComGuard`: A guard that calls `CoUninitialize` on drop when needed
     fn init() -> Self {
+        // SAFETY: the reserved pointer is `None`; a successful call is balanced on drop.
         let hr = unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED) };
         Self {
             initialized: hr.is_ok(),
@@ -102,6 +103,7 @@ impl Drop for ComGuard {
     /// Balance a successful `CoInitializeEx` call
     fn drop(&mut self) {
         if self.initialized {
+            // SAFETY: balances the successful `CoInitializeEx` call made by `init`.
             unsafe { CoUninitialize() };
         }
     }
@@ -168,21 +170,27 @@ fn filter_removed(destinations: Vec<Destination>, removed: &HashSet<String>) -> 
 /// ### Returns
 /// - `Ok(())`: The jump list was built and committed successfully
 /// - `Err(e)`: A COM call failed; the caller logs the error and continues
-unsafe fn try_update_jump_list(
+fn try_update_jump_list(
     windows_data: &[Vec<DockMenuTab>],
     recent_files: &[PathBuf],
 ) -> windows::core::Result<()> {
+    // SAFETY: the class id is a valid constant and no outer object is aggregated.
     let dest_list: ICustomDestinationList =
-        CoCreateInstance(&DestinationList, None, CLSCTX_INPROC_SERVER)?;
+        unsafe { CoCreateInstance(&DestinationList, None, CLSCTX_INPROC_SERVER) }?;
     // Associate this jump list with the app's taskbar button.
     let app_id = HSTRING::from(portable::app_user_model_id());
-    dest_list.SetAppID(PCWSTR(app_id.as_ptr()))?;
+    // SAFETY: `app_id` is a NUL-terminated wide string that outlives the call.
+    unsafe { dest_list.SetAppID(PCWSTR(app_id.as_ptr())) }?;
     let mut max_slots: u32 = 0;
-    let removed: IObjectArray = dest_list.BeginList(&mut max_slots)?;
-    let result = build_list(&dest_list, &removed, windows_data, recent_files)
-        .and_then(|()| dest_list.CommitList());
+    // SAFETY: `max_slots` is a valid out-pointer for the duration of the call.
+    let removed: IObjectArray = unsafe { dest_list.BeginList(&mut max_slots) }?;
+    let result = build_list(&dest_list, &removed, windows_data, recent_files).and_then(|()| {
+        // SAFETY: `CommitList` has no pointer arguments.
+        unsafe { dest_list.CommitList() }
+    });
     if result.is_err()
-        && let Err(e) = dest_list.AbortList()
+        // SAFETY: `AbortList` has no pointer arguments.
+        && let Err(e) = unsafe { dest_list.AbortList() }
     {
         log::debug!("Failed to abort jump list build: {e}");
     }
@@ -205,7 +213,7 @@ unsafe fn try_update_jump_list(
 /// ### Returns
 /// - `Ok(())`: Every section that may be shown was appended
 /// - `Err(e)`: A COM call failed; the caller aborts the build
-unsafe fn build_list(
+fn build_list(
     dest_list: &ICustomDestinationList,
     removed: &IObjectArray,
     windows_data: &[Vec<DockMenuTab>],
@@ -217,21 +225,23 @@ unsafe fn build_list(
     // ── Tasks ────────────────────────────────────────────────────────────────
     // "New Tab" and "New Window" launch a fresh Fulgur process with the
     // matching flag; it forwards the request to the running instance.
+    // SAFETY: the class id is a valid constant and no outer object is aggregated.
     let tasks: IObjectCollection =
-        CoCreateInstance(&EnumerableObjectCollection, None, CLSCTX_INPROC_SERVER)?;
-    tasks.AddObject(&make_shell_link(
-        &exe_hstr,
-        &["--new-tab"],
-        "Open a new tab",
-        "New Tab",
-    )?)?;
-    tasks.AddObject(&make_shell_link(
+        unsafe { CoCreateInstance(&EnumerableObjectCollection, None, CLSCTX_INPROC_SERVER) }?;
+    let new_tab = make_shell_link(&exe_hstr, &["--new-tab"], "Open a new tab", "New Tab")?;
+    // SAFETY: `new_tab` is a live COM object; the collection takes its own reference.
+    unsafe { tasks.AddObject(&new_tab) }?;
+    let new_window = make_shell_link(
         &exe_hstr,
         &["--new-window"],
         "Open a new window",
         "New Window",
-    )?)?;
-    dest_list.AddUserTasks(&tasks.cast::<IObjectArray>()?)?;
+    )?;
+    // SAFETY: `new_window` is a live COM object; the collection takes its own reference.
+    unsafe { tasks.AddObject(&new_window) }?;
+    let tasks: IObjectArray = tasks.cast()?;
+    // SAFETY: `tasks` is a live COM object for the duration of the call.
+    unsafe { dest_list.AddUserTasks(&tasks) }?;
 
     let removed = removed_arguments(removed);
 
@@ -287,7 +297,7 @@ unsafe fn build_list(
 /// ### Returns
 /// - `Ok(())`: The category was appended, skipped as empty, or denied
 /// - `Err(e)`: A COM call failed
-unsafe fn append_category(
+fn append_category(
     dest_list: &ICustomDestinationList,
     exe_hstr: &HSTRING,
     category: &str,
@@ -296,18 +306,24 @@ unsafe fn append_category(
     if destinations.is_empty() {
         return Ok(());
     }
+    // SAFETY: the class id is a valid constant and no outer object is aggregated.
     let col: IObjectCollection =
-        CoCreateInstance(&EnumerableObjectCollection, None, CLSCTX_INPROC_SERVER)?;
+        unsafe { CoCreateInstance(&EnumerableObjectCollection, None, CLSCTX_INPROC_SERVER) }?;
     for destination in destinations {
-        col.AddObject(&make_shell_link_raw(
+        let link = make_shell_link_raw(
             exe_hstr,
             &destination.arguments,
             &destination.name,
             &destination.name,
-        )?)?;
+        )?;
+        // SAFETY: `link` is a live COM object; the collection takes its own reference.
+        unsafe { col.AddObject(&link) }?;
     }
+    let col: IObjectArray = col.cast()?;
     let cat_name = HSTRING::from(category);
-    match dest_list.AppendCategory(PCWSTR(cat_name.as_ptr()), &col.cast::<IObjectArray>()?) {
+    // SAFETY: `cat_name` is a NUL-terminated wide string and `col` a live COM object;
+    // both outlive the call.
+    match unsafe { dest_list.AppendCategory(PCWSTR(cat_name.as_ptr()), &col) } {
         Err(e) if e.code() == E_ACCESSDENIED => {
             log::debug!("Jump list category \"{category}\" disabled by privacy settings");
             Ok(())
@@ -327,14 +343,17 @@ unsafe fn append_category(
 ///
 /// ### Returns
 /// - `HashSet<String>`: The argument strings of the removed shell links
-unsafe fn removed_arguments(removed: &IObjectArray) -> HashSet<String> {
-    let count = removed.GetCount().unwrap_or(0);
+fn removed_arguments(removed: &IObjectArray) -> HashSet<String> {
+    // SAFETY: `GetCount` has no caller-supplied pointer arguments.
+    let count = unsafe { removed.GetCount() }.unwrap_or(0);
     let mut buffer = vec![0u16; MAX_ARGUMENTS_LEN];
     (0..count)
         .filter_map(|i| {
-            let link: IShellLinkW = removed.GetAt(i).ok()?;
+            // SAFETY: `GetAt` checks the index and returns an owned `IShellLinkW` reference.
+            let link: IShellLinkW = unsafe { removed.GetAt(i) }.ok()?;
             buffer.fill(0);
-            link.GetArguments(&mut buffer).ok()?;
+            // SAFETY: `buffer` is writable and its length is passed along with it.
+            unsafe { link.GetArguments(&mut buffer) }.ok()?;
             let len = buffer.iter().position(|&c| c == 0).unwrap_or(buffer.len());
             Some(String::from_utf16_lossy(&buffer[..len]))
         })
@@ -360,7 +379,7 @@ unsafe fn removed_arguments(removed: &IObjectArray) -> HashSet<String> {
 /// ### Returns
 /// - `Ok(IShellLinkW)`: The configured shell link ready to be added to the jump list
 /// - `Err(e)`: A COM call failed
-unsafe fn make_shell_link(
+fn make_shell_link(
     exe_hstr: &HSTRING,
     args: &[&str],
     description: &str,
@@ -387,27 +406,32 @@ unsafe fn make_shell_link(
 /// ### Returns
 /// - `Ok(IShellLinkW)`: The configured shell link ready to be added to the jump list
 /// - `Err(e)`: A COM call failed
-unsafe fn make_shell_link_raw(
+fn make_shell_link_raw(
     exe_hstr: &HSTRING,
     arguments: &str,
     description: &str,
     title: &str,
 ) -> windows::core::Result<IShellLinkW> {
-    let link: IShellLinkW = CoCreateInstance(&ShellLink, None, CLSCTX_INPROC_SERVER)?;
-    link.SetPath(PCWSTR(exe_hstr.as_ptr()))?;
+    // SAFETY: the class id is a valid constant and no outer object is aggregated.
+    let link: IShellLinkW = unsafe { CoCreateInstance(&ShellLink, None, CLSCTX_INPROC_SERVER) }?;
+    // SAFETY: `exe_hstr` is a NUL-terminated wide string that outlives the call.
+    unsafe { link.SetPath(PCWSTR(exe_hstr.as_ptr())) }?;
     if !arguments.is_empty() {
         let args_hstr = HSTRING::from(arguments);
-        link.SetArguments(PCWSTR(args_hstr.as_ptr()))?;
+        // SAFETY: `args_hstr` is a NUL-terminated wide string that outlives the call.
+        unsafe { link.SetArguments(PCWSTR(args_hstr.as_ptr())) }?;
     }
     if !description.is_empty() {
         let desc_hstr = HSTRING::from(description);
-        link.SetDescription(PCWSTR(desc_hstr.as_ptr()))?;
+        // SAFETY: `desc_hstr` is a NUL-terminated wide string that outlives the call.
+        unsafe { link.SetDescription(PCWSTR(desc_hstr.as_ptr())) }?;
     }
     let prop_store: IPropertyStore = link.cast()?;
-    let mut pv = propvariant_from_str(title);
-    let set_result = prop_store.SetValue(&PKEY_TITLE, &pv);
-    let _ = prop_store.Commit();
-    PropVariantClear(&mut pv).ok();
+    let pv = propvariant_from_str(title);
+    // SAFETY: the key and `pv` are valid for the duration of the call; the store copies both.
+    let set_result = unsafe { prop_store.SetValue(&PKEY_TITLE, &pv) };
+    // SAFETY: `Commit` has no pointer arguments.
+    let _ = unsafe { prop_store.Commit() };
     set_result?;
     Ok(link)
 }
@@ -462,9 +486,8 @@ fn quote_windows_arg(arg: &str) -> String {
 
 /// Allocate a `VT_LPWSTR` `PROPVARIANT` from a Rust `&str`
 ///
-/// Copies the string into `CoTaskMem`-owned wide-string memory so that
-/// `PropVariantClear` can free it correctly. The caller is responsible for
-/// calling `PropVariantClear` on the returned value when it is no longer needed.
+/// Copies the string into `CoTaskMem`-owned wide-string memory, which the
+/// returned value releases through `PropVariantClear` when it is dropped.
 ///
 /// ### Arguments
 /// - `s`: The string to encode as a wide `PROPVARIANT`
@@ -472,17 +495,24 @@ fn quote_windows_arg(arg: &str) -> String {
 /// ### Returns
 /// - `PROPVARIANT`: A `VT_LPWSTR` variant owning a `CoTaskMem` allocation,
 ///   or a zeroed default if the allocation failed
-unsafe fn propvariant_from_str(s: &str) -> PROPVARIANT {
+fn propvariant_from_str(s: &str) -> PROPVARIANT {
     let wide: Vec<u16> = s.encode_utf16().chain(std::iter::once(0)).collect();
     let byte_len = wide.len() * std::mem::size_of::<u16>();
-    let ptr = CoTaskMemAlloc(byte_len).cast::<u16>();
+    // SAFETY: `CoTaskMemAlloc` accepts any size and returns null on failure.
+    let ptr = unsafe { CoTaskMemAlloc(byte_len) }.cast::<u16>();
     let mut pv = PROPVARIANT::default();
     if !ptr.is_null() {
-        std::ptr::copy_nonoverlapping(wide.as_ptr(), ptr, wide.len());
+        // SAFETY: `ptr` is a fresh, suitably aligned allocation of `byte_len` bytes,
+        // which is exactly `wide.len()` units, so it cannot overlap `wide`.
+        unsafe { std::ptr::copy_nonoverlapping(wide.as_ptr(), ptr, wide.len()) };
+        // SAFETY: the default variant is zeroed, so the struct arm of the union is
+        // initialized. The tag matches the pointer, whose ownership moves to `pv`.
         // Rust 2024: explicit `*` is required to deref through ManuallyDrop union
         // fields instead of relying on auto-deref (which is no longer applied).
-        (*pv.Anonymous.Anonymous).vt = VARENUM(VT_LPWSTR.0);
-        (*pv.Anonymous.Anonymous).Anonymous.pwszVal = PWSTR(ptr);
+        unsafe {
+            (*pv.Anonymous.Anonymous).vt = VARENUM(VT_LPWSTR.0);
+            (*pv.Anonymous.Anonymous).Anonymous.pwszVal = PWSTR(ptr);
+        }
     }
     pv
 }
@@ -511,16 +541,19 @@ mod tests {
     fn parse_args(args_line: &str) -> Vec<String> {
         let full = HSTRING::from(format!("fulgur.exe {args_line}"));
         let mut count = 0i32;
-        unsafe {
-            let argv = CommandLineToArgvW(PCWSTR(full.as_ptr()), &mut count);
-            assert!(!argv.is_null(), "CommandLineToArgvW failed");
-            let count = usize::try_from(count).expect("non-negative argument count");
-            let parsed = (1..count)
-                .map(|i| (*argv.add(i)).to_string().expect("valid UTF-16 argument"))
-                .collect();
-            let _ = LocalFree(Some(HLOCAL(argv.cast())));
-            parsed
-        }
+        // SAFETY: `full` is NUL-terminated and `count` is a valid out-pointer.
+        let argv = unsafe { CommandLineToArgvW(PCWSTR(full.as_ptr()), &mut count) };
+        assert!(!argv.is_null(), "CommandLineToArgvW failed");
+        let count = usize::try_from(count).expect("non-negative argument count");
+        let parsed = (1..count)
+            .map(|i| {
+                // SAFETY: `argv` holds `count` pointers to NUL-terminated wide strings.
+                unsafe { (*argv.add(i)).to_string() }.expect("valid UTF-16 argument")
+            })
+            .collect();
+        // SAFETY: `argv` was allocated by `CommandLineToArgvW` and is not used afterwards.
+        let _ = unsafe { LocalFree(Some(HLOCAL(argv.cast()))) };
+        parsed
     }
 
     /// Plain arguments without special characters are left unquoted.
