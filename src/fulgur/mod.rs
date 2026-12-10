@@ -14,13 +14,15 @@ pub mod window_manager;
 pub use lifecycle::WindowInit;
 
 use crate::fulgur::files::{
-    file_operations::PendingRemoteOpenOutcome, file_watcher::FileWatchState,
+    file_operations::{PendingRemoteOpenOutcome, QueuedSave},
+    file_watcher::FileWatchState,
 };
 use gpui_kit::component::{input::InputState, menu::PopupMenu};
 use gpui_kit::{Entity, FocusHandle, Pixels, Point, Subscription, WindowId};
 use settings::Settings;
 use std::{
-    collections::HashMap, collections::HashSet, path::PathBuf, sync::Arc, sync::atomic::AtomicBool,
+    collections::HashMap, collections::HashSet, collections::VecDeque, path::PathBuf, sync::Arc,
+    sync::atomic::AtomicBool,
 };
 use tab::{Tab, TabId};
 use ui::log_view::LogTailState;
@@ -96,6 +98,7 @@ pub struct Fulgur {
     last_failed_remote_open_url: Option<String>, // Last attempted remote URL kept for retry prefill after connection/open failures
     inflight_content_loads: HashSet<TabId>, // Restored remote tabs currently running a reconnect task
     inflight_saves: HashMap<TabId, PathBuf>, // Destination path of each background local-file write in flight, keyed by tab id; guards against overlapping saves and suppresses self-save watcher events
+    queued_saves: HashMap<TabId, VecDeque<QueuedSave>>, // Saves requested while the tab already had a local write in flight, run in order once it completes
     pending_save_tab_closes: HashSet<TabId>, // Tabs whose close request is waiting for a local background save to finish
     pending_save_close_action: Option<PendingSaveCloseAction>, // App/window close request waiting for every local background save in this window
     pending_initial_active_tab: Option<TabId>, // Active tab to re-activate after first render so dialogs can open safely
