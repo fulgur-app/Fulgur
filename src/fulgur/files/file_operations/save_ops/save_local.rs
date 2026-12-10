@@ -3,6 +3,7 @@ use super::super::{
 };
 use super::completion::{SaveCompletion, SavedSnapshot};
 use super::snapshot::SaveSnapshot;
+use crate::fulgur::ui::dialogs::lossy_save::LossySaveReason;
 use crate::fulgur::ui::dialogs::save_conflict::ConflictedFile;
 use crate::fulgur::ui::tabs::tab::TabId;
 use crate::fulgur::{
@@ -170,7 +171,7 @@ impl Fulgur {
             return;
         }
         if lossy_decode {
-            self.show_lossy_save_dialog(tab_id, &encoding, window, cx);
+            Self::show_lossy_save_dialog(tab_id, LossySaveReason::LossyDecode, window, cx);
             return;
         }
         // Both branches re-encode using the tab's stored encoding so
@@ -197,7 +198,12 @@ impl Fulgur {
                 let EncodedContents::Encoded(bytes) =
                     encode_for_save(&contents, &encoding, line_ending)
                 else {
-                    self.show_lossy_save_dialog(tab_id, &encoding, window, cx);
+                    Self::show_lossy_save_dialog(
+                        tab_id,
+                        LossySaveReason::Unrepresentable(encoding),
+                        window,
+                        cx,
+                    );
                     return;
                 };
                 let request = RemoteSaveRequest {
@@ -312,7 +318,12 @@ impl Fulgur {
             }
             Ok(LocalWriteOutcome::Unencodable(encoding)) => {
                 self.cancel_close_after_failed_local_save(completion.tab_id, cx);
-                self.show_lossy_save_dialog(completion.tab_id, &encoding, window, cx);
+                Self::show_lossy_save_dialog(
+                    completion.tab_id,
+                    LossySaveReason::Unrepresentable(encoding),
+                    window,
+                    cx,
+                );
                 cx.notify();
             }
             Err(e) => {
