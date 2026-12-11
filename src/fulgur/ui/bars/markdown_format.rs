@@ -1,3 +1,4 @@
+use super::markdown_line_marker::{LineMarker, plan_line_marker};
 use std::ops::Range;
 
 const CODE_FENCE: &str = "```";
@@ -13,8 +14,8 @@ pub(crate) enum MarkdownFormat {
         prefix: &'static str,
         suffix: &'static str,
     },
-    /// Insert the prefix at the start of every line the selection touches
-    LinePrefix(&'static str),
+    /// Give the marker to every line the selection touches, or remove it when they all carry it
+    LineMarker(LineMarker),
     /// Wrap the selection in a fenced code block whose fences sit on their own lines
     CodeBlock,
     /// Insert a thematic break on its own line, after a blank line
@@ -52,7 +53,7 @@ pub(crate) fn plan_markdown_edit(
         MarkdownFormat::Surround { prefix, suffix } => {
             plan_surround(text, selection, prefix, suffix)
         }
-        MarkdownFormat::LinePrefix(prefix) => plan_line_prefix(text, selection, prefix),
+        MarkdownFormat::LineMarker(marker) => plan_line_marker(text, selection, marker),
         MarkdownFormat::CodeBlock => plan_code_block(text, selection),
         MarkdownFormat::Separator => plan_separator(text, selection),
         MarkdownFormat::Table => plan_table(text, selection),
@@ -76,39 +77,6 @@ fn plan_surround(text: &str, selection: Range<usize>, prefix: &str, suffix: &str
         range: selection,
         replacement,
         selection: caret..caret,
-    }
-}
-
-/// Plan prefixing every line the selection touches, keeping the selection on the same text
-///
-/// ### Arguments
-/// - `text`: The whole buffer
-/// - `selection`: The selected UTF-8 byte range
-/// - `prefix`: The marker written at the start of each line
-///
-/// ### Returns
-/// - `MarkdownEdit`: The planned replacement
-fn plan_line_prefix(text: &str, selection: Range<usize>, prefix: &str) -> MarkdownEdit {
-    let block_start = line_start(text, selection.start);
-    let block_end = line_bounds(text, last_selected_offset(text, &selection)).end;
-    let block = &text[block_start..block_end];
-
-    let mut replacement = String::with_capacity(block.len() + prefix.len());
-    let mut line_count = 0;
-    for line in block.split_inclusive('\n') {
-        replacement.push_str(prefix);
-        replacement.push_str(line);
-        line_count += 1;
-    }
-    if block.is_empty() {
-        replacement.push_str(prefix);
-        line_count = 1;
-    }
-
-    MarkdownEdit {
-        range: block_start..block_end,
-        replacement,
-        selection: selection.start + prefix.len()..selection.end + prefix.len() * line_count,
     }
 }
 
@@ -246,7 +214,7 @@ fn previous_line_has_text(text: &str, line_start_offset: usize) -> bool {
 ///
 /// ### Returns
 /// - `usize`: The offset just after the previous line feed, or 0 on the first line
-fn line_start(text: &str, offset: usize) -> usize {
+pub(super) fn line_start(text: &str, offset: usize) -> usize {
     text[..offset].rfind('\n').map_or(0, |index| index + 1)
 }
 
@@ -258,7 +226,7 @@ fn line_start(text: &str, offset: usize) -> usize {
 ///
 /// ### Returns
 /// - `Range<usize>`: The line's content, excluding a trailing `\n` or `\r\n`
-fn line_bounds(text: &str, offset: usize) -> Range<usize> {
+pub(super) fn line_bounds(text: &str, offset: usize) -> Range<usize> {
     let start = line_start(text, offset);
     let end = text[start..]
         .find('\n')
@@ -279,7 +247,7 @@ fn line_bounds(text: &str, offset: usize) -> Range<usize> {
 ///
 /// ### Returns
 /// - `usize`: An offset on the last line the selection covers
-fn last_selected_offset(text: &str, selection: &Range<usize>) -> usize {
+pub(super) fn last_selected_offset(text: &str, selection: &Range<usize>) -> usize {
     if selection.end > selection.start && line_start(text, selection.end) == selection.end {
         selection.end - 1
     } else {
@@ -300,7 +268,7 @@ fn newline_of(text: &str) -> &'static str {
 
 #[cfg(test)]
 mod tests {
-    use super::{MarkdownFormat, plan_markdown_edit};
+    use super::{LineMarker, MarkdownFormat, plan_markdown_edit};
     use std::ops::Range;
 
     /// Plan an edit and apply it to a copy of `text`
@@ -341,9 +309,9 @@ mod tests {
         (edited, edit.selection.start)
     }
 
-    const HEADING_1: MarkdownFormat = MarkdownFormat::LinePrefix("# ");
-    const LIST: MarkdownFormat = MarkdownFormat::LinePrefix("- ");
-    const QUOTE: MarkdownFormat = MarkdownFormat::LinePrefix("> ");
+    const HEADING_1: MarkdownFormat = MarkdownFormat::LineMarker(LineMarker::Heading(1));
+    const LIST: MarkdownFormat = MarkdownFormat::LineMarker(LineMarker::Bullet);
+    const QUOTE: MarkdownFormat = MarkdownFormat::LineMarker(LineMarker::Quote);
 
     #[test]
     fn test_surround_wraps_selection_and_moves_cursor_after_suffix() {
@@ -358,7 +326,7 @@ mod tests {
     }
 
     #[test]
-    fn test_line_prefix_with_cursor_mid_line_prefixes_line_start() {
+    fn test_line_marker_with_cursor_mid_line_marks_line_start() {
         let edit = plan_markdown_edit("Hello world", 6..6, HEADING_1);
         assert_eq!(edit.range, 0..11);
         assert_eq!(edit.replacement, "# Hello world");
@@ -366,18 +334,18 @@ mod tests {
     }
 
     #[test]
-    fn test_line_prefix_only_touches_the_cursor_line() {
+    fn test_line_marker_only_touches_the_cursor_line() {
         let (text, _) = apply("intro\nHello world\noutro", 12..12, HEADING_1);
         assert_eq!(text, "intro\n# Hello world\noutro");
     }
 
     #[test]
-    fn test_line_prefix_on_empty_buffer_inserts_marker() {
+    fn test_line_marker_on_empty_buffer_inserts_marker() {
         assert_eq!(apply_with_cursor("", 0..0, LIST), ("- ".to_string(), 2));
     }
 
     #[test]
-    fn test_line_prefix_prefixes_every_selected_line() {
+    fn test_line_marker_marks_every_selected_line() {
         assert_eq!(
             apply("a\nb\nc", 0..5, LIST),
             ("- a\n- b\n- c".to_string(), "a\n- b\n- c".to_string())
@@ -385,7 +353,7 @@ mod tests {
     }
 
     #[test]
-    fn test_line_prefix_covers_partially_selected_lines() {
+    fn test_line_marker_covers_partially_selected_lines() {
         assert_eq!(
             apply("one\ntwo\nthree", 2..5, LIST),
             ("- one\n- two\nthree".to_string(), "e\n- t".to_string())
@@ -393,13 +361,13 @@ mod tests {
     }
 
     #[test]
-    fn test_line_prefix_skips_line_where_selection_ends_at_its_start() {
+    fn test_line_marker_skips_line_where_selection_ends_at_its_start() {
         let (text, _) = apply("a\nb\n", 0..2, LIST);
         assert_eq!(text, "- a\nb\n");
     }
 
     #[test]
-    fn test_line_prefix_keeps_crlf_line_endings() {
+    fn test_line_marker_keeps_crlf_line_endings() {
         let (text, _) = apply("a\r\nb", 0..4, QUOTE);
         assert_eq!(text, "> a\r\n> b");
     }
