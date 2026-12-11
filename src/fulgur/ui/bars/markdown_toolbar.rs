@@ -1,6 +1,7 @@
 use crate::fulgur::{
     Fulgur,
     ui::bars::markdown_format::{MarkdownFormat, plan_markdown_edit},
+    ui::bars::markdown_line_marker::LineMarker,
     ui::components_utils::{
         MARKDOWN_BAR_BUTTON_SIZE, MARKDOWN_BAR_HEIGHT, bar_close_section, button_factory,
     },
@@ -249,7 +250,11 @@ impl MarkdownToolbar {
                             cx.theme().border,
                         )
                         .on_click(cx.listener(|this, _, window, cx| {
-                            this.apply_format(MarkdownFormat::LinePrefix("# "), window, cx);
+                            this.apply_format(
+                                MarkdownFormat::LineMarker(LineMarker::Heading(1)),
+                                window,
+                                cx,
+                            );
                         })),
                     )
                     .child(
@@ -260,7 +265,11 @@ impl MarkdownToolbar {
                             cx.theme().border,
                         )
                         .on_click(cx.listener(|this, _, window, cx| {
-                            this.apply_format(MarkdownFormat::LinePrefix("## "), window, cx);
+                            this.apply_format(
+                                MarkdownFormat::LineMarker(LineMarker::Heading(2)),
+                                window,
+                                cx,
+                            );
                         })),
                     )
                     .child(
@@ -271,7 +280,11 @@ impl MarkdownToolbar {
                             cx.theme().border,
                         )
                         .on_click(cx.listener(|this, _, window, cx| {
-                            this.apply_format(MarkdownFormat::LinePrefix("### "), window, cx);
+                            this.apply_format(
+                                MarkdownFormat::LineMarker(LineMarker::Heading(3)),
+                                window,
+                                cx,
+                            );
                         })),
                     )
                     .child(
@@ -282,7 +295,11 @@ impl MarkdownToolbar {
                             cx.theme().border,
                         )
                         .on_click(cx.listener(|this, _, window, cx| {
-                            this.apply_format(MarkdownFormat::LinePrefix("#### "), window, cx);
+                            this.apply_format(
+                                MarkdownFormat::LineMarker(LineMarker::Heading(4)),
+                                window,
+                                cx,
+                            );
                         })),
                     )
                     .child(
@@ -293,7 +310,11 @@ impl MarkdownToolbar {
                             cx.theme().border,
                         )
                         .on_click(cx.listener(|this, _, window, cx| {
-                            this.apply_format(MarkdownFormat::LinePrefix("##### "), window, cx);
+                            this.apply_format(
+                                MarkdownFormat::LineMarker(LineMarker::Heading(5)),
+                                window,
+                                cx,
+                            );
                         })),
                     ),
             )
@@ -309,7 +330,11 @@ impl MarkdownToolbar {
                             cx.theme().border,
                         )
                         .on_click(cx.listener(|this, _, window, cx| {
-                            this.apply_format(MarkdownFormat::LinePrefix("- "), window, cx);
+                            this.apply_format(
+                                MarkdownFormat::LineMarker(LineMarker::Bullet),
+                                window,
+                                cx,
+                            );
                         })),
                     )
                     .child(
@@ -320,7 +345,11 @@ impl MarkdownToolbar {
                             cx.theme().border,
                         )
                         .on_click(cx.listener(|this, _, window, cx| {
-                            this.apply_format(MarkdownFormat::LinePrefix("1. "), window, cx);
+                            this.apply_format(
+                                MarkdownFormat::LineMarker(LineMarker::Numbered),
+                                window,
+                                cx,
+                            );
                         })),
                     )
                     .child(
@@ -331,7 +360,11 @@ impl MarkdownToolbar {
                             cx.theme().border,
                         )
                         .on_click(cx.listener(|this, _, window, cx| {
-                            this.apply_format(MarkdownFormat::LinePrefix("- [ ] "), window, cx);
+                            this.apply_format(
+                                MarkdownFormat::LineMarker(LineMarker::Task),
+                                window,
+                                cx,
+                            );
                         })),
                     ),
             )
@@ -347,7 +380,11 @@ impl MarkdownToolbar {
                             cx.theme().border,
                         )
                         .on_click(cx.listener(|this, _, window, cx| {
-                            this.apply_format(MarkdownFormat::LinePrefix("> "), window, cx);
+                            this.apply_format(
+                                MarkdownFormat::LineMarker(LineMarker::Quote),
+                                window,
+                                cx,
+                            );
                         })),
                     )
                     .child(
@@ -438,7 +475,7 @@ impl MarkdownToolbar {
 #[cfg(all(test, feature = "gpui-test-support"))]
 mod tests {
     #[cfg(feature = "gpui-test-support")]
-    use super::{MarkdownFormat, MarkdownToolbar};
+    use super::{LineMarker, MarkdownFormat, MarkdownToolbar};
 
     #[cfg(feature = "gpui-test-support")]
     use crate::fulgur::Fulgur;
@@ -639,7 +676,7 @@ mod tests {
                 .expect("expected active editor tab");
 
             toolbar.update(cx, |bar, cx| {
-                bar.apply_format(MarkdownFormat::LinePrefix("- "), window, cx);
+                bar.apply_format(MarkdownFormat::LineMarker(LineMarker::Bullet), window, cx);
             });
 
             let text = active_content_text(&fulgur, cx, |content| content.text().to_string());
