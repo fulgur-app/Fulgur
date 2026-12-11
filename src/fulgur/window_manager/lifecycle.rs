@@ -1,11 +1,14 @@
-use super::{WindowManager, mount::mount_fulgur_window};
+use super::{
+    WindowManager,
+    mount::{fulgur_window_options, mount_fulgur_window},
+};
 use crate::fulgur::WindowInit;
 use crate::fulgur::shared_state::{AppNotification, SharedAppState};
 use crate::fulgur::ui::dialogs::application_close::CloseScope;
 use crate::fulgur::ui::tabs::tab::TabId;
 use crate::fulgur::{Fulgur, PendingSaveCloseAction};
 use gpui_kit::component::notification::NotificationType;
-use gpui_kit::{App, AsyncApp, Context, Entity, Window, WindowOptions};
+use gpui_kit::{App, AsyncApp, Context, DisplayId, Entity, Window, WindowBounds};
 
 impl Fulgur {
     /// Run the guarded window-close lifecycle for an in-app close action.
@@ -219,7 +222,7 @@ fn spawn_new_window(
 ) {
     cx.to_async()
         .spawn(async move |cx| {
-            if let Err(error) = open_registered_window(init, on_registered, cx).await {
+            if let Err(error) = open_registered_window(init, None, on_registered, cx).await {
                 log::error!("Failed to open a new window: {error}");
                 cx.update(|cx| {
                     cx.global::<SharedAppState>()
@@ -237,6 +240,8 @@ fn spawn_new_window(
 ///
 /// ### Arguments
 /// - `init`: How the new window populates its tabs
+/// - `placement`: The bounds and display of a restored window; `None` lets the platform
+///   place the window
 /// - `on_registered`: Runs with the new window's `Fulgur` once it is registered
 /// - `cx`: The async application context
 ///
@@ -247,18 +252,14 @@ fn spawn_new_window(
 /// - `Ok(())`: The window is open and active
 /// - `Err(E)`: The window could not be opened, so `on_registered` never ran, or could not be
 ///   activated
-async fn open_registered_window(
+pub async fn open_registered_window(
     init: WindowInit,
+    placement: Option<(WindowBounds, Option<DisplayId>)>,
     on_registered: impl FnOnce(&Entity<Fulgur>, &mut App) + 'static,
     cx: &mut AsyncApp,
 ) -> anyhow::Result<()> {
-    let window_options = WindowOptions {
-        #[cfg(target_os = "linux")]
-        window_decorations: Some(gpui_kit::WindowDecorations::Client),
-        ..gpui_kit::component::TitleBar::window_options()
-    };
     let window = cx
-        .open_window(window_options, move |window, cx| {
+        .open_window(fulgur_window_options(placement), move |window, cx| {
             mount_fulgur_window(window, cx, init, on_registered).1
         })
         .await?;
