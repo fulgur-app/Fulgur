@@ -482,21 +482,18 @@ pub fn allow_server_foreground(connection: &File) {
 #[cfg(test)]
 mod tests {
     use super::{PeerUser, peer_user};
-    use std::process::{Command, Stdio};
+
+    /// A process id past the end of any process id table, so it never resolves
+    ///
+    /// The id of an exited process resolves the same way once the last handle to it
+    /// is closed. Spawning and waiting for a real child cannot reproduce that
+    /// reliably: another process (antivirus, console host) may still hold a handle
+    /// to it, and a parallel test may be handed the freed id.
+    const RELEASED_PID: u32 = 0xFFFF_FFFC;
 
     #[test]
-    fn test_peer_user_reports_an_exited_process() {
-        let mut child = Command::new("cmd")
-            .args(["/c", "exit"])
-            .stdout(Stdio::null())
-            .spawn()
-            .unwrap();
-        let pid = child.id();
-        child.wait().unwrap();
-        // Closing the last handle releases the process object, so its id resolves to nothing.
-        drop(child);
-
-        let peer = peer_user(pid);
+    fn test_peer_user_reports_a_released_process_id_as_exited() {
+        let peer = peer_user(RELEASED_PID);
 
         assert!(matches!(peer, PeerUser::Exited), "got {peer:?}");
     }

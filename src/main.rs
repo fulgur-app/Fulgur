@@ -551,36 +551,14 @@ async fn create_window(
     window_index: usize,
     saved_bounds: Option<&fulgur::state::SerializedWindowBounds>,
 ) -> anyhow::Result<()> {
-    let (window_bounds, display_id) = match saved_bounds {
-        Some(saved) => {
-            let (bounds, display_id) = cx.update(|cx| saved.restore_placement(cx));
-            (Some(bounds), display_id)
-        }
-        None => (None, None),
-    };
-    let window_options = gpui_kit::WindowOptions {
-        window_bounds,
-        display_id,
-        #[cfg(target_os = "linux")]
-        app_id: Some(fulgur::utils::portable::window_app_id().to_string()),
-        #[cfg(target_os = "linux")]
-        window_decorations: Some(gpui_kit::WindowDecorations::Client),
-        ..gpui_kit::component::TitleBar::window_options()
-    };
-    let window = cx
-        .open_window(window_options, move |window, cx| {
-            fulgur::window_manager::mount_fulgur_window(
-                window,
-                cx,
-                fulgur::WindowInit::Restore(window_index),
-                |_, _| {},
-            )
-            .1
-        })
-        .await?;
-    window.update(cx, |_, window, _| {
-        window.activate_window();
-    })?;
+    let placement = saved_bounds.map(|saved| cx.update(|cx| saved.restore_placement(cx)));
+    fulgur::window_manager::open_registered_window(
+        fulgur::WindowInit::Restore(window_index),
+        placement,
+        |_, _| {},
+        cx,
+    )
+    .await?;
     // Files can only open once the window's `Root` is mounted: a file that is already
     // open with unsaved changes prompts through a dialog, which the `Root` hosts.
     cx.update(fulgur::Fulgur::deliver_external_open_requests);
