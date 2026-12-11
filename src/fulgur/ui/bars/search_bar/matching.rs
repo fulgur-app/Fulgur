@@ -32,7 +32,7 @@ pub(super) fn rebuild_lowercase_text(
     }
     for (original_start, ch) in text.char_indices() {
         let lowered_start = lowercase_text_scratch.len();
-        lowercase_text_scratch.extend(ch.to_lowercase());
+        lowercase_text_scratch.extend(search_lowercase(ch));
         let lowered_end = lowercase_text_scratch.len();
         if lowered_end - lowered_start != ch.len_utf8() {
             length_changes_scratch.push(LengthChange {
@@ -45,15 +45,67 @@ pub(super) fn rebuild_lowercase_text(
     }
 }
 
+/// Which end of a match an offset marks, deciding how an offset inside a multi-character
+/// lowercase expansion maps back to the original text
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum MatchBoundary {
+    /// Rounds down to the start of the expanded original character
+    Start,
+    /// Rounds up to the end of the expanded original character
+    End,
+}
+
+/// Map a character to the lowercase form case-insensitive search compares
+///
+/// The mapping is context-free so the searched text and the query, both lowercased one
+/// character at a time, always agree. The final sigma `\u{3C2}` folds to `\u{3C3}` like
+/// Unicode case folding does, so `\u{3A3}`, `\u{3C3}` and `\u{3C2}` all match each other.
+///
+/// ### Arguments
+/// - `ch`: The character to map
+///
+/// ### Returns
+/// - `ToLowercase`: The characters `ch` is compared as
+fn search_lowercase(ch: char) -> std::char::ToLowercase {
+    const FINAL_SIGMA: char = '\u{3C2}';
+    const SIGMA: char = '\u{3C3}';
+    if ch == FINAL_SIGMA {
+        SIGMA.to_lowercase()
+    } else {
+        ch.to_lowercase()
+    }
+}
+
+/// Lowercase a query the way `rebuild_lowercase_text` lowercases the searched text
+///
+/// `str::to_lowercase` applies context rules (a word-final `\u{3A3}` becomes `\u{3C2}`)
+/// that the per-character text mapping cannot, so the query must not go through it.
+///
+/// ### Arguments
+/// - `query`: The query to lowercase
+///
+/// ### Returns
+/// - `String`: The query with every character replaced by its search lowercase form
+pub(super) fn lowercase_query(query: &str) -> String {
+    query.chars().flat_map(search_lowercase).collect()
+}
+
 /// Map a char-boundary offset in the lowercased text back to the original text.
 ///
 /// ### Arguments
 /// - `lowered_offset`: A char-boundary byte offset in the lowercased text
 /// - `length_changes`: The length-changing characters, sorted by offset
+/// - `boundary`: Which end of a match the offset marks; an offset strictly inside a
+///   multi-character expansion maps to the start of its original character for
+///   `MatchBoundary::Start` and to its end for `MatchBoundary::End`
 ///
 /// ### Returns
 /// - `usize`: The matching byte offset in the original text
-pub(super) fn lowered_to_original(lowered_offset: usize, length_changes: &[LengthChange]) -> usize {
+pub(super) fn lowered_to_original(
+    lowered_offset: usize,
+    length_changes: &[LengthChange],
+    boundary: MatchBoundary,
+) -> usize {
     let changes_started =
         length_changes.partition_point(|change| change.lowered_start <= lowered_offset);
     let Some(change) = changes_started
@@ -62,10 +114,12 @@ pub(super) fn lowered_to_original(lowered_offset: usize, length_changes: &[Lengt
     else {
         return lowered_offset;
     };
-    if lowered_offset < change.lowered_end {
-        change.original_start
-    } else {
+    if lowered_offset >= change.lowered_end {
         change.original_end + (lowered_offset - change.lowered_end)
+    } else if lowered_offset > change.lowered_start && boundary == MatchBoundary::End {
+        change.original_end
+    } else {
+        change.original_start
     }
 }
 
@@ -136,7 +190,7 @@ pub(super) fn find_matches_with_scratch(
     let search_query: Cow<str> = if match_case {
         Cow::Borrowed(query)
     } else {
-        Cow::Owned(query.to_lowercase())
+        Cow::Owned(lowercase_query(query))
     };
 
     let mut start_pos = 0;
@@ -149,8 +203,14 @@ pub(super) fn find_matches_with_scratch(
             (scan_from + search_start, scan_from + search_end)
         } else {
             (
-                scan_from + lowered_to_original(search_start, length_changes_scratch),
-                scan_from + lowered_to_original(search_end, length_changes_scratch),
+                scan_from
+                    + lowered_to_original(
+                        search_start,
+                        length_changes_scratch,
+                        MatchBoundary::Start,
+                    ),
+                scan_from
+                    + lowered_to_original(search_end, length_changes_scratch, MatchBoundary::End),
             )
         };
         if match_whole_word {
@@ -190,7 +250,7 @@ pub(super) fn max_match_chars(query: &str) -> usize {
     query
         .chars()
         .count()
-        .max(query.to_lowercase().chars().count())
+        .max(lowercase_query(query).chars().count())
 }
 
 /// Advance a scan cursor past the character starting at `pos`, staying on a char boundary.
