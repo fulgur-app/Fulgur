@@ -1,7 +1,6 @@
 use super::form_state::{
-    DeviceKeyEdit, ProfileFormState, apply_device_key_edit, build_profile_from_form,
-    discard_device_key_rollback, optional_text, read_device_key_edit, rollback_device_key,
-    snapshot_device_key_for_rollback,
+    ProfileFormState, apply_device_key_edit, build_profile_from_form, discard_device_key_rollback,
+    optional_text, rollback_device_key,
 };
 use super::validation::{should_warn_for_http_url, validate_form, validate_url};
 use crate::fulgur::Fulgur;
@@ -73,15 +72,7 @@ fn handle_test_connection_internal(
         );
         return;
     }
-    let device_key_edit = read_device_key_edit(state, cx);
-    // Snapshot the existing key before any write so Cancel can restore it.
-    if matches!(
-        device_key_edit,
-        DeviceKeyEdit::Set(_) | DeviceKeyEdit::Clear
-    ) {
-        snapshot_device_key_for_rollback(state);
-    }
-    if let Err(e) = apply_device_key_edit(&state.profile_id, &device_key_edit) {
+    if let Err(e) = apply_device_key_edit(state, cx) {
         log::error!("Failed to save device API key for ping: {e}");
         window.push_notification(
             (
@@ -160,8 +151,7 @@ fn handle_save_internal(
         );
         return;
     }
-    let device_key_edit = read_device_key_edit(state, cx);
-    if let Err(e) = apply_device_key_edit(&state.profile_id, &device_key_edit) {
+    if let Err(e) = apply_device_key_edit(state, cx) {
         log::error!("Failed to save device API key: {e}");
         window.push_notification(
             (

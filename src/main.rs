@@ -590,14 +590,27 @@ async fn create_window(
 #[cfg(all(test, target_os = "macos"))]
 mod tests {
     use super::{
-        LaunchForward, has_url_scheme, is_launcher_flag, is_read_only_requested, launch_forward,
-        url_to_path,
+        Assets, LaunchForward, has_url_scheme, is_launcher_flag, is_read_only_requested,
+        launch_forward, url_to_path,
     };
+    use gpui_kit::AssetSource;
+    use gpui_kit::component::{IconName, IconNamed};
     use std::{
         ffi::{OsStr, OsString},
         os::unix::ffi::OsStrExt,
     };
     use tempfile::TempDir;
+
+    #[test]
+    fn password_toggle_icons_are_embedded() {
+        for icon in [IconName::Eye, IconName::EyeOff] {
+            let path = icon.path();
+            assert!(
+                Assets.load(&path).expect("load icon").is_some(),
+                "{path} is missing from assets/icons"
+            );
+        }
+    }
 
     /// Build a command line from string slices.
     ///

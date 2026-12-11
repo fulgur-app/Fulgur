@@ -4,8 +4,7 @@ use super::{
 use crate::fulgur::Fulgur;
 use crate::fulgur::settings::ServerProfile;
 use crate::fulgur::ui::sheets::edit_profile::form_state::{
-    ProfileFormState, apply_device_key_edit, gpui_tests::make_form_state, read_device_key_edit,
-    snapshot_device_key_for_rollback,
+    ProfileFormState, apply_device_key_edit, gpui_tests::make_form_state,
 };
 use crate::fulgur::utils::crypto_helper::{
     load_device_api_key_from_keychain, save_device_api_key_to_keychain,
@@ -14,7 +13,9 @@ use crate::test_support::{
     dispatch_dialog_action, has_active_dialog, open_rendered_window, setup_test_globals_with,
 };
 use gpui_kit::base::actions::{Cancel, Confirm};
-use gpui_kit::{Entity, TestAppContext, VisualTestContext};
+use gpui_kit::component::WindowExt;
+use gpui_kit::test::TestWindowExt;
+use gpui_kit::{App, Entity, TestAppContext, VisualTestContext, Window};
 use std::sync::Arc;
 
 const TYPED_KEY: &str = "typed-key";
@@ -82,16 +83,14 @@ fn open_form(
     })
 }
 
-/// Write the typed device key the way the Test connection button does, snapshot first.
+/// Write the typed device key the way the Test connection button does.
 ///
 /// ### Arguments
 /// - `visual_cx`: The visual test context of the window hosting the form.
 /// - `state`: The form state whose device key is written.
 fn write_key_as_test_connection(visual_cx: &mut VisualTestContext, state: &ProfileFormState) {
     visual_cx.update(|_window, cx| {
-        snapshot_device_key_for_rollback(state);
-        apply_device_key_edit(&state.profile_id, &read_device_key_edit(state, cx))
-            .expect("test-connection write");
+        apply_device_key_edit(state, cx).expect("test-connection write");
     });
 }
 
@@ -275,4 +274,153 @@ fn confirmed_delete_removes_the_profile_without_restoring_its_key(cx: &mut TestA
 
     assert!(find_profile(&fulgur, &mut visual_cx, id).is_none());
     assert_eq!(stored_key(id), None);
+}
+
+/// Open a window and show the profile sheet in it.
+///
+/// ### Arguments
+/// - `existing`: The profile to edit, or `None` to open the sheet in Add mode.
+/// - `cx`: The test application context.
+///
+/// ### Returns
+/// - `(Entity<Fulgur>, VisualTestContext)`: The Fulgur entity and its visual test context.
+fn open_profile_sheet(
+    existing: Option<ServerProfile>,
+    cx: &mut TestAppContext,
+) -> (Entity<Fulgur>, VisualTestContext) {
+    let profile_id = existing.as_ref().map(|profile| profile.id.clone());
+    let (fulgur, mut visual_cx) = open_window_with_profile(existing, cx);
+    visual_cx.update(|window, cx| {
+        fulgur.update(cx, |fulgur, cx| {
+            fulgur.open_edit_profile_sheet(profile_id.as_deref(), window, cx);
+        });
+    });
+    visual_cx.run_until_parked();
+    (fulgur, visual_cx)
+}
+
+/// Edit a profile whose key is `ORIGINAL_KEY` through the real sheet, then save it.
+///
+/// ### Arguments
+/// - `profile_id`: The id of the profile, owning its keychain entry.
+/// - `edit`: The clicks and typing to perform before Save is clicked.
+/// - `cx`: The test application context.
+///
+/// ### Returns
+/// - `Some(String)`: The key stored once the sheet is saved.
+/// - `None`: No key is stored once the sheet is saved.
+fn key_saved_through_sheet(
+    profile_id: &str,
+    edit: impl FnOnce(&mut Window, &mut App),
+    cx: &mut TestAppContext,
+) -> Option<String> {
+    save_device_api_key_to_keychain(profile_id, Some(ORIGINAL_KEY)).expect("seed keychain");
+    let (_fulgur, mut visual_cx) =
+        open_profile_sheet(Some(inactive_profile(profile_id, "Server")), cx);
+    visual_cx.update(|window, cx| {
+        window.render_frame(cx);
+        edit(window, cx);
+        window.click("save-edit-profile", cx);
+    });
+    visual_cx.run_until_parked();
+    assert!(
+        !visual_cx.update(WindowExt::has_active_sheet),
+        "saving must close the sheet"
+    );
+    let stored = stored_key(profile_id);
+    save_device_api_key_to_keychain(profile_id, None).expect("clean keychain");
+    stored
+}
+
+#[gpui_kit::test]
+fn key_typed_after_a_plain_click_is_saved_alone(cx: &mut TestAppContext) {
+    let stored = key_saved_through_sheet(
+        "sheet-key-typed",
+        |window, cx| {
+            window.click("edit-profile-device-key", cx);
+            window.input(TYPED_KEY, cx);
+        },
+        cx,
+    );
+    assert_eq!(stored.as_deref(), Some(TYPED_KEY));
+}
+
+#[gpui_kit::test]
+fn empty_device_key_field_keeps_the_saved_key(cx: &mut TestAppContext) {
+    let stored = key_saved_through_sheet("sheet-key-kept", |_window, _cx| {}, cx);
+    assert_eq!(stored.as_deref(), Some(ORIGINAL_KEY));
+}
+
+#[gpui_kit::test]
+fn remove_switch_deletes_the_saved_key(cx: &mut TestAppContext) {
+    let stored = key_saved_through_sheet(
+        "sheet-key-removed",
+        |window, cx| window.click("edit-profile-remove-key", cx),
+        cx,
+    );
+    assert_eq!(stored, None);
+}
+
+#[gpui_kit::test]
+fn emptying_the_field_after_a_test_connection_saves_the_original_key(cx: &mut TestAppContext) {
+    let id = "handlers-save-emptied";
+    let (fulgur, mut visual_cx) =
+        open_window_with_profile(Some(inactive_profile(id, "Server")), cx);
+    save_device_api_key_to_keychain(id, Some(ORIGINAL_KEY)).expect("seed keychain");
+    let state = open_form(&mut visual_cx, id, false, "Server", "");
+    write_key_as_test_connection(&mut visual_cx, &state);
+    assert_eq!(stored_key(id).as_deref(), Some(TYPED_KEY));
+
+    visual_cx.update(|window, cx| {
+        state
+            .device_key_input
+            .update(cx, |input, cx| input.set_value("", window, cx));
+        handle_save(&fulgur, &state, window, cx);
+    });
+
+    assert_eq!(stored_key(id).as_deref(), Some(ORIGINAL_KEY));
+    save_device_api_key_to_keychain(id, None).expect("clean keychain");
+}
+
+/// Open the profile sheet and check that its device key starts masked and can be revealed.
+///
+/// ### Arguments
+/// - `existing`: The profile to edit, or `None` to open the sheet in Add mode.
+/// - `cx`: The test application context.
+fn assert_device_key_is_masked_until_revealed(
+    existing: Option<ServerProfile>,
+    cx: &mut TestAppContext,
+) {
+    let (_fulgur, mut visual_cx) = open_profile_sheet(existing, cx);
+
+    visual_cx.update(|window, cx| {
+        window.render_frame(cx);
+        assert_eq!(
+            window.find("toggle-mask").label(),
+            Some("Show password"),
+            "the device key must start masked"
+        );
+        window.click("toggle-mask", cx);
+    });
+    visual_cx.run_until_parked();
+
+    visual_cx.update(|window, cx| {
+        window.render_frame(cx);
+        assert_eq!(
+            window.find("toggle-mask").label(),
+            Some("Hide password"),
+            "the toggle must reveal the device key"
+        );
+    });
+}
+
+#[gpui_kit::test]
+fn device_key_is_masked_until_revealed_when_adding_a_profile(cx: &mut TestAppContext) {
+    assert_device_key_is_masked_until_revealed(None, cx);
+}
+
+#[gpui_kit::test]
+fn device_key_is_masked_until_revealed_when_editing_a_profile(cx: &mut TestAppContext) {
+    let profile = inactive_profile("masked-device-key", "Masked");
+    assert_device_key_is_masked_until_revealed(Some(profile), cx);
 }
