@@ -162,9 +162,7 @@ mod tests {
 mod gpui_tests {
     use super::validate_form;
     use crate::fulgur::settings::ServerProfile;
-    use crate::fulgur::ui::sheets::edit_profile::form_state::{
-        DEVICE_KEY_PLACEHOLDER, gpui_tests::make_form_state,
-    };
+    use crate::fulgur::ui::sheets::edit_profile::form_state::gpui_tests::make_form_state;
     use crate::test_support::{open_inert_window, setup_test_globals_with};
     use gpui_kit::TestAppContext;
 
@@ -269,7 +267,7 @@ mod gpui_tests {
                     case.name,
                     case.url,
                     case.email,
-                    DEVICE_KEY_PLACEHOLDER,
+                    "",
                     false,
                     false,
                     window,

@@ -16,6 +16,8 @@ pub(super) fn render_form_body(state: &Arc<ProfileFormState>, cx: &App) -> impl 
     let dedup_for_switch = Arc::clone(&state.is_deduplication);
     let activate_checked = *state.is_active.lock();
     let dedup_checked = *state.is_deduplication.lock();
+    let remove_key_for_switch = Arc::clone(&state.remove_device_key);
+    let remove_key_checked = *state.remove_device_key.lock();
 
     v_flex()
         .gap_4()
@@ -41,14 +43,33 @@ pub(super) fn render_form_body(state: &Arc<ProfileFormState>, cx: &App) -> impl 
         .child(field_label("Email", cx))
         .child(Input::new(&state.email_input))
         .child(field_label("Device Key", cx))
-        .child(Input::new(&state.device_key_input))
+        .child(
+            Input::new(&state.device_key_input)
+                .id("edit-profile-device-key")
+                .mask_toggle(),
+        )
         .when(!state.is_new, |el| {
             el.child(
                 div()
                     .text_xs()
                     .text_color(cx.theme().muted_foreground)
                     .child(
-                        "Device key is stored in the system keychain. Leave the placeholder to keep the existing key.",
+                        "Device key is stored in the system keychain. Type a new key to replace it.",
+                    ),
+            )
+            .child(
+                h_flex()
+                    .w_full()
+                    .justify_between()
+                    .items_center()
+                    .gap_3()
+                    .child(field_label("Remove the saved key", cx))
+                    .child(
+                        Switch::new("edit-profile-remove-key")
+                            .checked(remove_key_checked)
+                            .on_click(move |val: &bool, _window, _cx| {
+                                *remove_key_for_switch.lock() = *val;
+                            }),
                     ),
             )
         })

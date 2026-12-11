@@ -8,7 +8,7 @@ use crate::fulgur::{
     settings::{MAX_PROFILES, new_profile_id},
     utils::crypto_helper::public_key_fingerprint,
 };
-use form_state::{DEVICE_KEY_PLACEHOLDER, KeyRollback, ProfileFormState};
+use form_state::{KeyRollback, ProfileFormState};
 use gpui_kit::component::{
     Sizable, WindowExt,
     button::{Button, ButtonVariants},
@@ -112,12 +112,13 @@ impl Fulgur {
                 .default_value(initial_email)
         });
         let device_key_input = cx.new(|cx| {
-            if is_new {
-                InputState::new(window, cx).placeholder(DEVICE_KEY_PLACEHOLDER)
-            } else {
-                InputState::new(window, cx)
-                    .default_value(SharedString::from(DEVICE_KEY_PLACEHOLDER))
-            }
+            InputState::new(window, cx)
+                .masked(true)
+                .placeholder(if is_new {
+                    "Device key"
+                } else {
+                    "Leave empty to keep the saved key"
+                })
         });
 
         let state = Arc::new(ProfileFormState {
@@ -129,6 +130,7 @@ impl Fulgur {
             device_key_input,
             is_active: Arc::new(Mutex::new(initial_active)),
             is_deduplication: Arc::new(Mutex::new(initial_dedup)),
+            remove_device_key: Arc::new(Mutex::new(false)),
             device_key_rollback: Arc::new(Mutex::new(KeyRollback::NoWrite)),
             own_key_fingerprint,
         });
