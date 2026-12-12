@@ -6,11 +6,12 @@ use gpui_kit::component::input::InputState;
 use gpui_kit::{App, Entity};
 use parking_lot::Mutex;
 use std::sync::Arc;
+use zeroize::Zeroizing;
 
 /// Rollback state for a Test-connection keychain write.
 pub(super) enum KeyRollback {
     NoWrite,
-    Written(Option<String>),
+    Written(Option<Zeroizing<String>>),
 }
 
 /// Form state shared between the sheet body, the Test connection button, and the Save handler.
@@ -160,7 +161,10 @@ fn snapshot_device_key_for_rollback(state: &ProfileFormState) {
 pub(super) fn rollback_device_key(state: &ProfileFormState) -> anyhow::Result<()> {
     let mut rollback = state.device_key_rollback.lock();
     if let KeyRollback::Written(previous) = &*rollback {
-        save_device_api_key_to_keychain(&state.profile_id, previous.as_deref())?;
+        save_device_api_key_to_keychain(
+            &state.profile_id,
+            previous.as_ref().map(|key| key.as_str()),
+        )?;
     }
     *rollback = KeyRollback::NoWrite;
     Ok(())
@@ -378,8 +382,9 @@ pub(super) mod gpui_tests {
             );
             apply_device_key_edit(&state, cx).expect("test-connection write");
             finish(&state);
-            *result_out.lock() =
-                load_device_api_key_from_keychain(&profile_id).expect("read keychain");
+            *result_out.lock() = load_device_api_key_from_keychain(&profile_id)
+                .expect("read keychain")
+                .map(|key| key.as_str().to_owned());
             save_device_api_key_to_keychain(&profile_id, None).expect("clean keychain");
             cx.new(|_| EmptyView)
         });

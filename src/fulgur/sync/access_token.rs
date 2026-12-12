@@ -6,6 +6,7 @@ use fulgur_common::api::sync::AccessTokenResponse;
 use parking_lot::{Condvar, Mutex, MutexGuard};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
+use zeroize::Zeroizing;
 
 /// Maximum time a thread waits for another thread's in-flight token refresh to complete before giving up.
 const REFRESH_WAIT_TIMEOUT: Duration = Duration::from_secs(30);
@@ -161,9 +162,10 @@ fn request_access_token(
     };
     let token_url = format!("{server_url}/api/token");
     log::debug!("Requesting JWT access token from server");
+    let authorization = Zeroizing::new(format!("Bearer {}", device_api_key.as_str()));
     let mut response = http_agent
         .post(&token_url)
-        .header("Authorization", &format!("Bearer {device_api_key}"))
+        .header("Authorization", authorization.as_str())
         .header("X-User-Email", email)
         .send("")
         .map_err(|e| handle_ureq_error(e, "Failed to obtain access token"))?;

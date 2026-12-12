@@ -96,35 +96,96 @@ fn env_var_is_truthy(name: &str) -> bool {
     )
 }
 
-/// Determines whether keychain operations should use the in-memory backend.
+/// Inputs of the keychain backend decision, read once from the process environment.
+#[derive(Debug, Clone, Copy, Default)]
+struct KeychainEnvironment {
+    force_real: bool,      //`FULGUR_USE_REAL_KEYCHAIN` is truthy
+    force_in_memory: bool, //`FULGUR_DISABLE_KEYCHAIN` is truthy
+    ci: bool,              //`CI` is truthy
+    test_binary: bool,     //Running as a `cargo test` binary of this crate
+    debug_build: bool,     //Compiled with `debug_assertions`
+}
+
+impl KeychainEnvironment {
+    /// Reads the keychain backend inputs from the current process.
+    ///
+    /// ### Returns
+    /// - `KeychainEnvironment`: The snapshot of env vars and build/test flags.
+    fn current() -> Self {
+        Self {
+            force_real: env_var_is_truthy("FULGUR_USE_REAL_KEYCHAIN"),
+            force_in_memory: env_var_is_truthy("FULGUR_DISABLE_KEYCHAIN"),
+            ci: env_var_is_truthy("CI"),
+            test_binary: cfg!(test)
+                || std::env::current_exe().is_ok_and(|exe| is_cargo_test_binary(&exe)),
+            debug_build: cfg!(debug_assertions),
+        }
+    }
+}
+
+/// Why keychain operations were diverted to the in-memory backend.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum InMemoryKeychainReason {
+    TestBinary,
+    EnvOverride(&'static str),
+}
+
+/// Decides whether keychain operations should use the in-memory backend.
 ///
-/// This avoids interactive keychain prompts during `cargo test` and in CI.
-/// Set `FULGUR_USE_REAL_KEYCHAIN=1` to force real keychain access.
-///
+/// ### Description
 /// Precedence:
 /// 1. `FULGUR_USE_REAL_KEYCHAIN=1` always forces the real keychain backend.
-/// 2. `FULGUR_DISABLE_KEYCHAIN=1` forces the in-memory backend.
-/// 3. `CI=1` forces the in-memory backend.
-/// 4. Unit tests of this crate (`cfg(test)`) use the in-memory backend.
-/// 5. Test binary heuristics (see [`is_cargo_test_binary`]) use the in-memory backend.
+/// 2. Test binaries (`cfg(test)` or the [`is_cargo_test_binary`] layout) use
+///    the in-memory backend, which avoids interactive keychain prompts.
+/// 3. `FULGUR_DISABLE_KEYCHAIN=1` forces the in-memory backend.
+/// 4. `CI=1` forces the in-memory backend in debug builds only, so a release
+///    build launched from a shell exporting `CI` keeps its keys persistent.
+///
+/// ### Arguments
+/// - `env`: The environment snapshot to evaluate.
+///
+/// ### Returns
+/// - `Some(InMemoryKeychainReason)`: Use in-memory storage, for that reason.
+/// - `None`: Use the platform keychain backend.
+fn in_memory_keychain_reason(env: KeychainEnvironment) -> Option<InMemoryKeychainReason> {
+    if env.force_real {
+        return None;
+    }
+    if env.test_binary {
+        return Some(InMemoryKeychainReason::TestBinary);
+    }
+    if env.force_in_memory {
+        return Some(InMemoryKeychainReason::EnvOverride(
+            "FULGUR_DISABLE_KEYCHAIN",
+        ));
+    }
+    if env.ci && env.debug_build {
+        return Some(InMemoryKeychainReason::EnvOverride("CI"));
+    }
+    None
+}
+
+/// Determines whether keychain operations should use the in-memory backend.
 ///
 /// ### Returns
 /// - `true`: Use in-memory keychain storage.
 /// - `false`: Use the platform keychain backend.
 pub(super) fn should_use_in_memory_keychain() -> bool {
-    if env_var_is_truthy("FULGUR_USE_REAL_KEYCHAIN") {
-        return false;
+    match in_memory_keychain_reason(KeychainEnvironment::current()) {
+        Some(InMemoryKeychainReason::EnvOverride(variable)) => {
+            static WARN_ONCE: Once = Once::new();
+            WARN_ONCE.call_once(|| {
+                log::warn!(
+                    "Keychain disabled by the {variable} environment variable: private keys and \
+                     device API keys are kept in memory only and will be lost on exit. \
+                     Set FULGUR_USE_REAL_KEYCHAIN=1 to use the system keychain."
+                );
+            });
+            true
+        }
+        Some(InMemoryKeychainReason::TestBinary) => true,
+        None => false,
     }
-    if env_var_is_truthy("FULGUR_DISABLE_KEYCHAIN") {
-        return true;
-    }
-    if env_var_is_truthy("CI") {
-        return true;
-    }
-    if cfg!(test) {
-        return true;
-    }
-    std::env::current_exe().is_ok_and(|exe| is_cargo_test_binary(&exe))
 }
 
 /// Checks whether an executable path looks like a binary emitted by `cargo test`.
@@ -204,8 +265,81 @@ pub(super) fn load_from_in_memory_keychain(user: &str) -> Option<String> {
 
 #[cfg(test)]
 mod tests {
-    use super::is_cargo_test_binary;
+    use super::{
+        InMemoryKeychainReason, KeychainEnvironment, in_memory_keychain_reason,
+        is_cargo_test_binary,
+    };
     use std::path::Path;
+
+    #[test]
+    fn ci_in_a_release_build_keeps_the_platform_keychain() {
+        let env = KeychainEnvironment {
+            ci: true,
+            ..KeychainEnvironment::default()
+        };
+        assert_eq!(in_memory_keychain_reason(env), None);
+    }
+
+    #[test]
+    fn ci_in_a_debug_build_uses_the_in_memory_keychain() {
+        let env = KeychainEnvironment {
+            ci: true,
+            debug_build: true,
+            ..KeychainEnvironment::default()
+        };
+        assert_eq!(
+            in_memory_keychain_reason(env),
+            Some(InMemoryKeychainReason::EnvOverride("CI"))
+        );
+    }
+
+    #[test]
+    fn disable_keychain_applies_to_release_builds() {
+        let env = KeychainEnvironment {
+            force_in_memory: true,
+            ..KeychainEnvironment::default()
+        };
+        assert_eq!(
+            in_memory_keychain_reason(env),
+            Some(InMemoryKeychainReason::EnvOverride(
+                "FULGUR_DISABLE_KEYCHAIN"
+            ))
+        );
+    }
+
+    #[test]
+    fn test_binaries_use_the_in_memory_keychain_without_an_env_override() {
+        let env = KeychainEnvironment {
+            test_binary: true,
+            ci: true,
+            debug_build: true,
+            ..KeychainEnvironment::default()
+        };
+        assert_eq!(
+            in_memory_keychain_reason(env),
+            Some(InMemoryKeychainReason::TestBinary)
+        );
+    }
+
+    #[test]
+    fn use_real_keychain_overrides_every_other_input() {
+        let env = KeychainEnvironment {
+            force_real: true,
+            force_in_memory: true,
+            ci: true,
+            test_binary: true,
+            debug_build: true,
+        };
+        assert_eq!(in_memory_keychain_reason(env), None);
+    }
+
+    #[test]
+    fn plain_environment_uses_the_platform_keychain() {
+        assert_eq!(
+            in_memory_keychain_reason(KeychainEnvironment::default()),
+            None
+        );
+    }
 
     #[test]
     fn classic_deps_layout_is_a_test_binary() {

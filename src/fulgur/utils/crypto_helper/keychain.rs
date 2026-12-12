@@ -127,7 +127,8 @@ pub fn load_private_key_from_keychain(
     load_from_keychain(&private_key_user(profile_id)).map(|opt| opt.map(Zeroizing::new))
 }
 
-/// Loads a profile's device API key from the keychain.
+/// Loads a profile's device API key from the keychain, wrapped in `Zeroizing`
+/// to ensure the key material is zeroed when dropped.
 ///
 /// ### Arguments
 /// - `profile_id`: The profile id used to namespace the keychain entry.
@@ -137,11 +138,13 @@ pub fn load_private_key_from_keychain(
 ///   missing entry.
 ///
 /// ### Returns
-/// - `Ok(Some(String))`: The device API key when present.
+/// - `Ok(Some(Zeroizing<String>))`: The device API key when present.
 /// - `Ok(None)`: The keychain has no entry for this profile.
 /// - `Err(anyhow::Error)`: If the keychain access failed.
-pub fn load_device_api_key_from_keychain(profile_id: &str) -> anyhow::Result<Option<String>> {
-    load_from_keychain(&device_api_key_user(profile_id))
+pub fn load_device_api_key_from_keychain(
+    profile_id: &str,
+) -> anyhow::Result<Option<Zeroizing<String>>> {
+    load_from_keychain(&device_api_key_user(profile_id)).map(|opt| opt.map(Zeroizing::new))
 }
 
 /// Loads a value from the keychain
