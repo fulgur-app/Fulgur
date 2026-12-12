@@ -1,0 +1,8 @@
+mod baseline;
+mod persistence;
+mod settings_language;
+mod text_replacement;
+
+pub use text_replacement::{
+    replace_editor_range, replace_editor_text, replace_editor_text_undoable,
+};

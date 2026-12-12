@@ -1,0 +1,206 @@
+use super::super::{
+    CsvViewMode, EditorTab, Jump, TabLocation, hex_color_provider, local_file_title,
+};
+use crate::fulgur::languages::supported_languages::{
+    SupportedLanguage, language_from_rope, language_registry_name,
+};
+use crate::fulgur::settings::EditorSettings;
+use crate::fulgur::ui::components_utils::UNTITLED;
+use gpui_kit::component::input::{DocumentColorProvider, Position};
+use gpui_kit::{App, Window};
+use std::path::PathBuf;
+use std::rc::Rc;
+
+impl EditorTab {
+    /// Update the editor's display settings. Tab size cannot be changed after `EditorState` creation.
+    ///
+    /// ### Arguments
+    /// - `window`: The window context
+    /// - `cx`: The application context
+    /// - `settings`: The settings for the input state
+    pub fn update_settings(
+        &mut self,
+        window: &mut Window,
+        cx: &mut App,
+        settings: &EditorSettings,
+    ) {
+        let large_file = self.large_file;
+        self.content.update(cx, |input_state, cx| {
+            input_state.set_line_number(settings.show_line_numbers, window, cx);
+            input_state.set_indent_guides(settings.show_indent_guides && !large_file, window, cx);
+            input_state.set_soft_wrap(settings.soft_wrap && !large_file, window, cx);
+            input_state.set_show_whitespaces(settings.show_whitespaces && !large_file, window, cx);
+            input_state.set_auto_close(settings.auto_close_pairs, window, cx);
+            input_state.set_smart_indent(settings.smart_indent, window, cx);
+        });
+        self.set_highlight_colors(cx, settings.highlight_colors);
+    }
+
+    /// Switch a live tab into large-file mode, as if it had been opened large.
+    ///
+    /// ### Arguments
+    /// - `window`: The window context
+    /// - `cx`: The application context
+    pub fn enter_large_file_mode(&mut self, window: &mut Window, cx: &mut App) {
+        if self.large_file {
+            return;
+        }
+        self.set_highlight_colors(cx, false);
+        self.large_file = true;
+        self.original_content_hash = 0;
+        self.csv_view_mode = CsvViewMode::Text;
+        self.csv_table = None;
+        let plain_registry_name = language_registry_name(&SupportedLanguage::Plain).to_string();
+        self.content.update(cx, |input_state, cx| {
+            input_state.set_highlighter(plain_registry_name, cx);
+            input_state.set_folding(false, window, cx);
+            input_state.set_indent_guides(false, window, cx);
+            input_state.set_soft_wrap(false, window, cx);
+            input_state.set_show_whitespaces(false, window, cx);
+            input_state.refresh(cx);
+        });
+    }
+
+    /// Turn document color swatches on or off on the live `EditorState`.
+    ///
+    /// ### Arguments
+    /// - `cx`: The application context
+    /// - `enabled`: Whether color swatches should be shown
+    ///
+    /// [`NoColorProvider`]: super::super::hex_color_provider::NoColorProvider
+    pub(crate) fn set_highlight_colors(&mut self, cx: &mut App, enabled: bool) {
+        let enabled = enabled && !self.large_file && !self.log_view;
+        if enabled == self.highlight_colors {
+            return;
+        }
+        self.highlight_colors = enabled;
+        self.content.update(cx, |state, cx| {
+            state.lsp_mut().document_color_provider = Some(if enabled {
+                Rc::new(hex_color_provider::ColorHighlightProvider) as Rc<dyn DocumentColorProvider>
+            } else {
+                Rc::new(hex_color_provider::NoColorProvider)
+            });
+            state.refresh(cx);
+        });
+    }
+
+    /// Replace the subscription that keeps `modified` in sync with the content entity.
+    ///
+    /// ### Arguments
+    /// - `subscription`: The new subscription to the content entity
+    pub(crate) fn set_content_subscription(&mut self, subscription: gpui_kit::Subscription) {
+        self.content_subscription = Some(subscription);
+    }
+
+    /// Get suggested filename for "Save as..." dialog
+    ///
+    /// ### Returns
+    /// - `Some(String)`: The suggested filename
+    /// - `None`: If the title is UNTITLED
+    pub fn get_suggested_filename(&self) -> Option<String> {
+        let title = self.title.trim();
+        if title.is_empty() || title.starts_with(UNTITLED) {
+            None
+        } else {
+            Some(crate::fulgur::utils::sanitize::sanitize_filename(title))
+        }
+    }
+
+    /// Get the file name used when sharing this tab with another device
+    ///
+    /// ### Returns
+    /// - `String`: The on-disk file name, the tab title, or `UNTITLED` when the
+    ///   title is still a default one
+    pub fn share_file_name(&self) -> String {
+        self.file_path()
+            .and_then(|path| path.file_name())
+            .and_then(std::ffi::OsStr::to_str)
+            .map(ToString::to_string)
+            .or_else(|| self.get_suggested_filename())
+            .unwrap_or_else(|| UNTITLED.to_string())
+    }
+
+    /// Whether this tab's title can be renamed by the user.
+    ///
+    /// ### Returns
+    /// - `bool`: `true` when the tab has no associated file
+    pub fn is_renameable(&self) -> bool {
+        !self.location.has_backing_file()
+    }
+
+    /// Point the tab at a local file, taking its name as title and
+    /// re-detecting the language from it
+    ///
+    /// ### Arguments
+    /// - `path`: The local file the tab now stands for
+    /// - `cx`: The application context
+    pub fn retarget_local(&mut self, path: PathBuf, cx: &mut App) {
+        self.title = local_file_title(&path);
+        self.location = TabLocation::Local(path);
+        self.update_language(cx);
+    }
+
+    /// Update the language/syntax highlighting based on the file extension
+    ///
+    /// ### Arguments
+    /// - `cx`: The application context
+    pub fn update_language(&mut self, cx: &mut App) {
+        if let Some(path) = self.location.local_path() {
+            let file_name = path.file_name().and_then(|n| n.to_str()).unwrap_or("");
+            let language = self.detect_language(file_name, cx);
+            self.force_language(cx, language);
+        }
+    }
+
+    /// Detect the language for a file name, reading the buffer only when the extension is
+    /// ambiguous and then only its leading bytes
+    ///
+    /// ### Arguments
+    /// - `file_name`: The file name the language is detected from
+    /// - `cx`: The application context
+    ///
+    /// ### Returns
+    /// - `SupportedLanguage`: The detected language
+    pub fn detect_language(&self, file_name: &str, cx: &App) -> SupportedLanguage {
+        language_from_rope(file_name, self.content.read(cx).text())
+    }
+
+    /// Force the language/syntax highlighting based on the file extension.
+    ///
+    /// ### Arguments
+    /// - `cx`: The application context
+    /// - `language`: The language to force
+    pub fn force_language(&mut self, cx: &mut App, language: SupportedLanguage) {
+        if self.language == language {
+            return;
+        }
+        self.language = language;
+        if self.large_file {
+            return;
+        }
+        let registry_name = language_registry_name(&language).to_string();
+        self.content.update(cx, |state, cx| {
+            state.set_highlighter(registry_name, cx);
+            state.refresh(cx);
+        });
+    }
+
+    /// Jump to a specific line, unfolding any folded region that hides it
+    ///
+    /// ### Arguments
+    /// - `window`: The window context
+    /// - `cx`: The application context
+    /// - `jump`: The jump to perform
+    pub fn jump_to_line(&mut self, window: &mut Window, cx: &mut App, jump: Jump) {
+        let target = Position {
+            line: jump.line,
+            character: jump.character.unwrap_or(0),
+        };
+        self.content.update(cx, |input_state, cx| {
+            input_state.unfold_at(target, cx);
+            input_state.set_cursor_position(target, window, cx);
+            input_state.focus(window, cx);
+            cx.notify();
+        });
+    }
+}
