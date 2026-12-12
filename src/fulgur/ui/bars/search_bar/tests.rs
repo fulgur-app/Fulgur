@@ -1,6 +1,6 @@
 use super::SearchMatch;
 use super::matching::{
-    apply_replacements, find_matches, find_matches_with_scratch, first_match_from,
+    MatchBoundary, apply_replacements, find_matches, find_matches_with_scratch, first_match_from,
     lowered_to_original, max_match_chars, offset_after_replacements, rebuild_lowercase_text,
 };
 use core::prelude::v1::test;
@@ -632,14 +632,24 @@ fn test_lowercase_rebuild_records_only_the_length_changing_characters() {
 ///
 /// ### Arguments
 /// - `text`: The original source text
+/// - `boundary`: Which end of a match the offsets mark, deciding where a byte inside a
+///   multi-character expansion maps
 ///
 /// ### Returns
 /// - `Vec<usize>`: The original byte offset of every lowercased byte, plus the text end
-fn dense_lowered_to_original_map(text: &str) -> Vec<usize> {
+fn dense_lowered_to_original_map(text: &str, boundary: MatchBoundary) -> Vec<usize> {
     let mut offsets = Vec::new();
     for (original_offset, ch) in text.char_indices() {
-        let lowered_len: usize = ch.to_lowercase().map(char::len_utf8).sum();
-        offsets.extend(std::iter::repeat_n(original_offset, lowered_len));
+        let mut lowered_char_offset = 0;
+        for lowered_ch in ch.to_lowercase() {
+            let mapped = if lowered_char_offset > 0 && boundary == MatchBoundary::End {
+                original_offset + ch.len_utf8()
+            } else {
+                original_offset
+            };
+            offsets.extend(std::iter::repeat_n(mapped, lowered_ch.len_utf8()));
+            lowered_char_offset += lowered_ch.len_utf8();
+        }
     }
     offsets.push(text.len());
     offsets
@@ -651,22 +661,58 @@ fn test_lowered_to_original_agrees_with_a_dense_map_across_unicode() {
         .filter(|ch| !ch.to_lowercase().eq(std::iter::once(*ch)))
         .flat_map(|ch| [ch, 'x'])
         .collect();
-    let dense = dense_lowered_to_original_map(&text);
     let mut lowercase_text = String::new();
     let mut length_changes = Vec::new();
 
     rebuild_lowercase_text(&text, &mut lowercase_text, &mut length_changes);
 
-    assert_eq!(dense.len(), lowercase_text.len() + 1);
-    for (lowered_offset, expected) in dense.iter().enumerate() {
-        if lowercase_text.is_char_boundary(lowered_offset) {
+    for boundary in [MatchBoundary::Start, MatchBoundary::End] {
+        let dense = dense_lowered_to_original_map(&text, boundary);
+        assert_eq!(dense.len(), lowercase_text.len() + 1);
+        for (lowered_offset, expected) in dense.iter().enumerate() {
+            if lowercase_text.is_char_boundary(lowered_offset) {
+                assert_eq!(
+                    lowered_to_original(lowered_offset, &length_changes, boundary),
+                    *expected,
+                    "{boundary:?} lowered offset {lowered_offset} must map like the dense map"
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn test_find_matches_case_insensitive_matches_every_sigma_form() {
+    let upper = "\u{39F}\u{394}\u{39F}\u{3A3}";
+    let lower_final = "\u{3BF}\u{3B4}\u{3BF}\u{3C2}";
+    let lower_medial = "\u{3BF}\u{3B4}\u{3BF}\u{3C3}";
+    for query in [upper, lower_final, lower_medial] {
+        for word in [upper, lower_final, lower_medial] {
+            let text = format!("{word} x");
+            let ranges: Vec<(usize, usize)> = find_matches(&text, query, false, true)
+                .iter()
+                .map(|search_match| (search_match.start, search_match.end))
+                .collect();
             assert_eq!(
-                lowered_to_original(lowered_offset, &length_changes),
-                *expected,
-                "lowered offset {lowered_offset} must map like the dense map"
+                ranges,
+                vec![(0, word.len())],
+                "query {query:?} must find {word:?} case-insensitively"
             );
         }
     }
+}
+
+#[test]
+fn test_find_matches_case_insensitive_end_inside_expansion_covers_the_character() {
+    // `\u{130}` lowercases to `i` + U+0307, so a match of `i` ends inside its expansion.
+    let text = "\u{130}stanbul";
+    let matches = find_matches(text, "i", false, false);
+    let ranges: Vec<(usize, usize)> = matches
+        .iter()
+        .map(|search_match| (search_match.start, search_match.end))
+        .collect();
+    assert_eq!(ranges, vec![(0, '\u{130}'.len_utf8())]);
+    assert_eq!(apply_replacements(&matches, text, "x"), "xstanbul");
 }
 
 #[test]
