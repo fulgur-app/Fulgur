@@ -15,6 +15,9 @@ use parking_lot::Mutex;
 use std::collections::HashSet;
 use std::sync::Arc;
 
+/// Longest share id accepted from the server; Fulgurant issues 36-character UUIDs.
+const MAX_SHARE_ID_LEN: usize = 64;
+
 /// Outcome of fetching a share through the profile's claim set.
 pub enum ClaimedFetch {
     /// The id was already claimed: the share is queued, being decrypted,
@@ -42,6 +45,45 @@ fn is_permanent_fetch_failure(error: &SynchronizationError) -> bool {
         error,
         SynchronizationError::ShareTooLarge { .. } | SynchronizationError::InvalidResponse(_)
     )
+}
+
+/// Check that a server-supplied share id is safe to place in a URL path segment.
+///
+/// ### Arguments
+/// - `id`: The share id announced by the server
+///
+/// ### Returns
+/// - `true`: The id is 1 to `MAX_SHARE_ID_LEN` ASCII letters, digits, `-` or `_`
+/// - `false`: The id is empty, too long, or holds a character that could alter
+///   the request path, query or fragment
+fn is_valid_share_id(id: &str) -> bool {
+    !id.is_empty()
+        && id.len() <= MAX_SHARE_ID_LEN
+        && id
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_'))
+}
+
+/// Build the URL of a share, refusing ids that do not match the expected format.
+///
+/// ### Arguments
+/// - `server_url`: The profile's server base URL
+/// - `id`: The share id announced by the server
+///
+/// ### Errors
+/// - Returns `SynchronizationError::InvalidResponse` if `id` is not a valid share id.
+///
+/// ### Returns
+/// - `Ok(String)`: The `/api/v2/shares/{id}` URL on the server
+/// - `Err(SynchronizationError)`: The server announced a malformed share id
+fn share_url(server_url: &str, id: &str) -> Result<String, SynchronizationError> {
+    if !is_valid_share_id(id) {
+        log::error!("Refusing malformed share id announced by the server: {id:?}");
+        return Err(SynchronizationError::InvalidResponse(
+            "The server announced a malformed share id".to_string(),
+        ));
+    }
+    Ok(format!("{server_url}/api/v2/shares/{id}"))
 }
 
 /// Claim a share id, then download the share unless it was already claimed.
@@ -107,15 +149,17 @@ pub fn rejected_share_notification(
 ///   used to size the response body cap
 ///
 /// ### Errors
-/// - Returns a `SynchronizationError` if the profile has no server URL, the
-///   authentication token cannot be obtained, the HTTP request fails, the share
-///   is missing, or the response is invalid or too large.
+/// - Returns a `SynchronizationError` if the profile has no server URL, `id` is
+///   malformed, the authentication token cannot be obtained, the HTTP request
+///   fails, the share is missing, or the response is invalid, too large, or
+///   carries another share id.
 ///
 /// ### Returns
 /// - `Ok(SharedFileResponse)`: The share content, left intact server-side, with
 ///   `file_name` sanitized against path traversal and control characters
-/// - `Err(SynchronizationError)`: If the request failed, the share is gone,
-///   the response was invalid, or it exceeded the cap (`ShareTooLarge`)
+/// - `Err(SynchronizationError)`: If the id is malformed, the request failed,
+///   the share is gone, the response was invalid or for another share, or it
+///   exceeded the cap (`ShareTooLarge`)
 pub fn fetch_share_by_id(
     profile: &ServerProfile,
     token_state: &Arc<TokenStateManager>,
@@ -126,10 +170,10 @@ pub fn fetch_share_by_id(
     let Some(server_url) = profile.server_url.clone() else {
         return Err(SynchronizationError::ServerUrlMissing);
     };
-    let share_url = format!("{server_url}/api/v2/shares/{id}");
+    let url = share_url(&server_url, id)?;
     let mut response = with_valid_token(profile, token_state, http_agent, |token| {
         http_agent
-            .get(&share_url)
+            .get(&url)
             .header("Authorization", &format!("Bearer {token}"))
             .call()
             .map_err(|e| handle_ureq_error(e, "Failed to fetch share by id"))
@@ -152,6 +196,15 @@ pub fn fetch_share_by_id(
         log::error!("Failed to parse share response body for id {id}: {e}");
         SynchronizationError::InvalidResponse(e.to_string())
     })?;
+    if share.id != id {
+        log::error!(
+            "Share response for id {id} carries id {:?}; refusing it",
+            share.id
+        );
+        return Err(SynchronizationError::InvalidResponse(
+            "The server returned a different share than the one requested".to_string(),
+        ));
+    }
     share.file_name = sanitize_filename(&share.file_name);
     Ok(share)
 }
@@ -165,9 +218,9 @@ pub fn fetch_share_by_id(
 /// - `id`: The share identifier to acknowledge
 ///
 /// ### Errors
-/// - Returns a `SynchronizationError` if the profile has no server URL, the
-///   authentication token cannot be obtained, or the HTTP request fails with a
-///   status other than 204 or 404.
+/// - Returns a `SynchronizationError` if the profile has no server URL, `id` is
+///   malformed, the authentication token cannot be obtained, or the HTTP request
+///   fails with a status other than 204 or 404.
 ///
 /// ### Returns
 /// - `Ok(())`: The share was acknowledged, or was already gone (404)
@@ -181,7 +234,7 @@ pub fn acknowledge_share_download(
     let Some(server_url) = profile.server_url.clone() else {
         return Err(SynchronizationError::ServerUrlMissing);
     };
-    let ack_url = format!("{server_url}/api/v2/shares/{id}/successful");
+    let ack_url = format!("{}/successful", share_url(&server_url, id)?);
     with_valid_token(profile, token_state, http_agent, |token| {
         match http_agent
             .post(&ack_url)
@@ -278,6 +331,42 @@ mod tests {
         });
         assert!(matches!(outcome, ClaimedFetch::Rejected(_)));
         assert!(claimed.lock().contains("a"));
+    }
+
+    #[test]
+    fn a_uuid_share_id_is_valid() {
+        assert!(is_valid_share_id("0f8e4c1a-9b2d-4e6f-8a1b-3c5d7e9f0a2b"));
+        assert!(is_valid_share_id("share_01"));
+    }
+
+    #[test]
+    fn a_share_id_that_could_alter_the_url_is_invalid() {
+        for id in [
+            "",
+            "../devices",
+            "a/b",
+            "a?token=x",
+            "a#frag",
+            "a%2F",
+            "a.b",
+            "a b",
+            "a\nb",
+        ] {
+            assert!(!is_valid_share_id(id), "{id:?} must be refused");
+        }
+        assert!(!is_valid_share_id(&"a".repeat(MAX_SHARE_ID_LEN + 1)));
+        assert!(is_valid_share_id(&"a".repeat(MAX_SHARE_ID_LEN)));
+    }
+
+    #[test]
+    fn a_malformed_share_id_never_becomes_a_url() {
+        let error = share_url("https://sync.example", "../devices").unwrap_err();
+        assert!(matches!(error, SynchronizationError::InvalidResponse(_)));
+        assert!(is_permanent_fetch_failure(&error));
+        assert_eq!(
+            share_url("https://sync.example", "abc-123").unwrap(),
+            "https://sync.example/api/v2/shares/abc-123"
+        );
     }
 
     #[test]
