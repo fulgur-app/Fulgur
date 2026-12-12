@@ -103,7 +103,9 @@ fn write_key_as_test_connection(visual_cx: &mut VisualTestContext, state: &Profi
 /// - `Some(String)`: The stored key.
 /// - `None`: No key is stored.
 fn stored_key(profile_id: &str) -> Option<String> {
-    load_device_api_key_from_keychain(profile_id).expect("read keychain")
+    load_device_api_key_from_keychain(profile_id)
+        .expect("read keychain")
+        .map(|key| key.as_str().to_owned())
 }
 
 /// Look up a profile in the window's settings.
