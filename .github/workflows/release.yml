@@ -158,6 +158,23 @@ jobs:
           rm certificate.p12
           echo "KEYCHAIN_PASSWORD=$KEYCHAIN_PASSWORD" >> "$GITHUB_ENV"
 
+      # cargo-packager 0.11.8 downloads AppRun into its tool cache with mode 0764 and
+      # copies it into the AppDir as 0744, which the appimagetool bundled in
+      # linuxdeploy-plugin-appimage's `continuous` build rejects since 2026-12-01
+      # ("needs at least mode 0755"). cargo-packager skips tools already cached, so
+      # seeding the same file as 0755 makes the AppDir copy executable by everyone.
+      # Drop this step once a cargo-packager release sets a 0755 mode itself.
+      - name: Seed executable AppRun for cargo-packager (Linux)
+        if: matrix.platform == 'linux'
+        env:
+          ARCH: ${{ matrix.arch }}
+        run: |
+          TOOLS_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/.cargo-packager/AppImage"
+          mkdir -p "$TOOLS_DIR"
+          curl -fsSL --retry 3 -o "$TOOLS_DIR/AppRun-${ARCH}" \
+            "https://github.com/tauri-apps/binary-releases/releases/download/apprun-old/AppRun-${ARCH}"
+          chmod 0755 "$TOOLS_DIR/AppRun-${ARCH}"
+
       - name: Build and package
         shell: bash
         env:
