@@ -278,7 +278,6 @@ pub fn record_server_min_fulgur_version(
 /// Store the connected Fulgurant version and decide whether it is too old for
 /// the version of Fulgurant this Fulgur build is best paired with.
 ///
-///
 /// ### Arguments
 /// - `slot`: Per-profile storage for the connected Fulgurant version (`server_version`).
 /// - `profile_name`: Profile name used in the notification text.
@@ -292,16 +291,43 @@ pub fn record_fulgurant_version(
     profile_name: &str,
     fulgurant_version: Option<String>,
 ) -> Option<AppNotification> {
+    record_fulgurant_version_against(
+        slot,
+        profile_name,
+        fulgurant_version,
+        RECOMMENDED_FULGURANT_VERSION,
+    )
+}
+
+/// Store the connected Fulgurant version and judge it against an explicit
+/// recommended version, so tests do not depend on the value of
+/// `RECOMMENDED_FULGURANT_VERSION`.
+///
+/// ### Arguments
+/// - `slot`: Per-profile storage for the connected Fulgurant version (`server_version`).
+/// - `profile_name`: Profile name used in the notification text.
+/// - `fulgurant_version`: The Fulgurant version advertised by the server, if any.
+/// - `recommended`: The Fulgurant version this Fulgur build is best paired with.
+///
+/// ### Returns
+/// - `Some(AppNotification)`: An "update Fulgurant" notification.
+/// - `None`: The connected Fulgurant is recent enough.
+fn record_fulgurant_version_against(
+    slot: &Arc<Mutex<Option<String>>>,
+    profile_name: &str,
+    fulgurant_version: Option<String>,
+    recommended: &str,
+) -> Option<AppNotification> {
     let effective = fulgurant_version
         .as_deref()
         .unwrap_or(FULGURANT_VERSION_WITHOUT_HEADER);
-    let notification = if compare_required_version(effective, RECOMMENDED_FULGURANT_VERSION)
+    let notification = if compare_required_version(effective, recommended)
         == VersionCompatibility::UpdateRequired
     {
         Some(AppNotification::background(
             NotificationType::Warning,
             format!(
-                "{profile_name}: Fulgur works best with Fulgurant v{RECOMMENDED_FULGURANT_VERSION} or newer (this server runs v{effective}). Please update Fulgurant."
+                "{profile_name}: Fulgur works best with Fulgurant v{recommended} or newer (this server runs v{effective}). Please update Fulgurant."
             ),
         ))
     } else {
@@ -334,6 +360,12 @@ mod tests {
 
     const PROFILE: &str = "Work";
     const CURRENT_FULGUR: &str = env!("CARGO_PKG_VERSION");
+    /// Fixed recommended version for the gap tests: shifting the real
+    /// `RECOMMENDED_FULGURANT_VERSION` down fails once its minor is below 3.
+    const TEST_RECOMMENDED_FULGURANT: &str = "1.4.0";
+    /// Oldest possible version, an update is required against any realistic
+    /// recommended version (always at least the 0.8 supported minimum).
+    const OLDEST_FULGURANT: &str = "0.0.0";
 
     fn slot(value: Option<&str>) -> Arc<Mutex<Option<String>>> {
         Arc::new(Mutex::new(value.map(str::to_string)))
@@ -424,23 +456,34 @@ mod tests {
 
     #[test]
     fn fulgurant_within_the_recommended_gap_does_not_notify() {
-        let version = shift_minor(RECOMMENDED_FULGURANT_VERSION, -1);
+        let version = shift_minor(TEST_RECOMMENDED_FULGURANT, -1);
         let slot = slot(None);
-        assert!(record_fulgurant_version(&slot, PROFILE, Some(version.clone())).is_none());
+        let notification = record_fulgurant_version_against(
+            &slot,
+            PROFILE,
+            Some(version.clone()),
+            TEST_RECOMMENDED_FULGURANT,
+        );
+        assert!(notification.is_none());
         assert_eq!(stored(&slot), Some(version));
     }
 
     #[test]
     fn fulgurant_three_minors_behind_requires_a_fulgurant_update() {
-        let version = shift_minor(RECOMMENDED_FULGURANT_VERSION, -3);
+        let version = shift_minor(TEST_RECOMMENDED_FULGURANT, -3);
         let slot = slot(None);
-        let notification = record_fulgurant_version(&slot, PROFILE, Some(version.clone()))
-            .expect("a required update notifies");
+        let notification = record_fulgurant_version_against(
+            &slot,
+            PROFILE,
+            Some(version.clone()),
+            TEST_RECOMMENDED_FULGURANT,
+        )
+        .expect("a required update notifies");
         assert_background_warning(
             &notification,
             &[
                 PROFILE,
-                &format!("v{RECOMMENDED_FULGURANT_VERSION}"),
+                &format!("v{TEST_RECOMMENDED_FULGURANT}"),
                 &format!("v{version}"),
                 "update Fulgurant",
             ],
@@ -475,7 +518,7 @@ mod tests {
             &server_version_slot,
             PROFILE,
             Some(shift_minor(CURRENT_FULGUR, 3)),
-            Some(shift_minor(RECOMMENDED_FULGURANT_VERSION, -3)),
+            Some(OLDEST_FULGURANT.to_string()),
         );
         assert_eq!(notifications.len(), 2);
         assert_background_warning(&notifications[0], &["update Fulgur."]);
