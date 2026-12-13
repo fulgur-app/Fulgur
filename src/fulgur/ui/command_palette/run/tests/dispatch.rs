@@ -1,0 +1,150 @@
+use super::{active_text, context_with_active_editor, run};
+use crate::fulgur::{
+    languages::supported_languages::SupportedLanguage, tab::Tab,
+    ui::command_palette::PaletteCommand,
+};
+use crate::test_support::setup_fulgur;
+use gpui_kit::{Entity, TestAppContext};
+
+#[gpui_kit::test]
+fn new_file_opens_and_activates_a_tab(cx: &mut TestAppContext) {
+    let (fulgur, mut visual_cx) = setup_fulgur(cx);
+
+    visual_cx.update(|window, cx| {
+        fulgur.update(cx, |this, cx| {
+            run(this, PaletteCommand::NewFile, window, cx);
+
+            assert_eq!(this.tabs.len(), 2);
+            assert_eq!(this.active_tab_index(cx), Some(1));
+        });
+    });
+}
+
+#[gpui_kit::test]
+fn next_and_previous_tab_wrap_around_the_strip(cx: &mut TestAppContext) {
+    let (fulgur, mut visual_cx) = setup_fulgur(cx);
+
+    visual_cx.update(|window, cx| {
+        fulgur.update(cx, |this, cx| {
+            // Three tabs, so stepping forward and backward land on different tabs.
+            this.new_tab(window, cx);
+            this.new_tab(window, cx);
+            assert_eq!(this.active_tab_index(cx), Some(2));
+
+            run(this, PaletteCommand::NextTab, window, cx);
+            assert_eq!(this.active_tab_index(cx), Some(0));
+
+            run(this, PaletteCommand::PreviousTab, window, cx);
+            assert_eq!(this.active_tab_index(cx), Some(2));
+
+            run(this, PaletteCommand::PreviousTab, window, cx);
+            assert_eq!(this.active_tab_index(cx), Some(1));
+        });
+    });
+}
+
+#[gpui_kit::test]
+fn duplicate_active_tab_copies_the_active_buffer_next_to_it(cx: &mut TestAppContext) {
+    let (fulgur, mut visual_cx) = setup_fulgur(cx);
+
+    visual_cx.update(|window, cx| {
+        fulgur.update(cx, |this, cx| {
+            this.new_tab(window, cx);
+            this.update_active_editor_tab(cx, |editor, cx| {
+                editor.content.update(cx, |content, cx| {
+                    content.set_value("duplicated text", window, cx);
+                });
+            });
+            run(this, PaletteCommand::DuplicateActiveTab, window, cx);
+
+            assert_eq!(this.tabs.len(), 3);
+            assert_eq!(this.active_tab_index(cx), Some(2));
+            assert_eq!(active_text(this, cx), "duplicated text");
+        });
+    });
+}
+
+#[gpui_kit::test]
+fn close_other_tabs_keeps_only_the_active_tab(cx: &mut TestAppContext) {
+    let (fulgur, mut visual_cx) = setup_fulgur(cx);
+
+    visual_cx.update(|window, cx| {
+        fulgur.update(cx, |this, cx| {
+            this.new_tab(window, cx);
+            this.new_tab(window, cx);
+            this.set_active_tab(1, window, cx);
+            let active_id = this.active_tab(cx).map(Tab::id);
+
+            run(this, PaletteCommand::CloseOtherTabs, window, cx);
+
+            assert_eq!(this.tabs.len(), 1);
+            assert_eq!(this.active_tab(cx).map(Tab::id), active_id);
+        });
+    });
+}
+
+#[gpui_kit::test]
+fn an_active_tab_command_without_tabs_is_a_no_op(cx: &mut TestAppContext) {
+    let (fulgur, mut visual_cx) = setup_fulgur(cx);
+
+    visual_cx.update(|window, cx| {
+        fulgur.update(cx, |this, cx| {
+            this.close_all_tabs(window, cx);
+
+            run(this, PaletteCommand::DuplicateActiveTab, window, cx);
+
+            assert_eq!(this.tabs, [] as [Entity<Tab>; 0]);
+        });
+    });
+}
+
+#[gpui_kit::test]
+fn toggle_markdown_preview_opens_then_closes_the_preview_tab(cx: &mut TestAppContext) {
+    let (fulgur, mut visual_cx) = setup_fulgur(cx);
+    context_with_active_editor(&fulgur, &mut visual_cx, |editor| {
+        editor.language = SupportedLanguage::Markdown;
+    });
+
+    visual_cx.update(|window, cx| {
+        fulgur.update(cx, |this, cx| {
+            run(this, PaletteCommand::ToggleMarkdownPreview, window, cx);
+            assert_eq!(this.tabs.len(), 2);
+            assert!(matches!(this.active_tab(cx), Some(Tab::MarkdownPreview(_))));
+
+            run(this, PaletteCommand::ToggleMarkdownPreview, window, cx);
+            assert_eq!(this.tabs.len(), 1);
+            assert!(matches!(this.active_tab(cx), Some(Tab::Editor(_))));
+        });
+    });
+}
+
+#[gpui_kit::test]
+fn find_in_file_toggles_the_search_bar(cx: &mut TestAppContext) {
+    let (fulgur, mut visual_cx) = setup_fulgur(cx);
+
+    visual_cx.update(|window, cx| {
+        fulgur.update(cx, |this, cx| {
+            run(this, PaletteCommand::FindInFile, window, cx);
+            assert!(this.active_search_bar_visible(cx));
+
+            run(this, PaletteCommand::FindInFile, window, cx);
+            assert!(!this.active_search_bar_visible(cx));
+        });
+    });
+}
+
+#[gpui_kit::test]
+fn find_and_replace_keeps_the_search_bar_open(cx: &mut TestAppContext) {
+    let (fulgur, mut visual_cx) = setup_fulgur(cx);
+
+    visual_cx.update(|window, cx| {
+        fulgur.update(cx, |this, cx| {
+            run(this, PaletteCommand::FindAndReplace, window, cx);
+            assert!(this.active_search_bar_visible(cx));
+
+            // Unlike Find, Find and Replace never toggles the bar shut.
+            run(this, PaletteCommand::FindAndReplace, window, cx);
+            assert!(this.active_search_bar_visible(cx));
+        });
+    });
+}
