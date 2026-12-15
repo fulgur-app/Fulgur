@@ -12,6 +12,8 @@ mod multi_cursor_interaction_tests;
 mod read_only_tests;
 #[cfg(all(test, feature = "gpui-test-support"))]
 mod tests;
+#[cfg(all(test, feature = "gpui-test-support"))]
+mod undo_grouping_tests;
 
 pub use csv_table::CsvTableDelegate;
 pub use folding::{FoldCommand, MAX_FOLD_LEVEL, apply_fold_command};
@@ -25,7 +27,7 @@ use gpui_kit::{App, AppContext, Context, Entity, SharedString, Window};
 use std::ops::Range;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
-use std::time::SystemTime;
+use std::time::{Duration, SystemTime};
 
 use crate::fulgur::files::csv_support::{DEFAULT_DELIMITER, detect_delimiter, parse_csv};
 use crate::fulgur::files::line_ending::LineEnding;
@@ -39,6 +41,10 @@ use crate::fulgur::ui::tabs::tab::TabId;
 
 /// Byte-size threshold for large file mode.
 pub const LARGE_FILE_THRESHOLD_BYTES: u64 = 50 * 1024 * 1024;
+
+/// Typing pause after which the next edit starts a new undo step instead of
+/// joining the previous one.
+const UNDO_GROUP_INTERVAL: Duration = Duration::from_millis(500);
 
 /// Whether a decoded buffer of the given byte length should open in large-file
 /// mode.
@@ -508,6 +514,7 @@ fn make_input_state(
         .smart_indent(settings.smart_indent)
         .folding(!large_file)
         .show_whitespaces(settings.show_whitespaces && !large_file)
+        .undo_group_interval(UNDO_GROUP_INTERVAL)
         .default_value(content.unwrap_or_default());
 
     if settings.highlight_colors && !large_file {

@@ -8,8 +8,8 @@ impl Fulgur {
     /// Update settings and propagate to all windows
     ///
     /// This method should be called whenever settings are changed. It will:
-    /// 1. Save settings to disk
-    /// 2. Publish the settings to `SharedAppState` via `cx.update_global`
+    /// 1. Publish the settings to `SharedAppState` via `cx.update_global`
+    /// 2. Save settings to disk
     ///
     /// Every window (including this one) observes the global with
     /// `observe_global_in` and applies the new editor settings to its tabs
@@ -28,24 +28,22 @@ impl Fulgur {
         // Apply log level immediately so the change takes effect in this session.
         crate::fulgur::utils::logger::set_debug_mode(self.settings.app_settings.debug_mode);
 
-        if let Err(e) = Fulgur::shared_state(cx)
-            .settings_writer
-            .save_blocking(&self.settings)
-        {
-            log::error!("Failed to save settings: {e}");
-            Fulgur::shared_state(cx).notify(AppNotification::foreground(
-                NotificationType::Error,
-                format!("Failed to save settings: {e}"),
-            ));
-            return Err(e);
-        }
-
         let settings = self.settings.clone();
         cx.update_global::<SharedAppState, _>(|shared, _| {
             shared.settings = settings;
         });
 
-        Ok(())
+        let shared = Fulgur::shared_state(cx);
+        shared
+            .settings_writer
+            .save_blocking(&self.settings)
+            .inspect_err(|e| {
+                log::error!("Failed to save settings: {e}");
+                shared.notify(AppNotification::foreground(
+                    NotificationType::Error,
+                    format!("Failed to save settings: {e}"),
+                ));
+            })
     }
 
     /// Move a file to the top of the shared recent files and persist them in the background
