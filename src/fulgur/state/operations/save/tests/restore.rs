@@ -1,5 +1,6 @@
 use super::{assert_recovery_content, restore_and_snapshot, sample_share_origin, startup_snapshot};
 use crate::fulgur::Fulgur;
+use crate::fulgur::editor_tab::FileMissingProbe;
 use crate::fulgur::files::line_ending::LineEnding;
 use crate::fulgur::state::SnapshotKind;
 use crate::fulgur::{
@@ -149,6 +150,60 @@ fn restored_local_recovery_keeps_encoding_and_lossy_flag(cx: &mut TestAppContext
     assert!(
         snapshot.tabs[0].lossy_decode,
         "a restored lossy buffer must still require save confirmation"
+    );
+}
+
+#[gpui_kit::test]
+fn recovery_of_a_file_missing_at_launch_keeps_its_path_and_encoding(cx: &mut TestAppContext) {
+    let temp_dir = TempDir::new().expect("create temp dir");
+    let path = temp_dir.path().join("unmounted").join("legacy.txt");
+    let restored = TabState {
+        tab_id: 9,
+        title: "legacy.txt".to_string(),
+        file_path: Some(path.clone()),
+        content: Some(TabContent::from("caf\u{e9} edited")),
+        last_saved: Some("2026-04-07T09:00:00Z".to_string()),
+        remote: None,
+        log_view: false,
+        color_tag: None,
+        share: None,
+        encoding: Some("windows-1252".to_string()),
+        lossy_decode: true,
+        line_ending: Some(LineEnding::Crlf),
+    };
+    let (fulgur, mut visual_cx) = setup_fulgur(cx);
+
+    let first = restore_and_snapshot(&fulgur, &mut visual_cx, startup_snapshot(restored));
+    let (is_missing, is_modified) = fulgur.read_with(&visual_cx, |this, cx| {
+        let editor_tab = this.tabs[0].read(cx).as_editor().expect("editor tab");
+        (
+            editor_tab.local_file_missing(FileMissingProbe::Reported),
+            editor_tab.modified,
+        )
+    });
+    assert!(is_missing, "the restored tab must know its file is missing");
+    assert!(is_modified, "the buffer is the only copy of its content");
+
+    let second = restore_and_snapshot(
+        &fulgur,
+        &mut visual_cx,
+        WindowsState {
+            windows: vec![first],
+        },
+    );
+    let persisted = &second.tabs[0];
+    assert_recovery_content(persisted, "caf\u{e9} edited");
+    assert_eq!(persisted.file_path.as_deref(), Some(path.as_path()));
+    assert_eq!(persisted.title, "legacy.txt");
+    assert_eq!(persisted.encoding.as_deref(), Some("windows-1252"));
+    assert!(
+        persisted.lossy_decode,
+        "a restored lossy buffer must still require save confirmation"
+    );
+    assert_eq!(persisted.line_ending, Some(LineEnding::Crlf));
+    assert!(
+        persisted.last_saved.is_none(),
+        "a missing file records no version, so its reappearance raises a conflict"
     );
 }
 

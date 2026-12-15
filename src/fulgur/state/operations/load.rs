@@ -142,7 +142,8 @@ impl Fulgur {
     ///
     /// - If the tab has no unsaved content and its file exists, it is restored as a placeholder awaiting its content, and `load_state` reads the file in the background. A file that then looks binary or fails to read closes the tab with a notification, as there is nothing to restore it from.
     /// - If the tab has unsaved content and its file exists, the saved content is restored as modified. When the file changed on disk after the save, the tab is flagged so a conflict is raised.
-    /// - If a file does not exist, the saved content will be used.
+    /// - If the tab has unsaved content and its file is missing, the saved content is restored as modified and the tab keeps its path, encoding and lossy flag, marked as a missing file, since the file may only be unreachable for now.
+    /// - If the tab has no unsaved content and its file is missing or unreadable, the tab is skipped.
     /// - If no path and no content is provided, the tab will be skipped.
     ///
     /// ### Arguments
@@ -190,6 +191,30 @@ impl Fulgur {
             file_modified_time,
             can_read_file,
         );
+        let editor_settings = &self.settings.editor_settings;
+        let restore_local_recovery = |path: PathBuf,
+                                      content: String,
+                                      file_last_modified,
+                                      window: &mut Window,
+                                      cx: &mut App| {
+            let (content, line_ending) = LineEnding::restore(content, saved_line_ending);
+            let mut tab = EditorTab::from_file(
+                FromFileParams {
+                    id: tab_id,
+                    path,
+                    contents: content,
+                    encoding: saved_encoding.clone(),
+                    line_ending,
+                    is_modified: true,
+                    file_last_modified,
+                },
+                window,
+                cx,
+                editor_settings,
+            );
+            tab.lossy_decode = saved_lossy_decode;
+            tab
+        };
         let mut changed_on_disk = false;
         let mut tab = match decision {
             TabRestoreDecision::RestoreRemote { remote, content } => {
@@ -240,24 +265,16 @@ impl Fulgur {
                 changed_on_disk: file_changed,
             } => {
                 changed_on_disk = file_changed;
-                let (content, line_ending) = LineEnding::restore(content, saved_line_ending);
                 // The edits are still based on the version persisted with them,
                 // so an unresolved disk change keeps raising its conflict.
-                let mut tab = EditorTab::from_file(
-                    FromFileParams {
-                        id: tab_id,
-                        path,
-                        contents: content,
-                        encoding: saved_encoding,
-                        line_ending,
-                        is_modified: true,
-                        file_last_modified: persisted_baseline,
-                    },
-                    window,
-                    cx,
-                    &self.settings.editor_settings,
-                );
-                tab.lossy_decode = saved_lossy_decode;
+                restore_local_recovery(path, content, persisted_baseline, window, cx)
+            }
+            TabRestoreDecision::UseSavedContentMissingFile { path, content } => {
+                // Same state as a file deleted during the session: no disk
+                // version, so a save recreates the file and a file found there
+                // at a later restore raises a conflict.
+                let mut tab = restore_local_recovery(path, content, None, window, cx);
+                tab.mark_file_deleted();
                 tab
             }
             TabRestoreDecision::UseSavedContentNoPath { content } => {

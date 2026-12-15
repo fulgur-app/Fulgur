@@ -20,6 +20,8 @@ pub enum TabRestoreDecision {
         content: String,
         changed_on_disk: bool,
     },
+    /// Use saved content for a file that is missing at restore.
+    UseSavedContentMissingFile { path: PathBuf, content: String },
     /// Use saved content without file path (unsaved tab)
     UseSavedContentNoPath { content: String },
     /// Skip this tab (cannot be restored)
@@ -73,7 +75,7 @@ pub fn determine_tab_restore_strategy(
                     changed_on_disk: file_is_newer && can_read_file,
                 }
             } else {
-                TabRestoreDecision::UseSavedContentNoPath { content }
+                TabRestoreDecision::UseSavedContentMissingFile { path, content }
             }
         }
         (Some(path), None) => {
@@ -191,7 +193,7 @@ mod tests {
     }
 
     #[test]
-    fn test_determine_tab_restore_strategy_uses_saved_content_without_path_when_missing_file() {
+    fn test_determine_tab_restore_strategy_keeps_path_of_missing_file_with_saved_content() {
         let decision = determine_tab_restore_strategy(
             Some(PathBuf::from("/tmp/example.md")),
             None,
@@ -203,7 +205,8 @@ mod tests {
         );
         assert_eq!(
             decision,
-            TabRestoreDecision::UseSavedContentNoPath {
+            TabRestoreDecision::UseSavedContentMissingFile {
+                path: PathBuf::from("/tmp/example.md"),
                 content: "saved".to_string(),
             }
         );
