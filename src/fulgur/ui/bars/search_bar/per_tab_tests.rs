@@ -369,7 +369,7 @@ fn test_a_transferred_tab_keeps_its_search(cx: &mut TestAppContext) {
             let data = this
                 .extract_tab_transfer_data(tab_id, cx)
                 .expect("expected an editor tab to transfer");
-            let caret_before = data.cursor_position;
+            let caret_before = data.selections.clone();
             this.pending_tab_transfer = Some(data);
             this.handle_pending_tab_transfer(window, cx);
             let caret_after = this
@@ -377,7 +377,7 @@ fn test_a_transferred_tab_keeps_its_search(cx: &mut TestAppContext) {
                 .expect("expected the transferred tab to be active")
                 .content
                 .read(cx)
-                .cursor_position();
+                .selections();
             let restored = this
                 .active_search_bar(cx)
                 .expect("the transferred tab must bring its bar");

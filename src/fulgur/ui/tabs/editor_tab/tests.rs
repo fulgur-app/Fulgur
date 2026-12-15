@@ -9,7 +9,6 @@ use crate::fulgur::sync::share::ShareOrigin;
 use crate::fulgur::sync::ssh::sftp::RemoteBaseline;
 use crate::fulgur::ui::tabs::tab::TabId;
 use crate::test_support::open_test_window;
-use gpui_kit::component::input::Position;
 use gpui_kit::component::table::TableDelegate;
 use gpui_kit::{
     AppContext, Context, IntoElement, Pixels, Render, SharedString, TestAppContext, Window,
@@ -59,7 +58,7 @@ fn make_transfer_data() -> TabTransferData {
         file_last_modified: None,
         file_missing: false,
         remote_baseline: RemoteBaseline::default(),
-        cursor_position: Position::default(),
+        selections: Vec::new(),
         csv_view_mode: super::CsvViewMode::Text,
         csv_delimiter: b',',
         color_tag: None,
@@ -565,7 +564,7 @@ fn test_from_transfer_untitled_no_file_metadata(cx: &mut TestAppContext) {
         file_last_modified: None,
         file_missing: false,
         remote_baseline: RemoteBaseline::default(),
-        cursor_position: Position::default(),
+        selections: Vec::new(),
         csv_view_mode: super::CsvViewMode::Text,
         csv_delimiter: b',',
         color_tag: None,
@@ -607,7 +606,7 @@ fn test_from_transfer_modified_state_preserved(cx: &mut TestAppContext) {
         file_last_modified: None,
         file_missing: false,
         remote_baseline: RemoteBaseline::default(),
-        cursor_position: Position::default(),
+        selections: Vec::new(),
         csv_view_mode: super::CsvViewMode::Text,
         csv_delimiter: b',',
         color_tag: None,
@@ -652,7 +651,7 @@ fn test_from_transfer_preserves_language(cx: &mut TestAppContext) {
         file_last_modified: None,
         file_missing: false,
         remote_baseline: RemoteBaseline::default(),
-        cursor_position: Position::default(),
+        selections: Vec::new(),
         csv_view_mode: super::CsvViewMode::Text,
         csv_delimiter: b',',
         color_tag: None,
@@ -691,7 +690,7 @@ fn test_from_transfer_preserves_markdown_flags(cx: &mut TestAppContext) {
         file_last_modified: None,
         file_missing: false,
         remote_baseline: RemoteBaseline::default(),
-        cursor_position: Position::default(),
+        selections: Vec::new(),
         csv_view_mode: super::CsvViewMode::Text,
         csv_delimiter: b',',
         color_tag: None,
