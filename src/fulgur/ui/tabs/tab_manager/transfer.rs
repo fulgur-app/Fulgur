@@ -42,7 +42,7 @@ impl Fulgur {
             file_last_modified: editor.file_last_modified,
             file_missing: editor.file_missing,
             remote_baseline: editor.remote_baseline.clone(),
-            cursor_position: content_state.cursor_position(),
+            selections: content_state.selections(),
             csv_view_mode: editor.csv_view_mode,
             csv_delimiter: editor.csv_delimiter,
             color_tag: editor.color_tag,
@@ -71,11 +71,11 @@ impl Fulgur {
             let id = self.allocate_tab_id();
             let search = data.search.take();
             let local_path = data.location.local_path().cloned();
-            let cursor_position = data.cursor_position;
+            let selections = data.selections.clone();
             let tab =
                 EditorTab::from_transfer(id, data, window, cx, &self.settings.editor_settings);
             self.tabs.push(Tab::Editor(tab).into_entity(cx));
-            self.pending_transfer_scroll = Some(cursor_position);
+            self.pending_transfer_scroll = Some(selections);
             if let Some(path) = local_path {
                 self.watch_file(&path);
             }
@@ -90,24 +90,26 @@ impl Fulgur {
         }
     }
 
-    /// Scroll the active transferred tab to the saved cursor position.
+    /// Restore the transferred tab's selections again, now that it has a layout.
     ///
     /// Called from the render loop one frame after `handle_pending_tab_transfer`,
-    /// ensuring the `EditorState` has gone through layout so `scroll_to` can
-    /// compute pixel offsets. The field is set by `handle_pending_tab_transfer`
-    /// and consumed here on the following render cycle.
+    /// ensuring the `EditorState` has gone through layout so the scroll that
+    /// comes with setting the active selection can compute pixel offsets. The
+    /// field is set by `handle_pending_tab_transfer` and consumed here on the
+    /// following render cycle.
     ///
     /// ### Arguments
     /// - `window`: The target window context
     /// - `cx`: The application context
     pub fn handle_pending_transfer_scroll(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if let Some(position) = self.pending_transfer_scroll.take()
+        if let Some(selections) = self.pending_transfer_scroll.take()
             && let Some(content) = self
                 .get_active_editor_tab(cx)
                 .map(|editor_tab| editor_tab.content.clone())
         {
             content.update(cx, |state, cx| {
-                state.set_cursor_position(position, window, cx);
+                state.set_selections(selections, cx);
+                state.focus(window, cx);
             });
         }
     }

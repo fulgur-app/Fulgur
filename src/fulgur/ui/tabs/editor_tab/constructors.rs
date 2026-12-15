@@ -539,7 +539,7 @@ impl EditorTab {
         cx: &mut App,
         settings: &EditorSettings,
     ) -> Self {
-        let cursor_position = data.cursor_position;
+        let selections = data.selections;
         let read_only = data.read_only;
         let awaiting_content = data.awaiting_content;
         let large_file = super::is_large_file(data.content.len());
@@ -553,9 +553,7 @@ impl EditorTab {
                 large_file,
             )
         });
-        content.update(cx, |state, cx| {
-            state.set_cursor_position(cursor_position, window, cx);
-        });
+        content.update(cx, |state, cx| state.set_selections(selections, cx));
         let mut tab = Self {
             id,
             title: data.title,

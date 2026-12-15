@@ -12,7 +12,7 @@ use crate::fulgur::{
     },
     window_manager::WindowManager,
 };
-use gpui_kit::component::input::{InputEvent, Position, Undo};
+use gpui_kit::component::input::{InputEvent, Undo};
 use gpui_kit::{
     App, BorrowAppContext, Context, Entity, SharedString, TestAppContext, Window, point, px,
 };
@@ -1763,7 +1763,7 @@ fn make_transfer_data() -> TabTransferData {
         file_last_modified: None,
         file_missing: false,
         remote_baseline: RemoteBaseline::default(),
-        cursor_position: Position::default(),
+        selections: Vec::new(),
         csv_view_mode: crate::fulgur::ui::tabs::editor_tab::CsvViewMode::Text,
         csv_delimiter: b',',
         color_tag: None,
@@ -1898,6 +1898,61 @@ fn test_handle_pending_tab_transfer_preserves_content(cx: &mut TestAppContext) {
             assert_eq!(editor.language, SupportedLanguage::Rust);
         });
     });
+}
+
+#[gpui_kit::test]
+fn test_tab_transfer_keeps_every_caret_and_selection_direction(cx: &mut TestAppContext) {
+    let (fulgur, mut visual_cx) = setup_fulgur(cx);
+    let selections = vec![(6..10, true), (2..2, false), (13..13, false)];
+    let source = visual_cx.update(|_window, cx| {
+        fulgur.update(cx, |this, cx| {
+            this.get_active_editor_tab(cx)
+                .expect("expected the initial editor tab")
+                .content
+                .clone()
+        })
+    });
+    visual_cx.update(|window, cx| {
+        source.update(cx, |state, cx| {
+            state.set_value("alpha\nbeta\ngamma\n", window, cx);
+            state.set_selections(selections.clone(), cx);
+        });
+    });
+    assert_eq!(
+        visual_cx.update(|_window, cx| source.read(cx).selections()),
+        selections,
+        "the source editor must hold two carets plus a reversed selection"
+    );
+
+    let transferred = visual_cx.update(|window, cx| {
+        fulgur.update(cx, |this, cx| {
+            let data = this
+                .extract_tab_transfer_data(TabId(0), cx)
+                .expect("expected an editor tab to transfer");
+            this.pending_tab_transfer = Some(data);
+            this.handle_pending_tab_transfer(window, cx);
+            this.get_active_editor_tab(cx)
+                .expect("expected the transferred tab to be active")
+                .content
+                .clone()
+        })
+    });
+    assert_eq!(
+        visual_cx.update(|_window, cx| transferred.read(cx).selections()),
+        selections,
+        "the new tab must start with every selection of the source"
+    );
+
+    visual_cx.update(|window, cx| {
+        fulgur.update(cx, |this, cx| {
+            this.handle_pending_transfer_scroll(window, cx);
+        });
+    });
+    assert_eq!(
+        visual_cx.update(|_window, cx| transferred.read(cx).selections()),
+        selections,
+        "the deferred restore after layout must keep every selection"
+    );
 }
 
 #[gpui_kit::test]
@@ -2037,7 +2092,7 @@ fn test_handle_pending_transfer_scroll_consumes_position(cx: &mut TestAppContext
     let (fulgur, mut visual_cx) = setup_fulgur(cx);
     visual_cx.update(|window, cx| {
         fulgur.update(cx, |this, cx| {
-            this.pending_transfer_scroll = Some(Position::default());
+            this.pending_transfer_scroll = Some(Vec::new());
             this.handle_pending_transfer_scroll(window, cx);
             assert!(
                 this.pending_transfer_scroll.is_none(),

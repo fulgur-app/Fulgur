@@ -24,6 +24,7 @@ pub use operations::{replace_editor_range, replace_editor_text, replace_editor_t
 use gpui_kit::component::input::{EditorState, Rope, TabSize};
 use gpui_kit::component::table::TableState;
 use gpui_kit::{App, AppContext, Context, Entity, SharedString, Window};
+use std::ops::Range;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::time::{Duration, SystemTime};
@@ -175,6 +176,10 @@ pub struct EditorTab {
     content_subscription: Option<gpui_kit::Subscription>,
 }
 
+/// Every selection of an editor as UTF-8 byte ranges with their direction
+/// (`true` when the caret sits at the start), active selection first.
+pub type EditorSelections = Vec<(Range<usize>, bool)>;
+
 /// All state required to transfer an editor tab between windows
 pub struct TabTransferData {
     pub title: SharedString,
@@ -197,7 +202,8 @@ pub struct TabTransferData {
     pub file_last_modified: Option<SystemTime>,
     pub file_missing: bool,
     pub remote_baseline: RemoteBaseline,
-    pub cursor_position: gpui_kit::component::input::Position,
+    /// Every caret and selection of the source editor.
+    pub selections: EditorSelections,
     pub csv_view_mode: CsvViewMode,
     pub csv_delimiter: u8,
     pub color_tag: Option<ColorTag>,
