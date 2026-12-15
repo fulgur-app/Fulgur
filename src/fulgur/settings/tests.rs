@@ -972,6 +972,7 @@ fn load_for_startup_reports_an_unreadable_file_instead_of_a_first_run() {
 #[cfg(feature = "gpui-test-support")]
 mod gpui_settings_propagation_tests {
     use crate::fulgur::WindowInit;
+    use crate::fulgur::settings::SettingsWriter;
     use crate::fulgur::{Fulgur, shared_state::SharedAppState};
     use gpui_kit::{AppContext, BorrowAppContext, Entity, TestAppContext, WindowId, WindowOptions};
 
@@ -1013,6 +1014,37 @@ mod gpui_settings_propagation_tests {
             let shared_settings = cx.global::<SharedAppState>().settings.clone();
             assert_eq!(shared_settings.app_settings.theme, "Tokyo Night");
             assert!(!shared_settings.app_settings.confirm_exit);
+        });
+    }
+
+    #[gpui_kit::test]
+    fn test_update_and_propagate_settings_publishes_even_when_save_fails(cx: &mut TestAppContext) {
+        setup_test_globals(cx);
+        let (_window_id_one, fulgur_one) = open_window_with_fulgur(cx);
+        let (_window_id_two, fulgur_two) = open_window_with_fulgur(cx);
+        let unwritable_target = tempfile::tempdir().expect("temp dir should be created");
+        cx.update(|cx| {
+            cx.update_global::<SharedAppState, _>(|shared, _| {
+                shared.settings_writer =
+                    SettingsWriter::with_path(unwritable_target.path().to_path_buf());
+            });
+            fulgur_one.update(cx, |this, cx| {
+                this.settings.app_settings.theme = "Tokyo Night".into();
+                this.settings.editor_settings.show_line_numbers = false;
+                assert!(
+                    this.update_and_propagate_settings(cx).is_err(),
+                    "writing the settings over a directory must fail"
+                );
+            });
+        });
+        cx.run_until_parked();
+        cx.update(|cx| {
+            let shared_settings = &cx.global::<SharedAppState>().settings;
+            assert_eq!(shared_settings.app_settings.theme, "Tokyo Night");
+            assert!(!shared_settings.editor_settings.show_line_numbers);
+            let other_window = fulgur_two.read(cx);
+            assert_eq!(other_window.settings.app_settings.theme, "Tokyo Night");
+            assert!(!other_window.settings.editor_settings.show_line_numbers);
         });
     }
 

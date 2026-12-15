@@ -61,7 +61,7 @@ impl SettingsWriter {
     /// ### Returns
     /// - `Self`: A writer with no pending snapshot
     #[cfg(all(test, feature = "gpui-test-support"))]
-    fn with_path(path: PathBuf) -> Self {
+    pub(crate) fn with_path(path: PathBuf) -> Self {
         Self {
             inner: Arc::new(SettingsWriterInner {
                 path: Some(path),
