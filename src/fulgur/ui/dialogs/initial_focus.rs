@@ -1,6 +1,9 @@
 use std::cell::Cell;
 
-use gpui_kit::component::{WindowExt, dialog::AlertDialog};
+use gpui_kit::component::{
+    WindowExt,
+    dialog::{AlertDialog, DialogId},
+};
 use gpui_kit::{App, FocusHandle, Window};
 
 /// Opening alert dialogs whose initial focus is set on their first render only.
@@ -12,12 +15,16 @@ pub trait OpenAlertDialogWithFocus {
     /// - `cx`: The application context
     /// - `build`: The dialog builder, run on every render like the one given to
     ///   `open_alert_dialog`
+    ///
+    /// ### Returns
+    /// - `DialogId`: The id that closes this dialog through `close_dialog_by_id`
     fn open_alert_dialog_with_focus<F>(
         &mut self,
         initial_focus: FocusHandle,
         cx: &mut App,
         build: F,
-    ) where
+    ) -> DialogId
+    where
         F: Fn(AlertDialog, &mut Window, &mut App) -> AlertDialog + 'static;
 }
 
@@ -27,7 +34,8 @@ impl OpenAlertDialogWithFocus for Window {
         initial_focus: FocusHandle,
         cx: &mut App,
         build: F,
-    ) where
+    ) -> DialogId
+    where
         F: Fn(AlertDialog, &mut Window, &mut App) -> AlertDialog + 'static,
     {
         let pending_focus = Cell::new(Some(initial_focus));
@@ -36,7 +44,7 @@ impl OpenAlertDialogWithFocus for Window {
                 window.focus(&focus_handle, cx);
             }
             build(dialog, window, cx)
-        });
+        })
     }
 }
 

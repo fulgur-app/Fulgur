@@ -3,7 +3,8 @@ mod prompter;
 mod resolve_user;
 
 use super::remote_types::{
-    SSH_USER_PROMPT_TIMEOUT_SECS, format_remote_endpoint_label, wait_for_host_key_decision,
+    PromptWaitFlags, SSH_USER_PROMPT_TIMEOUT_SECS, format_remote_endpoint_label,
+    wait_for_host_key_decision,
 };
 use crate::fulgur::{
     Fulgur,
@@ -110,6 +111,7 @@ pub(super) fn spawn_ssh_task<Work, Payload>(
         let cached_auth = cache_for_thread.lock().get(&credential_key).cloned();
         let host_key_slot = pending_host_key_for_thread;
         let host_key_timed_out = Arc::clone(&prompt_timed_out_for_thread);
+        let host_key_cancelled = Arc::clone(&cancel_flag_for_thread);
         let request_host_key_decision = move |fingerprint: &str, host: &str, port: u16| {
             let (tx, rx) = std::sync::mpsc::channel();
             *host_key_slot.lock() = Some(HostKeyRequest {
@@ -118,7 +120,13 @@ pub(super) fn spawn_ssh_task<Work, Payload>(
                 port,
                 decision_tx: tx,
             });
-            wait_for_host_key_decision(&rx, &host_key_timed_out)
+            wait_for_host_key_decision(
+                &rx,
+                PromptWaitFlags {
+                    timed_out: &host_key_timed_out,
+                    cancelled: &host_key_cancelled,
+                },
+            )
         };
         let mut prompter = ChannelPrompter {
             pending_request: pending_credential_for_thread,
@@ -126,6 +134,7 @@ pub(super) fn spawn_ssh_task<Work, Payload>(
             port: spec_for_thread.port,
             user: user.clone(),
             timed_out: Arc::clone(&prompt_timed_out_for_thread),
+            cancelled: Arc::clone(&cancel_flag_for_thread),
         };
 
         let outcome = retry_once_on_reused_session(
