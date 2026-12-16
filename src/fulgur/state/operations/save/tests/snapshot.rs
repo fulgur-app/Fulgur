@@ -133,7 +133,7 @@ fn externally_deleted_file_buffer_survives_a_restart(cx: &mut TestAppContext) {
     );
     visual_cx.update(|window, cx| {
         fulgur.update(cx, |this, cx| {
-            this.handle_file_watch_event(FileWatchEvent::Deleted(path), window, cx);
+            this.handle_file_watch_event(FileWatchEvent::Deleted(path.clone()), window, cx);
         });
     });
     settle_file_checks(&mut visual_cx);
@@ -148,9 +148,14 @@ fn externally_deleted_file_buffer_survives_a_restart(cx: &mut TestAppContext) {
     assert_eq!(restored.len(), 1, "the restart must bring the tab back");
     assert_recovery_content(&restored[0], text);
     assert_eq!(restored[0].title, "deleted.txt");
+    assert_eq!(
+        restored[0].file_path.as_deref(),
+        Some(path.as_path()),
+        "the file may only be unreachable for now, so the restored buffer keeps its path"
+    );
     assert!(
-        restored[0].file_path.is_none(),
-        "the restored buffer no longer has a file behind it"
+        restored[0].last_saved.is_none(),
+        "a file found there at a later restore must raise a conflict"
     );
 }
 
@@ -271,7 +276,7 @@ fn background_snapshot_keeps_the_buffer_of_a_reported_deletion(cx: &mut TestAppC
     });
     visual_cx.update(|window, cx| {
         fulgur.update(cx, |this, cx| {
-            this.handle_file_watch_event(FileWatchEvent::Deleted(path), window, cx);
+            this.handle_file_watch_event(FileWatchEvent::Deleted(path.clone()), window, cx);
         });
     });
     settle_file_checks(&mut visual_cx);

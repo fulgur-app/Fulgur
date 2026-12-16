@@ -195,7 +195,7 @@ fn test_restore_modified_file_has_file_time_but_no_saved_time() {
 
 #[test]
 fn test_restore_modified_file_deleted() {
-    // File was deleted - use saved content without path
+    // File missing at launch, possibly only unreachable: keep the saved content and its path
     let decision = determine_tab_restore_strategy(
         Some(test_path()),
         Some(test_content()),
@@ -206,7 +206,8 @@ fn test_restore_modified_file_deleted() {
     );
     assert_eq!(
         decision,
-        TabRestoreDecision::UseSavedContentNoPath {
+        TabRestoreDecision::UseSavedContentMissingFile {
+            path: test_path(),
             content: test_content()
         }
     );
