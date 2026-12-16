@@ -1,9 +1,10 @@
 use super::actions::{
-    About, CheckForUpdates, ClearRecentFiles, CloseAllFiles, CloseFile, CloseWindow,
-    FindAndReplace, FindInFile, FoldAll, FoldAtLevel, GetTheme, JumpToLine, NewFile, NewWindow,
-    NextTab, NoneAction, OpenConfigFolder, OpenFile, OpenPath, OpenRecentFile, OpenRemote,
-    PreviousTab, PrintFile, Quit, SaveFile, SaveFileAs, SelectTheme, SettingsTab,
-    ToggleColorPicker, ToggleCommandPalette, ToggleFold, UnfoldAll, ViewLog,
+    About, AddNextOccurrence, CheckForUpdates, ClearRecentFiles, CloseAllFiles, CloseFile,
+    CloseWindow, FindAndReplace, FindInFile, FoldAll, FoldAtLevel, GetTheme, JumpToLine, NewFile,
+    NewWindow, NextTab, NoneAction, OpenConfigFolder, OpenFile, OpenPath, OpenRecentFile,
+    OpenRemote, PreviousTab, PrintFile, Quit, SaveFile, SaveFileAs, SelectAllOccurrences,
+    SelectTheme, SettingsTab, SplitSelectionIntoLines, ToggleColorPicker, ToggleCommandPalette,
+    ToggleFold, UnfoldAll, ViewLog,
 };
 use crate::fulgur::Fulgur;
 use crate::fulgur::editor_tab::MAX_FOLD_LEVEL;
@@ -91,6 +92,9 @@ pub fn build_menus(recent_files: &[PathBuf], update_available: bool) -> Vec<Menu
                 MenuItem::separator(),
                 MenuItem::action("Add Cursor Above", AddCursorAbove),
                 MenuItem::action("Add Cursor Below", AddCursorBelow),
+                MenuItem::action("Add Next Occurrence", AddNextOccurrence),
+                MenuItem::action("Select All Occurrences", SelectAllOccurrences),
+                MenuItem::action("Split Selection into Lines", SplitSelectionIntoLines),
                 MenuItem::separator(),
                 folding_submenu(),
                 MenuItem::separator(),
@@ -223,8 +227,9 @@ mod tests {
     use super::build_menus;
     use crate::fulgur::editor_tab::MAX_FOLD_LEVEL;
     use crate::fulgur::ui::menus::{
-        CloseWindow, FindAndReplace, FindInFile, FoldAll, FoldAtLevel, OpenConfigFolder,
-        ToggleFold, UnfoldAll, ViewLog,
+        AddNextOccurrence, CloseWindow, FindAndReplace, FindInFile, FoldAll, FoldAtLevel,
+        OpenConfigFolder, SelectAllOccurrences, SplitSelectionIntoLines, ToggleFold, UnfoldAll,
+        ViewLog,
     };
     use core::prelude::v1::test;
     use gpui_kit::base::input::{AddCursorAbove, AddCursorBelow};
@@ -245,6 +250,9 @@ mod tests {
     fn test_edit_menu_exposes_multi_cursor_actions() {
         assert!(menu_exposes("Edit", &AddCursorAbove));
         assert!(menu_exposes("Edit", &AddCursorBelow));
+        assert!(menu_exposes("Edit", &AddNextOccurrence));
+        assert!(menu_exposes("Edit", &SelectAllOccurrences));
+        assert!(menu_exposes("Edit", &SplitSelectionIntoLines));
     }
 
     #[test]

@@ -6,11 +6,12 @@ use crate::fulgur::files::line_ending::LineEnding;
 use crate::fulgur::ui::{
     icons::CustomIcon,
     menus::{
-        About, CheckForUpdates, ClearRecentFiles, CloseAllFiles, CloseFile, CloseWindow,
-        FindAndReplace, FindInFile, FoldAll, FoldAtLevel, GetTheme, JumpToLine, KEY_CONTEXT_FULGUR,
-        KEY_CONTEXT_INPUT, NewFile, NewWindow, NextTab, OpenConfigFolder, OpenFile, OpenPath,
-        OpenRemote, PreviousTab, PrintFile, Quit, SaveFile, SaveFileAs, SelectTheme, SettingsTab,
-        ToggleColorPicker, ToggleFold, UnfoldAll, ViewLog,
+        About, AddNextOccurrence, CheckForUpdates, ClearRecentFiles, CloseAllFiles, CloseFile,
+        CloseWindow, FindAndReplace, FindInFile, FoldAll, FoldAtLevel, GetTheme, JumpToLine,
+        KEY_CONTEXT_FULGUR, KEY_CONTEXT_INPUT, NewFile, NewWindow, NextTab, OpenConfigFolder,
+        OpenFile, OpenPath, OpenRemote, PreviousTab, PrintFile, Quit, SaveFile, SaveFileAs,
+        SelectAllOccurrences, SelectTheme, SettingsTab, SplitSelectionIntoLines, ToggleColorPicker,
+        ToggleFold, UnfoldAll, ViewLog,
     },
 };
 use gpui_kit::Action;
@@ -123,6 +124,9 @@ pub enum PaletteCommand {
     Quit,
     AddCursorAbove,
     AddCursorBelow,
+    AddNextOccurrence,
+    SelectAllOccurrences,
+    SplitSelectionIntoLines,
     ToggleFold,
     FoldAll,
     UnfoldAll,
@@ -162,7 +166,7 @@ impl PaletteCommand {
     ///
     /// Grouping is derived from [`Self::group`], so a command added here lands in its
     /// group automatically and cannot go missing from the palette.
-    pub const ALL: [Self; 54] = [
+    pub const ALL: [Self; 57] = [
         Self::NewFile,
         Self::NewWindow,
         Self::OpenFile,
@@ -180,6 +184,9 @@ impl PaletteCommand {
         Self::Quit,
         Self::AddCursorAbove,
         Self::AddCursorBelow,
+        Self::AddNextOccurrence,
+        Self::SelectAllOccurrences,
+        Self::SplitSelectionIntoLines,
         Self::ToggleFold,
         Self::FoldAll,
         Self::UnfoldAll,
@@ -242,6 +249,9 @@ impl PaletteCommand {
             | Self::Quit => PaletteGroup::File,
             Self::AddCursorAbove
             | Self::AddCursorBelow
+            | Self::AddNextOccurrence
+            | Self::SelectAllOccurrences
+            | Self::SplitSelectionIntoLines
             | Self::ToggleFold
             | Self::FoldAll
             | Self::UnfoldAll
@@ -295,6 +305,9 @@ impl PaletteCommand {
             Self::Quit => "Quit Fulgur",
             Self::AddCursorAbove => "Add cursor above",
             Self::AddCursorBelow => "Add cursor below",
+            Self::AddNextOccurrence => "Add next occurrence",
+            Self::SelectAllOccurrences => "Select all occurrences",
+            Self::SplitSelectionIntoLines => "Split selection into lines",
             Self::ToggleFold => "Toggle fold",
             Self::FoldAll => "Fold all",
             Self::UnfoldAll => "Unfold all",
@@ -352,6 +365,9 @@ impl PaletteCommand {
             Self::Quit => &["exit", "close application"],
             Self::AddCursorAbove => &["multi cursor", "multiple carets", "column", "up"],
             Self::AddCursorBelow => &["multi cursor", "multiple carets", "column", "down"],
+            Self::AddNextOccurrence => &["multi cursor", "match", "find", "word", "duplicate"],
+            Self::SelectAllOccurrences => &["multi cursor", "match", "find", "every", "word"],
+            Self::SplitSelectionIntoLines => &["multi cursor", "line ends", "column", "carets"],
             Self::ToggleFold => &["code folding", "collapse", "expand", "block"],
             Self::FoldAll => &["code folding", "collapse", "outline"],
             Self::UnfoldAll => &["code folding", "expand", "reveal"],
@@ -401,7 +417,7 @@ impl PaletteCommand {
     pub const fn icon(self) -> CustomIcon {
         match self {
             Self::NewFile | Self::PrintFile => CustomIcon::File,
-            Self::NewWindow | Self::UnfoldAll => CustomIcon::Plus,
+            Self::NewWindow | Self::UnfoldAll | Self::AddNextOccurrence => CustomIcon::Plus,
             Self::OpenFile
             | Self::OpenFromPath
             | Self::ShowActiveTabInFileManager
@@ -416,13 +432,17 @@ impl PaletteCommand {
             Self::ClearRecentFiles | Self::ClearRemoteHistory | Self::FoldAll => CustomIcon::Minus,
             Self::AddCursorAbove => CustomIcon::ChevronUp,
             Self::AddCursorBelow => CustomIcon::ChevronDown,
+            Self::SelectAllOccurrences => CustomIcon::Highlighter,
             Self::FoldAtLevel(_) => CustomIcon::ListNumbered,
             Self::CloseWindow | Self::Quit => CustomIcon::WindowClose,
             Self::FindInFile => CustomIcon::Search,
             Self::FindAndReplace
             | Self::ConvertLineEndingsToLf
             | Self::ConvertLineEndingsToCrlf => CustomIcon::Replace,
-            Self::JumpToLine | Self::ToggleLogView | Self::ViewLog => CustomIcon::List,
+            Self::JumpToLine
+            | Self::ToggleLogView
+            | Self::ViewLog
+            | Self::SplitSelectionIntoLines => CustomIcon::List,
             Self::SelectLanguage | Self::ToggleFold => CustomIcon::Code,
             Self::ToggleMarkdownPreview => CustomIcon::FileCode,
             Self::ToggleMarkdownToolbar | Self::OpenSettings => CustomIcon::Menu,
@@ -473,6 +493,9 @@ impl PaletteCommand {
             Self::About => Some(KeybindingHint::fulgur(About)),
             Self::AddCursorAbove => Some(KeybindingHint::editor(AddCursorAbove)),
             Self::AddCursorBelow => Some(KeybindingHint::editor(AddCursorBelow)),
+            Self::AddNextOccurrence => Some(KeybindingHint::fulgur(AddNextOccurrence)),
+            Self::SelectAllOccurrences => Some(KeybindingHint::fulgur(SelectAllOccurrences)),
+            Self::SplitSelectionIntoLines => Some(KeybindingHint::fulgur(SplitSelectionIntoLines)),
             Self::ToggleFold => Some(KeybindingHint::fulgur(ToggleFold)),
             Self::FoldAll => Some(KeybindingHint::fulgur(FoldAll)),
             Self::UnfoldAll => Some(KeybindingHint::fulgur(UnfoldAll)),
@@ -532,6 +555,9 @@ impl PaletteCommand {
             | Self::ToggleColorPicker
             | Self::AddCursorAbove
             | Self::AddCursorBelow
+            | Self::AddNextOccurrence
+            | Self::SelectAllOccurrences
+            | Self::SplitSelectionIntoLines
             | Self::DuplicateActiveTab => context.has_editor_tab,
             Self::ShareFile => context.has_editor_tab && context.has_active_sync_profile,
             Self::CloseFile | Self::CloseAllFiles | Self::RenameActiveTab => context.tab_count > 0,

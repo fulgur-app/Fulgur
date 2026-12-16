@@ -146,6 +146,24 @@ pub(super) fn default_keybinding_dispatch_specs() -> Vec<KeybindingDispatchSpec>
         KeybindingDispatchSpec::new("cmd-k cmd-7", KeybindingDispatchAction::FoldAtLevel(7)),
         #[cfg(not(target_os = "macos"))]
         KeybindingDispatchSpec::new("ctrl-k ctrl-7", KeybindingDispatchAction::FoldAtLevel(7)),
+        #[cfg(target_os = "macos")]
+        KeybindingDispatchSpec::new("cmd-d", KeybindingDispatchAction::AddNextOccurrence),
+        #[cfg(not(target_os = "macos"))]
+        KeybindingDispatchSpec::new("ctrl-d", KeybindingDispatchAction::AddNextOccurrence),
+        #[cfg(target_os = "macos")]
+        KeybindingDispatchSpec::new(
+            "cmd-shift-l",
+            KeybindingDispatchAction::SelectAllOccurrences,
+        ),
+        #[cfg(not(target_os = "macos"))]
+        KeybindingDispatchSpec::new(
+            "ctrl-shift-l",
+            KeybindingDispatchAction::SelectAllOccurrences,
+        ),
+        KeybindingDispatchSpec::new(
+            "alt-shift-i",
+            KeybindingDispatchAction::SplitSelectionIntoLines,
+        ),
     ]
 }
 
@@ -364,6 +382,34 @@ mod tests {
         for (keystroke, action) in expected {
             assert!(
                 has_binding(&specs, &keystroke, action),
+                "{keystroke} should dispatch {action:?}"
+            );
+            assert_eq!(
+                action.key_context(),
+                Some(super::super::SCOPED_BINDING_PREDICATE),
+                "{action:?} acts on the editor and must not fire in dialogs"
+            );
+        }
+    }
+
+    #[test]
+    fn test_multi_selection_commands_use_the_conventional_scoped_shortcuts() {
+        let specs = default_keybinding_dispatch_specs();
+        #[cfg(target_os = "macos")]
+        let (add_next, select_all) = ("cmd-d", "cmd-shift-l");
+        #[cfg(not(target_os = "macos"))]
+        let (add_next, select_all) = ("ctrl-d", "ctrl-shift-l");
+
+        for (keystroke, action) in [
+            (add_next, KeybindingDispatchAction::AddNextOccurrence),
+            (select_all, KeybindingDispatchAction::SelectAllOccurrences),
+            (
+                "alt-shift-i",
+                KeybindingDispatchAction::SplitSelectionIntoLines,
+            ),
+        ] {
+            assert!(
+                has_binding(&specs, keystroke, action),
                 "{keystroke} should dispatch {action:?}"
             );
             assert_eq!(

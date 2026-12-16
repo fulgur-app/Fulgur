@@ -3,6 +3,7 @@ mod csv_table;
 mod folding;
 pub mod hex_color_provider;
 mod location;
+mod multi_selection;
 mod navigation;
 mod operations;
 
@@ -18,6 +19,9 @@ mod undo_grouping_tests;
 pub use csv_table::CsvTableDelegate;
 pub use folding::{FoldCommand, MAX_FOLD_LEVEL, apply_fold_command};
 pub use location::TabLocation;
+pub use multi_selection::{
+    MAX_SELECTIONS, SelectionCommand, SelectionOutcome, apply_selection_command,
+};
 pub use navigation::{Jump, extract_line_number};
 pub use operations::{replace_editor_range, replace_editor_text, replace_editor_text_undoable};
 
