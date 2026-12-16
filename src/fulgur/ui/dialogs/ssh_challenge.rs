@@ -1,16 +1,13 @@
 use std::sync::mpsc::Sender;
 
-use crate::fulgur::ui::dialogs::initial_focus::OpenAlertDialogWithFocus;
 use gpui_kit::component::{
-    ActiveTheme,
+    ActiveTheme, WindowExt,
     button::ButtonVariant,
     dialog::DialogButtonProps,
     input::{Input, InputState},
     v_flex,
 };
-use gpui_kit::{
-    AppContext, Context, Focusable, ParentElement, SharedString, Styled, Window, div, px,
-};
+use gpui_kit::{AppContext, Context, ParentElement, SharedString, Styled, Window, div, px};
 
 use crate::fulgur::{
     Fulgur, sync::ssh::auth::ChallengeAnswer, ui::dialogs::ssh_password::read_secret,
@@ -49,9 +46,8 @@ impl Fulgur {
             .map(|text| SharedString::from(text.to_string()));
         let prompt: SharedString = challenge.prompt.trim().to_string().into();
         let response_input = cx.new(|cx| InputState::new(window, cx).masked(!challenge.echo));
-        let initial_focus = response_input.read(cx).focus_handle(cx);
 
-        window.open_alert_dialog_with_focus(initial_focus, cx, move |modal, _window, cx| {
+        window.open_alert_dialog(cx, move |modal, _window, cx| {
             let response_input_ok = response_input.clone();
             let answer_ok = answer_tx.clone();
             let answer_cancel = answer_tx.clone();

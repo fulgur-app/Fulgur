@@ -1,12 +1,9 @@
 use std::path::PathBuf;
 
-use crate::fulgur::ui::dialogs::initial_focus::OpenAlertDialogWithFocus;
 use gpui_kit::component::{
     WindowExt, button::ButtonVariant, dialog::DialogButtonProps, notification::NotificationType,
 };
-use gpui_kit::{
-    AppContext, Context, Focusable, ParentElement, SharedString, Styled, Window, div, px,
-};
+use gpui_kit::{AppContext, Context, ParentElement, SharedString, Styled, Window, div, px};
 
 use super::path_browser::{PathBrowser, expand_home};
 use crate::fulgur::Fulgur;
@@ -43,8 +40,7 @@ impl Fulgur {
         let path_browser = cx.new(|cx| PathBrowser::new(window, cx));
         let input = path_browser.read(cx).input().clone();
         let input_clone = input.clone();
-        let initial_focus = input.read(cx).focus_handle(cx);
-        window.open_alert_dialog_with_focus(initial_focus, cx, move |modal, _window, _cx| {
+        window.open_alert_dialog(cx, move |modal, _window, _cx| {
             let entity_ok = entity.clone();
             let input_ok = input_clone.clone();
             let path_browser = path_browser.clone();

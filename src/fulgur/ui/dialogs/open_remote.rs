@@ -1,10 +1,7 @@
-use crate::fulgur::ui::dialogs::initial_focus::OpenAlertDialogWithFocus;
 use gpui_kit::component::{
     WindowExt, button::ButtonVariant, dialog::DialogButtonProps, notification::NotificationType,
 };
-use gpui_kit::{
-    AppContext, Context, Entity, Focusable, ParentElement, SharedString, Styled, Window, div, px,
-};
+use gpui_kit::{AppContext, Context, Entity, ParentElement, SharedString, Styled, Window, div, px};
 
 use crate::fulgur::{
     Fulgur,
@@ -46,8 +43,7 @@ impl Fulgur {
         let remembered_url = self.last_failed_remote_open_url.clone().unwrap_or_default();
         let combo = cx.new(|cx| RemoteUrlCombo::new(&remembered_url, window, cx));
         let combo_for_dialog = combo.clone();
-        let initial_focus = combo.read(cx).input().read(cx).focus_handle(cx);
-        window.open_alert_dialog_with_focus(initial_focus, cx, move |modal, _window, cx| {
+        window.open_alert_dialog(cx, move |modal, _window, cx| {
             let input = combo_for_dialog.read(cx).input().clone();
             let entity_ok = entity.clone();
             modal
@@ -137,13 +133,11 @@ impl Fulgur {
                 &connection,
             )
         });
-        let browser_input = browser.read(cx).input().clone();
         let title = cx.new(|cx| BrowserDialogTitle::new(browser.clone(), cx));
         let entity = cx.entity().clone();
         let spec_for_ok = spec.clone();
 
-        let initial_focus = browser_input.read(cx).focus_handle(cx);
-        window.open_alert_dialog_with_focus(initial_focus, cx, move |modal, _window, _cx| {
+        window.open_alert_dialog(cx, move |modal, _window, _cx| {
             let browser_for_ok = browser.clone();
             let spec_for_ok = spec_for_ok.clone();
             let entity_for_ok = entity.clone();
@@ -345,6 +339,18 @@ mod tests {
                 window.has_active_dialog(cx),
             )
         })
+    }
+
+    #[gpui_kit::test]
+    fn test_url_dialog_opens_with_its_input_focused(cx: &mut TestAppContext) {
+        let (input, mut visual_cx) = open_dialog_with_history(cx, &["ssh://older/"]);
+
+        let (_, input_focused, dialog_open) = dialog_state(&input, &mut visual_cx);
+        assert!(dialog_open);
+        assert!(
+            input_focused,
+            "the URL input, ahead of its history button, must take the focus on opening"
+        );
     }
 
     #[gpui_kit::test]
