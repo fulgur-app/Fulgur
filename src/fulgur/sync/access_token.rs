@@ -132,10 +132,75 @@ impl TokenState {
     }
 }
 
+/// Device key a token request authenticates with
+pub enum DeviceKeySource {
+    /// The key saved in the keychain for the profile
+    Stored,
+    /// A key typed in the profile form and not saved yet
+    Unsaved(Zeroizing<String>),
+    /// No key: the profile form asks to remove the saved one
+    Removed,
+}
+
+impl DeviceKeySource {
+    /// Resolve the device key to send to the server
+    ///
+    /// ### Arguments
+    /// - `profile_id`: The profile whose keychain entry backs `Stored`
+    ///
+    /// ### Errors
+    /// - Returns `KeychainUnavailable` if the keychain cannot be read, or
+    ///   `DeviceKeyMissing` if there is no key to send.
+    ///
+    /// ### Returns
+    /// - `Ok(Zeroizing<String>)`: The device key
+    /// - `Err(SynchronizationError)`: The key is missing or the keychain failed
+    fn resolve(&self, profile_id: &str) -> Result<Zeroizing<String>, SynchronizationError> {
+        match self {
+            Self::Stored => match load_device_api_key_from_keychain(profile_id) {
+                Ok(Some(key)) => Ok(key),
+                Ok(None) => Err(SynchronizationError::DeviceKeyMissing),
+                Err(e) => {
+                    log::error!("Failed to load the device API key from the keychain: {e}");
+                    Err(SynchronizationError::KeychainUnavailable(e.to_string()))
+                }
+            },
+            Self::Unsaved(key) => Ok(key.clone()),
+            Self::Removed => Err(SynchronizationError::DeviceKeyMissing),
+        }
+    }
+}
+
+/// Mint a one-shot JWT access token, bypassing every token cache
+///
+/// Used to test credentials that are not saved yet, so neither the keychain
+/// nor the profile's live token cache ever sees them.
+///
+/// ### Arguments
+/// - `profile`: The server profile to authenticate against (URL, email)
+/// - `device_key`: The device key to authenticate with
+/// - `http_agent`: Shared HTTP agent for connection pooling
+///
+/// ### Errors
+/// - Returns a `SynchronizationError` if the profile lacks a URL, email or key,
+///   the server rejects the credentials, or the response cannot be parsed.
+///
+/// ### Returns
+/// - `Ok(String)`: A freshly minted access token
+/// - `Err(SynchronizationError)`: If the token request failed
+pub fn mint_access_token(
+    profile: &ServerProfile,
+    device_key: &DeviceKeySource,
+    http_agent: &ureq::Agent,
+) -> Result<String, SynchronizationError> {
+    request_access_token(profile, device_key, http_agent).map(|response| response.access_token)
+}
+
 /// Request a JWT access token from the server using the device key
 ///
 /// ### Arguments
 /// - `profile`: The server profile to authenticate against (URL, email, id used to look up the device key)
+/// - `device_key`: Where the device key comes from
 /// - `http_agent`: Shared HTTP agent for connection pooling
 ///
 /// ### Returns
@@ -143,6 +208,7 @@ impl TokenState {
 /// - `Err(SynchronizationError)`: If the token request failed
 fn request_access_token(
     profile: &ServerProfile,
+    device_key: &DeviceKeySource,
     http_agent: &ureq::Agent,
 ) -> Result<AccessTokenResponse, SynchronizationError> {
     let Some(server_url) = profile.server_url.clone() else {
@@ -151,15 +217,7 @@ fn request_access_token(
     let Some(email) = profile.email.clone() else {
         return Err(SynchronizationError::EmailMissing);
     };
-    let Some(device_api_key) = (match load_device_api_key_from_keychain(&profile.id) {
-        Ok(value) => value,
-        Err(e) => {
-            log::error!("Failed to load the device API key from the keychain: {e}");
-            return Err(SynchronizationError::KeychainUnavailable(e.to_string()));
-        }
-    }) else {
-        return Err(SynchronizationError::DeviceKeyMissing);
-    };
+    let device_api_key = device_key.resolve(&profile.id)?;
     let token_url = format!("{server_url}/api/token");
     log::debug!("Requesting JWT access token from server");
     let authorization = Zeroizing::new(format!("Bearer {}", device_api_key.as_str()));
@@ -326,7 +384,7 @@ fn acquire_token(
     let _refresh = token_manager.begin_refresh(state);
 
     log::debug!("Access token expired or missing, requesting new token");
-    let token_response = request_access_token(profile, http_agent)?;
+    let token_response = request_access_token(profile, &DeviceKeySource::Stored, http_agent)?;
     let lifetime = Duration::from_secs(u64::try_from(token_response.expires_in).unwrap_or(0));
     {
         let mut state = token_manager.state.lock();
@@ -383,11 +441,31 @@ impl TokenStateManager {
 
 #[cfg(test)]
 mod tests {
-    use super::{MAX_REFRESH_BUFFER, TokenStateManager, is_token_valid, refresh_deadline};
+    use super::{
+        DeviceKeySource, MAX_REFRESH_BUFFER, TokenStateManager, is_token_valid, refresh_deadline,
+    };
+    use crate::fulgur::sync::synchronization::SynchronizationError;
     use std::panic::{AssertUnwindSafe, catch_unwind};
     use std::time::{Duration, Instant};
+    use zeroize::Zeroizing;
 
     const ONE_HOUR: Duration = Duration::from_hours(1);
+
+    #[test]
+    fn an_unsaved_key_is_used_as_typed() {
+        let source = DeviceKeySource::Unsaved(Zeroizing::new("typed-key".to_string()));
+        let key = source.resolve("unused-profile").expect("typed key");
+        assert_eq!(key.as_str(), "typed-key");
+    }
+
+    #[test]
+    fn a_removed_key_is_reported_missing_without_reading_the_keychain() {
+        let result = DeviceKeySource::Removed.resolve("unused-profile");
+        assert!(matches!(
+            result,
+            Err(SynchronizationError::DeviceKeyMissing)
+        ));
+    }
 
     #[test]
     fn a_panicking_refresh_releases_the_refresh_flag() {
