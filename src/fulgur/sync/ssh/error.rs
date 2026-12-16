@@ -1,5 +1,7 @@
 use std::fmt;
 
+use super::url::{EndpointPort, format_ssh_endpoint};
+
 /// All errors that can arise from SSH/SFTP operations.
 #[derive(Debug)]
 pub enum SshError {
@@ -28,8 +30,9 @@ impl fmt::Display for SshError {
             SshError::ConnectionFailed(msg) => write!(f, "Connection failed: {msg}"),
             SshError::HostKeyMismatch { host, port } => write!(
                 f,
-                "Host key mismatch for {host}:{port} - possible MITM. \
-                 Verify or update ~/.ssh/known_hosts."
+                "Host key mismatch for {} - possible MITM. \
+                 Verify or update ~/.ssh/known_hosts.",
+                format_ssh_endpoint("", host, *port, EndpointPort::Always)
             ),
             SshError::AuthFailed => write!(
                 f,

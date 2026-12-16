@@ -12,7 +12,10 @@ use gpui_kit::{
     App, AppContext, Context, Focusable, ParentElement, SharedString, Styled, Window, div, px,
 };
 
-use crate::fulgur::Fulgur;
+use crate::fulgur::{
+    Fulgur,
+    sync::ssh::url::{EndpointPort, format_ssh_endpoint},
+};
 
 impl Fulgur {
     /// Show the dialog asking for the SSH username when the remote URL has none.
@@ -21,7 +24,7 @@ impl Fulgur {
     /// - `window`: The window to show the dialog in
     /// - `cx`: The application context
     /// - `host`: Remote hostname displayed in the dialog title
-    /// - `port`: SSH port (appended to the title only when not 22)
+    /// - `port`: SSH port (appended to the title only when not the default one)
     /// - `on_confirm`: Callback invoked with `(username, window, cx)` on submit
     pub fn show_ssh_username_dialog(
         &self,
@@ -31,11 +34,8 @@ impl Fulgur {
         port: u16,
         on_confirm: impl Fn(String, &mut Window, &mut App) + 'static,
     ) {
-        let title: SharedString = if port == 22 {
-            format!("SSH login for {host}").into()
-        } else {
-            format!("SSH login for {host}:{port}").into()
-        };
+        let endpoint = format_ssh_endpoint("", host, port, EndpointPort::UnlessDefault);
+        let title: SharedString = format!("SSH login for {endpoint}").into();
         let user_input = cx.new(|cx| InputState::new(window, cx).placeholder("Username"));
         let on_confirm = Arc::new(on_confirm);
         let initial_focus = user_input.read(cx).focus_handle(cx);

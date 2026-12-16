@@ -234,6 +234,46 @@ pub(crate) fn format_host_for_url(host: &str) -> String {
     }
 }
 
+/// When an SSH endpoint label writes its port.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum EndpointPort {
+    /// Always write `:port`, as progress notifications, logs and errors do.
+    Always,
+    /// Omit the port when it is `DEFAULT_SSH_PORT`, as dialogs do.
+    UnlessDefault,
+}
+
+/// Build the `[user@]host[:port]` label every SSH message and dialog shows for an endpoint.
+///
+/// ### Arguments
+/// - `user`: Username; an empty string omits the `user@` prefix.
+/// - `host`: Remote host or IP; IPv6 literals are bracketed so the port stays unambiguous.
+/// - `port`: SSH port.
+/// - `port_display`: Whether the default port is written.
+///
+/// ### Returns
+/// - `String`: The endpoint label.
+#[must_use]
+pub fn format_ssh_endpoint(
+    user: &str,
+    host: &str,
+    port: u16,
+    port_display: EndpointPort,
+) -> String {
+    let host = format_host_for_url(host);
+    let user_prefix = if user.is_empty() {
+        String::new()
+    } else {
+        format!("{user}@")
+    };
+    let omit_port = port_display == EndpointPort::UnlessDefault && port == DEFAULT_SSH_PORT;
+    if omit_port {
+        format!("{user_prefix}{host}")
+    } else {
+        format!("{user_prefix}{host}:{port}")
+    }
+}
+
 /// Parse a `[user@]host:path` scp-style string into a `RemoteSpec`.
 ///
 /// ### Arguments
@@ -318,7 +358,7 @@ fn parse_hostport(hostport: &str) -> Result<(String, u16), SshError> {
         }
         let rest = &hostport[close + 1..];
         let port = if rest.is_empty() {
-            22
+            DEFAULT_SSH_PORT
         } else if let Some(p) = rest.strip_prefix(':') {
             if p.is_empty() {
                 return Err(SshError::ParseError("Port must not be empty".to_string()));
@@ -334,7 +374,7 @@ fn parse_hostport(hostport: &str) -> Result<(String, u16), SshError> {
     }
 
     match hostport.rfind(':') {
-        None => Ok((hostport.to_string(), 22)),
+        None => Ok((hostport.to_string(), DEFAULT_SSH_PORT)),
         Some(idx) => {
             let host = &hostport[..idx];
             let port_str = &hostport[idx + 1..];
@@ -590,5 +630,45 @@ mod tests {
         assert_eq!(parsed.user, original.user);
         assert_eq!(parsed.path, original.path);
         assert!(parsed.password_in_url.is_none());
+    }
+
+    #[test]
+    fn format_ssh_endpoint_always_writes_the_port() {
+        let cases = [
+            ("alice", "example.com", 22, "alice@example.com:22"),
+            ("alice", "example.com", 2222, "alice@example.com:2222"),
+            ("", "example.com", 22, "example.com:22"),
+            ("bob", "10.0.0.1", 22, "bob@10.0.0.1:22"),
+            ("alice", "::1", 2222, "alice@[::1]:2222"),
+            ("", "[::1]", 22, "[::1]:22"),
+        ];
+
+        for (user, host, port, expected) in cases {
+            assert_eq!(
+                format_ssh_endpoint(user, host, port, EndpointPort::Always),
+                expected,
+                "user={user:?} host={host:?} port={port}"
+            );
+        }
+    }
+
+    #[test]
+    fn format_ssh_endpoint_omits_only_the_default_port() {
+        let cases = [
+            ("alice", "example.com", 22, "alice@example.com"),
+            ("alice", "example.com", 2222, "alice@example.com:2222"),
+            ("", "example.com", 2222, "example.com:2222"),
+            ("", "2001:db8::1", 22, "[2001:db8::1]"),
+            ("", "2001:db8::1", 2222, "[2001:db8::1]:2222"),
+            ("alice", "2001:db8::1", 2222, "alice@[2001:db8::1]:2222"),
+        ];
+
+        for (user, host, port, expected) in cases {
+            assert_eq!(
+                format_ssh_endpoint(user, host, port, EndpointPort::UnlessDefault),
+                expected,
+                "user={user:?} host={host:?} port={port}"
+            );
+        }
     }
 }
