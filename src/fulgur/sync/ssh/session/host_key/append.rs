@@ -1,3 +1,4 @@
+use crate::fulgur::sync::ssh::DEFAULT_SSH_PORT;
 use crate::fulgur::sync::ssh::error::SshError;
 use base64::{Engine, engine::general_purpose::STANDARD as BASE64};
 use std::fs::{File, OpenOptions};
@@ -11,9 +12,9 @@ use std::path::Path;
 /// - `port`: SSH port.
 ///
 /// ### Returns
-/// - `String`: Plain host for port 22, or bracketed `[host]:port` for non-default ports.
+/// - `String`: Plain host for the default port, or bracketed `[host]:port` for non-default ports.
 pub(super) fn known_hosts_entry_host(host: &str, port: u16) -> String {
-    if port == 22 {
+    if port == DEFAULT_SSH_PORT {
         host.to_string()
     } else {
         format!("[{host}]:{port}")

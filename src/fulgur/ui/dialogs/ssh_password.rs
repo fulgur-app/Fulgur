@@ -23,6 +23,7 @@ use crate::fulgur::{
     sync::ssh::{
         auth::{CredentialRequest, CredentialRequestKind, LoginAnswer},
         session::{expand_tilde, home_dir},
+        url::{EndpointPort, format_ssh_endpoint},
     },
     ui::dialogs::ssh_challenge::SshChallenge,
 };
@@ -40,7 +41,12 @@ impl Fulgur {
         cx: &mut Context<Self>,
         request: CredentialRequest,
     ) {
-        let target = format_login_target(&request.user, &request.host, request.port);
+        let target = format_ssh_endpoint(
+            &request.user,
+            &request.host,
+            request.port,
+            EndpointPort::UnlessDefault,
+        );
         match request.kind {
             CredentialRequestKind::Passphrase {
                 key_path,
@@ -254,28 +260,11 @@ pub(super) fn read_secret(text: &Rope) -> Zeroizing<String> {
     secret
 }
 
-/// Format the `user@host[:port]` label used by SSH credential dialogs.
-///
-/// ### Arguments
-/// - `user`: Remote username
-/// - `host`: Remote hostname
-/// - `port`: SSH port, omitted when it is the default 22
-///
-/// ### Returns
-/// - `String`: The formatted label
-pub(super) fn format_login_target(user: &str, host: &str, port: u16) -> String {
-    if port == 22 {
-        format!("{user}@{host}")
-    } else {
-        format!("{user}@{host}:{port}")
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use ropey::Rope;
 
-    use super::{format_login_target, read_secret};
+    use super::read_secret;
 
     #[test]
     fn read_secret_joins_every_rope_chunk() {
@@ -291,17 +280,5 @@ mod tests {
     #[test]
     fn read_secret_of_empty_rope_is_empty() {
         assert_eq!(read_secret(&Rope::new()).as_str(), "");
-    }
-
-    #[test]
-    fn format_login_target_omits_default_port() {
-        assert_eq!(
-            format_login_target("alice", "example.com", 22),
-            "alice@example.com"
-        );
-        assert_eq!(
-            format_login_target("alice", "example.com", 2222),
-            "alice@example.com:2222"
-        );
     }
 }
