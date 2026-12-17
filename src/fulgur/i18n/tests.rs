@@ -1,0 +1,346 @@
+//! Structural guards over the translation files and the keys the code uses.
+//!
+//! Tests never call `set_locale`: the locale is a process-wide global and tests run
+//! in parallel. A test that needs a language passes `locale = "xx"` to `t!`.
+
+use super::plural::plural_rule;
+use super::{DEFAULT_LOCALE, PluralCategory, SUPPORTED_LOCALES};
+use std::collections::{BTreeMap, BTreeSet};
+use std::path::{Path, PathBuf};
+
+/// Flattened keys and texts of every locale file, keyed by locale code.
+type LocaleFiles = BTreeMap<String, BTreeMap<String, String>>;
+
+/// File format marker of a locale file, loaded like a key but never one.
+const FORMAT_VERSION_KEY: &str = "_version";
+
+/// Translation macros whose first argument is a key.
+const KEY_MACROS: [&str; 2] = ["ts", "t"];
+
+/// Translation macro whose first argument is a plural group key.
+const PLURAL_MACRO: &str = "tp";
+
+/// Keys the code passes to the translation macros.
+#[derive(Default)]
+struct UsedKeys {
+    /// Keys read as one text, with the file and line of a use
+    plain: BTreeMap<String, String>,
+    /// Plural group keys, with the file and line of a use
+    plural: BTreeMap<String, String>,
+}
+
+/// Load every file under `locales/` the way the `i18n!` macro does.
+///
+/// ### Returns
+/// - `LocaleFiles`: Each locale's flattened keys and texts, without the format marker
+fn load_locale_files() -> LocaleFiles {
+    let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/locales");
+    let mut files = rust_i18n_support::try_load_locales(dir, |_| false, true)
+        .unwrap_or_else(|e| panic!("failed to load the locale files: {e}"));
+    for texts in files.values_mut() {
+        texts.remove(FORMAT_VERSION_KEY);
+    }
+    files
+}
+
+/// Collect every `.rs` file below a directory.
+///
+/// ### Arguments
+/// - `dir`: The directory to walk
+/// - `files`: Receives the paths found
+fn collect_rust_files(dir: &Path, files: &mut Vec<PathBuf>) {
+    let entries = std::fs::read_dir(dir).unwrap_or_else(|e| panic!("read {dir:?}: {e}"));
+    for entry in entries {
+        let path = entry.expect("directory entry").path();
+        if path.is_dir() {
+            collect_rust_files(&path, files);
+        } else if path.extension().is_some_and(|ext| ext == "rs") {
+            files.push(path);
+        }
+    }
+}
+
+/// Read the string literal opening a macro's arguments.
+///
+/// ### Arguments
+/// - `arguments`: The source text right after the macro's `(`
+///
+/// ### Returns
+/// - `Some(&str)`: The literal's content, when the first argument is a plain literal
+/// - `None`: The first argument is an expression (a computed key)
+fn leading_string_literal(arguments: &str) -> Option<&str> {
+    let rest = arguments.trim_start().strip_prefix('"')?;
+    rest.find('"').map(|end| &rest[..end])
+}
+
+/// Find the translation keys used in one source file.
+///
+/// ### Arguments
+/// - `source`: The file's content
+/// - `origin`: The file's path, used to report a key's location
+/// - `used`: Receives the keys found
+fn scan_source(source: &str, origin: &str, used: &mut UsedKeys) {
+    // A key only named in a comment or doc example is not a use. Comment lines are
+    // blanked rather than dropped so line numbers stay right, and the whole file is
+    // scanned at once because rustfmt moves long keys to the line after `ts!(`.
+    let code: String = source
+        .lines()
+        .map(|line| {
+            if line.trim_start().starts_with("//") {
+                ""
+            } else {
+                line
+            }
+        })
+        .flat_map(|line| [line, "\n"])
+        .collect();
+    let mut search_from = 0;
+    while let Some(offset) = code[search_from..].find("!(") {
+        let bang = search_from + offset;
+        search_from = bang + 2;
+        let name_start = code[..bang]
+            .rfind(|c: char| !(c.is_ascii_alphanumeric() || c == '_'))
+            .map_or(0, |i| i + 1);
+        let name = &code[name_start..bang];
+        let Some(key) = leading_string_literal(&code[bang + 2..]) else {
+            continue;
+        };
+        let line_number = code[..bang].matches('\n').count() + 1;
+        let location = format!("{origin}:{line_number}");
+        if name == PLURAL_MACRO {
+            used.plural.entry(key.to_string()).or_insert(location);
+        } else if KEY_MACROS.contains(&name) {
+            used.plain.entry(key.to_string()).or_insert(location);
+        }
+    }
+}
+
+/// Find every translation key the crate's sources use.
+///
+/// ### Returns
+/// - `UsedKeys`: The plain and plural keys, each with one location
+fn used_keys() -> UsedKeys {
+    let mut files = Vec::new();
+    collect_rust_files(
+        Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/src")),
+        &mut files,
+    );
+    // This file's samples exercise the scanner with keys that are not real.
+    let this_file = Path::new("fulgur").join("i18n").join("tests.rs");
+    let mut used = UsedKeys::default();
+    for path in files {
+        if path.ends_with(&this_file) {
+            continue;
+        }
+        let source = std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{path:?}: {e}"));
+        scan_source(&source, &path.display().to_string(), &mut used);
+    }
+    used
+}
+
+/// Collect the `%{name}` placeholders of a text.
+///
+/// ### Arguments
+/// - `text`: A translated text
+///
+/// ### Returns
+/// - `BTreeSet<&str>`: The placeholder names it contains
+fn placeholders(text: &str) -> BTreeSet<&str> {
+    text.split("%{")
+        .skip(1)
+        .filter_map(|tail| tail.split_once('}').map(|(name, _)| name))
+        .collect()
+}
+
+/// The English texts, the source of truth.
+///
+/// ### Arguments
+/// - `files`: Every loaded locale file
+///
+/// ### Returns
+/// - `&BTreeMap<String, String>`: The English keys and texts
+fn english(files: &LocaleFiles) -> &BTreeMap<String, String> {
+    files
+        .get(DEFAULT_LOCALE)
+        .unwrap_or_else(|| panic!("locales/{DEFAULT_LOCALE}.yml is missing"))
+}
+
+#[test]
+fn every_used_key_exists_in_english() {
+    let files = load_locale_files();
+    let english = english(&files);
+    let used = used_keys();
+    let mut missing: Vec<String> = used
+        .plain
+        .iter()
+        .filter(|(key, _)| !english.contains_key(*key))
+        .map(|(key, location)| format!("{key} ({location})"))
+        .collect();
+    for (key, location) in &used.plural {
+        for category in PluralCategory::ALL {
+            let full_key = format!("{key}.{}", category.key_suffix());
+            if !english.contains_key(&full_key) {
+                missing.push(format!("{full_key} ({location})"));
+            }
+        }
+    }
+    assert!(
+        missing.is_empty(),
+        "keys used in code but absent from locales/en.yml:\n{}",
+        missing.join("\n")
+    );
+}
+
+#[test]
+fn every_english_key_is_used() {
+    let files = load_locale_files();
+    let used = used_keys();
+    let orphans: Vec<&String> = english(&files)
+        .keys()
+        .filter(|key| {
+            let plural_group = key
+                .rsplit_once('.')
+                .filter(|(_, suffix)| {
+                    PluralCategory::ALL
+                        .iter()
+                        .any(|category| category.key_suffix() == *suffix)
+                })
+                .map(|(group, _)| group);
+            !used.plain.contains_key(*key)
+                && !plural_group.is_some_and(|group| used.plural.contains_key(group))
+        })
+        .collect();
+    assert!(
+        orphans.is_empty(),
+        "keys in locales/en.yml that no code uses: {orphans:?}"
+    );
+}
+
+#[test]
+fn translations_match_english_keys_and_placeholders() {
+    let files = load_locale_files();
+    let english = english(&files);
+    let mut problems = Vec::new();
+    for (locale, texts) in files.iter().filter(|(locale, _)| *locale != DEFAULT_LOCALE) {
+        let mut untranslated = english.len();
+        for (key, text) in texts {
+            let Some(english_text) = english.get(key) else {
+                problems.push(format!("{locale}: '{key}' does not exist in English"));
+                continue;
+            };
+            untranslated -= 1;
+            if placeholders(text) != placeholders(english_text) {
+                problems.push(format!(
+                    "{locale}: '{key}' placeholders {:?} differ from English {:?}",
+                    placeholders(text),
+                    placeholders(english_text)
+                ));
+            }
+        }
+        println!("{locale}: {untranslated} key(s) fall back to English");
+    }
+    assert!(problems.is_empty(), "{}", problems.join("\n"));
+}
+
+#[test]
+fn supported_locales_match_the_locale_files() {
+    let registry: BTreeSet<&str> = SUPPORTED_LOCALES.iter().map(|info| info.code).collect();
+    let embedded: Vec<String> = rust_i18n::available_locales!()
+        .into_iter()
+        .map(std::borrow::Cow::into_owned)
+        .collect();
+    let embedded: BTreeSet<&str> = embedded.iter().map(String::as_str).collect();
+    let files = load_locale_files();
+    let on_disk: BTreeSet<&str> = files.keys().map(String::as_str).collect();
+    assert_eq!(registry, embedded, "SUPPORTED_LOCALES vs embedded locales");
+    assert_eq!(
+        registry, on_disk,
+        "SUPPORTED_LOCALES vs files under locales/"
+    );
+}
+
+#[test]
+fn every_supported_locale_has_a_plural_rule() {
+    for info in SUPPORTED_LOCALES {
+        assert!(
+            plural_rule(info.code).is_some(),
+            "no plural rule for '{}': add one in i18n/plural.rs",
+            info.code
+        );
+    }
+}
+
+#[test]
+fn english_plural_groups_define_every_category() {
+    let files = load_locale_files();
+    let english = english(&files);
+    let groups: BTreeSet<&str> = english
+        .keys()
+        .filter_map(|key| key.rsplit_once('.'))
+        .filter(|(_, suffix)| {
+            PluralCategory::ALL
+                .iter()
+                .any(|category| category.key_suffix() == *suffix)
+        })
+        .map(|(group, _)| group)
+        .collect();
+    for group in groups {
+        for category in PluralCategory::ALL {
+            let key = format!("{group}.{}", category.key_suffix());
+            assert!(english.contains_key(&key), "plural group lacks '{key}'");
+        }
+    }
+}
+
+#[test]
+fn scanner_finds_keys_only_in_translation_macros() {
+    let mut used = UsedKeys::default();
+    scan_source(
+        r#"ts!("a.b"); tp!("c.d", n); rust_i18n::t!("e.f", locale = "fr");
+           assert!("not.a.key".is_empty()); ts!(computed); format!("{x}");
+           /// ts!("doc.example")
+           ts!(
+               "g.h",
+               n = 1
+           )"#,
+        "sample.rs",
+        &mut used,
+    );
+    assert_eq!(
+        used.plain.keys().collect::<Vec<_>>(),
+        ["a.b", "e.f", "g.h"],
+        "plain keys"
+    );
+    assert_eq!(
+        used.plain["g.h"], "sample.rs:4",
+        "location of a wrapped call"
+    );
+    assert_eq!(
+        used.plural.keys().collect::<Vec<_>>(),
+        ["c.d"],
+        "plural keys"
+    );
+}
+
+#[test]
+fn translation_macros_fill_placeholders_and_pick_plurals() {
+    assert_eq!(
+        rust_i18n::t!(
+            "search.match_position",
+            locale = "en",
+            current = 2,
+            total = 5
+        ),
+        "2 of 5"
+    );
+    let one = super::plural_key("search.match_count", "en", 1);
+    let many = super::plural_key("search.match_count", "en", 3);
+    assert_eq!(
+        rust_i18n::t!(one.as_str(), locale = "en", count = 1),
+        "1 match"
+    );
+    assert_eq!(
+        rust_i18n::t!(many.as_str(), locale = "en", count = 3),
+        "3 matches"
+    );
+}

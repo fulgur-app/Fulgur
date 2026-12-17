@@ -5,6 +5,9 @@
 
 #![recursion_limit = "512"]
 
+// Embeds `locales/*.yml`; must sit at the crate root, where `t!` looks up its backend.
+rust_i18n::i18n!("locales", fallback = "en");
+
 pub mod fulgur;
 
 #[cfg(any(test, feature = "gpui-test-support"))]

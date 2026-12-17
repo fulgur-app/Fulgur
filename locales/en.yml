@@ -1,0 +1,13 @@
+# English, the source of truth for every user interface string.
+#
+# Keys are semantic and namespaced by UI area, never the English text itself.
+# Placeholders use `%{name}`. Plural keys (read through `tp!`) hold one sub-key
+# per plural category: `one` and `other` for English.
+_version: 1
+
+search:
+  no_matches: "No matches"
+  match_position: "%{current} of %{total}"
+  match_count:
+    one: "%{count} match"
+    other: "%{count} matches"

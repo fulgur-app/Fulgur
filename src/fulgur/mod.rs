@@ -1,5 +1,6 @@
 mod content_area;
 pub mod files;
+pub mod i18n;
 pub mod languages;
 mod lifecycle;
 mod render;

@@ -65,6 +65,8 @@ fn main() {
     log::info!("=== Fulgur v{current_version} Starting ===");
     log::info!("Platform: {}", std::env::consts::OS);
     log::info!("Architecture: {}", std::env::consts::ARCH);
+    // Before any menu, window or notification is built, so they start in the right language.
+    fulgur::i18n::init_locale(None);
     log::info!("Command-line arguments: {args:?}");
     if args.len() > 1 {
         log::debug!("File to open from command-line: {}", args[1].display());
