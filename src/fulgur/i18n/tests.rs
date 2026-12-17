@@ -23,10 +23,11 @@ const PLURAL_MACRO: &str = "tp";
 /// Source paths, relative to `src/fulgur`, whose user interface text is migrated.
 ///
 /// Grows with each migrated area, until it covers every user interface module.
-const MIGRATED_UI_PATHS: [&str; 22] = [
+const MIGRATED_UI_PATHS: [&str; 23] = [
     "ui/menus",
     "content_area",
-    "ui/log_view/lifecycle.rs",
+    "ui/log_view",
+    "ui/notifications",
     "ui/insert_button.rs",
     "ui/tabs/tab_manager/multi_selection.rs",
     "ui/bars",

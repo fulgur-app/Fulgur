@@ -209,7 +209,12 @@ impl Render for StatusBar {
                         container = container.child(
                             h_flex()
                                 .gap_2()
-                                .child(div().text_sm().font_semibold().child(format!("{name}:")))
+                                .child(
+                                    div()
+                                        .text_sm()
+                                        .font_semibold()
+                                        .child(ts!("status_bar.sync.profile_row", name = name)),
+                                )
                                 .child(
                                     div()
                                         .text_sm()

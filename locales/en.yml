@@ -645,6 +645,7 @@ status_bar:
     connected: "Synchronization connected, open sharing"
     connecting: "Synchronization connecting, open sharing"
     disconnected: "Synchronization disconnected, open sharing"
+    profile_row: "%{name}:"
 
 markdown_toolbar:
   bold: "Bold"
@@ -730,6 +731,8 @@ notification:
   update:
     none_found: "No update found"
     check_failed: "Could not check for updates: %{error}"
+    available: "A new version of Fulgur is available: %{version}"
+    download: "Download"
   open_path:
     empty: "Please enter a file path"
     missing: "Path does not exist: %{path}"
@@ -843,6 +846,13 @@ insert_button:
 content_area:
   editor: "Editor"
   drop_files_to_open: "Drop files to open"
+
+sync_status:
+  connected: "Connected"
+  connecting: "Connecting"
+  disconnected: "Disconnected"
+  inactive: "Inactive"
+  error: "Error"
 
 error:
   sync:

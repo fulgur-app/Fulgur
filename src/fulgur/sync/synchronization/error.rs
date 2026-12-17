@@ -1,4 +1,5 @@
 use crate::fulgur::i18n::ts;
+use gpui_kit::SharedString;
 use std::fmt;
 
 /// Tell whether an HTTP status means the server refused the credentials
@@ -340,20 +341,21 @@ impl SynchronizationStatus {
         }
     }
 
-    /// Return a short human-readable label for display in tooltips and status pills.
+    /// Return a short label for display in tooltips and status pills
     ///
     /// ### Returns
-    /// - `&'static str`: One of "Connected", "Connecting", "Disconnected", "Inactive", or "Error".
+    /// - `SharedString`: "Connected", "Connecting", "Disconnected", "Inactive" or
+    ///   "Error", in the active language
     #[must_use]
-    pub fn label(self) -> &'static str {
+    pub fn label(self) -> SharedString {
         match self {
-            SynchronizationStatus::Connected => "Connected",
-            SynchronizationStatus::Connecting => "Connecting",
-            SynchronizationStatus::Disconnected => "Disconnected",
-            SynchronizationStatus::NotActivated => "Inactive",
+            SynchronizationStatus::Connected => ts!("sync_status.connected"),
+            SynchronizationStatus::Connecting => ts!("sync_status.connecting"),
+            SynchronizationStatus::Disconnected => ts!("sync_status.disconnected"),
+            SynchronizationStatus::NotActivated => ts!("sync_status.inactive"),
             SynchronizationStatus::AuthenticationFailed
             | SynchronizationStatus::ConnectionFailed
-            | SynchronizationStatus::Other => "Error",
+            | SynchronizationStatus::Other => ts!("sync_status.error"),
         }
     }
 }

@@ -241,11 +241,12 @@ impl StatusBar {
     /// - `cx`: The application context
     ///
     /// ### Returns
-    /// - `Vec<(String, String)>`: Profile name and its human-readable status label.
+    /// - `Vec<(String, SharedString)>`: Profile name and its status label, in the
+    ///   active language
     pub(super) fn sync_profiles_tooltip_data(
         profiles: &[ServerProfile],
         cx: &App,
-    ) -> Vec<(String, String)> {
+    ) -> Vec<(String, SharedString)> {
         let shared = Fulgur::shared_state(cx);
         let sync_states = shared.sync_states.borrow();
 
@@ -254,7 +255,10 @@ impl StatusBar {
             .filter(|p| p.is_active)
             .map(|profile| {
                 let state = sync_states.get(&profile.id);
-                let label = state.map_or("Inactive", |s| s.connection_status.lock().label());
+                let label = state.map_or_else(
+                    || SynchronizationStatus::NotActivated.label(),
+                    |s| s.connection_status.lock().label(),
+                );
                 let device_name = state.and_then(|s| s.device_name.lock().clone());
                 let name = match device_name {
                     Some(device) if !device.is_empty() => {
@@ -262,7 +266,7 @@ impl StatusBar {
                     }
                     _ => profile.name.clone(),
                 };
-                (name, label.to_string())
+                (name, label)
             })
             .collect()
     }
