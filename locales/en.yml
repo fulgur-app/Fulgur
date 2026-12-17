@@ -11,3 +11,11 @@ search:
   match_count:
     one: "%{count} match"
     other: "%{count} matches"
+
+settings:
+  app:
+    general:
+      language:
+        title: "Language"
+        description: "Language of the user interface. System follows the operating system."
+        system: "System (%{name})"

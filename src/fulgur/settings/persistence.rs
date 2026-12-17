@@ -262,6 +262,20 @@ impl Settings {
             self.recent_files.max_files = MAX_RECENT_FILES_MAX;
         }
 
+        let ui_language = &mut self.app_settings.ui_language;
+        if ui_language
+            .as_deref()
+            .is_some_and(|code| code.trim().is_empty())
+        {
+            log::warn!("Empty ui_language, following the system language");
+            *ui_language = None;
+        }
+        if let Some(code) = ui_language.as_deref()
+            && !crate::fulgur::i18n::is_supported_locale(code)
+        {
+            log::warn!("Unsupported ui_language '{code}', following the system language");
+        }
+
         let sync = &mut self.app_settings.synchronization_settings;
         if sync.profiles.len() > MAX_PROFILES {
             log::warn!(

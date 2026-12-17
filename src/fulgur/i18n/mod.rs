@@ -15,7 +15,8 @@ mod tests;
 
 pub use locale::{
     DEFAULT_LOCALE, LOCALE_ENV_VAR, LocaleInfo, PSEUDO_LOCALE, SUPPORTED_LOCALES, apply_locale,
-    init_locale, resolve_locale,
+    init_locale, is_supported_locale, locale_for_preference, locale_native_name, resolve_locale,
+    selectable_locales, system_locale,
 };
 pub use plural::{PluralCategory, plural_category, plural_key};
 pub use pseudo::{is_pseudo_locale_active, pseudo_localize};

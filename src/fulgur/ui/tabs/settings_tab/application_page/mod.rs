@@ -1,4 +1,4 @@
-use crate::fulgur::{Fulgur, settings::AppSettings};
+use crate::fulgur::{Fulgur, i18n::ts, settings::AppSettings};
 use gpui_kit::component::setting::{SettingField, SettingGroup, SettingItem, SettingPage};
 use gpui_kit::{App, Entity};
 
@@ -9,7 +9,9 @@ mod profiles_table;
 mod remote;
 mod sync_controls;
 
-use general::{render_tab_color_style_select, render_title_bar_style_select};
+use general::{
+    render_tab_color_style_select, render_title_bar_style_select, render_ui_language_select,
+};
 use portable::portable_mode_item;
 use profiles_table::render_profiles_table;
 use remote::remote_history_item;
@@ -26,6 +28,16 @@ pub fn create_application_page(entity: &Entity<Fulgur>) -> SettingPage {
     let default_app_settings = AppSettings::new();
 
     let mut general_items = vec![
+                SettingItem::new(
+                    ts!("settings.app.general.language.title"),
+                    SettingField::render({
+                        let entity = entity.clone();
+                        move |_options, _window, cx: &mut App| {
+                            render_ui_language_select(&entity, cx)
+                        }
+                    }),
+                )
+                .description(ts!("settings.app.general.language.description")),
                 SettingItem::new(
                     "Confirm Exit",
                     SettingField::switch(
