@@ -4,10 +4,10 @@ use super::super::persistence::{
 use super::decision::{TabRestoreDecision, determine_tab_restore_strategy};
 use crate::fulgur::{
     Fulgur,
-    editor_tab::{EditorTab, FromFileParams, TabLocation},
+    editor_tab::{EditorTab, FromFileParams, TabLocation, TabTitle},
     files::{file_operations::RemoteFileResult, line_ending::LineEnding},
     tab::{Tab, TabId},
-    ui::components_utils::{UNTITLED, UTF_8},
+    ui::components_utils::UTF_8,
     ui::tabs::color_tag::ColorTag,
 };
 use gpui_kit::{App, Context, Window};
@@ -100,7 +100,7 @@ impl Fulgur {
             log::debug!("No tabs restored, creating initial empty tab");
             let initial_tab = Tab::Editor(EditorTab::new(
                 TabId(0),
-                UNTITLED,
+                TabTitle::Untitled(None),
                 window,
                 cx,
                 &self.settings.editor_settings,
@@ -282,7 +282,7 @@ impl Fulgur {
                 let mut tab = EditorTab::from_unsaved_content(
                     tab_id,
                     content,
-                    strip_legacy_modified_indicator(tab_state.title),
+                    TabTitle::from_persisted(&strip_legacy_modified_indicator(tab_state.title)),
                     tab_state
                         .share
                         .map_or(TabLocation::Untitled, TabLocation::Shared),

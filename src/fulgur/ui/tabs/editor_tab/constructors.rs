@@ -1,5 +1,6 @@
 use super::{
-    EditorTab, FromDuplicateParams, FromFileParams, TabLocation, TabTransferData, initial_csv_state,
+    EditorTab, FromDuplicateParams, FromFileParams, TabLocation, TabTitle, TabTransferData,
+    initial_csv_state,
 };
 use crate::fulgur::files::file_operations::RemoteFileResult;
 use crate::fulgur::files::line_ending::LineEnding;
@@ -12,7 +13,7 @@ use crate::fulgur::sync::ssh::sftp::RemoteBaseline;
 use crate::fulgur::sync::ssh::url::RemoteSpec;
 use crate::fulgur::ui::components_utils::UTF_8;
 use crate::fulgur::ui::tabs::tab::TabId;
-use gpui_kit::{App, AppContext, SharedString, Window};
+use gpui_kit::{App, AppContext, Window};
 use std::path::PathBuf;
 
 impl EditorTab {
@@ -29,7 +30,7 @@ impl EditorTab {
     /// - `EditorTab`: The new tab
     pub fn new(
         id: TabId,
-        title: impl Into<SharedString>,
+        title: TabTitle,
         window: &mut Window,
         cx: &mut App,
         settings: &EditorSettings,
@@ -48,7 +49,7 @@ impl EditorTab {
         });
         Self {
             id,
-            title: title.into(),
+            title,
             content,
             location: TabLocation::Untitled,
             modified: false,
@@ -87,7 +88,8 @@ impl EditorTab {
     /// ### Arguments
     /// - `id`: The ID of the tab
     /// - `contents`: The decrypted contents of the file
-    /// - `file_name`: The name of the file (displayed in tab bar)
+    /// - `file_name`: The name of the file, read back as a default title when
+    ///   the sender shared an untitled tab
     /// - `origin`: The sender, date and size of the share, kept until the file is saved
     /// - `window`: The window to create the tab in
     /// - `cx`: The application context
@@ -98,7 +100,7 @@ impl EditorTab {
     pub fn from_share(
         id: TabId,
         contents: &str,
-        file_name: String,
+        file_name: &str,
         origin: ShareOrigin,
         window: &mut Window,
         cx: &mut App,
@@ -108,7 +110,7 @@ impl EditorTab {
         let mut tab = Self::from_unsaved_content(
             id,
             contents,
-            file_name,
+            TabTitle::from_persisted(file_name),
             TabLocation::Shared(origin),
             window,
             cx,
@@ -134,13 +136,13 @@ impl EditorTab {
     pub fn from_unsaved_content(
         id: TabId,
         contents: String,
-        title: String,
+        title: TabTitle,
         location: TabLocation,
         window: &mut Window,
         cx: &mut App,
         settings: &EditorSettings,
     ) -> Self {
-        let language = language_from_content(&title, &contents);
+        let language = language_from_content(&title.persisted(), &contents);
         let large_file = super::is_large_file(contents.len());
         let (csv_view_mode, csv_delimiter) = initial_csv_state(language, &contents);
         let (original_content_hash, original_content_len) = super::content_fingerprint_from_str("");
@@ -156,7 +158,7 @@ impl EditorTab {
         });
         Self {
             id,
-            title: title.into(),
+            title,
             content,
             location,
             modified: true,
@@ -216,7 +218,7 @@ impl EditorTab {
             super::content_fingerprint_from_str(&params.contents)
         };
         let title = super::local_file_title(&params.path);
-        let language = language_from_content(&title, &params.contents);
+        let language = language_from_content(&title.persisted(), &params.contents);
         let (csv_view_mode, csv_delimiter) = initial_csv_state(language, &params.contents);
         let content = cx.new(|cx| {
             super::make_input_state(
@@ -413,7 +415,7 @@ impl EditorTab {
         });
         Self {
             id,
-            title: file_name.into(),
+            title: TabTitle::named(file_name),
             content,
             location: TabLocation::Remote(spec),
             modified: false,
@@ -483,7 +485,7 @@ impl EditorTab {
         });
         Self {
             id,
-            title: file_name.into(),
+            title: TabTitle::named(file_name),
             content,
             location: TabLocation::Remote(result.spec),
             modified: false,

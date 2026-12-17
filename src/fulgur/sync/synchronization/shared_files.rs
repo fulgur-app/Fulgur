@@ -42,7 +42,7 @@ impl Fulgur {
             let mut new_tab = editor_tab::EditorTab::from_share(
                 tab_id,
                 &decrypted.content,
-                decrypted.file_name.clone(),
+                &decrypted.file_name,
                 decrypted.origin,
                 window,
                 cx,

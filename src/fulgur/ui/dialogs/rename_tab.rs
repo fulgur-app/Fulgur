@@ -2,9 +2,7 @@ use crate::fulgur::ui::dialogs::initial_focus::OpenAlertDialogWithFocus;
 use gpui_kit::component::{button::ButtonVariant, dialog::DialogButtonProps, input::Input};
 use gpui_kit::{Context, Focusable, ParentElement, Styled, Window, div, px};
 
-use crate::fulgur::{
-    Fulgur, i18n::ts, tab::TabId, ui::components_utils::UNTITLED, ui::tabs::editor_tab::EditorTab,
-};
+use crate::fulgur::{Fulgur, i18n::ts, tab::TabId, ui::tabs::editor_tab::EditorTab};
 
 impl Fulgur {
     /// Show the rename tab dialog for a renameable tab
@@ -23,15 +21,11 @@ impl Fulgur {
             tab.read(cx)
                 .as_editor()
                 .filter(|editor_tab| editor_tab.is_renameable())
-                .map(|editor_tab| editor_tab.title.to_string())
+                .map(|editor_tab| editor_tab.title.name().map(ToString::to_string))
         }) else {
             return;
         };
-        let initial_value = if current_title.starts_with(UNTITLED) {
-            String::new()
-        } else {
-            current_title
-        };
+        let initial_value = current_title.unwrap_or_default();
         self.rename_tab_input.update(cx, |input_state, cx| {
             input_state.set_placeholder(ts!("dialog.rename_tab.placeholder"), window, cx);
             input_state.set_value(initial_value, window, cx);

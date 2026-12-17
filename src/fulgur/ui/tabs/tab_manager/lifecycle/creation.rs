@@ -1,12 +1,9 @@
 use crate::fulgur::{
     Fulgur,
     tab::{Tab, TabId},
-    ui::{
-        components_utils::UNTITLED,
-        tabs::{
-            editor_tab::{EditorTab, FromDuplicateParams},
-            settings_tab::SettingsTab,
-        },
+    ui::tabs::{
+        editor_tab::{EditorTab, FromDuplicateParams, TabTitle},
+        settings_tab::SettingsTab,
     },
 };
 use gpui_kit::component::select::{SearchableVec, SelectEvent};
@@ -22,7 +19,7 @@ impl Fulgur {
         let id = self.allocate_tab_id();
         let tab = Tab::Editor(EditorTab::new(
             id,
-            format!("{UNTITLED} {id}"),
+            TabTitle::Untitled(Some(id.0)),
             window,
             cx,
             &self.settings.editor_settings,

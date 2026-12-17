@@ -255,7 +255,7 @@ impl TabBar {
                         .map(|shared_at| ts!("tab_bar.tooltip.shared_on", date = shared_at)),
                 ];
                 Some(TabTooltipContent {
-                    header: editor_tab.title.to_string(),
+                    header: editor_tab.title.display().to_string(),
                     details: details.into_iter().flatten().map(String::from).collect(),
                 })
             }

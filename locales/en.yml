@@ -574,6 +574,12 @@ title_bar:
   restore: "Restore"
   close_window: "Close window"
 
+tab:
+  untitled: "Untitled"
+  untitled_numbered: "Untitled %{number}"
+  preview: "Preview"
+  preview_of: "Preview - %{title}"
+
 tab_bar:
   new_tab: "New Tab"
   open_file: "Open File (+Shift - Open Path)"

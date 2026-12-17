@@ -188,7 +188,8 @@ fn tooltip_for_location(
                 .clone();
             tab.update(cx, |tab, _cx| {
                 let editor_tab = tab.as_editor_mut().expect("expected an editor tab");
-                editor_tab.title = "received.md".into();
+                editor_tab.title =
+                    crate::fulgur::ui::tabs::editor_tab::TabTitle::named("received.md");
                 editor_tab.location = location;
             });
             TabBar::tab_tooltip_content(tab.read(cx))

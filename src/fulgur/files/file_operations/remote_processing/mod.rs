@@ -223,11 +223,12 @@ impl Fulgur {
                 remote_file.file_size,
                 remote_file.version.and_then(|version| version.modified()),
             );
-            editor_tab.title = remote_file.spec.file_name().to_string().into();
+            let file_name = remote_file.spec.file_name().to_string();
             let language = crate::fulgur::languages::supported_languages::language_from_content(
-                editor_tab.title.as_ref(),
+                &file_name,
                 &remote_file.content,
             );
+            editor_tab.title = editor_tab::TabTitle::named(file_name);
             tab.force_language(cx, language);
             cx.notify();
         });

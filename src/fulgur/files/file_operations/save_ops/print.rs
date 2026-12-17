@@ -34,7 +34,7 @@ impl Fulgur {
         };
         let (title, content) = match self.tabs[active_tab_index].read(cx) {
             Tab::Editor(editor_tab) => {
-                let title = editor_tab.title.clone();
+                let title = editor_tab.title.display();
                 let content = editor_tab.content.read(cx).text().to_string();
                 (title, content)
             }

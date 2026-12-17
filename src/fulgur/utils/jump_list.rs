@@ -257,8 +257,8 @@ fn build_list(
             let name = file
                 .file_name()
                 .and_then(|n| n.to_str())
-                .unwrap_or("Untitled");
-            Destination::for_file(file, name)
+                .map_or_else(|| ts!("tab.untitled").to_string(), ToString::to_string);
+            Destination::for_file(file, &name)
         })
         .collect();
     append_category(

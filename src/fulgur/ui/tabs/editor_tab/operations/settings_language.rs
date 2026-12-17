@@ -96,21 +96,21 @@ impl EditorTab {
     ///
     /// ### Returns
     /// - `Some(String)`: The suggested filename
-    /// - `None`: If the title is UNTITLED
+    /// - `None`: If the title is a default or blank one
     pub fn get_suggested_filename(&self) -> Option<String> {
-        let title = self.title.trim();
-        if title.is_empty() || title.starts_with(UNTITLED) {
-            None
-        } else {
-            Some(crate::fulgur::utils::sanitize::sanitize_filename(title))
-        }
+        self.title
+            .name()
+            .map(|name| name.trim())
+            .filter(|name| !name.is_empty())
+            .map(crate::fulgur::utils::sanitize::sanitize_filename)
     }
 
     /// Get the file name used when sharing this tab with another device
     ///
     /// ### Returns
-    /// - `String`: The on-disk file name, the tab title, or `UNTITLED` when the
-    ///   title is still a default one
+    /// - `String`: The on-disk file name, the tab title, or the canonical
+    ///   English default title (`UNTITLED`), which the receiving device reads
+    ///   back as a default title worded in its own language
     pub fn share_file_name(&self) -> String {
         self.file_path()
             .and_then(|path| path.file_name())

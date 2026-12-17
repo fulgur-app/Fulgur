@@ -96,18 +96,19 @@ fn rebuild_if_inputs_changed(
 fn to_dock_menu_tabs(
     windows: &[Vec<WindowMenuTab>],
 ) -> Vec<Vec<crate::fulgur::ui::menus::DockMenuTab>> {
-    use crate::fulgur::ui::menus::DockMenuTab;
+    use crate::fulgur::{i18n::ts, ui::menus::DockMenuTab};
 
     let all_file_paths: Vec<&PathBuf> = windows
         .iter()
         .flat_map(|window| window.iter())
         .filter_map(|tab| tab.path.as_ref())
         .collect();
+    let untitled = ts!("tab.untitled");
     let display_name_for_path = |path: &PathBuf| -> SharedString {
         let filename = path
             .file_name()
             .and_then(|n| n.to_str())
-            .unwrap_or("Untitled");
+            .unwrap_or(untitled.as_ref());
         let has_duplicate = all_file_paths.iter().any(|other_path| {
             *other_path != path
                 && (other_path.file_name().and_then(|n| n.to_str()) == Some(filename))

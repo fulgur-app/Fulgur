@@ -155,7 +155,7 @@ impl Fulgur {
                     .file_path()
                     .and_then(|path| path.file_name())
                     .and_then(|name| name.to_str())
-                    .map_or_else(|| editor_tab.title.to_string(), str::to_string);
+                    .map_or_else(|| editor_tab.title.display().to_string(), str::to_string);
                 Some(name)
             })
             .unwrap_or_else(|| "file".to_string())
