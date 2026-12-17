@@ -37,8 +37,6 @@ use worker::{BrowserListRequest, spawn_browser_worker};
 
 const BROWSER_REFRESH_DEBOUNCE_MS: u64 = 300;
 const BROWSER_REFRESH_DEBOUNCE: Duration = Duration::from_millis(BROWSER_REFRESH_DEBOUNCE_MS);
-const BROWSER_WORKER_DISCONNECTED_MESSAGE: &str =
-    "Remote browser worker stopped. Re-open the browser dialog.";
 
 /// Connection details used by the remote path browser when listing directories.
 #[derive(Clone)]
@@ -197,9 +195,9 @@ impl RemotePathBrowser {
 
         let weak = cx.entity().downgrade();
         cx.spawn(async move |_, cx| {
-            let result = response_rx
-                .await
-                .unwrap_or_else(|_| Err(BROWSER_WORKER_DISCONNECTED_MESSAGE.to_string()));
+            let result = response_rx.await.unwrap_or_else(|_| {
+                Err(ts!("notification.remote_browser.worker_stopped").to_string())
+            });
 
             let Some(entity) = weak.upgrade() else {
                 return;

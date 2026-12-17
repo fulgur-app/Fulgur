@@ -488,9 +488,9 @@ impl Fulgur {
             self.save_failed_once = false;
             return true;
         };
-        let (event, retry_hint) = match scope {
-            CloseScope::Application => ("quit", "Quit again to force-quit"),
-            CloseScope::Window => ("window close", "Close again to force-close"),
+        let event = match scope {
+            CloseScope::Application => "quit",
+            CloseScope::Window => "window close",
         };
         log::error!("Failed to save app state on {event}: {e}");
         if self.save_failed_once {
@@ -498,15 +498,11 @@ impl Fulgur {
             return true;
         }
         self.save_failed_once = true;
-        window.push_notification(
-            (
-                NotificationType::Error,
-                SharedString::from(format!(
-                    "Failed to save application state: {e}. {retry_hint}."
-                )),
-            ),
-            cx,
-        );
+        let message = match scope {
+            CloseScope::Application => ts!("notification.close_save_failed.quit", error = e),
+            CloseScope::Window => ts!("notification.close_save_failed.window", error = e),
+        };
+        window.push_notification((NotificationType::Error, message), cx);
         false
     }
 }

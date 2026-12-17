@@ -53,9 +53,11 @@ pub fn show_delete_theme_dialog(
                         window.push_notification(
                             (
                                 NotificationType::Error,
-                                SharedString::from(format!(
-                                    "Failed to delete theme '{theme_name_for_error}': {e}"
-                                )),
+                                ts!(
+                                    "notification.theme.delete_failed",
+                                    name = theme_name_for_error,
+                                    error = e
+                                ),
                             ),
                             cx,
                         );

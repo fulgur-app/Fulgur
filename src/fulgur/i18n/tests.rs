@@ -23,8 +23,12 @@ const PLURAL_MACRO: &str = "tp";
 /// Source paths, relative to `src/fulgur`, whose user interface text is migrated.
 ///
 /// Grows with each migrated area, until it covers every user interface module.
-const MIGRATED_UI_PATHS: [&str; 13] = [
+const MIGRATED_UI_PATHS: [&str; 17] = [
     "ui/menus",
+    "content_area",
+    "ui/log_view/lifecycle.rs",
+    "ui/insert_button.rs",
+    "ui/tabs/tab_manager/multi_selection.rs",
     "ui/bars",
     "ui/tabs/tab_bar",
     "content_area/context_menu.rs",
@@ -40,8 +44,9 @@ const MIGRATED_UI_PATHS: [&str; 13] = [
 ];
 
 /// Calls whose leading string literal would be user interface text.
-const UI_TEXT_CALLS: [&str; 23] = [
+const UI_TEXT_CALLS: [&str; 24] = [
     ".label(",
+    "push_theme_error(",
     "new_field(",
     "status_bar_right_item_factory(",
     ".ok_text(",
@@ -66,12 +71,17 @@ const UI_TEXT_CALLS: [&str; 23] = [
     "name: ",
 ];
 
+/// Calls also used for element ids and test fixtures, whose literal is user
+/// interface text only when it reads as a sentence (see `reads_as_sentence`):
+/// notification and error messages.
+const UI_SENTENCE_CALLS: [&str; 2] = ["SharedString::from(", "SharedString::from(format!("];
+
 /// Calls taking an element id literal first, then an argument that would be user
 /// interface text: the button factories, whose second argument is the tooltip.
 const UI_TEXT_SECOND_ARGUMENT_CALLS: [&str; 1] = ["button_factory("];
 
-/// Literals allowed in those calls: brand names, never translated.
-const ALLOWED_UI_LITERALS: [&str; 1] = ["Fulgur"];
+/// Literals allowed in those calls: brand names and file format names, never translated.
+const ALLOWED_UI_LITERALS: [&str; 3] = ["Fulgur", "MD", "CSV"];
 
 /// Keys the code passes to the translation macros.
 #[derive(Default)]
@@ -233,10 +243,15 @@ fn hardcoded_ui_literals(source: &str, origin: &str) -> Vec<String> {
     let code = without_comment_lines(source);
     let checked_calls = UI_TEXT_CALLS
         .iter()
-        .map(|call| (call, 0))
-        .chain(UI_TEXT_SECOND_ARGUMENT_CALLS.iter().map(|call| (call, 1)));
+        .map(|call| (call, 0, false))
+        .chain(
+            UI_TEXT_SECOND_ARGUMENT_CALLS
+                .iter()
+                .map(|call| (call, 1, false)),
+        )
+        .chain(UI_SENTENCE_CALLS.iter().map(|call| (call, 0, true)));
     let mut found = Vec::new();
-    for (call, index) in checked_calls {
+    for (call, index, sentences_only) in checked_calls {
         let mut search_from = 0;
         while let Some(offset) = code[search_from..].find(call) {
             let arguments = search_from + offset + call.len();
@@ -244,7 +259,12 @@ fn hardcoded_ui_literals(source: &str, origin: &str) -> Vec<String> {
             let Some(literal) = string_literal_argument(&code[arguments..], index) else {
                 continue;
             };
-            if literal.chars().any(char::is_alphabetic) && !ALLOWED_UI_LITERALS.contains(&literal) {
+            let is_text = if sentences_only {
+                reads_as_sentence(literal)
+            } else {
+                literal.chars().any(char::is_alphabetic)
+            };
+            if is_text && !ALLOWED_UI_LITERALS.contains(&literal) {
                 let line_number = code[..arguments].matches('\n').count() + 1;
                 let skipped = if index == 0 { "" } else { ".., " };
                 found.push((line_number, format!("{call}{skipped}\"{literal}\"")));
@@ -256,6 +276,28 @@ fn hardcoded_ui_literals(source: &str, origin: &str) -> Vec<String> {
         .into_iter()
         .map(|(line_number, text)| format!("{origin}:{line_number}: {text}"))
         .collect()
+}
+
+/// Tell whether a literal reads as a sentence rather than an id or a file name.
+///
+/// ### Arguments
+/// - `literal`: A string or format literal's content
+///
+/// ### Returns
+/// - `true`: Once its `{..}` format arguments are removed, it holds a space and a letter
+/// - `false`: It is a single word, or only format arguments and punctuation
+fn reads_as_sentence(literal: &str) -> bool {
+    let mut text = String::new();
+    let mut depth = 0_usize;
+    for character in literal.chars() {
+        match character {
+            '{' => depth += 1,
+            '}' => depth = depth.saturating_sub(1),
+            _ if depth == 0 => text.push(character),
+            _ => {}
+        }
+    }
+    text.contains(' ') && text.chars().any(char::is_alphabetic)
 }
 
 /// Collect the `%{name}` placeholders of a text.
@@ -420,7 +462,9 @@ fn ui_literal_scanner_flags_text_in_ui_calls_only() {
            SettingItem::new("Font", field).description(ts!("c.d")).description("Hint")
            props.ok_text("Open").cancel_text(ts!("e.f")); Options { prompt: Some("Pick".into()) }
            search_bar_button_factory("next", "Next", icon, c); button_factory("x", ts!("g.h"), icon, c);
-           button_factory(id, "Computed id", icon, c); new_field("Search", window, cx)"#,
+           button_factory(id, "Computed id", icon, c); new_field("Search", window, cx)
+           SharedString::from("row-id"); SharedString::from("Not saved"); SharedString::from(format!("{name} (../{parent})"))
+           SharedString::from(format!("item-{id}")); SharedString::from(format!("Failed to open {path}"))"#,
         "sample.rs",
     );
     assert_eq!(
@@ -434,6 +478,8 @@ fn ui_literal_scanner_flags_text_in_ui_calls_only() {
             r#"sample.rs:8: prompt: Some("Pick""#,
             r#"sample.rs:9: button_factory(.., "Next""#,
             r#"sample.rs:10: new_field("Search""#,
+            r#"sample.rs:11: SharedString::from("Not saved""#,
+            r#"sample.rs:12: SharedString::from(format!("Failed to open {path}""#,
         ]
     );
 }

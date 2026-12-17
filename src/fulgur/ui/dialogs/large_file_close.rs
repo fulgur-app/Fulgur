@@ -1,6 +1,7 @@
+use crate::fulgur::i18n::ts;
 use anyhow::anyhow;
 use gpui_kit::component::{WindowExt, notification::NotificationType};
-use gpui_kit::{App, Context, SharedString, Window};
+use gpui_kit::{App, Context, Window};
 
 use crate::fulgur::Fulgur;
 use crate::fulgur::files::file_operations::{DiskChangePolicy, SaveContinuation};
@@ -127,7 +128,11 @@ impl Fulgur {
         window.push_notification(
             (
                 NotificationType::Error,
-                SharedString::from(format!("Failed to save '{filename}': {error}")),
+                ts!(
+                    "notification.save_named_failed",
+                    name = filename,
+                    error = error
+                ),
             ),
             cx,
         );

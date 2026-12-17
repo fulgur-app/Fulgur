@@ -53,7 +53,7 @@ fn handle_test_connection_internal(
         window.push_notification(
             (
                 NotificationType::Error,
-                SharedString::from("Enter a server URL to test the connection."),
+                ts!("notification.profile.url_required_for_test"),
             ),
             cx,
         );
@@ -145,7 +145,7 @@ fn handle_save_internal(
         window.push_notification(
             (
                 NotificationType::Error,
-                SharedString::from(format!("Failed to save device key: {e}")),
+                ts!("notification.profile.save_device_key_failed", error = e),
             ),
             cx,
         );
@@ -207,7 +207,7 @@ fn handle_save_internal(
             window.push_notification(
                 (
                     NotificationType::Error,
-                    SharedString::from(format!("Failed to save profile: {e}")),
+                    ts!("notification.profile.save_failed", error = e),
                 ),
                 cx,
             );
@@ -355,7 +355,7 @@ pub(super) fn confirm_delete_profile(
                         window.push_notification(
                             (
                                 NotificationType::Error,
-                                SharedString::from(format!("Failed to delete server: {e}")),
+                                ts!("notification.profile.delete_failed", error = e),
                             ),
                             cx,
                         );

@@ -8,9 +8,7 @@ use gpui_kit::component::{
     input::{Input, InputState},
     notification::NotificationType,
 };
-use gpui_kit::{
-    App, AppContext, Context, Focusable, ParentElement, SharedString, Styled, Window, div, px,
-};
+use gpui_kit::{App, AppContext, Context, Focusable, ParentElement, Styled, Window, div, px};
 
 use crate::fulgur::{
     Fulgur,
@@ -66,7 +64,7 @@ impl Fulgur {
                         window.push_notification(
                             (
                                 NotificationType::Error,
-                                SharedString::from("Username is required"),
+                                ts!("notification.ssh.username_required"),
                             ),
                             cx,
                         );

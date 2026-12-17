@@ -199,9 +199,7 @@ pub(super) fn render_add_server_button(entity: &Entity<Fulgur>) -> SettingItem {
                             window.push_notification(
                                 (
                                     NotificationType::Error,
-                                    SharedString::from(format!(
-                                        "Maximum of {MAX_PROFILES} Fulgurant instances reached."
-                                    )),
+                                    ts!("notification.profile.limit_reached", max = MAX_PROFILES),
                                 ),
                                 cx,
                             );

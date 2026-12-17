@@ -48,8 +48,8 @@ fn theme_destination(source: &Path, destination: &Path) -> ThemeDestination {
 /// - `message`: The error message
 /// - `window`: The window showing the notification
 /// - `cx`: The application context
-fn push_theme_error(message: String, window: &mut Window, cx: &mut App) {
-    window.push_notification((NotificationType::Error, SharedString::from(message)), cx);
+fn push_theme_error(message: SharedString, window: &mut Window, cx: &mut App) {
+    window.push_notification((NotificationType::Error, message), cx);
 }
 
 /// Import a picked theme file into the themes directory.
@@ -61,15 +61,11 @@ fn push_theme_error(message: String, window: &mut Window, cx: &mut App) {
 /// - `cx`: The application context
 fn import_theme_file(source: &Path, themes_dir: &Path, window: &mut Window, cx: &mut App) {
     if source.extension().and_then(|s| s.to_str()) != Some("json") {
-        push_theme_error(
-            "Invalid file type. Please select a JSON theme file.".to_string(),
-            window,
-            cx,
-        );
+        push_theme_error(ts!("notification.theme.invalid_file_type"), window, cx);
         return;
     }
     let Some(os_file_name) = source.file_name() else {
-        push_theme_error("Invalid theme file path.".to_string(), window, cx);
+        push_theme_error(ts!("notification.theme.invalid_path"), window, cx);
         return;
     };
     let file_name = SharedString::from(os_file_name.to_string_lossy().into_owned());
@@ -78,7 +74,11 @@ fn import_theme_file(source: &Path, themes_dir: &Path, window: &mut Window, cx: 
         Err(e) => {
             log::error!("Failed to read theme file {}: {e}", source.display());
             push_theme_error(
-                format!("Failed to read theme '{file_name}': {e}"),
+                ts!(
+                    "notification.theme.read_failed",
+                    name = file_name,
+                    error = e
+                ),
                 window,
                 cx,
             );
@@ -88,7 +88,11 @@ fn import_theme_file(source: &Path, themes_dir: &Path, window: &mut Window, cx: 
     if let Err(e) = validate_theme_json(&json) {
         log::warn!("Rejected invalid theme file {}: {e}", source.display());
         push_theme_error(
-            format!("'{file_name}' is not a valid theme file: {e}"),
+            ts!(
+                "notification.theme.invalid_theme",
+                name = file_name,
+                error = e
+            ),
             window,
             cx,
         );
@@ -98,7 +102,7 @@ fn import_theme_file(source: &Path, themes_dir: &Path, window: &mut Window, cx: 
     match theme_destination(source, &destination) {
         ThemeDestination::Free => install_theme_file(&file_name, &destination, &json, window, cx),
         ThemeDestination::SameFile => window.push_notification(
-            SharedString::from(format!("Theme '{file_name}' is already installed.")),
+            ts!("notification.theme.already_installed", name = file_name),
             cx,
         ),
         ThemeDestination::Taken => {
@@ -134,14 +138,14 @@ fn install_theme_file(
             window.push_notification(
                 (
                     NotificationType::Success,
-                    SharedString::from(format!("Theme '{file_name}' added successfully!")),
+                    ts!("notification.theme.added", name = file_name),
                 ),
                 cx,
             );
         }
         Err(e) => {
             log::error!("Failed to write theme file {}: {e}", destination.display());
-            push_theme_error(format!("Failed to add theme: {e}"), window, cx);
+            push_theme_error(ts!("notification.theme.add_failed", error = e), window, cx);
         }
     }
 }
@@ -168,7 +172,7 @@ impl Fulgur {
                     Err(e) => {
                         log::error!("Failed to get themes directory: {e}");
                         push_theme_error(
-                            format!("Failed to access themes directory: {e}"),
+                            ts!("notification.theme.directory_failed", error = e),
                             window,
                             cx,
                         );

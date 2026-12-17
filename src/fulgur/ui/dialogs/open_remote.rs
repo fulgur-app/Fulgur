@@ -114,7 +114,7 @@ impl Fulgur {
             window.push_notification(
                 (
                     NotificationType::Error,
-                    SharedString::from("Cannot browse remote path: missing SSH user"),
+                    ts!("notification.remote_browser.missing_user"),
                 ),
                 cx,
             );
@@ -173,7 +173,7 @@ impl Fulgur {
                         window.push_notification(
                             (
                                 NotificationType::Error,
-                                SharedString::from("Please choose a remote path"),
+                                ts!("notification.remote_browser.choose_path"),
                             ),
                             cx,
                         );

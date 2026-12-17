@@ -95,7 +95,7 @@ impl Fulgur {
                         window.push_notification(
                             (
                                 NotificationType::Error,
-                                SharedString::from("Passphrase is required"),
+                                ts!("notification.ssh.passphrase_required"),
                             ),
                             cx,
                         );

@@ -24,16 +24,14 @@ use crate::fulgur::Fulgur;
 fn validate_open_path(path_str: &str) -> Result<PathBuf, SharedString> {
     let trimmed = path_str.trim();
     if trimmed.is_empty() {
-        return Err(SharedString::from("Please enter a file path"));
+        return Err(ts!("notification.open_path.empty"));
     }
     let path = expand_home(trimmed);
     if !path.exists() {
-        return Err(SharedString::from(format!(
-            "Path does not exist: {trimmed}"
-        )));
+        return Err(ts!("notification.open_path.missing", path = trimmed));
     }
     if !path.is_file() {
-        return Err(SharedString::from(format!("Path is not a file: {trimmed}")));
+        return Err(ts!("notification.open_path.not_a_file", path = trimmed));
     }
     Ok(path)
 }

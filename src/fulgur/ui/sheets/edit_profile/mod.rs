@@ -17,7 +17,7 @@ use gpui_kit::component::{
     input::InputState,
     notification::NotificationType,
 };
-use gpui_kit::{AppContext, Context, ParentElement, SharedString, Styled, Window, div, px};
+use gpui_kit::{AppContext, Context, ParentElement, Styled, Window, div, px};
 use handlers::{
     confirm_delete_profile, handle_cancel, handle_dismiss, handle_save, handle_test_connection,
 };
@@ -50,9 +50,7 @@ impl Fulgur {
             window.push_notification(
                 (
                     NotificationType::Error,
-                    SharedString::from(format!(
-                        "Maximum of {MAX_PROFILES} Fulgurant instances reached."
-                    )),
+                    ts!("notification.profile.limit_reached", max = MAX_PROFILES),
                 ),
                 cx,
             );

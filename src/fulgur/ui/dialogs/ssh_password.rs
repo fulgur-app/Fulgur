@@ -184,14 +184,11 @@ impl Fulgur {
                         let password = read_secret(password_input_ok.read(cx).text());
                         if password.is_empty() {
                             let message = if password_allowed {
-                                "Enter a password or choose a key file"
+                                ts!("notification.ssh.password_or_key_required")
                             } else {
-                                "Choose a key file"
+                                ts!("notification.ssh.key_required")
                             };
-                            window.push_notification(
-                                (NotificationType::Error, SharedString::from(message)),
-                                cx,
-                            );
+                            window.push_notification((NotificationType::Error, message), cx);
                             return false;
                         }
                         LoginAnswer::Password(password)

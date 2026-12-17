@@ -4,8 +4,7 @@ use gpui_kit::component::{
     ActiveTheme, WindowExt, h_flex, notification::NotificationType, table::TableState,
 };
 use gpui_kit::{
-    App, Context, Entity, IntoElement, ParentElement, Render, SharedString, Styled, WeakEntity,
-    Window, div,
+    App, Context, Entity, IntoElement, ParentElement, Render, Styled, WeakEntity, Window, div,
 };
 
 use crate::fulgur::Fulgur;
@@ -117,7 +116,7 @@ impl Fulgur {
             return;
         };
         if let Some(message) = warning {
-            window.push_notification((NotificationType::Warning, SharedString::from(message)), cx);
+            window.push_notification((NotificationType::Warning, message), cx);
         }
         cx.notify();
     }

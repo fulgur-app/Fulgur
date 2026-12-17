@@ -1,3 +1,4 @@
+use crate::fulgur::i18n::ts;
 use crate::fulgur::{
     Fulgur,
     shared_state::SharedAppState,
@@ -6,7 +7,7 @@ use crate::fulgur::{
     window_manager::WindowManager,
 };
 use gpui_kit::component::{WindowExt, notification::NotificationType};
-use gpui_kit::{App, BorrowAppContext, Context, SharedString, Window};
+use gpui_kit::{App, BorrowAppContext, Context, Window};
 use std::time::Duration;
 
 /// Delay before the startup update check, so it does not compete with window restoration
@@ -35,13 +36,12 @@ impl Fulgur {
                         Self::record_available_update(update_info, window, cx);
                     }
                     Ok(None) => {
-                        let notification = SharedString::from("No update found");
+                        let notification = ts!("notification.update.none_found");
                         window.push_notification((NotificationType::Info, notification), cx);
                     }
                     Err(e) => {
                         log::warn!("Failed to check for updates: {e}");
-                        let notification =
-                            SharedString::from(format!("Could not check for updates: {e}"));
+                        let notification = ts!("notification.update.check_failed", error = e);
                         window.push_notification((NotificationType::Error, notification), cx);
                     }
                 })

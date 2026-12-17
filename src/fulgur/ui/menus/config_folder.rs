@@ -1,6 +1,7 @@
+use crate::fulgur::i18n::ts;
 use crate::fulgur::{Fulgur, utils::paths};
 use gpui_kit::component::{WindowExt, notification::NotificationType};
-use gpui_kit::{Context, SharedString, Window};
+use gpui_kit::{Context, Window};
 
 impl Fulgur {
     /// Open Fulgur's configuration folder (settings, session state, logs, themes) in the OS file manager.
@@ -18,7 +19,7 @@ impl Fulgur {
             window.push_notification(
                 (
                     NotificationType::Error,
-                    SharedString::from("The configuration folder could not be opened."),
+                    ts!("notification.config_folder_failed"),
                 ),
                 cx,
             );

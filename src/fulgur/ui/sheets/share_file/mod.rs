@@ -8,7 +8,7 @@ use crate::fulgur::i18n::ts;
 use crate::fulgur::{Fulgur, settings::ServerProfile};
 use actions::{pin_loaded_device_keys, spawn_profile_device_fetch};
 use gpui_kit::component::{WindowExt, notification::NotificationType};
-use gpui_kit::{Context, ParentElement, SharedString, Window, px};
+use gpui_kit::{Context, ParentElement, Window, px};
 use std::{sync::Arc, time::Duration};
 use view::{make_device_list, render_footer};
 
@@ -48,9 +48,7 @@ impl Fulgur {
             window.push_notification(
                 (
                     NotificationType::Warning,
-                    SharedString::from(
-                        "No active sync profile. Enable a profile in Settings, Synchronization.",
-                    ),
+                    ts!("notification.share.no_active_profile"),
                 ),
                 cx,
             );

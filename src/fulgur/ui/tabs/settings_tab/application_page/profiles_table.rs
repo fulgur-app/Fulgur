@@ -272,7 +272,7 @@ fn handle_profile_active_toggle(
                 window.push_notification(
                     (
                         NotificationType::Info,
-                        SharedString::from(format!("{profile_name}: Disconnected")),
+                        ts!("notification.profile.disconnected", name = profile_name),
                     ),
                     cx,
                 );

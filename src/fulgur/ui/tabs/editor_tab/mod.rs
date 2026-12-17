@@ -25,6 +25,7 @@ pub use multi_selection::{
 pub use navigation::{Jump, extract_line_number};
 pub use operations::{replace_editor_range, replace_editor_text, replace_editor_text_undoable};
 
+use crate::fulgur::i18n::tp;
 use gpui_kit::component::input::{EditorState, Rope, TabSize};
 use gpui_kit::component::table::TableState;
 use gpui_kit::{App, AppContext, Context, Entity, SharedString, Window};
@@ -358,10 +359,10 @@ impl EditorTab {
     /// - `cx`: The application context
     ///
     /// ### Returns
-    /// - `Some(String)`: A warning to surface when the table could not be built
+    /// - `Some(SharedString)`: A warning to surface when the table could not be built
     ///   safely and the tab fell back to text mode
     /// - `None`: When the table was built (or already current)
-    pub fn ensure_csv_table(&mut self, window: &mut Window, cx: &mut App) -> Option<String> {
+    pub fn ensure_csv_table(&mut self, window: &mut Window, cx: &mut App) -> Option<SharedString> {
         if self.large_file {
             log::warn!("csv table requested for a large-file tab, falling back to text mode");
             self.csv_view_mode = CsvViewMode::Text;
@@ -377,8 +378,8 @@ impl EditorTab {
         if outcome.dropped_records > 0 {
             self.csv_view_mode = CsvViewMode::Text;
             self.csv_table = None;
-            return Some(format!(
-                "{} malformed CSV row(s) could not be parsed. Showing raw text to avoid data loss.",
+            return Some(tp!(
+                "notification.csv.malformed_rows",
                 outcome.dropped_records
             ));
         }

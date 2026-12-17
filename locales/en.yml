@@ -672,3 +672,79 @@ csv_toolbar:
 
 color_picker:
   toggle_highlighting: "Toggle color highlighting"
+
+notification:
+  config_folder_failed: "The configuration folder could not be opened."
+  multi_selection_capped: "Selected the first %{max} of %{total} occurrences"
+  save_named_failed: "Failed to save '%{name}': %{error}"
+  close_save_failed:
+    quit: "Failed to save application state: %{error}. Quit again to force-quit."
+    window: "Failed to save application state: %{error}. Close again to force-close."
+  markdown_link:
+    network_share: "Links to network shares are not opened from the preview: %{path}"
+    missing_file: "Cannot open '%{path}': the file does not exist"
+  csv:
+    malformed_rows:
+      one: "%{count} malformed CSV row could not be parsed. Showing raw text to avoid data loss."
+      other: "%{count} malformed CSV rows could not be parsed. Showing raw text to avoid data loss."
+  log_view:
+    log_file_missing: "The application log file could not be found."
+    unsupported_encoding: "Log view is not available for %{encoding} files."
+    unsaved_changes: "Save or discard your changes before switching to log view."
+  update:
+    none_found: "No update found"
+    check_failed: "Could not check for updates: %{error}"
+  open_path:
+    empty: "Please enter a file path"
+    missing: "Path does not exist: %{path}"
+    not_a_file: "Path is not a file: %{path}"
+  ssh:
+    username_required: "Username is required"
+    passphrase_required: "Passphrase is required"
+    password_or_key_required: "Enter a password or choose a key file"
+    key_required: "Choose a key file"
+  remote_browser:
+    missing_user: "Cannot browse remote path: missing SSH user"
+    choose_path: "Please choose a remote path"
+    worker_stopped: "Remote browser worker stopped. Re-open the browser dialog."
+  theme:
+    delete_failed: "Failed to delete theme '%{name}': %{error}"
+    invalid_file_type: "Invalid file type. Please select a JSON theme file."
+    invalid_path: "Invalid theme file path."
+    read_failed: "Failed to read theme '%{name}': %{error}"
+    invalid_theme: "'%{name}' is not a valid theme file: %{error}"
+    already_installed: "Theme '%{name}' is already installed."
+    added: "Theme '%{name}' added successfully!"
+    add_failed: "Failed to add theme: %{error}"
+    directory_failed: "Failed to access themes directory: %{error}"
+  profile:
+    url_required_for_test: "Enter a server URL to test the connection."
+    url_malformed: "Server URL is not a valid URL."
+    url_unsupported_scheme: "Server URL must start with http:// or https://."
+    url_missing_host: "Server URL must include a host name."
+    url_query_or_fragment: "Server URL cannot contain a query (?) or a fragment (#)."
+    invalid_email: "Email address is not valid."
+    empty_name: "Server name cannot be empty."
+    duplicate_name: "Another server already uses this name."
+    save_device_key_failed: "Failed to save device key: %{error}"
+    save_failed: "Failed to save profile: %{error}"
+    delete_failed: "Failed to delete server: %{error}"
+    limit_reached: "Maximum of %{max} Fulgurant instances reached."
+    disconnected: "%{name}: Disconnected"
+    key_init_failed: "Failed to initialize encryption keys. The affected servers stay disconnected until you reconnect them or restart Fulgur. Error: %{details}"
+  share:
+    no_active_profile: "No active sync profile. Enable a profile in Settings, Synchronization."
+    no_device_selected: "Please select at least one device to share with."
+    untrusted_keys: "Not shared with %{names}: the key changed since you trusted it. Verify and trust the new key first."
+    no_devices: "No devices available to share with. Wait for the device list to load and try again."
+    in_progress: "Sharing %{name}..."
+
+markdown_preview:
+  copy_as_markdown: "Copy as Markdown"
+  copy_as_csv: "Copy as CSV"
+
+insert_button:
+  insert_at_cursor: "Insert at cursor"
+
+content_area:
+  editor: "Editor"
