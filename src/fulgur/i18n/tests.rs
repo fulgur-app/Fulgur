@@ -23,7 +23,7 @@ const PLURAL_MACRO: &str = "tp";
 /// Source paths, relative to `src/fulgur`, whose user interface text is migrated.
 ///
 /// Grows with each migrated area, until it covers every user interface module.
-const MIGRATED_UI_PATHS: [&str; 17] = [
+const MIGRATED_UI_PATHS: [&str; 22] = [
     "ui/menus",
     "content_area",
     "ui/log_view/lifecycle.rs",
@@ -38,9 +38,14 @@ const MIGRATED_UI_PATHS: [&str; 17] = [
     "ui/sheets",
     "ui/tabs/tab_manager/lifecycle/dialogs.rs",
     "ui/tabs/editor_tab/csv_table/edits.rs",
-    "window_manager/dock_menu.rs",
-    "window_manager/system_menus.rs",
+    "window_manager",
     "utils/jump_list.rs",
+    "sync",
+    "state/writer",
+    "settings",
+    "shared_state",
+    "lifecycle.rs",
+    "render.rs",
 ];
 
 /// Calls whose leading string literal would be user interface text.
@@ -79,6 +84,17 @@ const UI_SENTENCE_CALLS: [&str; 2] = ["SharedString::from(", "SharedString::from
 /// Calls taking an element id literal first, then an argument that would be user
 /// interface text: the button factories, whose second argument is the tooltip.
 const UI_TEXT_SECOND_ARGUMENT_CALLS: [&str; 1] = ["button_factory("];
+
+/// Notification constructors taking the notification type, then the message: a
+/// literal or `format!` literal there is user interface text when it reads as a
+/// sentence (see `reads_as_sentence`).
+const UI_MESSAGE_AFTER_TYPE_CALLS: [&str; 2] = [
+    "AppNotification::background(",
+    "AppNotification::foreground(",
+];
+
+/// Reads the literal a checked call receives, from the source right after its `(`.
+type Extract = fn(&str) -> Option<&str>;
 
 /// Literals allowed in those calls: brand names and file format names, never translated.
 const ALLOWED_UI_LITERALS: [&str; 3] = ["Fulgur", "MD", "CSV"];
@@ -154,6 +170,36 @@ fn string_literal_argument(arguments: &str, index: usize) -> Option<&str> {
         rest = after_literal.trim_start().strip_prefix(',')?;
     }
     leading_string_literal(rest)
+}
+
+/// Read the message literal a notification constructor receives after its type.
+///
+/// ### Arguments
+/// - `arguments`: The source text right after the constructor's `(`
+///
+/// ### Returns
+/// - `Some(&str)`: The literal's content, when the first argument is a plain path
+///   or variable and the second a literal or a `format!` literal
+/// - `None`: The message is any other expression, such as a translation
+fn message_after_type_argument(arguments: &str) -> Option<&str> {
+    let (notification_type, message) = arguments.split_once(',')?;
+    if notification_type.contains(['(', '"']) {
+        return None;
+    }
+    let message = message.trim_start();
+    leading_string_literal(message.strip_prefix("format!(").unwrap_or(message))
+}
+
+/// Read the string literal passed as the first or second argument of a call.
+///
+/// ### Arguments
+/// - `arguments`: The source text right after the call's `(`
+///
+/// ### Returns
+/// - `Some(&str)`: The second argument's literal, when the first is a literal too
+/// - `None`: Either argument is an expression
+fn second_string_literal_argument(arguments: &str) -> Option<&str> {
+    string_literal_argument(arguments, 1)
 }
 
 /// Blank the comment lines of a source file, keeping its line numbers.
@@ -238,25 +284,35 @@ fn used_keys() -> UsedKeys {
 /// ### Returns
 /// - `Vec<String>`: One `origin:line: call"literal"` entry per literal with a
 ///   letter passed to a `UI_TEXT_CALLS` call, or as the second argument of a
-///   `UI_TEXT_SECOND_ARGUMENT_CALLS` call (`call.., "literal"`), in line order
+///   `UI_TEXT_SECOND_ARGUMENT_CALLS` call (`call.., "literal"`), plus the
+///   sentences passed to a `UI_SENTENCE_CALLS` call or as the message of a
+///   `UI_MESSAGE_AFTER_TYPE_CALLS` call, in line order
 fn hardcoded_ui_literals(source: &str, origin: &str) -> Vec<String> {
     let code = without_comment_lines(source);
+    let first: Extract = leading_string_literal;
+    let second: Extract = second_string_literal_argument;
+    let after_type: Extract = message_after_type_argument;
     let checked_calls = UI_TEXT_CALLS
         .iter()
-        .map(|call| (call, 0, false))
+        .map(|call| (call, first, false, ""))
         .chain(
             UI_TEXT_SECOND_ARGUMENT_CALLS
                 .iter()
-                .map(|call| (call, 1, false)),
+                .map(|call| (call, second, false, ".., ")),
         )
-        .chain(UI_SENTENCE_CALLS.iter().map(|call| (call, 0, true)));
+        .chain(UI_SENTENCE_CALLS.iter().map(|call| (call, first, true, "")))
+        .chain(
+            UI_MESSAGE_AFTER_TYPE_CALLS
+                .iter()
+                .map(|call| (call, after_type, true, ".., ")),
+        );
     let mut found = Vec::new();
-    for (call, index, sentences_only) in checked_calls {
+    for (call, extract, sentences_only, skipped) in checked_calls {
         let mut search_from = 0;
         while let Some(offset) = code[search_from..].find(call) {
             let arguments = search_from + offset + call.len();
             search_from = arguments;
-            let Some(literal) = string_literal_argument(&code[arguments..], index) else {
+            let Some(literal) = extract(&code[arguments..]) else {
                 continue;
             };
             let is_text = if sentences_only {
@@ -266,7 +322,6 @@ fn hardcoded_ui_literals(source: &str, origin: &str) -> Vec<String> {
             };
             if is_text && !ALLOWED_UI_LITERALS.contains(&literal) {
                 let line_number = code[..arguments].matches('\n').count() + 1;
-                let skipped = if index == 0 { "" } else { ".., " };
                 found.push((line_number, format!("{call}{skipped}\"{literal}\"")));
             }
         }
@@ -421,6 +476,38 @@ fn supported_locales_match_the_locale_files() {
     );
 }
 
+/// Tell whether a source file only holds tests, whose fixtures are not interface text.
+///
+/// ### Arguments
+/// - `path`: A Rust source file
+///
+/// ### Returns
+/// - `true`: It is a `tests.rs` or `*_tests.rs` file, or lives in a `tests` directory
+/// - `false`: It holds production code
+fn is_test_file(path: &Path) -> bool {
+    let is_test_name = path
+        .file_stem()
+        .and_then(|stem| stem.to_str())
+        .is_some_and(|stem| stem == "tests" || stem.ends_with("_tests"));
+    is_test_name
+        || path
+            .parent()
+            .is_some_and(|dir| dir.components().any(|part| part.as_os_str() == "tests"))
+}
+
+/// Drop the inline test module closing a source file.
+///
+/// ### Arguments
+/// - `source`: The file's content
+///
+/// ### Returns
+/// - `&str`: The content before its top-level `mod tests {`, or all of it
+fn without_test_module(source: &str) -> &str {
+    source
+        .find("\nmod tests {")
+        .map_or(source, |start| &source[..start])
+}
+
 #[test]
 fn migrated_ui_has_no_hardcoded_text() {
     let root = Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/src/fulgur"));
@@ -438,9 +525,10 @@ fn migrated_ui_has_no_hardcoded_text() {
     }
     let found: Vec<String> = files
         .iter()
+        .filter(|path| !is_test_file(path))
         .flat_map(|path| {
             let source = std::fs::read_to_string(path).unwrap_or_else(|e| panic!("{path:?}: {e}"));
-            hardcoded_ui_literals(&source, &path.display().to_string())
+            hardcoded_ui_literals(without_test_module(&source), &path.display().to_string())
         })
         .collect();
     assert!(
@@ -464,7 +552,9 @@ fn ui_literal_scanner_flags_text_in_ui_calls_only() {
            search_bar_button_factory("next", "Next", icon, c); button_factory("x", ts!("g.h"), icon, c);
            button_factory(id, "Computed id", icon, c); new_field("Search", window, cx)
            SharedString::from("row-id"); SharedString::from("Not saved"); SharedString::from(format!("{name} (../{parent})"))
-           SharedString::from(format!("item-{id}")); SharedString::from(format!("Failed to open {path}"))"#,
+           SharedString::from(format!("item-{id}")); SharedString::from(format!("Failed to open {path}"))
+           AppNotification::background(NotificationType::Info, "Share received"); AppNotification::foreground(kind, ts!("i.j"))
+           AppNotification::foreground(NotificationType::Error, format!("{name}: Ping failed: {e}")); AppNotification::background(kind, "id")"#,
         "sample.rs",
     );
     assert_eq!(
@@ -480,6 +570,8 @@ fn ui_literal_scanner_flags_text_in_ui_calls_only() {
             r#"sample.rs:10: new_field("Search""#,
             r#"sample.rs:11: SharedString::from("Not saved""#,
             r#"sample.rs:12: SharedString::from(format!("Failed to open {path}""#,
+            r#"sample.rs:13: AppNotification::background(.., "Share received""#,
+            r#"sample.rs:14: AppNotification::foreground(.., "{name}: Ping failed: {e}""#,
         ]
     );
 }

@@ -1,3 +1,4 @@
+use crate::fulgur::i18n::ts;
 use crate::fulgur::{
     Fulgur,
     tab::Tab,
@@ -194,9 +195,9 @@ impl Fulgur {
     fn render_session_persistence_warning(cx: &App) -> Option<impl IntoElement + use<>> {
         let state_writer = &Self::shared_state(cx).state_writer;
         let message = match state_writer.persistence_error() {
-            Some(error) => format!(
-                "Session recovery is unavailable. Open tabs and unsaved buffers will be lost when Fulgur closes. {error}"
-            ),
+            Some(error) => {
+                ts!("notification.state.recovery_unavailable", error = error).to_string()
+            }
             None => state_writer.write_failure()?,
         };
         Some(
@@ -355,7 +356,7 @@ impl Fulgur {
                     .rounded_sm()
                     .text_color(cx.theme().primary)
                     .font_bold()
-                    .child("Drop files to open"),
+                    .child(ts!("content_area.drop_files_to_open")),
             )
     }
 }

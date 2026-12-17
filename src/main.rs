@@ -202,7 +202,10 @@ fn main() {
         cx.set_global(shared_state);
         if let Some(problem) = settings_load_problem {
             cx.global::<fulgur::shared_state::SharedAppState>().notify(
-                fulgur::shared_state::AppNotification::foreground(NotificationType::Error, problem),
+                fulgur::shared_state::AppNotification::foreground(
+                    NotificationType::Error,
+                    problem.user_message(),
+                ),
             );
         }
         cx.set_global(fulgur::window_manager::WindowManager::new());

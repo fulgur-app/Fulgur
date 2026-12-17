@@ -1,3 +1,4 @@
+use crate::fulgur::i18n::ts;
 use std::fmt;
 
 /// Tell whether an HTTP status means the server refused the credentials
@@ -169,6 +170,78 @@ impl fmt::Display for SynchronizationError {
 }
 
 impl SynchronizationError {
+    /// Describe the error to the user in the active language.
+    ///
+    /// ### Description
+    /// `Display` stays English for the logs; this is the text notifications and
+    /// sheets show. Details coming from the server or the network stack are
+    /// passed through untranslated.
+    ///
+    /// ### Returns
+    /// - `String`: The translated, user-facing message
+    #[must_use]
+    pub fn user_message(&self) -> String {
+        let message = match self {
+            SynchronizationError::AuthenticationFailed => ts!("error.sync.authentication_failed"),
+            SynchronizationError::BadRequest => ts!("error.sync.bad_request"),
+            SynchronizationError::CompressionFailed => ts!("error.sync.compression_failed"),
+            SynchronizationError::ConnectionFailed => ts!("error.sync.connection_failed"),
+            SynchronizationError::ContentMissing => ts!("error.sync.content_missing"),
+            SynchronizationError::ContentTooLarge {
+                file_size: 0,
+                max_size: 0,
+            } => ts!("error.sync.content_too_large_server"),
+            SynchronizationError::ContentTooLarge {
+                file_size,
+                max_size,
+            } => ts!(
+                "error.sync.content_too_large",
+                size = file_size / 1024,
+                max = max_size / 1024
+            ),
+            SynchronizationError::ContentTooCompressible {
+                file_size,
+                max_size,
+            } => ts!(
+                "error.sync.content_too_compressible",
+                size = file_size / 1024,
+                max = max_size / 1024
+            ),
+            SynchronizationError::DeviceIdsMissing => ts!("error.sync.device_ids_missing"),
+            SynchronizationError::DeviceKeyMissing => ts!("error.sync.device_key_missing"),
+            SynchronizationError::EmailMissing => ts!("error.sync.email_missing"),
+            SynchronizationError::EncryptionFailed => ts!("error.sync.encryption_failed"),
+            SynchronizationError::FileNameMissing => ts!("error.sync.file_name_missing"),
+            SynchronizationError::HostNotFound => ts!("error.sync.host_not_found"),
+            SynchronizationError::InvalidPublicKey(name) => {
+                ts!("error.sync.invalid_public_key", device = name)
+            }
+            SynchronizationError::InvalidResponse(detail) | SynchronizationError::Other(detail) => {
+                return detail.clone();
+            }
+            SynchronizationError::KeychainUnavailable(detail) => {
+                ts!("error.sync.keychain_unavailable", error = detail)
+            }
+            SynchronizationError::MissingEncryptionKey => ts!("error.sync.missing_encryption_key"),
+            SynchronizationError::MissingExpirationDate => {
+                ts!("error.sync.missing_expiration_date")
+            }
+            SynchronizationError::MissingPublicKey(name) => {
+                ts!("error.sync.missing_public_key", device = name)
+            }
+            SynchronizationError::ServerError(code) => ts!("error.sync.server_error", code = code),
+            SynchronizationError::ServerTooOld { required } => {
+                ts!("error.sync.server_too_old", required = required)
+            }
+            SynchronizationError::ServerUrlMissing => ts!("error.sync.server_url_missing"),
+            SynchronizationError::ShareTooLarge { limit_bytes } => {
+                ts!("error.sync.share_too_large", limit = limit_bytes / 1024)
+            }
+            SynchronizationError::Timeout(detail) => ts!("error.sync.timeout", error = detail),
+        };
+        message.to_string()
+    }
+
     /// Tell whether the same request is worth retrying later unchanged.
     ///
     /// ### Returns

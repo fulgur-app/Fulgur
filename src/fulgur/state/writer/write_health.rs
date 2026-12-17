@@ -1,5 +1,7 @@
+use crate::fulgur::i18n::ts;
 use crate::fulgur::shared_state::AppNotification;
 use futures::channel::mpsc::UnboundedSender;
+use gpui_kit::SharedString;
 use gpui_kit::component::notification::NotificationType;
 use parking_lot::Mutex;
 use std::collections::BTreeMap;
@@ -18,17 +20,20 @@ pub(super) enum WriteTarget {
 impl WriteTarget {
     /// Describe to the user what a failed write of this target puts at risk.
     ///
+    /// ### Arguments
+    /// - `error`: Why the write failed, appended to the sentence
+    ///
     /// ### Returns
-    /// - `&'static str`: The consequence of the failure, as a full sentence
-    fn consequence(self) -> &'static str {
+    /// - `SharedString`: The consequence of the failure and its cause, in the
+    ///   active language
+    fn failure_message(self, error: &str) -> SharedString {
         match self {
-            Self::Session => {
-                "Session state could not be saved: unsaved buffers changed since the last successful save will be lost if Fulgur crashes."
-            }
-            Self::RemoteHistory => "The remote file history could not be saved.",
-            Self::DeviceKeyPins => {
-                "Trusted share device keys could not be saved: they will be trusted on first sight again after a restart."
-            }
+            Self::Session => ts!("notification.state.session_save_failed", error = error),
+            Self::RemoteHistory => ts!(
+                "notification.state.remote_history_save_failed",
+                error = error
+            ),
+            Self::DeviceKeyPins => ts!("notification.state.device_keys_save_failed", error = error),
         }
     }
 }
@@ -85,7 +90,7 @@ impl WriteHealth {
         if starts_streak && announcement == Announcement::Notify {
             self.send(AppNotification::background(
                 NotificationType::Error,
-                format!("{} {error}", target.consequence()),
+                target.failure_message(&error.to_string()),
             ));
         }
     }
@@ -103,7 +108,7 @@ impl WriteHealth {
         if recovered {
             self.send(AppNotification::foreground(
                 NotificationType::Success,
-                "Fulgur can save its session state again.",
+                ts!("notification.state.recovered"),
             ));
         }
     }
@@ -120,7 +125,7 @@ impl WriteHealth {
         }
         let descriptions: Vec<String> = failures
             .iter()
-            .map(|(target, error)| format!("{} {error}", target.consequence()))
+            .map(|(target, error)| target.failure_message(error).to_string())
             .collect();
         Some(descriptions.join(" "))
     }

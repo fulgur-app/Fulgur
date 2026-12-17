@@ -3,12 +3,13 @@ use super::{
     mount::{fulgur_window_options, mount_fulgur_window},
 };
 use crate::fulgur::WindowInit;
+use crate::fulgur::i18n::ts;
 use crate::fulgur::shared_state::{AppNotification, SharedAppState};
 use crate::fulgur::ui::dialogs::application_close::CloseScope;
 use crate::fulgur::ui::tabs::tab::TabId;
 use crate::fulgur::{Fulgur, PendingSaveCloseAction};
 use gpui_kit::component::notification::NotificationType;
-use gpui_kit::{App, AsyncApp, Context, DisplayId, Entity, Window, WindowBounds};
+use gpui_kit::{App, AsyncApp, Context, DisplayId, Entity, SharedString, Window, WindowBounds};
 
 impl Fulgur {
     /// Run the guarded window-close lifecycle for an in-app close action.
@@ -208,6 +209,32 @@ impl Fulgur {
     }
 }
 
+/// Word the notification for a startup window that failed to open.
+///
+/// ### Arguments
+/// - `window_index`: The index of the window in the restored session
+/// - `restoring`: Whether the window was restoring saved tabs, which are then lost
+/// - `error`: Why the window could not be opened
+///
+/// ### Returns
+/// - `SharedString`: The message in the active language
+#[must_use]
+pub fn startup_window_failure_message(
+    window_index: usize,
+    restoring: bool,
+    error: &anyhow::Error,
+) -> SharedString {
+    if restoring {
+        ts!(
+            "notification.window.restore_failed",
+            number = window_index + 1,
+            error = error
+        )
+    } else {
+        ts!("notification.window.open_failed", error = error)
+    }
+}
+
 /// Open a new Fulgur window in the background, reporting a failure to the log and the user.
 ///
 /// ### Arguments
@@ -228,7 +255,7 @@ fn spawn_new_window(
                     cx.global::<SharedAppState>()
                         .notify(AppNotification::foreground(
                             NotificationType::Error,
-                            format!("The new window could not be opened: {error}"),
+                            ts!("notification.window.new_failed", error = error),
                         ));
                 });
             }

@@ -1,3 +1,4 @@
+use crate::fulgur::i18n::ts;
 use std::fmt;
 
 use super::url::{EndpointPort, format_ssh_endpoint};
@@ -47,12 +48,30 @@ impl fmt::Display for SshError {
 }
 
 impl SshError {
-    /// Return the error as a human-readable string suitable for displaying in a notification.
+    /// Describe the error to the user in the active language.
+    ///
+    /// ### Description
+    /// `Display` stays English for the logs; this is the text notifications and
+    /// dialogs show. Details coming from the SSH library or the server are passed
+    /// through untranslated.
     ///
     /// ### Returns
-    /// - `String`: User-facing message; delegates to the `Display` implementation.
+    /// - `String`: The translated, user-facing message
     #[must_use]
     pub fn user_message(&self) -> String {
-        self.to_string()
+        let message = match self {
+            SshError::ParseError(msg) => ts!("error.ssh.invalid_url", error = msg),
+            SshError::ConnectionFailed(msg) => ts!("error.ssh.connection_failed", error = msg),
+            SshError::HostKeyMismatch { host, port } => ts!(
+                "error.ssh.host_key_mismatch",
+                endpoint = format_ssh_endpoint("", host, *port, EndpointPort::Always)
+            ),
+            SshError::AuthFailed => ts!("error.ssh.authentication_failed"),
+            SshError::AuthCancelled => ts!("error.ssh.login_cancelled"),
+            SshError::Cancelled => ts!("error.ssh.cancelled"),
+            SshError::SftpError(msg) => ts!("error.ssh.sftp", error = msg),
+            SshError::IoError(msg) => ts!("error.ssh.io", error = msg),
+        };
+        message.to_string()
     }
 }

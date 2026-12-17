@@ -330,10 +330,10 @@ pub(super) fn handle_share_file(
                     h.join().unwrap_or_else(|e| {
                         log::error!("Per-profile share thread panicked: {e:?}");
                         (
-                            String::from("(unknown)"),
+                            ts!("notification.share.summary.unknown_profile").to_string(),
                             ProfileShareOutcome::Aborted(
                                 crate::fulgur::sync::synchronization::SynchronizationError::Other(
-                                    "Internal issue".to_string(),
+                                    ts!("notification.share.summary.internal_error").to_string(),
                                 ),
                             ),
                         )
@@ -373,7 +373,7 @@ pub(super) fn spawn_profile_device_fetch(
                 );
                 ProfileFetchState::Loaded(Arc::new(devices))
             }
-            Err(e) => ProfileFetchState::Failed(format!("{e}")),
+            Err(e) => ProfileFetchState::Failed(e.user_message()),
         };
         state.per_profile.write().insert(profile.id, fetch_state);
     });

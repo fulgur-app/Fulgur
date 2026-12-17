@@ -1,8 +1,10 @@
+mod load_problem;
 mod persistence;
 mod propagation;
 mod types;
 mod writer;
 
+pub use load_problem::{Preservation, Replacement, SettingsLoadProblem};
 pub use persistence::StartupSettings;
 
 pub use types::{
