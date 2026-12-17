@@ -4,7 +4,7 @@
 //! in parallel. A test that needs a language passes `locale = "xx"` to `t!`.
 
 use super::plural::plural_rule;
-use super::{DEFAULT_LOCALE, PluralCategory, SUPPORTED_LOCALES};
+use super::{DEFAULT_LOCALE, PSEUDO_LOCALE, PluralCategory, SUPPORTED_LOCALES};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
@@ -342,5 +342,18 @@ fn translation_macros_fill_placeholders_and_pick_plurals() {
     assert_eq!(
         rust_i18n::t!(many.as_str(), locale = "en", count = 3),
         "3 matches"
+    );
+}
+
+#[test]
+fn pseudo_locale_reads_the_unfilled_english_template() {
+    assert_eq!(
+        rust_i18n::t!("search.match_position", locale = PSEUDO_LOCALE),
+        "%{current} of %{total}"
+    );
+    let plural = super::plural_key("search.match_count", PSEUDO_LOCALE, 1);
+    assert_eq!(
+        rust_i18n::t!(plural.as_str(), locale = PSEUDO_LOCALE),
+        "%{count} match"
     );
 }

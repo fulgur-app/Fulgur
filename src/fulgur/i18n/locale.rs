@@ -16,6 +16,9 @@ pub const SUPPORTED_LOCALES: &[LocaleInfo] = &[LocaleInfo {
 /// Locale used when neither the user nor the operating system names a supported one.
 pub const DEFAULT_LOCALE: &str = "en";
 
+/// The pseudo-locale, accepted in debug builds only and never listed in `SUPPORTED_LOCALES`.
+pub const PSEUDO_LOCALE: &str = "en-XA";
+
 /// Environment variable that overrides the language for one launch.
 pub const LOCALE_ENV_VAR: &str = "FULGUR_LOCALE";
 
@@ -43,7 +46,8 @@ fn normalize_tag(tag: &str) -> Option<String> {
 /// ### Description
 /// Follows RFC 4647 lookup: the whole tag is tried first, then it is shortened one
 /// subtag at a time (`fr-CA` then `fr`), so a regional variant falls back to its
-/// language before the next preferred language is considered.
+/// language before the next preferred language is considered. A debug build also
+/// accepts `PSEUDO_LOCALE` as is; a release build shortens it to `en` like any tag.
 ///
 /// ### Arguments
 /// - `tag`: A language tag, in any of the forms `normalize_tag` accepts
@@ -53,6 +57,9 @@ fn normalize_tag(tag: &str) -> Option<String> {
 /// - `None`: No supported locale matches the tag or any of its prefixes
 fn match_supported(tag: &str) -> Option<&'static str> {
     let normalized = normalize_tag(tag)?;
+    if cfg!(debug_assertions) && normalized.eq_ignore_ascii_case(PSEUDO_LOCALE) {
+        return Some(PSEUDO_LOCALE);
+    }
     let mut candidate = normalized.as_str();
     loop {
         if let Some(info) = SUPPORTED_LOCALES
@@ -159,6 +166,16 @@ mod tests {
     fn nothing_supported_gives_the_default() {
         assert_eq!(resolve_locale(&[], &os(&["C", "ja-JP"])), DEFAULT_LOCALE);
         assert_eq!(resolve_locale(&[], &[]), DEFAULT_LOCALE);
+    }
+
+    #[test]
+    fn pseudo_locale_is_kept_in_debug_builds_only() {
+        let expected = if cfg!(debug_assertions) {
+            PSEUDO_LOCALE
+        } else {
+            "en"
+        };
+        assert_eq!(resolve_locale(&["en_xa"], &os(&["fr-FR"])), expected);
     }
 
     #[test]
