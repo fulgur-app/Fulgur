@@ -134,7 +134,9 @@ fn open_release_page(url: &str) {
 
 #[cfg(all(test, feature = "gpui-test-support"))]
 mod tests {
-    use crate::fulgur::{Fulgur, shared_state::SharedAppState, utils::updater::UpdateInfo};
+    use crate::fulgur::{
+        Fulgur, i18n::ts, shared_state::SharedAppState, utils::updater::UpdateInfo,
+    };
     use crate::test_support::{setup_fulgur_with_root, temp_test_path};
     use gpui_kit::{App, OwnedMenuItem, TestAppContext};
     use std::path::Path;
@@ -165,7 +167,8 @@ mod tests {
             .flat_map(|menu| menu.items)
             .find_map(|item| match item {
                 OwnedMenuItem::Action { name, .. }
-                    if name == "Update available" || name == "Check for updates" =>
+                    if name == ts!("menu.app.update_available").as_ref()
+                        || name == ts!("menu.app.check_updates").as_ref() =>
                 {
                     Some(name)
                 }
@@ -191,7 +194,7 @@ mod tests {
         assert_eq!(latest_version.as_deref(), Some("99.0.0"));
     }
 
-    /// Check whether the application menus list a file in the "Recent Files" submenu.
+    /// Check whether the application menus list a file in the recent files submenu.
     ///
     /// ### Arguments
     /// - `cx`: The application context
@@ -206,7 +209,9 @@ mod tests {
                 .into_iter()
                 .flat_map(|menu| menu.items)
                 .filter_map(|item| match item {
-                    OwnedMenuItem::Submenu(submenu) if submenu.name == "Recent Files" => {
+                    OwnedMenuItem::Submenu(submenu)
+                        if submenu.name == ts!("menu.file.recent_files").as_ref() =>
+                    {
                         Some(submenu.items)
                     }
                     _ => None,
@@ -229,7 +234,7 @@ mod tests {
         visual_cx.run_until_parked();
         assert_eq!(
             visual_cx.update(|_, cx| update_menu_entry(cx)).as_deref(),
-            Some("Check for updates")
+            Some(ts!("menu.app.check_updates").as_ref())
         );
         visual_cx.update(|window, cx| {
             Fulgur::record_available_update(newer_release(), window, cx);
@@ -237,7 +242,7 @@ mod tests {
         visual_cx.run_until_parked();
         assert_eq!(
             visual_cx.update(|_, cx| update_menu_entry(cx)).as_deref(),
-            Some("Update available")
+            Some(ts!("menu.app.update_available").as_ref())
         );
         let second_file = temp_test_path("update_menu_second.txt");
         visual_cx.update(|_, cx| {
@@ -248,7 +253,7 @@ mod tests {
         visual_cx.run_until_parked();
         assert_eq!(
             visual_cx.update(|_, cx| update_menu_entry(cx)).as_deref(),
-            Some("Update available"),
+            Some(ts!("menu.app.update_available").as_ref()),
             "a later menu rebuild (recent file opened) must keep the update entry"
         );
         assert!(

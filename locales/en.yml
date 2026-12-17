@@ -19,3 +19,235 @@ settings:
         title: "Language"
         description: "Language of the user interface. System follows the operating system."
         system: "System (%{name})"
+
+menu:
+  app:
+    about: "About Fulgur"
+    check_updates: "Check for updates"
+    update_available: "Update available"
+    settings: "Settings"
+    select_theme: "Select theme"
+    get_themes: "Get more themes..."
+    quit: "Quit"
+  file:
+    title: "File"
+    new: "New"
+    new_window: "New Window"
+    open: "Open..."
+    open_path: "Open from path..."
+    open_remote: "Open remote file..."
+    recent_files: "Recent Files"
+    no_recent_files: "No recent files"
+    clear_recent_files: "Clear recent files"
+    save: "Save"
+    save_as: "Save as..."
+    print: "Print..."
+    close_file: "Close file"
+    close_all_files: "Close all files"
+    close_window: "Close Window"
+  edit:
+    title: "Edit"
+    undo: "Undo"
+    redo: "Redo"
+    cut: "Cut"
+    copy: "Copy"
+    paste: "Paste"
+    add_cursor_above: "Add Cursor Above"
+    add_cursor_below: "Add Cursor Below"
+    add_next_occurrence: "Add Next Occurrence"
+    select_all_occurrences: "Select All Occurrences"
+    split_selection_into_lines: "Split Selection into Lines"
+    find: "Find"
+    find_and_replace: "Find and Replace"
+  folding:
+    title: "Folding"
+    toggle: "Toggle Fold"
+    fold_all: "Fold All"
+    unfold_all: "Unfold All"
+    fold_level: "Fold Level %{level}"
+  view:
+    title: "View"
+    command_palette: "Command palette"
+    color_picker: "Color picker"
+    view_log: "View log"
+    open_config_folder: "Open config folder"
+  go:
+    title: "Go"
+    next_tab: "Next Tab"
+    previous_tab: "Previous Tab"
+    jump_to_line: "Jump to line"
+  # Dock menu (macOS) and jump list (Windows)
+  system:
+    new_tab: "New Tab"
+    new_tab_description: "Open a new tab"
+    new_window_description: "Open a new window"
+    open_tabs: "Open Tabs"
+
+palette:
+  placeholder: "Type a command..."
+  footer:
+    navigate: "Up/Down to navigate"
+    run: "Enter to run"
+    close: "Escape to close"
+  group:
+    file: "File"
+    edit: "Edit"
+    search: "Search"
+    view: "View"
+    tabs: "Tabs"
+    application: "Application"
+  # `keywords` are comma-separated search synonyms, never displayed.
+  command:
+    new_file:
+      label: "New file"
+      keywords: "create, blank, buffer, untitled"
+    new_window:
+      label: "New window"
+      keywords: "create, split"
+    open_file:
+      label: "Open file..."
+      keywords: "load, browse, import"
+    open_from_path:
+      label: "Open from path..."
+      keywords: "load, location, directory, folder"
+    open_remote_file:
+      label: "Open remote file..."
+      keywords: "ssh, sftp, server, host"
+    save_file:
+      label: "Save"
+      keywords: "write, store, persist"
+    save_file_as:
+      label: "Save as..."
+      keywords: "write, copy, duplicate, rename"
+    print_file:
+      label: "Print..."
+      keywords: "paper, pdf"
+    share_file:
+      label: "Share file..."
+      keywords: "send, sync, device, encrypt"
+    close_file:
+      label: "Close file"
+      keywords: "quit tab, dismiss"
+    close_all_files:
+      label: "Close all files"
+      keywords: "dismiss, everything"
+    close_window:
+      label: "Close window"
+      keywords: "dismiss, shut"
+    clear_recent_files:
+      label: "Clear recent files"
+      keywords: "history, forget, purge"
+    clear_remote_history:
+      label: "Clear remote URL history"
+      keywords: "ssh, sftp, server, forget, purge"
+    quit:
+      label: "Quit Fulgur"
+      keywords: "exit, close application"
+    add_cursor_above:
+      label: "Add cursor above"
+      keywords: "multi cursor, multiple carets, column, up"
+    add_cursor_below:
+      label: "Add cursor below"
+      keywords: "multi cursor, multiple carets, column, down"
+    add_next_occurrence:
+      label: "Add next occurrence"
+      keywords: "multi cursor, match, find, word, duplicate"
+    select_all_occurrences:
+      label: "Select all occurrences"
+      keywords: "multi cursor, match, find, every, word"
+    split_selection_into_lines:
+      label: "Split selection into lines"
+      keywords: "multi cursor, line ends, column, carets"
+    toggle_fold:
+      label: "Toggle fold"
+      keywords: "code folding, collapse, expand, block"
+    fold_all:
+      label: "Fold all"
+      keywords: "code folding, collapse, outline"
+    unfold_all:
+      label: "Unfold all"
+      keywords: "code folding, expand, reveal"
+    fold_at_level:
+      label: "Fold level %{level}"
+      keywords: "code folding, collapse, depth, nesting"
+    convert_line_endings_to_lf:
+      label: "Convert line endings to LF"
+      keywords: "eol, newline, unix, linux, macos"
+    convert_line_endings_to_crlf:
+      label: "Convert line endings to CRLF"
+      keywords: "eol, newline, windows, carriage return"
+    find_in_file:
+      label: "Find in file"
+      keywords: "search, locate, grep"
+    find_and_replace:
+      label: "Find and replace"
+      keywords: "search, substitute, swap"
+    jump_to_line:
+      label: "Jump to line..."
+      keywords: "goto, go to, line number"
+    select_language:
+      label: "Select language..."
+      keywords: "syntax, highlighting, grammar, mode"
+    toggle_markdown_preview:
+      label: "Toggle Markdown preview"
+      keywords: "md, render, html"
+    toggle_markdown_toolbar:
+      label: "Toggle Markdown toolbar"
+      keywords: "md, format, bold, italic"
+    toggle_csv_view:
+      label: "Toggle CSV table view"
+      keywords: "spreadsheet, table, columns, grid"
+    toggle_log_view:
+      label: "Toggle log view"
+      keywords: "tail, follow, trace"
+    toggle_color_picker:
+      label: "Toggle color picker"
+      keywords: "colour, hex, rgb, swatch"
+    view_log:
+      label: "View log"
+      keywords: "logs, logger, debug, diagnostics, troubleshoot"
+    open_config_folder:
+      label: "Open config folder"
+      keywords: "settings, data, state, directory, reveal, finder, explorer"
+    select_theme:
+      label: "Select theme..."
+      keywords: "colour scheme, appearance, dark, light"
+    get_more_themes:
+      label: "Get more themes..."
+      keywords: "download, repository, install"
+    next_tab:
+      label: "Next tab"
+      keywords: "forward, right, cycle"
+    previous_tab:
+      label: "Previous tab"
+      keywords: "back, left, cycle"
+    rename_active_tab:
+      label: "Rename tab..."
+      keywords: "title, label"
+    duplicate_active_tab:
+      label: "Duplicate tab"
+      keywords: "clone, copy"
+    copy_active_tab_path:
+      label: "Copy file path"
+      keywords: "clipboard, location, filename"
+    show_active_tab_in_file_manager:
+      label: "Show in file manager"
+      keywords: "reveal, finder, explorer, folder"
+    close_tabs_to_left:
+      label: "Close tabs to the left"
+      keywords: "before, dismiss"
+    close_tabs_to_right:
+      label: "Close tabs to the right"
+      keywords: "after, dismiss"
+    close_other_tabs:
+      label: "Close other tabs"
+      keywords: "dismiss, keep only"
+    open_settings:
+      label: "Open settings"
+      keywords: "preferences, options, configuration"
+    check_for_updates:
+      label: "Check for updates"
+      keywords: "upgrade, version, release"
+    about:
+      label: "About Fulgur"
+      keywords: "version, credits, licence, license"

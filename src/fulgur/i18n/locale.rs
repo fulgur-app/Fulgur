@@ -169,6 +169,15 @@ pub fn locale_for_preference(preference: Option<&str>) -> &'static str {
     resolve_locale(&explicit, &os_locales())
 }
 
+/// Get the active locale code.
+///
+/// ### Returns
+/// - `String`: The code last passed to `apply_locale`, `"en"` before any
+#[must_use]
+pub fn active_locale() -> String {
+    rust_i18n::locale().to_string()
+}
+
 /// Make a locale the active one for Fulgur and gpui-component.
 ///
 /// ### Description

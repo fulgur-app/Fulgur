@@ -9,7 +9,7 @@
 //! interface types own their reference, so each one is valid while it is borrowed.
 #![allow(unsafe_code, reason = "Win32 COM calls build the taskbar Jump List")]
 
-use crate::fulgur::{ui::menus::DockMenuTab, utils::portable};
+use crate::fulgur::{i18n::ts, ui::menus::DockMenuTab, utils::portable};
 use std::{collections::HashSet, path::PathBuf};
 use windows::{
     Win32::{
@@ -228,14 +228,19 @@ fn build_list(
     // SAFETY: the class id is a valid constant and no outer object is aggregated.
     let tasks: IObjectCollection =
         unsafe { CoCreateInstance(&EnumerableObjectCollection, None, CLSCTX_INPROC_SERVER) }?;
-    let new_tab = make_shell_link(&exe_hstr, &["--new-tab"], "Open a new tab", "New Tab")?;
+    let new_tab = make_shell_link(
+        &exe_hstr,
+        &["--new-tab"],
+        &ts!("menu.system.new_tab_description"),
+        &ts!("menu.system.new_tab"),
+    )?;
     // SAFETY: `new_tab` is a live COM object; the collection takes its own reference.
     unsafe { tasks.AddObject(&new_tab) }?;
     let new_window = make_shell_link(
         &exe_hstr,
         &["--new-window"],
-        "Open a new window",
-        "New Window",
+        &ts!("menu.system.new_window_description"),
+        &ts!("menu.file.new_window"),
     )?;
     // SAFETY: `new_window` is a live COM object; the collection takes its own reference.
     unsafe { tasks.AddObject(&new_window) }?;
@@ -259,7 +264,7 @@ fn build_list(
     append_category(
         dest_list,
         &exe_hstr,
-        "Recent Files",
+        &ts!("menu.file.recent_files"),
         &filter_removed(recent, &removed),
     )?;
 
@@ -277,7 +282,7 @@ fn build_list(
     append_category(
         dest_list,
         &exe_hstr,
-        "Open Tabs",
+        &ts!("menu.system.open_tabs"),
         &filter_removed(open_tabs, &removed),
     )
 }

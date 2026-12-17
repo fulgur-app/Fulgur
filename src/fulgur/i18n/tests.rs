@@ -20,6 +20,35 @@ const KEY_MACROS: [&str; 2] = ["ts", "t"];
 /// Translation macro whose first argument is a plural group key.
 const PLURAL_MACRO: &str = "tp";
 
+/// Source paths, relative to `src/fulgur`, whose user interface text is migrated.
+///
+/// Grows with each migrated area, until it covers every user interface module.
+const MIGRATED_UI_PATHS: [&str; 5] = [
+    "ui/menus",
+    "ui/command_palette",
+    "window_manager/dock_menu.rs",
+    "window_manager/system_menus.rs",
+    "utils/jump_list.rs",
+];
+
+/// Calls whose leading string literal would be user interface text.
+const UI_TEXT_CALLS: [&str; 11] = [
+    ".label(",
+    ".title(",
+    ".placeholder(",
+    ".tooltip(",
+    ".child(",
+    ".menu(",
+    ".menu_with_disabled(",
+    ".submenu(",
+    "PopupMenuItem::new(",
+    "MenuItem::action(",
+    "name: ",
+];
+
+/// Literals allowed in those calls: brand names, never translated.
+const ALLOWED_UI_LITERALS: [&str; 1] = ["Fulgur"];
+
 /// Keys the code passes to the translation macros.
 #[derive(Default)]
 struct UsedKeys {
@@ -73,17 +102,15 @@ fn leading_string_literal(arguments: &str) -> Option<&str> {
     rest.find('"').map(|end| &rest[..end])
 }
 
-/// Find the translation keys used in one source file.
+/// Blank the comment lines of a source file, keeping its line numbers.
 ///
 /// ### Arguments
 /// - `source`: The file's content
-/// - `origin`: The file's path, used to report a key's location
-/// - `used`: Receives the keys found
-fn scan_source(source: &str, origin: &str, used: &mut UsedKeys) {
-    // A key only named in a comment or doc example is not a use. Comment lines are
-    // blanked rather than dropped so line numbers stay right, and the whole file is
-    // scanned at once because rustfmt moves long keys to the line after `ts!(`.
-    let code: String = source
+///
+/// ### Returns
+/// - `String`: The content with every comment line emptied
+fn without_comment_lines(source: &str) -> String {
+    source
         .lines()
         .map(|line| {
             if line.trim_start().starts_with("//") {
@@ -93,7 +120,17 @@ fn scan_source(source: &str, origin: &str, used: &mut UsedKeys) {
             }
         })
         .flat_map(|line| [line, "\n"])
-        .collect();
+        .collect()
+}
+
+/// Find the translation keys used in one source file.
+///
+/// ### Arguments
+/// - `source`: The file's content
+/// - `origin`: The file's path, used to report a key's location
+/// - `used`: Receives the keys found
+fn scan_source(source: &str, origin: &str, used: &mut UsedKeys) {
+    let code = without_comment_lines(source);
     let mut search_from = 0;
     while let Some(offset) = code[search_from..].find("!(") {
         let bang = search_from + offset;
@@ -136,6 +173,39 @@ fn used_keys() -> UsedKeys {
         scan_source(&source, &path.display().to_string(), &mut used);
     }
     used
+}
+
+/// Find the user interface text hardcoded in one source file.
+///
+/// ### Arguments
+/// - `source`: The file's content
+/// - `origin`: The file's path, used to report a literal's location
+///
+/// ### Returns
+/// - `Vec<String>`: One `origin:line: call"literal"` entry per literal with a
+///   letter passed to a `UI_TEXT_CALLS` call, in line order
+fn hardcoded_ui_literals(source: &str, origin: &str) -> Vec<String> {
+    let code = without_comment_lines(source);
+    let mut found = Vec::new();
+    for call in UI_TEXT_CALLS {
+        let mut search_from = 0;
+        while let Some(offset) = code[search_from..].find(call) {
+            let arguments = search_from + offset + call.len();
+            search_from = arguments;
+            let Some(literal) = leading_string_literal(&code[arguments..]) else {
+                continue;
+            };
+            if literal.chars().any(char::is_alphabetic) && !ALLOWED_UI_LITERALS.contains(&literal) {
+                let line_number = code[..arguments].matches('\n').count() + 1;
+                found.push((line_number, format!("{call}\"{literal}\"")));
+            }
+        }
+    }
+    found.sort();
+    found
+        .into_iter()
+        .map(|(line_number, text)| format!("{origin}:{line_number}: {text}"))
+        .collect()
 }
 
 /// Collect the `%{name}` placeholders of a text.
@@ -256,6 +326,55 @@ fn supported_locales_match_the_locale_files() {
     assert_eq!(
         registry, on_disk,
         "SUPPORTED_LOCALES vs files under locales/"
+    );
+}
+
+#[test]
+fn migrated_ui_has_no_hardcoded_text() {
+    let root = Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/src/fulgur"));
+    let mut files = Vec::new();
+    for migrated in MIGRATED_UI_PATHS {
+        let path = migrated
+            .split('/')
+            .fold(root.to_path_buf(), |path, part| path.join(part));
+        assert!(path.exists(), "migrated path {migrated} no longer exists");
+        if path.is_dir() {
+            collect_rust_files(&path, &mut files);
+        } else {
+            files.push(path);
+        }
+    }
+    let found: Vec<String> = files
+        .iter()
+        .flat_map(|path| {
+            let source = std::fs::read_to_string(path).unwrap_or_else(|e| panic!("{path:?}: {e}"));
+            hardcoded_ui_literals(&source, &path.display().to_string())
+        })
+        .collect();
+    assert!(
+        found.is_empty(),
+        "user interface text must go through ts! with a key in locales/en.yml:\n{}",
+        found.join("\n")
+    );
+}
+
+#[test]
+fn ui_literal_scanner_flags_text_in_ui_calls_only() {
+    let found = hardcoded_ui_literals(
+        r#"MenuItem::action("Save", SaveFile); MenuItem::action(ts!("a.b"), SaveFile);
+           Menu { name: "Fulgur".into() }; div.child("·"); log::info!("Saving");
+           // div.label("Commented")
+           input.placeholder(
+               "Wrapped"
+           )"#,
+        "sample.rs",
+    );
+    assert_eq!(
+        found,
+        [
+            r#"sample.rs:1: MenuItem::action("Save""#,
+            r#"sample.rs:4: .placeholder("Wrapped""#,
+        ]
     );
 }
 

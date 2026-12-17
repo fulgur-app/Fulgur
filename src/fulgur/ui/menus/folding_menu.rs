@@ -1,6 +1,7 @@
 use super::actions::{FoldAll, FoldAtLevel, ToggleFold, UnfoldAll};
 use super::keybindings::KEY_CONTEXT_FULGUR;
 use crate::fulgur::editor_tab::{FoldCommand, MAX_FOLD_LEVEL};
+use crate::fulgur::i18n::ts;
 use crate::fulgur::ui::components_utils::action_chord;
 use gpui_kit::component::{h_flex, menu::PopupMenu};
 use gpui_kit::{Action, ParentElement, SharedString, Styled, transparent_white};
@@ -40,15 +41,20 @@ pub fn folding_popup_menu(
     if include_toggle {
         menu = chord_menu_item(
             menu,
-            "Toggle Fold",
+            ts!("menu.folding.toggle"),
             action_for(FoldCommand::ToggleAtCursor),
             false,
         );
     }
-    menu = chord_menu_item(menu, "Fold All", action_for(FoldCommand::FoldAll), false);
     menu = chord_menu_item(
         menu,
-        "Unfold All",
+        ts!("menu.folding.fold_all"),
+        action_for(FoldCommand::FoldAll),
+        false,
+    );
+    menu = chord_menu_item(
+        menu,
+        ts!("menu.folding.unfold_all"),
         action_for(FoldCommand::UnfoldAll),
         false,
     )
@@ -56,7 +62,7 @@ pub fn folding_popup_menu(
     for level in 1..=MAX_FOLD_LEVEL {
         menu = chord_menu_item(
             menu,
-            format!("Fold Level {level}"),
+            ts!("menu.folding.fold_level", level = level),
             action_for(FoldCommand::FoldAtLevel(level)),
             level > fold_depth,
         );

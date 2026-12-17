@@ -49,6 +49,8 @@ struct SystemMenuInputs {
     windows: Vec<Vec<WindowMenuTab>>,
     /// Recent file paths, most recent first
     recent_files: Vec<PathBuf>,
+    /// Active user interface language, so a language switch relabels the menus
+    locale: String,
 }
 
 /// Rebuild the dock menu / jump list when the menu inputs changed.
@@ -67,6 +69,7 @@ fn rebuild_if_inputs_changed(
     let inputs = SystemMenuInputs {
         windows: cx.global::<WindowManager>().ordered_window_menu_tabs(),
         recent_files: cx.global::<SharedAppState>().settings.get_recent_files(),
+        locale: crate::fulgur::i18n::active_locale(),
     };
     if last_inputs.borrow().as_ref() == Some(&inputs) {
         return;
