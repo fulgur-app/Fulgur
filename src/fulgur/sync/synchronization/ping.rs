@@ -1,7 +1,7 @@
 use super::error::{SynchronizationError, handle_ureq_error};
 use crate::fulgur::settings::ServerProfile;
 use crate::fulgur::shared_state::AppNotification;
-use crate::fulgur::sync::access_token::with_valid_token;
+use crate::fulgur::sync::access_token::{DeviceKeySource, mint_access_token};
 use crate::fulgur::ui::notifications::progress::spawn_with_progress;
 use fulgur_common::api::sync::PingResponse;
 use gpui_kit::component::notification::NotificationType;
@@ -52,21 +52,25 @@ pub fn ping_server(
 
 /// Ping a Fulgurant server with a progress indicator and a result notification.
 ///
+/// The ping authenticates with a one-shot token minted from `device_key`, so
+/// credentials under test never reach the keychain or the profile's live token
+/// cache used by its SSE worker and share requests.
+///
 /// ### Arguments
 /// - `profile`: The server profile to authenticate and ping.
+/// - `device_key`: The device key to authenticate with.
 /// - `display_name`: Human-readable label shown in the progress/result notifications.
 /// - `window`: The window to attach the progress indicator to.
 /// - `cx`: The application context.
 pub fn perform_ping_with_progress(
     profile: ServerProfile,
+    device_key: DeviceKeySource,
     display_name: String,
     window: &mut Window,
     cx: &mut App,
 ) {
     let shared = cx.global::<crate::fulgur::shared_state::SharedAppState>();
-    let sync_state = shared.sync_state_for(&profile.id);
-    let notification_tx = sync_state.notification_tx.clone();
-    let token_state = Arc::clone(&sync_state.token_state);
+    let notification_tx = shared.notification_tx.clone();
     let http_agent = Arc::clone(&shared.http_agent);
 
     spawn_with_progress(
@@ -76,9 +80,8 @@ pub fn perform_ping_with_progress(
         None,
         move |_cancel_flag| {
             let result = match profile.server_url.as_deref() {
-                Some(url) => with_valid_token(&profile, &token_state, &http_agent, |token| {
-                    ping_server(url, token, &http_agent)
-                }),
+                Some(url) => mint_access_token(&profile, &device_key, &http_agent)
+                    .and_then(|token| ping_server(url, &token, &http_agent)),
                 None => Err(SynchronizationError::ServerUrlMissing),
             };
             let notification = match result {

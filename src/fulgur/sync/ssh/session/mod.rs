@@ -12,7 +12,7 @@ pub use ssh_config::SshHostConfig;
 
 use super::auth::{CredentialPrompter, SshAuth};
 use super::error::SshError;
-use super::url::{RemoteSpec, format_host_for_url};
+use super::url::{EndpointPort, RemoteSpec, format_ssh_endpoint};
 use authenticate::authenticate;
 use host_key::check_host_key;
 use host_patterns::hostkey_method_preferences_from_known_hosts;
@@ -125,8 +125,12 @@ struct ConnectionTarget<'a> {
 
 impl fmt::Display for ConnectionTarget<'_> {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        let host = format_host_for_url(&self.host);
-        write!(f, "{}@{host}:{}", self.user, self.port)?;
+        f.write_str(&format_ssh_endpoint(
+            self.user,
+            &self.host,
+            self.port,
+            EndpointPort::Always,
+        ))?;
         if self.alias != self.host {
             write!(f, " (alias {})", self.alias)?;
         }
@@ -223,14 +227,14 @@ fn establish_session(
 /// - `Ok(TcpStream)`: The connected stream.
 /// - `Err(SshError)`: The resolution error, or the error of the last address tried.
 fn open_tcp_stream(host: &str, port: u16) -> Result<TcpStream, SshError> {
-    let addr_str = format!("{host}:{port}");
-    let addrs: Vec<_> = addr_str
+    let endpoint = format_ssh_endpoint("", host, port, EndpointPort::Always);
+    let addrs: Vec<_> = (host, port)
         .to_socket_addrs()
-        .map_err(|e| SshError::ConnectionFailed(format!("Cannot resolve {addr_str}: {e}")))?
+        .map_err(|e| SshError::ConnectionFailed(format!("Cannot resolve {endpoint}: {e}")))?
         .collect();
     if addrs.is_empty() {
         return Err(SshError::ConnectionFailed(format!(
-            "No addresses found for {addr_str}"
+            "No addresses found for {endpoint}"
         )));
     }
     let mut last_err = None;

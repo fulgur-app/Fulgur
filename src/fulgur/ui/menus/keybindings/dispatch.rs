@@ -1,8 +1,9 @@
 use super::super::actions::{
-    CloseAllFiles, CloseFile, CloseWindow, FindAndReplace, FindInFile, FoldAll, FoldAtLevel,
-    GoToParentFolder, JumpToLine, NewFile, NewWindow, NextTab, OpenFile, OpenPath, OpenRemote,
-    PreviousTab, PrintFile, Quit, SaveFile, SaveFileAs, SearchNext, SearchPrevious,
-    ShowRemoteUrlHistory, ToggleColorPicker, ToggleCommandPalette, ToggleFold, UnfoldAll,
+    AddNextOccurrence, CloseAllFiles, CloseFile, CloseWindow, FindAndReplace, FindInFile, FoldAll,
+    FoldAtLevel, GoToParentFolder, JumpToLine, NewFile, NewWindow, NextTab, OpenFile, OpenPath,
+    OpenRemote, PreviousTab, PrintFile, Quit, SaveFile, SaveFileAs, SearchNext, SearchPrevious,
+    SelectAllOccurrences, ShowRemoteUrlHistory, SplitSelectionIntoLines, ToggleColorPicker,
+    ToggleCommandPalette, ToggleFold, UnfoldAll,
 };
 use super::{KEY_CONTEXT_PATH_BROWSER, KEY_CONTEXT_REMOTE_URL_COMBO, SCOPED_BINDING_PREDICATE};
 use gpui_kit::KeyBinding;
@@ -37,6 +38,9 @@ pub(super) enum KeybindingDispatchAction {
     UnfoldAll,
     ToggleFold,
     FoldAtLevel(usize),
+    AddNextOccurrence,
+    SelectAllOccurrences,
+    SplitSelectionIntoLines,
 }
 
 /// A platform keybinding dispatch specification used to build runtime keybindings.
@@ -140,6 +144,15 @@ impl KeybindingDispatchSpec {
             KeybindingDispatchAction::FoldAtLevel(level) => {
                 KeyBinding::new(self.keystroke, FoldAtLevel(level), context)
             }
+            KeybindingDispatchAction::AddNextOccurrence => {
+                KeyBinding::new(self.keystroke, AddNextOccurrence, context)
+            }
+            KeybindingDispatchAction::SelectAllOccurrences => {
+                KeyBinding::new(self.keystroke, SelectAllOccurrences, context)
+            }
+            KeybindingDispatchAction::SplitSelectionIntoLines => {
+                KeyBinding::new(self.keystroke, SplitSelectionIntoLines, context)
+            }
         }
     }
 }
@@ -176,7 +189,10 @@ impl KeybindingDispatchAction {
             | Self::FoldAll
             | Self::UnfoldAll
             | Self::ToggleFold
-            | Self::FoldAtLevel(_) => Some(SCOPED_BINDING_PREDICATE),
+            | Self::FoldAtLevel(_)
+            | Self::AddNextOccurrence
+            | Self::SelectAllOccurrences
+            | Self::SplitSelectionIntoLines => Some(SCOPED_BINDING_PREDICATE),
             Self::ShowRemoteUrlHistory => Some(KEY_CONTEXT_REMOTE_URL_COMBO),
             Self::GoToParentFolder => Some(KEY_CONTEXT_PATH_BROWSER),
         }

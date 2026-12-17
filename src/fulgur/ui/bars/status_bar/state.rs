@@ -8,7 +8,7 @@ use crate::fulgur::{
     tab::Tab,
     ui::components_utils::{EMPTY, UTF_8},
 };
-use gpui_kit::component::input::Position;
+use gpui_kit::component::input::{EditorState, Position};
 use gpui_kit::{App, Context, EventEmitter, SharedString, WeakEntity, Window};
 use std::time::{Duration, Instant};
 
@@ -17,6 +17,28 @@ const CONNECTING_SPINNER_DELAY: Duration = Duration::from_millis(500);
 
 /// Status bar text of a tab still waiting for its remote file's content
 const NOT_LOADED_LABEL: &str = "Not loaded";
+
+/// Describe the selections of a buffer holding more than one.
+///
+/// ### Arguments
+/// - `content`: The buffer to describe
+///
+/// ### Returns
+/// - `Some(String)`: The count, as "N cursors" when every selection is empty and
+///   "N selections" otherwise
+/// - `None`: The buffer has a single selection
+fn selection_summary(content: &EditorState) -> Option<String> {
+    let selections = content.selections();
+    if selections.len() < 2 {
+        return None;
+    }
+    let noun = if selections.iter().all(|(range, _)| range.is_empty()) {
+        "cursors"
+    } else {
+        "selections"
+    };
+    Some(format!("{} {noun}", selections.len()))
+}
 
 /// The status bar at the bottom of the window, rendered as its own entity
 pub(crate) struct StatusBar {
@@ -73,21 +95,27 @@ impl StatusBar {
     /// - `StatusBarLabels`: The line/column, language, encoding, line-ending, and
     ///   remote loading labels
     pub(super) fn compute_labels(active_tab: Option<&Tab>, cx: &App) -> StatusBarLabels {
-        let (cursor_pos, language, encoding) = match active_tab {
+        let (cursor_pos, selection_summary, language, encoding) = match active_tab {
             Some(tab) => {
                 if let Some(editor_tab) = tab.as_editor() {
-                    let cursor = editor_tab.content.read(cx).cursor_position();
+                    let content = editor_tab.content.read(cx);
                     let enc = editor_tab.encoding.clone();
-                    (cursor, Some(editor_tab.language), enc)
+                    (
+                        content.cursor_position(),
+                        selection_summary(content),
+                        Some(editor_tab.language),
+                        enc,
+                    )
                 } else {
                     (
                         Position::default(),
+                        None,
                         Some(SupportedLanguage::Plain),
                         EMPTY.to_string(),
                     )
                 }
             }
-            None => (Position::default(), None, String::new()),
+            None => (Position::default(), None, None, String::new()),
         };
 
         let language_label = match &language {
@@ -106,12 +134,16 @@ impl StatusBar {
             .and_then(Tab::as_editor)
             .map(|editor_tab| editor_tab.line_ending);
 
+        let position = format!(
+            "Ln {}, Col {}",
+            cursor_pos.line + 1,
+            cursor_pos.character + 1
+        );
         StatusBarLabels {
-            line_col: format!(
-                "Ln {}, Col {}",
-                cursor_pos.line + 1,
-                cursor_pos.character + 1
-            ),
+            line_col: match selection_summary {
+                Some(summary) => format!("{position} ({summary})"),
+                None => position,
+            },
             language_label,
             encoding_label,
             line_ending,
@@ -383,6 +415,44 @@ mod tests {
                 assert_eq!(labels.language_label, "Rust");
                 assert_eq!(labels.encoding_label, "ISO-8859-1");
                 assert_eq!(labels.line_col, "Ln 2, Col 5");
+            });
+        });
+    }
+
+    #[gpui_kit::test]
+    fn test_status_bar_counts_cursors_and_selections_only_when_several(cx: &mut TestAppContext) {
+        let (fulgur, mut visual_cx) = setup_fulgur(cx);
+
+        visual_cx.update(|window, cx| {
+            fulgur.update(cx, |this, cx| {
+                let select = |this: &mut Fulgur,
+                              selections: Vec<(std::ops::Range<usize>, bool)>,
+                              cx: &mut Context<Fulgur>| {
+                    this.update_active_editor_tab(cx, |editor, cx| {
+                        editor.content.update(cx, |content, cx| {
+                            content.set_selections(selections, cx);
+                        });
+                    })
+                    .expect("expected active editor tab");
+                };
+                this.update_active_editor_tab(cx, |editor, cx| {
+                    editor.content.update(cx, |content, cx| {
+                        content.set_value("aaa\nbbb\nccc", window, cx);
+                    });
+                })
+                .expect("expected active editor tab");
+
+                select(this, vec![(0..0, false)], cx);
+                let labels = StatusBar::compute_labels(this.active_tab(cx), cx);
+                assert_eq!(labels.line_col, "Ln 1, Col 1");
+
+                select(this, vec![(0..0, false), (4..4, false), (8..8, false)], cx);
+                let labels = StatusBar::compute_labels(this.active_tab(cx), cx);
+                assert_eq!(labels.line_col, "Ln 1, Col 1 (3 cursors)");
+
+                select(this, vec![(4..7, false), (8..8, false)], cx);
+                let labels = StatusBar::compute_labels(this.active_tab(cx), cx);
+                assert_eq!(labels.line_col, "Ln 2, Col 4 (2 selections)");
             });
         });
     }

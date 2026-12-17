@@ -1,6 +1,6 @@
 use super::form_state::{
     ProfileFormState, apply_device_key_edit, build_profile_from_form, discard_device_key_rollback,
-    optional_text, rollback_device_key,
+    optional_text, read_device_key_source, rollback_device_key,
 };
 use super::validation::{should_warn_for_http_url, validate_form, validate_url};
 use crate::fulgur::Fulgur;
@@ -31,13 +31,15 @@ pub(super) fn handle_test_connection(
 
 /// Test the connection, asking first when the URL would send credentials over plain HTTP.
 ///
+/// The form's values are tested as typed and never saved: the keychain and the
+/// profile's live token cache stay untouched until Save.
+///
 /// ### Arguments
 /// - `entity`: The Fulgur entity (used to look up the existing public key).
 /// - `state`: The shared form state.
 /// - `window`: The window to attach the progress notification or confirmation to.
 /// - `cx`: The application context.
-/// - `warn_on_http`: Whether to show an HTTP confirmation before writing the
-///   device key and contacting the server.
+/// - `warn_on_http`: Whether to show an HTTP confirmation before contacting the server.
 fn handle_test_connection_internal(
     entity: &Entity<Fulgur>,
     state: &Arc<ProfileFormState>,
@@ -72,17 +74,6 @@ fn handle_test_connection_internal(
         );
         return;
     }
-    if let Err(e) = apply_device_key_edit(state, cx) {
-        log::error!("Failed to save device API key for ping: {e}");
-        window.push_notification(
-            (
-                NotificationType::Error,
-                SharedString::from(format!("Failed to save device key: {e}")),
-            ),
-            cx,
-        );
-        return;
-    }
     let existing_public_key = entity
         .read(cx)
         .settings
@@ -91,16 +82,13 @@ fn handle_test_connection_internal(
         .find_profile(&state.profile_id)
         .and_then(|p| p.public_key.clone());
     let profile = build_profile_from_form(state, existing_public_key, cx);
-    cx.global::<crate::fulgur::shared_state::SharedAppState>()
-        .sync_state_for(&profile.id)
-        .token_state
-        .clear_token();
+    let device_key = read_device_key_source(state, cx);
     let display_name = if profile.name.is_empty() {
         server_url
     } else {
         profile.name.clone()
     };
-    perform_ping_with_progress(profile, display_name, window, cx);
+    perform_ping_with_progress(profile, device_key, display_name, window, cx);
 }
 
 /// Handle the Save button.
@@ -289,7 +277,7 @@ pub(super) fn handle_cancel(
     window.close_sheet(cx);
 }
 
-/// Undo any Test-connection keychain write when the sheet is dismissed without saving.
+/// Undo the keychain write of a failed Save when the sheet is dismissed without saving.
 ///
 /// ### Arguments
 /// - `state`: The shared form state.

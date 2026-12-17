@@ -1,3 +1,4 @@
+use crate::fulgur::sync::ssh::DEFAULT_SSH_PORT;
 use crate::fulgur::sync::ssh::session::host_patterns::known_host_entry_matches_target;
 use ssh_key::{
     PublicKey,
@@ -88,7 +89,7 @@ fn resolve_known_host_check_result(
     key: &[u8],
 ) -> ssh2::CheckResult {
     let bracket_host = format!("[{host}]:{port}");
-    if port == 22 {
+    if port == DEFAULT_SSH_PORT {
         aggregate_check_results([
             known_hosts.check_port(host, port, key),
             known_hosts.check(host, key),

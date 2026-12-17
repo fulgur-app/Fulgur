@@ -3,7 +3,10 @@ use gpui_kit::{Context, ParentElement, SharedString, Styled, Window, div, px};
 
 use crate::fulgur::{
     Fulgur,
-    sync::ssh::session::{HostKeyDecision, HostKeyRequest},
+    sync::ssh::{
+        session::{HostKeyDecision, HostKeyRequest},
+        url::{EndpointPort, format_ssh_endpoint},
+    },
 };
 
 impl Fulgur {
@@ -19,11 +22,9 @@ impl Fulgur {
         cx: &mut Context<Self>,
         request: HostKeyRequest,
     ) {
-        let host_label: SharedString = if request.port == 22 {
-            format!("Host: {}", request.host).into()
-        } else {
-            format!("Host: {}:{}", request.host, request.port).into()
-        };
+        let endpoint =
+            format_ssh_endpoint("", &request.host, request.port, EndpointPort::UnlessDefault);
+        let host_label: SharedString = format!("Host: {endpoint}").into();
         let fingerprint_label: SharedString = request.fingerprint.into();
         let tx = request.decision_tx;
 

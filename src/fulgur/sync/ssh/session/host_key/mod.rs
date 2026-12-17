@@ -4,6 +4,7 @@ mod lookup;
 mod test_fixtures;
 
 use super::super::error::SshError;
+use super::super::url::{EndpointPort, format_ssh_endpoint};
 use super::known_hosts::KnownHostsStore;
 use super::paths::{ensure_ssh_dir, known_hosts_path, set_file_permissions_600};
 use append::{append_known_hosts_entry, known_hosts_entry_host};
@@ -36,6 +37,7 @@ pub(super) fn check_host_key(
 ) -> Result<(), SshError> {
     let kh_path = known_hosts_path()?;
     let known_hosts = libssh2_known_hosts(session, known_hosts_store.files())?;
+    let endpoint = format_ssh_endpoint("", host, port, EndpointPort::Always);
 
     let (key, _) = session
         .host_key()
@@ -49,7 +51,7 @@ pub(super) fn check_host_key(
         known_hosts_store.entries(),
     ) {
         ssh2::CheckResult::Match => {
-            log::debug!("Host key of {host}:{port} matches known_hosts");
+            log::debug!("Host key of {endpoint} matches known_hosts");
             Ok(())
         }
         ssh2::CheckResult::Mismatch => Err(SshError::HostKeyMismatch {
@@ -58,10 +60,10 @@ pub(super) fn check_host_key(
         }),
         ssh2::CheckResult::NotFound | ssh2::CheckResult::Failure => {
             let fingerprint = sha256_fingerprint(key);
-            log::debug!("Host key of {host}:{port} is unknown, asking the user to trust it");
+            log::debug!("Host key of {endpoint} is unknown, asking the user to trust it");
             match host_key_cb(&fingerprint, host, port) {
                 HostKeyDecision::Reject => Err(SshError::ConnectionFailed(format!(
-                    "Host key rejected for {host}:{port}"
+                    "Host key rejected for {endpoint}"
                 ))),
                 HostKeyDecision::Accept => {
                     ensure_ssh_dir()?;
@@ -69,7 +71,7 @@ pub(super) fn check_host_key(
                     append_known_hosts_entry(&kh_path, &known_host, key)?;
                     set_file_permissions_600(&kh_path);
                     log::info!(
-                        "Trusted the host key of {host}:{port} ({fingerprint}) and added it to known_hosts"
+                        "Trusted the host key of {endpoint} ({fingerprint}) and added it to known_hosts"
                     );
                     Ok(())
                 }

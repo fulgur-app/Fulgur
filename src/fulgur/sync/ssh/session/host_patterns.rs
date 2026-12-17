@@ -1,3 +1,4 @@
+use crate::fulgur::sync::ssh::DEFAULT_SSH_PORT;
 use hmac::{Hmac, KeyInit, Mac};
 use sha1::Sha1;
 use ssh_key::known_hosts::{Entry as KnownHostEntry, HostPatterns};
@@ -102,8 +103,8 @@ fn known_host_patterns_match(patterns: &HostPatterns, host: &str, port: u16) -> 
 /// ### Returns
 /// - `Vec<String>`: Candidate values to test against one pattern entry.
 fn host_match_candidates(host: &str, port: u16) -> Vec<String> {
-    if port == 22 {
-        vec![host.to_string(), format!("[{host}]:22")]
+    if port == DEFAULT_SSH_PORT {
+        vec![host.to_string(), format!("[{host}]:{DEFAULT_SSH_PORT}")]
     } else {
         vec![format!("[{host}]:{port}")]
     }

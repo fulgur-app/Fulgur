@@ -2,9 +2,7 @@ mod monitor;
 mod prompter;
 mod resolve_user;
 
-use super::remote_types::{
-    SSH_USER_PROMPT_TIMEOUT_SECS, format_remote_endpoint_label, wait_for_host_key_decision,
-};
+use super::remote_types::{SSH_USER_PROMPT_TIMEOUT_SECS, wait_for_host_key_decision};
 use crate::fulgur::{
     Fulgur,
     sync::ssh::{
@@ -13,7 +11,7 @@ use crate::fulgur::{
         credentials::SshCredKey,
         pool::{SessionAttempt, retry_once_on_reused_session},
         session::{HostKeyRequest, SshSession},
-        url::RemoteSpec,
+        url::{EndpointPort, RemoteSpec, format_ssh_endpoint},
     },
     ui::notifications::progress::{CancelCallback, start_progress},
 };
@@ -88,13 +86,9 @@ pub(super) fn spawn_ssh_task<Work, Payload>(
 
     let user = spec.user.clone().unwrap_or_default();
     let credential_key = SshCredKey::new(spec.host.clone(), spec.port, user.clone());
-    let progress_label =
-        format_remote_endpoint_label(progress_prefix, &spec.host, spec.port, &user);
-    let log_label = format!(
-        "Remote {operation} of {} on {}",
-        spec.path,
-        format_remote_endpoint_label("", &spec.host, spec.port, &user)
-    );
+    let endpoint = format_ssh_endpoint(&user, &spec.host, spec.port, EndpointPort::Always);
+    let progress_label = format!("{progress_prefix}{endpoint}");
+    let log_label = format!("Remote {operation} of {} on {endpoint}", spec.path);
     let log_label_for_thread = log_label.clone();
     let progress = start_progress(window, cx, progress_label.into(), cancel_callback);
     let cancel_flag = progress.cancel_flag();
