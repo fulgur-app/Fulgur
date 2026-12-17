@@ -1,6 +1,9 @@
 use super::{
-    RemoteFileResult, RemoteOpenResult, binary_file_notice, remote_types::RemoteReloadGuard,
+    RemoteFileResult, RemoteOpenResult,
+    notices::{FileAction, binary_file_notice},
+    remote_types::RemoteReloadGuard,
 };
+use crate::fulgur::i18n::ts;
 use crate::fulgur::ui::tabs::tab::TabId;
 use crate::fulgur::{Fulgur, editor_tab, tab::Tab};
 use gpui_kit::component::{WindowExt, notification::NotificationType};
@@ -94,9 +97,7 @@ impl Fulgur {
                         window.push_notification(
                             (
                                 NotificationType::Error,
-                                gpui_kit::SharedString::from(
-                                    "Restored remote tab path is no longer a file",
-                                ),
+                                ts!("notification.remote.no_longer_a_file"),
                             ),
                             cx,
                         );
@@ -119,7 +120,7 @@ impl Fulgur {
                     window.push_notification(
                         (
                             NotificationType::Warning,
-                            gpui_kit::SharedString::from(binary_file_notice("open", file_name)),
+                            binary_file_notice(FileAction::Open, file_name),
                         ),
                         cx,
                     );
@@ -196,9 +197,7 @@ impl Fulgur {
             window.push_notification(
                 (
                     NotificationType::Warning,
-                    gpui_kit::SharedString::from(
-                        "Remote reload skipped because the tab changed while loading; local edits were kept",
-                    ),
+                    ts!("notification.remote.reload_skipped"),
                 ),
                 cx,
             );

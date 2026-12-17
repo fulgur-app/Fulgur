@@ -31,7 +31,7 @@ const MIGRATED_UI_PATHS: [&str; 17] = [
     "ui/tabs/tab_manager/multi_selection.rs",
     "ui/bars",
     "ui/tabs/tab_bar",
-    "content_area/context_menu.rs",
+    "files/file_operations",
     "ui/tabs/settings_tab",
     "ui/command_palette",
     "ui/dialogs",
