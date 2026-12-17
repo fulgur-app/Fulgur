@@ -1,7 +1,17 @@
 use gpui_kit::component::{Icon, WindowExt, h_flex, link::Link};
 use gpui_kit::{App, ParentElement, Styled, Window, div, img, px};
 
+use crate::fulgur::i18n::ts;
 use crate::fulgur::ui::icons::CustomIcon;
+
+/// The Fulgur website, shown and linked in the About dialog
+const WEBSITE_URL: &str = "https://fulgur.app";
+
+/// The source repository, shown and linked in the About dialog
+const REPOSITORY_URL: &str = "https://github.com/fulgur-app/Fulgur";
+
+/// The license text, shown and linked in the About dialog
+const LICENSE_URL: &str = "http://www.apache.org/licenses/LICENSE-2.0";
 
 /// Show the about dialog
 ///
@@ -18,7 +28,10 @@ pub fn about(window: &mut Window, cx: &mut App) {
                     .gap_4()
                     .items_center()
                     .child(img("assets/icon_square.png").w(px(200.0)).h(px(200.0)))
-                    .child(format!("Version {}", env!("CARGO_PKG_VERSION")))
+                    .child(ts!(
+                        "dialog.about.version",
+                        version = env!("CARGO_PKG_VERSION")
+                    ))
                     .child(
                         h_flex()
                             .gap_2()
@@ -26,8 +39,8 @@ pub fn about(window: &mut Window, cx: &mut App) {
                             .child(Icon::new(CustomIcon::Globe))
                             .child(
                                 Link::new("website-link")
-                                    .href("https://fulgur.app")
-                                    .child("https://fulgur.app"),
+                                    .href(WEBSITE_URL)
+                                    .child(WEBSITE_URL),
                             ),
                     )
                     .child(
@@ -37,8 +50,8 @@ pub fn about(window: &mut Window, cx: &mut App) {
                             .child(Icon::new(CustomIcon::GitHub))
                             .child(
                                 Link::new("github-link")
-                                    .href("https://github.com/fulgur-app/Fulgur")
-                                    .child("https://github.com/fulgur-app/Fulgur"),
+                                    .href(REPOSITORY_URL)
+                                    .child(REPOSITORY_URL),
                             ),
                     )
                     .child(
@@ -48,8 +61,8 @@ pub fn about(window: &mut Window, cx: &mut App) {
                             .child(Icon::new(CustomIcon::File))
                             .child(
                                 Link::new("license-link")
-                                    .href("http://www.apache.org/licenses/LICENSE-2.0")
-                                    .child("http://www.apache.org/licenses/LICENSE-2.0"),
+                                    .href(LICENSE_URL)
+                                    .child(LICENSE_URL),
                             ),
                     ),
             )

@@ -1,3 +1,4 @@
+use crate::fulgur::i18n::ts;
 use crate::fulgur::shared_state::AppNotification;
 use crate::fulgur::{
     Fulgur, editor_tab,
@@ -82,9 +83,12 @@ impl Fulgur {
                     .map(|state| state.window_id)
             })
             .unwrap_or_else(state::WindowState::allocate_id);
-        let jump_to_line_input =
-            cx.new(|cx| InputState::new(window, cx).placeholder("Jump to line or line:character"));
-        let rename_tab_input = cx.new(|cx| InputState::new(window, cx).placeholder("Tab name"));
+        let jump_to_line_input = cx.new(|cx| {
+            InputState::new(window, cx).placeholder(ts!("dialog.jump_to_line.placeholder"))
+        });
+        let rename_tab_input = cx.new(|cx| {
+            InputState::new(window, cx).placeholder(ts!("dialog.rename_tab.placeholder"))
+        });
         let entity = cx.new(|cx| {
             let weak_fulgur = cx.weak_entity();
             let title_bar = CustomTitleBar::new(&weak_fulgur, window, cx);

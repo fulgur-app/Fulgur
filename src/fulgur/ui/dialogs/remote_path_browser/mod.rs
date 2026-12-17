@@ -5,6 +5,7 @@ mod worker;
 pub(crate) use paths::normalize_remote_browser_path;
 pub use title::BrowserDialogTitle;
 
+use crate::fulgur::i18n::ts;
 use crate::fulgur::sync::ssh::{
     credentials::{SshCredKey, SshCredentialCache},
     pool::SshSessionPool,
@@ -97,7 +98,9 @@ impl RemotePathBrowser {
         notice: Option<String>,
         connection: &RemotePathBrowserConnection,
     ) -> Self {
-        let input = cx.new(|cx| InputState::new(window, cx).placeholder("Enter a remote path..."));
+        let input = cx.new(|cx| {
+            InputState::new(window, cx).placeholder(ts!("dialog.remote_browser.placeholder"))
+        });
         input.update(cx, |state, cx| {
             state.set_value(initial_path, window, cx);
         });

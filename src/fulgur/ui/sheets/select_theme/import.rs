@@ -2,6 +2,7 @@ use gpui_kit::component::{WindowExt, notification::NotificationType};
 use gpui_kit::{App, Context, PathPromptOptions, SharedString, Window};
 use std::{fs, path::Path};
 
+use crate::fulgur::i18n::ts;
 use crate::fulgur::{
     Fulgur,
     ui::{
@@ -156,7 +157,7 @@ impl Fulgur {
             files: true,
             directories: false,
             multiple: false,
-            prompt: Some("Select theme".into()),
+            prompt: Some(ts!("sheet.select_theme.file_prompt")),
         });
         cx.spawn_in(window, async move |_view, window| {
             let paths = path_future.await.ok()?.ok()??;

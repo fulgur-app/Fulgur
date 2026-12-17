@@ -4,6 +4,7 @@ use super::form_state::{
 };
 use super::validation::{should_warn_for_http_url, validate_form, validate_url};
 use crate::fulgur::Fulgur;
+use crate::fulgur::i18n::ts;
 use crate::fulgur::sync::synchronization::perform_ping_with_progress;
 use gpui_kit::component::{
     WindowExt, button::ButtonVariant, dialog::DialogButtonProps, notification::NotificationType,
@@ -67,7 +68,7 @@ fn handle_test_connection_internal(
         let state = Arc::clone(state);
         confirm_insecure_http(
             server_url,
-            "Are you sure you want to test the connection to this server?",
+            ts!("sheet.edit_profile.insecure_http.test_question"),
             move |window, cx| handle_test_connection_internal(&entity, &state, window, cx, false),
             window,
             cx,
@@ -132,7 +133,7 @@ fn handle_save_internal(
         let state = Arc::clone(state);
         confirm_insecure_http(
             server_url_value,
-            "Are you sure you want to continue saving this server?",
+            ts!("sheet.edit_profile.insecure_http.save_question"),
             move |window, cx| handle_save_internal(&entity, &state, window, cx, false),
             window,
             cx,
@@ -224,7 +225,7 @@ fn handle_save_internal(
 /// - `cx`: The application context.
 fn confirm_insecure_http(
     server_url: String,
-    question: &'static str,
+    question: SharedString,
     on_continue: impl Fn(&mut Window, &mut App) + 'static,
     window: &mut Window,
     cx: &mut App,
@@ -233,24 +234,29 @@ fn confirm_insecure_http(
     window.open_alert_dialog(cx, move |modal, _, _| {
         let on_continue = Rc::clone(&on_continue);
         modal
-            .title(div().text_size(px(16.)).child("Insecure HTTP connection"))
+            .title(
+                div()
+                    .text_size(px(16.))
+                    .child(ts!("sheet.edit_profile.insecure_http.title")),
+            )
             .keyboard(true)
             .button_props(
                 DialogButtonProps::default()
                     .show_cancel(true)
-                    .cancel_text("Cancel")
+                    .cancel_text(ts!("common.cancel"))
                     .cancel_variant(ButtonVariant::Secondary)
-                    .ok_text("Continue")
+                    .ok_text(ts!("common.continue"))
                     .ok_variant(ButtonVariant::Danger),
             )
             .close_button(false)
             .child(
                 v_flex()
                     .gap_2()
-                    .child(format!(
-                        "The server URL \"{server_url}\" uses HTTP and can expose credentials in transit."
+                    .child(ts!(
+                        "sheet.edit_profile.insecure_http.warning",
+                        url = server_url
                     ))
-                    .child(question),
+                    .child(question.clone()),
             )
             .on_ok(move |_, window, cx| {
                 on_continue(window, cx);
@@ -304,10 +310,10 @@ pub(super) fn confirm_delete_profile(
     cx: &mut App,
 ) {
     let profile_name = state.name_input.read(cx).value().trim().to_string();
-    let display_name = if profile_name.is_empty() {
-        "this server".to_string()
+    let question = if profile_name.is_empty() {
+        ts!("sheet.edit_profile.delete.unnamed")
     } else {
-        format!("'{profile_name}'")
+        ts!("sheet.edit_profile.delete.named", name = profile_name)
     };
     let entity_for_confirm = entity.clone();
     let state_for_confirm = Arc::clone(state);
@@ -315,22 +321,26 @@ pub(super) fn confirm_delete_profile(
         let entity_ok = entity_for_confirm.clone();
         let state_ok = Arc::clone(&state_for_confirm);
         modal
-            .title(div().text_size(px(16.)).child("Delete Server"))
+            .title(
+                div()
+                    .text_size(px(16.))
+                    .child(ts!("sheet.edit_profile.delete.title")),
+            )
             .keyboard(true)
             .button_props(
                 DialogButtonProps::default()
                     .show_cancel(true)
-                    .cancel_text("Cancel")
+                    .cancel_text(ts!("common.cancel"))
                     .cancel_variant(ButtonVariant::Secondary)
-                    .ok_text("Delete")
+                    .ok_text(ts!("common.delete"))
                     .ok_variant(ButtonVariant::Danger),
             )
             .close_button(false)
             .child(
                 v_flex()
                     .gap_2()
-                    .child(format!("Delete {display_name}?"))
-                    .child("This cannot be undone."),
+                    .child(question.clone())
+                    .child(ts!("sheet.edit_profile.delete.warning")),
             )
             .on_ok(move |_, window, cx| {
                 let profile_id = state_ok.profile_id.clone();

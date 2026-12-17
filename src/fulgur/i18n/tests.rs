@@ -23,18 +23,27 @@ const PLURAL_MACRO: &str = "tp";
 /// Source paths, relative to `src/fulgur`, whose user interface text is migrated.
 ///
 /// Grows with each migrated area, until it covers every user interface module.
-const MIGRATED_UI_PATHS: [&str; 6] = [
+const MIGRATED_UI_PATHS: [&str; 10] = [
     "ui/menus",
     "ui/tabs/settings_tab",
     "ui/command_palette",
+    "ui/dialogs",
+    "ui/sheets",
+    "ui/tabs/tab_manager/lifecycle/dialogs.rs",
+    "ui/tabs/editor_tab/csv_table/edits.rs",
     "window_manager/dock_menu.rs",
     "window_manager/system_menus.rs",
     "utils/jump_list.rs",
 ];
 
 /// Calls whose leading string literal would be user interface text.
-const UI_TEXT_CALLS: [&str; 16] = [
+const UI_TEXT_CALLS: [&str; 21] = [
     ".label(",
+    ".ok_text(",
+    ".cancel_text(",
+    ".tooltip_with_action(",
+    "field_label(",
+    "prompt: Some(",
     ".description(",
     ".accessibility_label(",
     ".aria_label(",
@@ -373,7 +382,8 @@ fn ui_literal_scanner_flags_text_in_ui_calls_only() {
            input.placeholder(
                "Wrapped"
            );
-           SettingItem::new("Font", field).description(ts!("c.d")).description("Hint")"#,
+           SettingItem::new("Font", field).description(ts!("c.d")).description("Hint")
+           props.ok_text("Open").cancel_text(ts!("e.f")); Options { prompt: Some("Pick".into()) }"#,
         "sample.rs",
     );
     assert_eq!(
@@ -383,6 +393,8 @@ fn ui_literal_scanner_flags_text_in_ui_calls_only() {
             r#"sample.rs:4: .placeholder("Wrapped""#,
             r#"sample.rs:7: .description("Hint""#,
             r#"sample.rs:7: SettingItem::new("Font""#,
+            r#"sample.rs:8: .ok_text("Open""#,
+            r#"sample.rs:8: prompt: Some("Pick""#,
         ]
     );
 }

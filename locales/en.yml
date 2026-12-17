@@ -383,3 +383,177 @@ palette:
     about:
       label: "About Fulgur"
       keywords: "version, credits, licence, license"
+
+# Button labels shared by several dialogs and sheets
+common:
+  cancel: "Cancel"
+  ok: "OK"
+  open: "Open"
+  delete: "Delete"
+  save: "Save"
+  continue: "Continue"
+
+dialog:
+  about:
+    version: "Version %{version}"
+  external_link:
+    title: "Open External Link?"
+    body: "This link is not a web address and will be handed to another application on your system. Only open it if you trust the document."
+  delete_theme:
+    title: "Delete Theme"
+    question: "Delete the theme '%{name}'?"
+    warning: "Its file is permanently removed. This cannot be undone."
+  replace_theme:
+    title: "Replace Theme"
+    confirm: "Replace"
+    exists: "A theme file named '%{file}' already exists."
+    warning: "Replacing it discards its current content, including your edits."
+  jump_to_line:
+    title: "Jump to line..."
+    placeholder: "Jump to line or line:character"
+    confirm: "Jump"
+  rename_tab:
+    title: "Rename tab..."
+    placeholder: "Tab name"
+    confirm: "Rename"
+  unsaved_changes:
+    title: "Unsaved changes"
+    body: "Are you sure you want to close this tab? Your changes will be lost."
+  quit:
+    title: "Quit Fulgur"
+    body: "Are you sure you want to quit Fulgur?"
+  large_file_close:
+    title: "Unsaved large file"
+    too_large: "\"%{file}\" is too large to keep in memory when Fulgur closes."
+    warning: "Its unsaved changes will be dropped unless you save it to disk now."
+    discard: "Discard"
+  file_conflict:
+    title: "File Modified Externally"
+    modified: "The file \"%{file}\" has been modified externally."
+    question: "You have unsaved changes in this file. Do you want to load the changes from the file?"
+    load_from_file: "Load from file"
+    keep_local: "Keep local changes"
+  file_already_open:
+    title: "File Already Open"
+    body: "The file \"%{file}\" is already open with unsaved local changes."
+    question: "Choose which version to keep."
+    reload: "Reload from disk"
+  save_conflict:
+    title:
+      local: "File Changed on Disk"
+      remote_changed: "File Changed on Server"
+      remote_unknown: "File Exists on Server"
+    explanation:
+      local: "The file \"%{file}\" was modified by another program since it was last loaded or saved, so it was not saved."
+      remote_changed: "The file \"%{file}\" was modified on %{host} since it was last loaded or saved, so it was not saved."
+      remote_unknown: "Your changes to \"%{file}\" were recovered from a previous session, and the file may have been modified on %{host} since then, so it was not saved."
+    question:
+      local: "Overwrite it with your version, or load the version on disk and discard your unsaved changes?"
+      remote: "Overwrite it with your version, or load the version on the server and discard your unsaved changes?"
+    load_from_server: "Load from server"
+    overwrite: "Overwrite"
+  lossy_save:
+    title:
+      unrepresentable: "Cannot Save in Encoding"
+      lossy_decode: "Save Replaced Characters?"
+    explanation:
+      unrepresentable: "This file contains characters that cannot be represented in %{encoding}."
+      lossy_decode: "Some bytes of this file could not be decoded and were replaced with � when it was opened."
+    question:
+      unrepresentable: "Save it as UTF-8 instead? This changes the file's encoding."
+      lossy_decode: "Save it as UTF-8 anyway? The saved file keeps the replacement characters, not the original bytes."
+    confirm: "Save as UTF-8"
+  open_path:
+    title: "Open file from path..."
+    placeholder: "Enter a file path..."
+  open_remote:
+    title: "Open remote file..."
+    placeholder: "ssh://user@host/path/to/file"
+    history: "Recent remote URLs"
+    forget: "Remove from history"
+  remote_browser:
+    title: "Browse remote files..."
+    placeholder: "Enter a remote path..."
+  file_browser:
+    parent_folder: "Parent folder"
+  ssh:
+    login_title: "SSH login for %{target}"
+    username_placeholder: "Username"
+    password_placeholder: "Password"
+    key_file_placeholder: "Private key file (optional)"
+    key_preferred_hint: "When a key file is set, it is used instead of the password."
+    key_only_hint: "This server only accepts key authentication."
+    browse_key: "Browse..."
+    select_key: "Select private key"
+    connect: "Connect"
+    submit: "Submit"
+    passphrase:
+      title: "Unlock SSH key"
+      prompt: "Enter the passphrase of %{key} to log in as %{target}."
+      placeholder: "Passphrase"
+      skip: "Skip key"
+      unlock: "Unlock"
+    unknown_host:
+      title: "Unknown SSH host"
+      host: "Host: %{endpoint}"
+      fingerprint: "SHA-256 fingerprint:"
+      reject: "Reject"
+      trust: "Trust and connect"
+  csv_edit:
+    header_title: "Edit column header"
+    cell_title: "Edit cell"
+
+sheet:
+  select_language:
+    title: "Select Language"
+  select_theme:
+    title: "Select Theme"
+    dark: "Dark themes"
+    light: "Light themes"
+    add: "Add new theme..."
+    file_prompt: "Select theme"
+  share:
+    title: "Share with..."
+    confirm: "Share"
+    loading: "Loading devices..."
+    unreachable: "Could not reach this profile: %{error}"
+    no_devices: "No devices available."
+    no_url: "(no URL)"
+    expires: "Expires: %{date}"
+    trust_key: "Trust new key"
+    key:
+      upgraded: "Key upgraded to post-quantum: trusted %{trusted}, server now reports %{reported}. Compare with the fingerprint shown on that device before trusting it."
+      changed: "Key changed: trusted %{trusted}, server now reports %{reported}. Compare with the fingerprint shown on that device before trusting it."
+      fingerprint: "Key fingerprint: %{fingerprint}"
+      missing: "No public key for this device"
+  edit_profile:
+    add_title: "Add Fulgurant instance"
+    edit_title: "Edit Fulgurant instance"
+    test_connection: "Test connection"
+    field:
+      name: "Name"
+      activate: "Activate this server"
+      server_url: "Server URL"
+      email: "Email"
+      device_key: "Device Key"
+      remove_key: "Remove the saved key"
+      fingerprint: "Encryption key fingerprint"
+      deduplication: "Deduplication"
+    placeholder:
+      name: "Server name"
+      server_url: "https://example.com"
+      email: "you@example.com"
+      device_key: "Device key"
+      keep_key: "Leave empty to keep the saved key"
+    device_key_hint: "Device key is stored in the system keychain. Type a new key to replace it."
+    fingerprint_hint: "Other devices show this fingerprint for this device when sharing. If theirs differs, do not trust the new key."
+    insecure_http:
+      title: "Insecure HTTP connection"
+      warning: "The server URL \"%{url}\" uses HTTP and can expose credentials in transit."
+      test_question: "Are you sure you want to test the connection to this server?"
+      save_question: "Are you sure you want to continue saving this server?"
+    delete:
+      title: "Delete Server"
+      named: "Delete '%{name}'?"
+      unnamed: "Delete this server?"
+      warning: "This cannot be undone."

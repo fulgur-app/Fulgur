@@ -12,6 +12,7 @@ use parking_lot::Mutex;
 use std::sync::Arc;
 
 use crate::fulgur::Fulgur;
+use crate::fulgur::i18n::ts;
 
 mod import;
 
@@ -169,13 +170,13 @@ impl Fulgur {
             let current_theme_shared_light = current_theme_shared.clone();
             let current_theme_display = current_theme_shared.lock().clone();
             sheet
-                .title("Select Theme")
+                .title(ts!("sheet.select_theme.title"))
                 .size(px(400.))
                 .overlay(false)
                 .child(
                     v_flex()
                         .gap_2()
-                        .child(div().text_lg().child("Dark themes"))
+                        .child(div().text_lg().child(ts!("sheet.select_theme.dark")))
                         .child(make_select_theme_list(
                             &entity_dark,
                             &dark_themes,
@@ -183,7 +184,12 @@ impl Fulgur {
                             current_theme_shared_dark,
                             cx,
                         ))
-                        .child(div().text_lg().mt_4().child("Light themes"))
+                        .child(
+                            div()
+                                .text_lg()
+                                .mt_4()
+                                .child(ts!("sheet.select_theme.light")),
+                        )
                         .child(make_select_theme_list(
                             &entity_light,
                             &light_themes,
@@ -199,7 +205,7 @@ impl Fulgur {
                         .w_full()
                         .child(
                             Button::new("add-theme-footer")
-                                .child("Add new theme...")
+                                .child(ts!("sheet.select_theme.add"))
                                 .small()
                                 .cursor_pointer()
                                 .on_click(move |_, window, cx| {
@@ -213,7 +219,7 @@ impl Fulgur {
                         )
                         .child(
                             Button::new("ok-footer")
-                                .child("OK")
+                                .child(ts!("common.ok"))
                                 .small()
                                 .primary()
                                 .cursor_pointer()

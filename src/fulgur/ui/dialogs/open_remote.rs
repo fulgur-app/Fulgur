@@ -1,3 +1,4 @@
+use crate::fulgur::i18n::ts;
 use crate::fulgur::ui::dialogs::initial_focus::OpenAlertDialogWithFocus;
 use gpui_kit::component::{
     WindowExt, button::ButtonVariant, dialog::DialogButtonProps, notification::NotificationType,
@@ -51,14 +52,18 @@ impl Fulgur {
             let input = combo_for_dialog.read(cx).input().clone();
             let entity_ok = entity.clone();
             modal
-                .title(div().text_size(px(16.)).child("Open remote file..."))
+                .title(
+                    div()
+                        .text_size(px(16.))
+                        .child(ts!("dialog.open_remote.title")),
+                )
                 .keyboard(true)
                 .button_props(
                     DialogButtonProps::default()
                         .show_cancel(true)
-                        .cancel_text("Cancel")
+                        .cancel_text(ts!("common.cancel"))
                         .cancel_variant(ButtonVariant::Secondary)
-                        .ok_text("Open")
+                        .ok_text(ts!("common.open"))
                         .ok_variant(ButtonVariant::Primary),
                 )
                 .close_button(false)
@@ -154,9 +159,9 @@ impl Fulgur {
                 .button_props(
                     DialogButtonProps::default()
                         .show_cancel(true)
-                        .cancel_text("Cancel")
+                        .cancel_text(ts!("common.cancel"))
                         .cancel_variant(ButtonVariant::Secondary)
-                        .ok_text("Open")
+                        .ok_text(ts!("common.open"))
                         .ok_variant(ButtonVariant::Primary),
                 )
                 .close_button(false)
