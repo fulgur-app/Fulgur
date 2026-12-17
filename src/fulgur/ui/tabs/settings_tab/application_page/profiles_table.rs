@@ -2,7 +2,7 @@ use super::profile_status::{
     get_profile_status, get_profile_version_display, get_profile_version_warning,
 };
 use crate::fulgur::{
-    Fulgur, settings::ServerProfile, sync::synchronization::SynchronizationStatus,
+    Fulgur, i18n::ts, settings::ServerProfile, sync::synchronization::SynchronizationStatus,
     ui::icons::CustomIcon,
 };
 use gpui_kit::component::{
@@ -41,7 +41,11 @@ pub(super) fn render_profiles_table(entity: &Entity<Fulgur>) -> SettingItem {
             return v_flex()
                 .w_full()
                 .gap_1()
-                .child(div().text_sm().child("Fulgurant instances"))
+                .child(
+                    div()
+                        .text_sm()
+                        .child(ts!("settings.app.sync.profiles.title")),
+                )
                 .child(table_header(cx))
                 .child(
                     div()
@@ -49,7 +53,7 @@ pub(super) fn render_profiles_table(entity: &Entity<Fulgur>) -> SettingItem {
                         .p_3()
                         .text_sm()
                         .text_color(cx.theme().muted_foreground)
-                        .child("No server configured. Click \"Add server\" below to add your first one."),
+                        .child(ts!("settings.app.sync.profiles.empty")),
                 )
                 .into_any_element();
         }
@@ -57,7 +61,11 @@ pub(super) fn render_profiles_table(entity: &Entity<Fulgur>) -> SettingItem {
         v_flex()
             .w_full()
             .gap_1()
-            .child(div().text_sm().child("Fulgurant instances"))
+            .child(
+                div()
+                    .text_sm()
+                    .child(ts!("settings.app.sync.profiles.title")),
+            )
             .child(table_header(cx))
             .children(
                 profiles
@@ -89,12 +97,33 @@ fn table_header(cx: &App) -> impl IntoElement {
         .text_xs()
         .font_weight(FontWeight::SEMIBOLD)
         .text_color(cx.theme().muted_foreground)
-        .child(div().flex_1().child("Name"))
-        .child(div().w(gpui_kit::px(90.0)).child("Version"))
-        .child(div().flex_1().child("URL"))
+        .child(
+            div()
+                .flex_1()
+                .child(ts!("settings.app.sync.profiles.column.name")),
+        )
+        .child(
+            div()
+                .w(gpui_kit::px(90.0))
+                .child(ts!("settings.app.sync.profiles.column.version")),
+        )
+        .child(
+            div()
+                .flex_1()
+                .child(ts!("settings.app.sync.profiles.column.url")),
+        )
         .child(div().w(gpui_kit::px(20.0)).child(""))
-        .child(div().w(gpui_kit::px(125.0)).child("Status").pr_4())
-        .child(div().w(gpui_kit::px(60.0)).child("Activate"))
+        .child(
+            div()
+                .w(gpui_kit::px(125.0))
+                .child(ts!("settings.app.sync.profiles.column.status"))
+                .pr_4(),
+        )
+        .child(
+            div()
+                .w(gpui_kit::px(60.0))
+                .child(ts!("settings.app.sync.profiles.column.activate")),
+        )
         .child(div().w(gpui_kit::px(80.0)).child(""))
 }
 
@@ -203,7 +232,7 @@ fn render_profile_row(
         .child(
             div().w(gpui_kit::px(80.0)).child(
                 Button::new(edit_id)
-                    .child("Edit")
+                    .child(ts!("settings.app.sync.profiles.edit"))
                     .small()
                     .cursor_pointer()
                     .on_click(move |_, window, cx| {

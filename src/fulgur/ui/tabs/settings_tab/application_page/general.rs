@@ -27,8 +27,8 @@ pub(super) fn render_tab_color_style_select(
 ) -> impl IntoElement + use<> {
     let current = entity.read(cx).settings.app_settings.tab_color_style;
     let label = match current {
-        TabColorStyle::TextColor => "Colored Title",
-        TabColorStyle::Dot => "Colored Dot",
+        TabColorStyle::TextColor => ts!("settings.app.general.tab_color_style.text_color"),
+        TabColorStyle::Dot => ts!("settings.app.general.tab_color_style.dot"),
     };
     let entity = entity.clone();
     Button::new("tab-color-style")
@@ -40,14 +40,14 @@ pub(super) fn render_tab_color_style_select(
             let entity_text = entity.clone();
             let entity_dot = entity.clone();
             menu.item(
-                PopupMenuItem::new("Colored Title")
+                PopupMenuItem::new(ts!("settings.app.general.tab_color_style.text_color"))
                     .checked(current == TabColorStyle::TextColor)
                     .on_click(move |_, _, cx| {
                         set_tab_color_style(&entity_text, TabColorStyle::TextColor, cx);
                     }),
             )
             .item(
-                PopupMenuItem::new("Colored Dot")
+                PopupMenuItem::new(ts!("settings.app.general.tab_color_style.dot"))
                     .checked(current == TabColorStyle::Dot)
                     .on_click(move |_, _, cx| {
                         set_tab_color_style(&entity_dot, TabColorStyle::Dot, cx);
@@ -85,8 +85,8 @@ pub(super) fn render_title_bar_style_select(
 ) -> impl IntoElement + use<> {
     let current = entity.read(cx).settings.app_settings.title_bar_style;
     let label = match current {
-        TitleBarStyle::Classic => "Separate Title Bar",
-        TitleBarStyle::Unified => "Tabs in Title Bar",
+        TitleBarStyle::Classic => ts!("settings.app.general.title_bar_style.classic"),
+        TitleBarStyle::Unified => ts!("settings.app.general.title_bar_style.unified"),
     };
     let entity = entity.clone();
     Button::new("title-bar-style")
@@ -98,14 +98,14 @@ pub(super) fn render_title_bar_style_select(
             let entity_classic = entity.clone();
             let entity_unified = entity.clone();
             menu.item(
-                PopupMenuItem::new("Separate Title Bar")
+                PopupMenuItem::new(ts!("settings.app.general.title_bar_style.classic"))
                     .checked(current == TitleBarStyle::Classic)
                     .on_click(move |_, _, cx| {
                         set_title_bar_style(&entity_classic, TitleBarStyle::Classic, cx);
                     }),
             )
             .item(
-                PopupMenuItem::new("Tabs in Title Bar")
+                PopupMenuItem::new(ts!("settings.app.general.title_bar_style.unified"))
                     .checked(current == TitleBarStyle::Unified)
                     .on_click(move |_, _, cx| {
                         set_title_bar_style(&entity_unified, TitleBarStyle::Unified, cx);

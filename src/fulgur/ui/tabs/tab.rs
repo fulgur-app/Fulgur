@@ -63,7 +63,7 @@ impl Tab {
     pub fn title(&self, cx: &App) -> SharedString {
         match self {
             Tab::Editor(tab) => tab.title.clone(),
-            Tab::Settings(tab) => tab.title.clone(),
+            Tab::Settings(_) => SettingsTab::title(),
             Tab::MarkdownPreview(tab) => tab.title(cx),
         }
     }

@@ -1,5 +1,6 @@
 use crate::fulgur::{
     Fulgur,
+    i18n::ts,
     settings::MAX_PROFILES,
     sync::synchronization::{SynchronizationStatus, set_sync_server_connection_status},
     utils::crypto_helper,
@@ -73,12 +74,16 @@ pub(super) fn render_master_switch(entity: &Entity<Fulgur>) -> SettingItem {
                     .flex_1()
                     .max_w_3_5()
                     .gap_1()
-                    .child(div().text_sm().child("Activate sharing"))
+                    .child(
+                        div()
+                            .text_sm()
+                            .child(ts!("settings.app.sync.master_switch.title")),
+                    )
                     .child(
                         div()
                             .text_sm()
                             .text_color(cx.theme().muted_foreground)
-                            .child("Master switch for synchronization. When off, all connections to Fulgurant instances are disabled."),
+                            .child(ts!("settings.app.sync.master_switch.description")),
                     ),
             )
             .child(
@@ -177,7 +182,7 @@ pub(super) fn render_add_server_button(entity: &Entity<Fulgur>) -> SettingItem {
             .mt_2()
             .child(
                 Button::new("add-server-profile")
-                    .child("Add Fulgurant instance")
+                    .child(ts!("settings.app.sync.add_instance"))
                     .small()
                     .primary()
                     .cursor_pointer()

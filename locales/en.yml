@@ -13,12 +13,144 @@ search:
     other: "%{count} matches"
 
 settings:
+  tab_title: "Settings"
+  editor:
+    title: "Editor"
+    font:
+      title: "Font"
+      family:
+        title: "Font Family"
+        description: "Select the font family for the editor."
+      size:
+        title: "Font Size"
+        description: "Adjust the font size for the editor (8-24)."
+    indentation:
+      title: "Indentation"
+      tab_size:
+        title: "Tab Size"
+        description: "Number of spaces for indentation. Takes effect on new tabs."
+      use_spaces:
+        title: "Use Spaces for Tabs"
+        description: "Insert spaces when pressing Tab instead of a tab character. Takes effect on new tabs."
+      indent_guides:
+        title: "Show Indent Guides"
+        description: "Show vertical lines indicating indentation levels."
+      smart_indent:
+        title: "Smart Indentation"
+        description: "Keep the current indentation on a new line and add a level after an opening delimiter."
+      auto_close_pairs:
+        title: "Auto Close Pairs"
+        description: "Insert the matching bracket or quote while typing, using rules specific to the language."
+    display:
+      title: "Display"
+      line_numbers:
+        title: "Show Line Numbers"
+        description: "Display line numbers in the editor gutter."
+      soft_wrap:
+        title: "Soft Wrap"
+        description: "Wrap long lines to the next line instead of scrolling."
+      whitespaces:
+        title: "Show Whitespaces"
+        description: "Show whitespace characters (spaces and tabs) in the editor."
+      highlight_colors:
+        title: "Highlight Colors"
+        description: "Show colored backgrounds for hex color codes (#RGB and #RRGGBB) in the editor."
+      cursor_blink:
+        title: "Blinking Cursor"
+        description: "Blink the text cursor. It stops blinking and stays visible after %{seconds} seconds without typing or moving it."
+    markdown:
+      title: "Markdown"
+      preview_mode:
+        title: "Preview Mode"
+        description: "How the Markdown preview is displayed."
+        dedicated_tab: "Preview Tab"
+        panel: "Preview Panel"
+      show_preview:
+        title: "Show Preview by default"
+        description: "Show preview when opening Markdown files."
+      remote_images:
+        title: "Load Remote Images"
+        description: "Allow previews to load images from the internet and local network. This can reveal your IP address and when you open a document."
+      show_toolbar:
+        title: "Show Toolbar by default"
+        description: "Show toolbar by default when opening Markdown files."
+      limit_width:
+        title: "Limit Preview Width"
+        description: "Cap the preview at 800px and center it in its panel."
+      frontmatter:
+        title: "Render Frontmatter"
+        description: "Show YAML frontmatter as a metadata list instead of a code block."
+    file_monitoring:
+      title: "File Monitoring"
+      watch_files:
+        title: "Watch Files"
+        description: "Monitor files for external changes."
   app:
+    title: "Application"
     general:
+      title: "General"
       language:
         title: "Language"
         description: "Language of the user interface. System follows the operating system."
         system: "System (%{name})"
+      confirm_exit:
+        title: "Confirm Exit"
+        description: "Show confirmation dialog before exiting the application."
+      persist_unsaved:
+        title: "Persist Unsaved Changes"
+        description: "Restore unsaved edits after a restart. When off, only file paths are kept and untitled tabs are discarded."
+      system_notifications:
+        title: "System Notifications"
+        description: "Also show background events, such as sync and received files, in the system notification center."
+      debug_mode:
+        title: "Debug mode"
+        description: "Enables debug mode, showing more info in the logs."
+      tab_color_style:
+        title: "Tab Color Style"
+        description: "How a tab's color tag is shown: title text or a dot."
+        text_color: "Colored Title"
+        dot: "Colored Dot"
+      title_bar_style:
+        title: "Title Bar Style"
+        description: "Keep a separate title bar above the tab bar, or merge the tabs into the title bar."
+        classic: "Separate Title Bar"
+        unified: "Tabs in Title Bar"
+      portable_mode:
+        title: "Portable Mode"
+        description: "Settings, session and sync secrets are stored in this folder. Sync secrets are not encrypted (%{file}): keep the drive safe, and revoke this device from another one if the drive is lost."
+    remote:
+      title: "Remote"
+      history:
+        title: "Remote URL History"
+        description: "The last %{max} URLs opened from the Open Remote File dialog."
+        clear: "Clear History"
+    sync:
+      title: "Synchronization"
+      master_switch:
+        title: "Activate sharing"
+        description: "Master switch for synchronization. When off, all connections to Fulgurant instances are disabled."
+      add_instance: "Add Fulgurant instance"
+      profiles:
+        title: "Fulgurant instances"
+        empty: "No server configured. Click \"Add server\" below to add your first one."
+        edit: "Edit"
+        column:
+          name: "Name"
+          version: "Version"
+          url: "URL"
+          status: "Status"
+          activate: "Activate"
+        warning:
+          update_fulgur: "This server needs Fulgur v%{required} or newer (you have v%{current}). Please update Fulgur."
+          update_fulgurant: "This server runs Fulgurant v%{current}, but Fulgur works best with v%{required} or newer. Please update Fulgurant."
+          update_legacy_fulgurant: "This server runs an old Fulgurant (pre-0.7.0). Fulgur works best with v%{required} or newer. Please update Fulgurant."
+  themes:
+    title: "Themes"
+    user: "User Themes"
+    default: "Default Themes"
+    user_theme: "%{name} by %{author}"
+    default_theme: "%{name} by %{author} (Default)"
+    delete: "Delete theme %{name}"
 
 menu:
   app:
