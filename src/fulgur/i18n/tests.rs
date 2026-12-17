@@ -23,8 +23,11 @@ const PLURAL_MACRO: &str = "tp";
 /// Source paths, relative to `src/fulgur`, whose user interface text is migrated.
 ///
 /// Grows with each migrated area, until it covers every user interface module.
-const MIGRATED_UI_PATHS: [&str; 10] = [
+const MIGRATED_UI_PATHS: [&str; 13] = [
     "ui/menus",
+    "ui/bars",
+    "ui/tabs/tab_bar",
+    "content_area/context_menu.rs",
     "ui/tabs/settings_tab",
     "ui/command_palette",
     "ui/dialogs",
@@ -37,8 +40,10 @@ const MIGRATED_UI_PATHS: [&str; 10] = [
 ];
 
 /// Calls whose leading string literal would be user interface text.
-const UI_TEXT_CALLS: [&str; 21] = [
+const UI_TEXT_CALLS: [&str; 23] = [
     ".label(",
+    "new_field(",
+    "status_bar_right_item_factory(",
     ".ok_text(",
     ".cancel_text(",
     ".tooltip_with_action(",
@@ -60,6 +65,10 @@ const UI_TEXT_CALLS: [&str; 21] = [
     "MenuItem::action(",
     "name: ",
 ];
+
+/// Calls taking an element id literal first, then an argument that would be user
+/// interface text: the button factories, whose second argument is the tooltip.
+const UI_TEXT_SECOND_ARGUMENT_CALLS: [&str; 1] = ["button_factory("];
 
 /// Literals allowed in those calls: brand names, never translated.
 const ALLOWED_UI_LITERALS: [&str; 1] = ["Fulgur"];
@@ -115,6 +124,26 @@ fn collect_rust_files(dir: &Path, files: &mut Vec<PathBuf>) {
 fn leading_string_literal(arguments: &str) -> Option<&str> {
     let rest = arguments.trim_start().strip_prefix('"')?;
     rest.find('"').map(|end| &rest[..end])
+}
+
+/// Read the string literal passed as one of a call's arguments.
+///
+/// ### Arguments
+/// - `arguments`: The source text right after the call's `(`
+/// - `index`: The zero-based position of the argument to read
+///
+/// ### Returns
+/// - `Some(&str)`: The literal's content, when that argument and every one before
+///   it are plain literals
+/// - `None`: That argument or one before it is an expression
+fn string_literal_argument(arguments: &str, index: usize) -> Option<&str> {
+    let mut rest = arguments;
+    for _ in 0..index {
+        let skipped = leading_string_literal(rest)?;
+        let after_literal = &rest.trim_start()[skipped.len() + 2..];
+        rest = after_literal.trim_start().strip_prefix(',')?;
+    }
+    leading_string_literal(rest)
 }
 
 /// Blank the comment lines of a source file, keeping its line numbers.
@@ -198,21 +227,27 @@ fn used_keys() -> UsedKeys {
 ///
 /// ### Returns
 /// - `Vec<String>`: One `origin:line: call"literal"` entry per literal with a
-///   letter passed to a `UI_TEXT_CALLS` call, in line order
+///   letter passed to a `UI_TEXT_CALLS` call, or as the second argument of a
+///   `UI_TEXT_SECOND_ARGUMENT_CALLS` call (`call.., "literal"`), in line order
 fn hardcoded_ui_literals(source: &str, origin: &str) -> Vec<String> {
     let code = without_comment_lines(source);
+    let checked_calls = UI_TEXT_CALLS
+        .iter()
+        .map(|call| (call, 0))
+        .chain(UI_TEXT_SECOND_ARGUMENT_CALLS.iter().map(|call| (call, 1)));
     let mut found = Vec::new();
-    for call in UI_TEXT_CALLS {
+    for (call, index) in checked_calls {
         let mut search_from = 0;
         while let Some(offset) = code[search_from..].find(call) {
             let arguments = search_from + offset + call.len();
             search_from = arguments;
-            let Some(literal) = leading_string_literal(&code[arguments..]) else {
+            let Some(literal) = string_literal_argument(&code[arguments..], index) else {
                 continue;
             };
             if literal.chars().any(char::is_alphabetic) && !ALLOWED_UI_LITERALS.contains(&literal) {
                 let line_number = code[..arguments].matches('\n').count() + 1;
-                found.push((line_number, format!("{call}\"{literal}\"")));
+                let skipped = if index == 0 { "" } else { ".., " };
+                found.push((line_number, format!("{call}{skipped}\"{literal}\"")));
             }
         }
     }
@@ -383,7 +418,9 @@ fn ui_literal_scanner_flags_text_in_ui_calls_only() {
                "Wrapped"
            );
            SettingItem::new("Font", field).description(ts!("c.d")).description("Hint")
-           props.ok_text("Open").cancel_text(ts!("e.f")); Options { prompt: Some("Pick".into()) }"#,
+           props.ok_text("Open").cancel_text(ts!("e.f")); Options { prompt: Some("Pick".into()) }
+           search_bar_button_factory("next", "Next", icon, c); button_factory("x", ts!("g.h"), icon, c);
+           button_factory(id, "Computed id", icon, c); new_field("Search", window, cx)"#,
         "sample.rs",
     );
     assert_eq!(
@@ -395,6 +432,8 @@ fn ui_literal_scanner_flags_text_in_ui_calls_only() {
             r#"sample.rs:7: SettingItem::new("Font""#,
             r#"sample.rs:8: .ok_text("Open""#,
             r#"sample.rs:8: prompt: Some("Pick""#,
+            r#"sample.rs:9: button_factory(.., "Next""#,
+            r#"sample.rs:10: new_field("Search""#,
         ]
     );
 }

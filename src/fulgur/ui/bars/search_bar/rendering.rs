@@ -92,7 +92,7 @@ impl SearchBar {
                     .child(
                         search_bar_toggle_button_factory(
                             "match-case-button",
-                            "Match case",
+                            ts!("search.match_case"),
                             CustomIcon::CaseSensitive,
                             cx.theme().border,
                             cx.theme().tab_bar,
@@ -108,7 +108,7 @@ impl SearchBar {
                     .child(
                         search_bar_toggle_button_factory(
                             "match-whole-word-button",
-                            "Match whole word",
+                            ts!("search.match_whole_word"),
                             CustomIcon::WholeWord,
                             cx.theme().border,
                             cx.theme().tab_bar,
@@ -157,7 +157,7 @@ impl SearchBar {
             .child(
                 search_bar_button_factory(
                     "search-previous-button",
-                    "Previous",
+                    ts!("search.previous"),
                     CustomIcon::ChevronUp,
                     cx.theme().border,
                 )
@@ -168,7 +168,7 @@ impl SearchBar {
             .child(
                 search_bar_button_factory(
                     "search-next-button",
-                    "Next",
+                    ts!("search.next"),
                     CustomIcon::ChevronDown,
                     cx.theme().tab_bar,
                 )
@@ -215,7 +215,7 @@ impl SearchBar {
                     .child(
                         search_bar_button_factory(
                             "replace-button",
-                            "Replace",
+                            ts!("search.replace"),
                             CustomIcon::Replace,
                             cx.theme().border,
                         )
@@ -226,7 +226,7 @@ impl SearchBar {
                     .child(
                         search_bar_button_factory(
                             "replace-all-button",
-                            "Replace all",
+                            ts!("search.replace_all"),
                             CustomIcon::ReplaceAll,
                             cx.theme().border,
                         )
@@ -247,10 +247,15 @@ impl SearchBar {
     fn render_search_close_button(cx: &mut Context<Self>) -> Div {
         let border = cx.theme().border;
         bar_close_section(
-            search_bar_button_factory("close-search-button", "Close", CustomIcon::Close, border)
-                .on_click(cx.listener(|this, _, _window, cx| {
-                    this.close(cx);
-                })),
+            search_bar_button_factory(
+                "close-search-button",
+                ts!("common.close"),
+                CustomIcon::Close,
+                border,
+            )
+            .on_click(cx.listener(|this, _, _window, cx| {
+                this.close(cx);
+            })),
             border,
         )
     }

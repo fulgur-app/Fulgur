@@ -1,4 +1,4 @@
-use crate::fulgur::{Fulgur, tab::Tab, ui};
+use crate::fulgur::{Fulgur, i18n::ts, tab::Tab, ui};
 use gpui_kit::component::{menu::PopupMenu, text::TextViewState};
 use gpui_kit::{
     AnyElement, App, Context, DismissEvent, Entity, Focusable, InteractiveElement, IntoElement,
@@ -48,26 +48,44 @@ impl Fulgur {
                         .separator();
                 }
                 menu = menu
-                    .menu("Cut", Box::new(gpui_kit::component::input::Cut))
-                    .menu("Copy", Box::new(gpui_kit::component::input::Copy))
-                    .menu("Paste", Box::new(gpui_kit::component::input::Paste))
+                    .menu(
+                        ts!("menu.edit.cut"),
+                        Box::new(gpui_kit::component::input::Cut),
+                    )
+                    .menu(
+                        ts!("menu.edit.copy"),
+                        Box::new(gpui_kit::component::input::Copy),
+                    )
+                    .menu(
+                        ts!("menu.edit.paste"),
+                        Box::new(gpui_kit::component::input::Paste),
+                    )
                     .separator()
                     .menu(
-                        "Select All",
+                        ts!("context_menu.select_all"),
                         Box::new(gpui_kit::component::input::SelectAll),
                     )
                     .separator();
                 if fold_depth == 0 {
-                    menu.menu_with_disabled("Folding", Box::new(ui::menus::NoneAction), true)
+                    menu.menu_with_disabled(
+                        ts!("menu.folding.title"),
+                        Box::new(ui::menus::NoneAction),
+                        true,
+                    )
                 } else {
-                    menu.submenu("Folding", window, cx, move |submenu, _window, _cx| {
-                        ui::menus::folding_popup_menu(
-                            submenu,
-                            fold_depth,
-                            true,
-                            ui::menus::active_editor_fold_action,
-                        )
-                    })
+                    menu.submenu(
+                        ts!("menu.folding.title"),
+                        window,
+                        cx,
+                        move |submenu, _window, _cx| {
+                            ui::menus::folding_popup_menu(
+                                submenu,
+                                fold_depth,
+                                true,
+                                ui::menus::active_editor_fold_action,
+                            )
+                        },
+                    )
                 }
             }
         });
@@ -116,12 +134,12 @@ impl Fulgur {
         let menu = PopupMenu::build(window, cx, move |menu, _window, _cx| {
             menu.action_context(preview_focus)
                 .menu_with_enable(
-                    "Copy",
+                    ts!("menu.edit.copy"),
                     Box::new(gpui_kit::component::input::Copy),
                     has_selection,
                 )
                 .menu(
-                    "Select All",
+                    ts!("context_menu.select_all"),
                     Box::new(gpui_kit::component::input::SelectAll),
                 )
         });

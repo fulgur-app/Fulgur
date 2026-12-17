@@ -11,6 +11,14 @@ search:
   match_count:
     one: "%{count} match"
     other: "%{count} matches"
+  search_placeholder: "Search"
+  replace_placeholder: "Replace"
+  match_case: "Match case"
+  match_whole_word: "Match whole word"
+  previous: "Previous"
+  next: "Next"
+  replace: "Replace"
+  replace_all: "Replace all"
 
 settings:
   tab_title: "Settings"
@@ -392,6 +400,7 @@ common:
   delete: "Delete"
   save: "Save"
   continue: "Continue"
+  close: "Close"
 
 dialog:
   about:
@@ -557,3 +566,109 @@ sheet:
       named: "Delete '%{name}'?"
       unnamed: "Delete this server?"
       warning: "This cannot be undone."
+
+title_bar:
+  menu: "Menu"
+  minimize: "Minimize"
+  maximize: "Maximize"
+  restore: "Restore"
+  close_window: "Close window"
+
+tab_bar:
+  new_tab: "New Tab"
+  open_file: "Open File (+Shift - Open Path)"
+  save_file: "Save File (+Shift - Save As)"
+  close_named: "Close %{title}"
+  remote_badge: "R"
+  tooltip:
+    size: "Size: %{size}"
+    shared_by: "Shared by: %{device}"
+    shared_on: "Shared on: %{date}"
+    last_modified: "Last Modified: %{date}"
+    unknown_device: "Unknown device"
+  menu:
+    copy_path: "Copy path"
+    duplicate: "Duplicate Tab"
+    rename: "Rename Tab..."
+    send_to: "Send to..."
+    send_to_window: "Window %{name}"
+    color_tag: "Color Tag"
+    no_color: "None"
+    close: "Close Tab"
+    close_left: "Close Tabs to the Left"
+    close_right: "Close Tabs to the Right"
+    close_all: "Close All Tabs"
+    close_others: "Close All Other Tabs"
+
+# Shared by the tab and editor context menus
+context_menu:
+  reveal_in_finder: "Reveal in Finder"
+  reveal_in_explorer: "Reveal in Explorer"
+  reveal_in_file_manager: "Reveal in File Manager"
+  select_all: "Select All"
+
+color_tag:
+  red: "Red"
+  red_light: "Light Red"
+  green: "Green"
+  green_light: "Light Green"
+  blue: "Blue"
+  blue_light: "Light Blue"
+  yellow: "Yellow"
+  yellow_light: "Light Yellow"
+  magenta: "Magenta"
+  magenta_light: "Light Magenta"
+  cyan: "Cyan"
+  cyan_light: "Light Cyan"
+  accent: "Accent"
+  primary: "Primary"
+
+status_bar:
+  position: "Ln %{line}, Col %{column}"
+  position_cursors:
+    one: "Ln %{line}, Col %{column} (%{count} cursor)"
+    other: "Ln %{line}, Col %{column} (%{count} cursors)"
+  position_selections:
+    one: "Ln %{line}, Col %{column} (%{count} selection)"
+    other: "Ln %{line}, Col %{column} (%{count} selections)"
+  not_loaded: "Not loaded"
+  read_only: "Read-only"
+  select_language: "Select language"
+  preview: "Preview"
+  toolbar: "Toolbar"
+  table: "Table"
+  log: "Log"
+  follow: "Follow"
+  color: "Color"
+  convert_line_endings: "Convert line endings to %{style}"
+  sync:
+    connected: "Synchronization connected, open sharing"
+    connecting: "Synchronization connecting, open sharing"
+    disconnected: "Synchronization disconnected, open sharing"
+
+markdown_toolbar:
+  bold: "Bold"
+  italic: "Italic"
+  strikethrough: "Strikethrough"
+  link: "Link"
+  heading: "Heading %{level}"
+  list: "List"
+  numbered_list: "Numbered List"
+  task_list: "Task List"
+  quote: "Quote"
+  separator: "Separator"
+  code: "Code"
+  code_block: "Code Block"
+  image_or_file: "Image or file"
+  table: "Table"
+
+csv_toolbar:
+  add_row_above: "Add row above"
+  add_row_below: "Add row below"
+  delete_row: "Delete row"
+  add_column_before: "Add column before"
+  add_column_after: "Add column after"
+  delete_column: "Delete column"
+
+color_picker:
+  toggle_highlighting: "Toggle color highlighting"

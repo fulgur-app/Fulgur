@@ -9,6 +9,7 @@ use gpui_kit::{
 };
 
 use crate::fulgur::Fulgur;
+use crate::fulgur::i18n::ts;
 use crate::fulgur::languages::supported_languages::SupportedLanguage;
 use crate::fulgur::ui::bars::search_bar::search_bar_button_factory;
 use crate::fulgur::ui::components_utils::SEARCH_BAR_HEIGHT;
@@ -148,7 +149,7 @@ impl Render for CsvToolbar {
                     .child(
                         search_bar_button_factory(
                             "csv-add-row-above",
-                            "Add row above",
+                            ts!("csv_toolbar.add_row_above"),
                             CustomIcon::AddRowAbove,
                             border,
                         )
@@ -159,7 +160,7 @@ impl Render for CsvToolbar {
                     .child(
                         search_bar_button_factory(
                             "csv-add-row-below",
-                            "Add row below",
+                            ts!("csv_toolbar.add_row_below"),
                             CustomIcon::AddRowBelow,
                             border,
                         )
@@ -170,7 +171,7 @@ impl Render for CsvToolbar {
                     .child(
                         search_bar_button_factory(
                             "csv-delete-row",
-                            "Delete row",
+                            ts!("csv_toolbar.delete_row"),
                             CustomIcon::DeleteRow,
                             border,
                         )
@@ -184,7 +185,7 @@ impl Render for CsvToolbar {
                     .child(
                         search_bar_button_factory(
                             "csv-add-column-before",
-                            "Add column before",
+                            ts!("csv_toolbar.add_column_before"),
                             CustomIcon::AddColumnBefore,
                             border,
                         )
@@ -199,7 +200,7 @@ impl Render for CsvToolbar {
                     .child(
                         search_bar_button_factory(
                             "csv-add-column-after",
-                            "Add column after",
+                            ts!("csv_toolbar.add_column_after"),
                             CustomIcon::AddColumnAfter,
                             border,
                         )
@@ -214,7 +215,7 @@ impl Render for CsvToolbar {
                     .child(
                         search_bar_button_factory(
                             "csv-delete-column",
-                            "Delete column",
+                            ts!("csv_toolbar.delete_column"),
                             CustomIcon::DeleteColumn,
                             border,
                         )

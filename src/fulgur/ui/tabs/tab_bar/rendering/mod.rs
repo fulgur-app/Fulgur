@@ -2,6 +2,7 @@ mod drag_ghost;
 mod tab;
 
 use super::{TabBar, TabBarEvent, tab_bar_button_factory};
+use crate::fulgur::i18n::ts;
 use crate::fulgur::ui::{
     icons::CustomIcon, tabs::tab_drag::DraggedTab, window_drag::window_drag_region,
 };
@@ -40,15 +41,20 @@ impl Render for TabBar {
             bar = bar.flex_1().min_w(px(0.));
         }
         bar.child(
-            tab_bar_button_factory("new-tab", "New Tab", CustomIcon::Plus, cx.theme().border)
-                .on_click(cx.listener(|_, _, _window, cx| {
-                    cx.emit(TabBarEvent::NewTab);
-                })),
+            tab_bar_button_factory(
+                "new-tab",
+                ts!("tab_bar.new_tab"),
+                CustomIcon::Plus,
+                cx.theme().border,
+            )
+            .on_click(cx.listener(|_, _, _window, cx| {
+                cx.emit(TabBarEvent::NewTab);
+            })),
         )
         .child(
             tab_bar_button_factory(
                 "open-file",
-                "Open File (+Shift - Open Path)",
+                ts!("tab_bar.open_file"),
                 CustomIcon::FolderOpen,
                 cx.theme().border,
             )
@@ -63,7 +69,7 @@ impl Render for TabBar {
         .child(
             tab_bar_button_factory(
                 "save-file",
-                "Save File (+Shift - Save As)",
+                ts!("tab_bar.save_file"),
                 CustomIcon::Save,
                 cx.theme().border,
             )

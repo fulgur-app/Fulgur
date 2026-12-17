@@ -2,6 +2,7 @@ use super::widgets::SyncButtonState;
 use crate::fulgur::{
     Fulgur,
     files::line_ending::LineEnding,
+    i18n::{tp, ts},
     languages::supported_languages::{SupportedLanguage, pretty_name},
     settings::{MarkdownPreviewMode, ServerProfile},
     sync::synchronization::SynchronizationStatus,
@@ -15,8 +16,14 @@ use std::time::{Duration, Instant};
 /// Delay before showing the connecting spinner (to avoid flickering on fast connections)
 const CONNECTING_SPINNER_DELAY: Duration = Duration::from_millis(500);
 
-/// Status bar text of a tab still waiting for its remote file's content
-const NOT_LOADED_LABEL: &str = "Not loaded";
+/// The selections of a buffer holding more than one, with their count
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum SelectionSummary {
+    /// Every selection is empty
+    Cursors(usize),
+    /// At least one selection covers text
+    Selections(usize),
+}
 
 /// Describe the selections of a buffer holding more than one.
 ///
@@ -24,20 +31,50 @@ const NOT_LOADED_LABEL: &str = "Not loaded";
 /// - `content`: The buffer to describe
 ///
 /// ### Returns
-/// - `Some(String)`: The count, as "N cursors" when every selection is empty and
-///   "N selections" otherwise
+/// - `Some(SelectionSummary)`: `Cursors` when every selection is empty,
+///   `Selections` otherwise
 /// - `None`: The buffer has a single selection
-fn selection_summary(content: &EditorState) -> Option<String> {
+fn selection_summary(content: &EditorState) -> Option<SelectionSummary> {
     let selections = content.selections();
-    if selections.len() < 2 {
+    let count = selections.len();
+    if count < 2 {
         return None;
     }
-    let noun = if selections.iter().all(|(range, _)| range.is_empty()) {
-        "cursors"
+    if selections.iter().all(|(range, _)| range.is_empty()) {
+        Some(SelectionSummary::Cursors(count))
     } else {
-        "selections"
+        Some(SelectionSummary::Selections(count))
+    }
+}
+
+/// Build the line and column label of the status bar.
+///
+/// ### Arguments
+/// - `position`: The zero-based cursor position
+/// - `summary`: The selections to mention, `None` for a single selection
+///
+/// ### Returns
+/// - `String`: The one-based position, as "Ln 2, Col 5", followed by the
+///   cursor or selection count when there are several
+fn position_label(position: Position, summary: Option<SelectionSummary>) -> String {
+    let line = position.line + 1;
+    let column = position.character + 1;
+    let label = match summary {
+        None => ts!("status_bar.position", line = line, column = column),
+        Some(SelectionSummary::Cursors(count)) => tp!(
+            "status_bar.position_cursors",
+            count,
+            line = line,
+            column = column
+        ),
+        Some(SelectionSummary::Selections(count)) => tp!(
+            "status_bar.position_selections",
+            count,
+            line = line,
+            column = column
+        ),
     };
-    Some(format!("{} {noun}", selections.len()))
+    label.to_string()
 }
 
 /// The status bar at the bottom of the window, rendered as its own entity
@@ -129,21 +166,13 @@ impl StatusBar {
         let not_loaded_label = active_tab
             .and_then(Tab::as_editor)
             .filter(|editor_tab| editor_tab.awaiting_content)
-            .map(|_| NOT_LOADED_LABEL.to_string());
+            .map(|_| ts!("status_bar.not_loaded").to_string());
         let line_ending = active_tab
             .and_then(Tab::as_editor)
             .map(|editor_tab| editor_tab.line_ending);
 
-        let position = format!(
-            "Ln {}, Col {}",
-            cursor_pos.line + 1,
-            cursor_pos.character + 1
-        );
         StatusBarLabels {
-            line_col: match selection_summary {
-                Some(summary) => format!("{position} ({summary})"),
-                None => position,
-            },
+            line_col: position_label(cursor_pos, selection_summary),
             language_label,
             encoding_label,
             line_ending,
@@ -511,10 +540,7 @@ mod tests {
                     editor_tab.mark_awaiting_content(cx);
                 })
                 .expect("expected active editor tab");
-                assert_eq!(
-                    label_of_active_tab(this, cx).as_deref(),
-                    Some(super::NOT_LOADED_LABEL)
-                );
+                assert_eq!(label_of_active_tab(this, cx).as_deref(), Some("Not loaded"));
 
                 this.update_active_editor_tab(cx, |editor_tab, cx| {
                     editor_tab.finish_awaiting_content(cx);

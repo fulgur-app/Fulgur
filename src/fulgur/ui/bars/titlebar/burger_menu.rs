@@ -1,6 +1,7 @@
 // The burger menu standing in for the menu bar in the unified layout on Windows and Linux
 
 use super::CustomTitleBar;
+use crate::fulgur::i18n::ts;
 use crate::fulgur::{
     Fulgur,
     tab::Tab,
@@ -29,9 +30,14 @@ pub(super) fn render_burger_menu(
 ) -> AnyElement {
     let fulgur = fulgur.clone();
     // Only the bottom border is kept, so the line running under the whole row stays whole.
-    tab_bar_button_factory("app-menu", "Menu", CustomIcon::Menu, cx.theme().border)
-        .dropdown_menu(move |menu, window, cx| build_app_menu(&fulgur, menu, window, cx))
-        .into_any_element()
+    tab_bar_button_factory(
+        "app-menu",
+        ts!("title_bar.menu"),
+        CustomIcon::Menu,
+        cx.theme().border,
+    )
+    .dropdown_menu(move |menu, window, cx| build_app_menu(&fulgur, menu, window, cx))
+    .into_any_element()
 }
 
 /// Resolve the handle the menu actions have to be dispatched to

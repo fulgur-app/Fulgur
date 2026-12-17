@@ -6,6 +6,7 @@ use super::{
     },
 };
 use crate::fulgur::{
+    i18n::ts,
     languages::supported_languages::SupportedLanguage,
     settings::MarkdownPreviewMode,
     tab::Tab,
@@ -45,7 +46,7 @@ impl Render for StatusBar {
             cx.theme().border,
             cx.theme().muted,
         )
-        .aria_label("Jump to line")
+        .aria_label(ts!("menu.go.jump_to_line"))
         .on_mouse_down(
             MouseButton::Left,
             cx.listener(|_, _event: &MouseDownEvent, _window, cx| {
@@ -58,7 +59,7 @@ impl Render for StatusBar {
             cx.theme().border,
             cx.theme().muted,
         )
-        .aria_label("Select language")
+        .aria_label(ts!("status_bar.select_language"))
         .on_mouse_down(
             MouseButton::Left,
             cx.listener(|_, _event: &MouseDownEvent, _window, cx| {
@@ -85,7 +86,7 @@ impl Render for StatusBar {
                 };
                 let preview_button = status_bar_toggle_button_factory(
                     "status-preview",
-                    "Preview".to_string(),
+                    ts!("status_bar.preview"),
                     cx.theme().border,
                     cx.theme().muted,
                     preview_active,
@@ -98,7 +99,7 @@ impl Render for StatusBar {
                 );
                 let toolbar_button = status_bar_toggle_button_factory(
                     "status-toolbar",
-                    "Toolbar".to_string(),
+                    ts!("status_bar.toolbar"),
                     cx.theme().border,
                     cx.theme().muted,
                     active_editor_tab.show_markdown_toolbar,
@@ -120,7 +121,7 @@ impl Render for StatusBar {
             active_editor_tab.is_some_and(|tab| tab.csv_view_mode == CsvViewMode::Table);
         let csv_view_button = status_bar_toggle_button_factory(
             "status-csv-view",
-            "Table".to_string(),
+            ts!("status_bar.table"),
             cx.theme().border,
             cx.theme().muted,
             csv_table_active,
@@ -138,7 +139,7 @@ impl Render for StatusBar {
         let log_follow_active = active_editor_tab.is_some_and(|tab| tab.log_follow);
         let log_button = status_bar_toggle_button_factory(
             "status-log-view",
-            "Log".to_string(),
+            ts!("status_bar.log"),
             cx.theme().border,
             cx.theme().muted,
             log_view_active,
@@ -151,7 +152,7 @@ impl Render for StatusBar {
         );
         let log_follow_button = status_bar_toggle_button_factory(
             "status-log-follow",
-            "Follow".to_string(),
+            ts!("status_bar.follow"),
             cx.theme().border,
             cx.theme().muted,
             log_follow_active,
@@ -231,8 +232,10 @@ impl Render for StatusBar {
                 )
                 .into_any_element();
             }
-            let convert_label =
-                format!("Convert line endings to {}", line_ending.toggled().label());
+            let convert_label = ts!(
+                "status_bar.convert_line_endings",
+                style = line_ending.toggled().label()
+            );
             status_bar_button_factory(
                 "status-line-ending",
                 line_ending.label(),
@@ -252,7 +255,7 @@ impl Render for StatusBar {
         let color_picker_active = fulgur.color_picker_bar.read(cx).is_visible();
         let color_button = status_bar_toggle_button_factory(
             "status-color-picker",
-            "Color".to_string(),
+            ts!("status_bar.color"),
             cx.theme().border,
             cx.theme().muted,
             color_picker_active,
@@ -305,7 +308,7 @@ impl Render for StatusBar {
                     })
                     .when(is_read_only, |this| {
                         this.child(status_bar_right_item_factory(
-                            "Read-only".to_string(),
+                            ts!("status_bar.read_only"),
                             cx.theme().border,
                         ))
                     })

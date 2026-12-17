@@ -142,7 +142,7 @@ impl Fulgur {
                     }
                     this.apply_editor_settings_to_tabs(window, cx);
                     this.apply_watch_files_setting(window, cx);
-                    this.refresh_search_decorations(cx);
+                    this.refresh_search_bars(window, cx);
                     cx.notify();
                 },
             );

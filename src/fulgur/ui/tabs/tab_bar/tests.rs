@@ -139,7 +139,10 @@ fn test_remote_tab_indicator_label_returns_ssh_for_remote_editor_tab(cx: &mut Te
                 .first()
                 .expect("default tab should exist")
                 .read(cx);
-            assert_eq!(TabBar::remote_tab_indicator_label(tab), Some("R"));
+            assert_eq!(
+                TabBar::remote_tab_indicator_label(tab).as_deref(),
+                Some("R")
+            );
         });
     });
 }
