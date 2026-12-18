@@ -20,36 +20,11 @@ const KEY_MACROS: [&str; 2] = ["ts", "t"];
 /// Translation macro whose first argument is a plural group key.
 const PLURAL_MACRO: &str = "tp";
 
-/// Source paths, relative to `src/fulgur`, whose user interface text is migrated.
+/// Source paths, relative to `src/fulgur`.
 ///
-/// Grows with each migrated area, until it covers every user interface module.
-const MIGRATED_UI_PATHS: [&str; 25] = [
-    "ui/menus",
-    "content_area",
-    "ui/log_view",
-    "ui/notifications",
-    "ui/insert_button.rs",
-    "ui/tabs/tab_manager/multi_selection.rs",
-    "ui/bars",
-    "ui/tabs/tab_bar",
-    "files/file_operations",
-    "ui/tabs/settings_tab",
-    "ui/command_palette",
-    "ui/dialogs",
-    "ui/sheets",
-    "ui/tabs/tab_manager/lifecycle/dialogs.rs",
-    "ui/tabs/editor_tab/csv_table/edits.rs",
-    "window_manager",
-    "utils/jump_list.rs",
-    "sync",
-    "state/writer",
-    "settings",
-    "shared_state",
-    "lifecycle.rs",
-    "render.rs",
-    "ui/tabs/editor_tab/title.rs",
-    "ui/tabs/markdown_preview_tab.rs",
-];
+/// The `i18n` module names each language in that language ("Français"), and a
+/// language's own name is never translated.
+const UNSCANNED_UI_PATHS: [&str; 1] = ["i18n"];
 
 /// Calls whose leading string literal would be user interface text.
 const UI_TEXT_CALLS: [&str; 24] = [
@@ -512,20 +487,21 @@ fn without_test_module(source: &str) -> &str {
 }
 
 #[test]
-fn migrated_ui_has_no_hardcoded_text() {
+fn ui_has_no_hardcoded_text() {
     let root = Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/src/fulgur"));
+    let unscanned: Vec<PathBuf> = UNSCANNED_UI_PATHS
+        .iter()
+        .map(|unscanned| {
+            let path = unscanned
+                .split('/')
+                .fold(root.to_path_buf(), |path, part| path.join(part));
+            assert!(path.exists(), "unscanned path {unscanned} no longer exists");
+            path
+        })
+        .collect();
     let mut files = Vec::new();
-    for migrated in MIGRATED_UI_PATHS {
-        let path = migrated
-            .split('/')
-            .fold(root.to_path_buf(), |path, part| path.join(part));
-        assert!(path.exists(), "migrated path {migrated} no longer exists");
-        if path.is_dir() {
-            collect_rust_files(&path, &mut files);
-        } else {
-            files.push(path);
-        }
-    }
+    collect_rust_files(root, &mut files);
+    files.retain(|path| !unscanned.iter().any(|skipped| path.starts_with(skipped)));
     let found: Vec<String> = files
         .iter()
         .filter(|path| !is_test_file(path))
