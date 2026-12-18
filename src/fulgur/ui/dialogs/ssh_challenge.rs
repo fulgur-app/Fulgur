@@ -10,7 +10,7 @@ use gpui_kit::component::{
 use gpui_kit::{AppContext, Context, ParentElement, SharedString, Styled, Window, div, px};
 
 use crate::fulgur::{
-    Fulgur, sync::ssh::auth::ChallengeAnswer, ui::dialogs::ssh_password::read_secret,
+    Fulgur, i18n::ts, sync::ssh::auth::ChallengeAnswer, ui::dialogs::ssh_password::read_secret,
 };
 
 /// A keyboard-interactive question sent by the SSH server.
@@ -40,7 +40,7 @@ impl Fulgur {
         challenge: &SshChallenge,
         answer_tx: Sender<ChallengeAnswer>,
     ) {
-        let title: SharedString = format!("SSH login for {target}").into();
+        let title = ts!("dialog.ssh.login_title", target = target);
         let instructions: Option<SharedString> = Some(challenge.instructions.trim())
             .filter(|text| !text.is_empty())
             .map(|text| SharedString::from(text.to_string()));
@@ -71,9 +71,9 @@ impl Fulgur {
                 .button_props(
                     DialogButtonProps::default()
                         .show_cancel(true)
-                        .cancel_text("Cancel")
+                        .cancel_text(ts!("common.cancel"))
                         .cancel_variant(ButtonVariant::Secondary)
-                        .ok_text("Submit")
+                        .ok_text(ts!("dialog.ssh.submit"))
                         .ok_variant(ButtonVariant::Primary),
                 )
                 .close_button(false)

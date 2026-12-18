@@ -36,7 +36,7 @@ fn snapshot_dirty_tab_after_external_change(
         true,
         "local edits",
         |editor_tab| {
-            editor_tab.title = "notes.txt".into();
+            editor_tab.title = crate::fulgur::ui::tabs::editor_tab::TabTitle::named("notes.txt");
             editor_tab.set_original_content_from_str("on disk");
             editor_tab.modified = true;
             editor_tab.file_last_modified = file_modified_system_time(path);

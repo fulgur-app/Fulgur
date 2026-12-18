@@ -1,6 +1,7 @@
 //! Headless interaction tests for settings changes reaching every open editor.
 
 use crate::fulgur::Fulgur;
+use crate::fulgur::i18n::ts;
 use crate::fulgur::languages::supported_languages::SupportedLanguage;
 use crate::fulgur::ui::tabs::tab::Tab;
 use crate::test_support::{
@@ -9,13 +10,20 @@ use crate::test_support::{
 use gpui_kit::component::input::EditorState;
 use gpui_kit::component::setting::SelectIndex;
 use gpui_kit::test::{TestQueryExt, TestWindowExt};
-use gpui_kit::{Entity, Focusable, Modifiers, Pixels, Role, TestAppContext, VisualTestContext};
-
-/// Accessibility label of the switch under test, as shown on the Editor settings page.
-const AUTO_CLOSE_PAIRS: &str = "Auto Close Pairs";
+use gpui_kit::{
+    Entity, Focusable, Modifiers, Pixels, Role, SharedString, TestAppContext, VisualTestContext,
+};
 
 /// Element id gpui-component gives every boolean settings field.
 const SETTING_SWITCH: &str = "check";
+
+/// Accessibility label of the switch under test, as shown on the Editor settings page.
+///
+/// ### Returns
+/// - `SharedString`: The Auto Close Pairs title in the active locale
+fn auto_close_pairs_label() -> SharedString {
+    ts!("settings.editor.indentation.auto_close_pairs.title")
+}
 
 /// Focus a window's active editor and empty it.
 ///
@@ -77,7 +85,7 @@ fn auto_close_switch_checked(visual_cx: &mut VisualTestContext) -> Option<bool> 
         window
             .find_all(SETTING_SWITCH)
             .into_iter()
-            .find(|switch| switch.label() == Some(AUTO_CLOSE_PAIRS))
+            .find(|switch| switch.label() == Some(auto_close_pairs_label().as_ref()))
             .expect("the Editor page must show the Auto Close Pairs switch")
             .checked()
     })
@@ -93,7 +101,7 @@ fn click_auto_close_switch(visual_cx: &mut VisualTestContext) {
         let switch = window
             .find_all(SETTING_SWITCH)
             .into_iter()
-            .find(|switch| switch.label() == Some(AUTO_CLOSE_PAIRS))
+            .find(|switch| switch.label() == Some(auto_close_pairs_label().as_ref()))
             .expect("the Editor page must show the Auto Close Pairs switch");
         assert!(
             switch.visible(),
@@ -172,9 +180,9 @@ fn test_settings_tab_keeps_its_page_and_group_across_a_tab_switch(cx: &mut TestA
     });
     visual_cx.run_until_parked();
 
-    click_sidebar_entry("Application", &mut visual_cx);
+    click_sidebar_entry(&ts!("settings.app.title"), &mut visual_cx);
     let page_top = switch_positions(&mut visual_cx);
-    click_sidebar_entry("Synchronization", &mut visual_cx);
+    click_sidebar_entry(&ts!("settings.app.sync.title"), &mut visual_cx);
     let at_group = switch_positions(&mut visual_cx);
     assert!(
         !at_group.is_empty(),
@@ -198,7 +206,7 @@ fn test_settings_tab_keeps_its_page_and_group_across_a_tab_switch(cx: &mut TestA
     });
     visual_cx.run_until_parked();
     assert!(
-        sidebar_entry_selected("Application", &mut visual_cx).is_none(),
+        sidebar_entry_selected(&ts!("settings.app.title"), &mut visual_cx).is_none(),
         "the settings must be unmounted while the editor tab is active"
     );
 
@@ -222,7 +230,7 @@ fn test_settings_tab_keeps_its_page_and_group_across_a_tab_switch(cx: &mut TestA
         "the Application page and its Synchronization group must stay selected"
     );
     assert_eq!(
-        sidebar_entry_selected("Synchronization", &mut visual_cx),
+        sidebar_entry_selected(&ts!("settings.app.sync.title"), &mut visual_cx),
         Some(true),
         "the sidebar must still mark the Synchronization group"
     );

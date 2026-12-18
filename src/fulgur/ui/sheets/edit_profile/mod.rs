@@ -3,6 +3,7 @@ mod handlers;
 mod render;
 mod validation;
 
+use crate::fulgur::i18n::ts;
 use crate::fulgur::{
     Fulgur,
     settings::{MAX_PROFILES, new_profile_id},
@@ -16,7 +17,7 @@ use gpui_kit::component::{
     input::InputState,
     notification::NotificationType,
 };
-use gpui_kit::{AppContext, Context, ParentElement, SharedString, Styled, Window, div, px};
+use gpui_kit::{AppContext, Context, ParentElement, Styled, Window, div, px};
 use handlers::{
     confirm_delete_profile, handle_cancel, handle_dismiss, handle_save, handle_test_connection,
 };
@@ -49,9 +50,7 @@ impl Fulgur {
             window.push_notification(
                 (
                     NotificationType::Error,
-                    SharedString::from(format!(
-                        "Maximum of {MAX_PROFILES} Fulgurant instances reached."
-                    )),
+                    ts!("notification.profile.limit_reached", max = MAX_PROFILES),
                 ),
                 cx,
             );
@@ -98,26 +97,26 @@ impl Fulgur {
 
         let name_input = cx.new(|cx| {
             InputState::new(window, cx)
-                .placeholder("Server name")
+                .placeholder(ts!("sheet.edit_profile.placeholder.name"))
                 .default_value(initial_name)
         });
         let server_url_input = cx.new(|cx| {
             InputState::new(window, cx)
-                .placeholder("https://example.com")
+                .placeholder(ts!("sheet.edit_profile.placeholder.server_url"))
                 .default_value(initial_url)
         });
         let email_input = cx.new(|cx| {
             InputState::new(window, cx)
-                .placeholder("you@example.com")
+                .placeholder(ts!("sheet.edit_profile.placeholder.email"))
                 .default_value(initial_email)
         });
         let device_key_input = cx.new(|cx| {
             InputState::new(window, cx)
                 .masked(true)
                 .placeholder(if is_new {
-                    "Device key"
+                    ts!("sheet.edit_profile.placeholder.device_key")
                 } else {
-                    "Leave empty to keep the saved key"
+                    ts!("sheet.edit_profile.placeholder.keep_key")
                 })
         });
 
@@ -136,12 +135,11 @@ impl Fulgur {
         });
 
         let entity = cx.entity();
-        let title: SharedString = if is_new {
-            "Add Fulgurant instance"
+        let title = if is_new {
+            ts!("sheet.edit_profile.add_title")
         } else {
-            "Edit Fulgurant instance"
-        }
-        .into();
+            ts!("sheet.edit_profile.edit_title")
+        };
 
         window.open_sheet(cx, move |sheet, _window, cx| {
             let state_for_body = Arc::clone(&state);
@@ -169,7 +167,7 @@ impl Fulgur {
                         let entity_delete_inner = entity_delete.clone();
                         footer = footer.child(
                             Button::new("delete-profile")
-                                .child("Delete")
+                                .child(ts!("common.delete"))
                                 .small()
                                 .danger()
                                 .cursor_pointer()
@@ -194,7 +192,7 @@ impl Fulgur {
                             .gap_2()
                             .child(
                                 Button::new("test-connection-from-sheet")
-                                    .child("Test connection")
+                                    .child(ts!("sheet.edit_profile.test_connection"))
                                     .small()
                                     .cursor_pointer()
                                     .on_click(move |_, window, cx| {
@@ -208,7 +206,7 @@ impl Fulgur {
                             )
                             .child(
                                 Button::new("cancel-edit-profile")
-                                    .child("Cancel")
+                                    .child(ts!("common.cancel"))
                                     .small()
                                     .cursor_pointer()
                                     .on_click(move |_, window, cx| {
@@ -222,7 +220,7 @@ impl Fulgur {
                             )
                             .child(
                                 Button::new("save-edit-profile")
-                                    .child("Save")
+                                    .child(ts!("common.save"))
                                     .small()
                                     .primary()
                                     .cursor_pointer()

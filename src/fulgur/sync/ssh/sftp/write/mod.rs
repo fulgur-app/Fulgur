@@ -115,7 +115,7 @@ pub fn write_remote_file(
 mod tests {
     use super::mock::DEST;
     use super::{Destination, check_destination};
-    use crate::fulgur::sync::ssh::error::SshError;
+    use crate::fulgur::sync::ssh::error::{SftpProblem, SshError};
     use crate::fulgur::sync::ssh::sftp::{RemoteConflict, RemoteFileVersion, RemoteWriteGuard};
     use ssh2::ErrorCode;
 
@@ -198,7 +198,10 @@ mod tests {
     #[test]
     fn destination_that_cannot_be_inspected_is_not_overwritten_unchecked() {
         let refused = check_destination(Err(sftp_error(3)), loaded_version_guard(), DEST);
-        assert!(matches!(refused, Err(SshError::SftpError(message)) if message.contains(DEST)));
+        assert!(matches!(
+            refused,
+            Err(SshError::SftpError(SftpProblem::Inspect { path, .. })) if path == DEST
+        ));
 
         let forced = check_destination(Err(sftp_error(3)), RemoteWriteGuard::Overwrite, DEST);
         assert!(matches!(forced, Ok(Destination::Writable(None))));

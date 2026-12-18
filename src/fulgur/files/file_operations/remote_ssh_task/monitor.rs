@@ -1,3 +1,4 @@
+use crate::fulgur::i18n::ts;
 use crate::fulgur::{
     Fulgur,
     sync::ssh::{auth::CredentialRequest, session::HostKeyRequest},
@@ -17,7 +18,12 @@ use std::{
 const MONITOR_POLL_INTERVAL: Duration = Duration::from_millis(100);
 
 /// Outcome published when the worker thread ends without publishing one, i.e. it panicked.
-const SSH_WORKER_STOPPED_MESSAGE: &str = "SSH worker stopped unexpectedly";
+///
+/// ### Returns
+/// - `String`: The message shown to the user, in the active language
+fn worker_stopped_message() -> String {
+    ts!("notification.remote.worker_stopped").to_string()
+}
 
 /// State the UI monitor task shares with an SSH worker thread.
 pub(super) struct SshWorkerHandles {
@@ -80,8 +86,8 @@ pub(super) fn spawn_ssh_monitor<Work, Payload, Publish>(
             } else if worker.is_finished() {
                 // A worker that returns always publishes, so it panicked. The exactly-once
                 // guard keeps an outcome it published after the poll above.
-                if (*publish)(&finished, Err(SSH_WORKER_STOPPED_MESSAGE.to_string())) {
-                    log::error!("{log_label} failed: {SSH_WORKER_STOPPED_MESSAGE}");
+                if (*publish)(&finished, Err(worker_stopped_message())) {
+                    log::error!("{log_label} failed: SSH worker stopped unexpectedly");
                 }
                 poll_completion(&finished)
             } else {
@@ -122,7 +128,7 @@ pub(super) fn spawn_ssh_monitor<Work, Payload, Publish>(
 #[cfg(all(test, feature = "gpui-test-support"))]
 mod gpui_monitor_tests {
     use super::{
-        MONITOR_POLL_INTERVAL, SSH_WORKER_STOPPED_MESSAGE, SshWorkerHandles, spawn_ssh_monitor,
+        MONITOR_POLL_INTERVAL, SshWorkerHandles, spawn_ssh_monitor, worker_stopped_message,
     };
     use crate::fulgur::{
         Fulgur,
@@ -272,9 +278,6 @@ mod gpui_monitor_tests {
             .background_executor
             .advance_clock(MONITOR_POLL_INTERVAL);
         visual_cx.run_until_parked();
-        assert_eq!(
-            *delivered.borrow(),
-            Some(Err(SSH_WORKER_STOPPED_MESSAGE.to_string()))
-        );
+        assert_eq!(*delivered.borrow(), Some(Err(worker_stopped_message())));
     }
 }

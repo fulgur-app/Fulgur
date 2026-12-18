@@ -1,3 +1,4 @@
+use crate::fulgur::i18n::ts;
 use crate::fulgur::ui::{
     components_utils::{CORNERS_SIZE, SEARCH_BAR_HEIGHT},
     icons::CustomIcon,
@@ -70,8 +71,8 @@ impl RenderOnce for InsertButton {
             .icon(CustomIcon::InsertHorizontal)
             .text()
             .small()
-            .tooltip("Insert at cursor")
-            .accessibility_label("Insert at cursor")
+            .tooltip(ts!("insert_button.insert_at_cursor"))
+            .accessibility_label(ts!("insert_button.insert_at_cursor"))
             .ghost()
             .p_0()
             .m_0()

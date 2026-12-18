@@ -1,5 +1,6 @@
+use crate::fulgur::i18n::ts;
 use gpui_kit::component::ActiveTheme;
-use gpui_kit::{App, Hsla};
+use gpui_kit::{App, Hsla, SharedString};
 
 /// A theme-relative color a user can assign to a tab as a visual tag.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -48,24 +49,24 @@ impl ColorTag {
     /// Human-readable name shown in the menu.
     ///
     /// ### Returns
-    /// - `&'static str`: The display label of the color tag
+    /// - `SharedString`: The display label of the color tag, in the active language
     #[must_use]
-    pub fn label(self) -> &'static str {
+    pub fn label(self) -> SharedString {
         match self {
-            ColorTag::Red => "Red",
-            ColorTag::RedLight => "Light Red",
-            ColorTag::Green => "Green",
-            ColorTag::GreenLight => "Light Green",
-            ColorTag::Blue => "Blue",
-            ColorTag::BlueLight => "Light Blue",
-            ColorTag::Yellow => "Yellow",
-            ColorTag::YellowLight => "Light Yellow",
-            ColorTag::Magenta => "Magenta",
-            ColorTag::MagentaLight => "Light Magenta",
-            ColorTag::Cyan => "Cyan",
-            ColorTag::CyanLight => "Light Cyan",
-            ColorTag::Accent => "Accent",
-            ColorTag::Primary => "Primary",
+            ColorTag::Red => ts!("color_tag.red"),
+            ColorTag::RedLight => ts!("color_tag.red_light"),
+            ColorTag::Green => ts!("color_tag.green"),
+            ColorTag::GreenLight => ts!("color_tag.green_light"),
+            ColorTag::Blue => ts!("color_tag.blue"),
+            ColorTag::BlueLight => ts!("color_tag.blue_light"),
+            ColorTag::Yellow => ts!("color_tag.yellow"),
+            ColorTag::YellowLight => ts!("color_tag.yellow_light"),
+            ColorTag::Magenta => ts!("color_tag.magenta"),
+            ColorTag::MagentaLight => ts!("color_tag.magenta_light"),
+            ColorTag::Cyan => ts!("color_tag.cyan"),
+            ColorTag::CyanLight => ts!("color_tag.cyan_light"),
+            ColorTag::Accent => ts!("color_tag.accent"),
+            ColorTag::Primary => ts!("color_tag.primary"),
         }
     }
 

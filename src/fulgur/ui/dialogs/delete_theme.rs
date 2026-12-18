@@ -1,5 +1,6 @@
 use std::path::PathBuf;
 
+use crate::fulgur::i18n::ts;
 use gpui_kit::component::{
     WindowExt, button::ButtonVariant, dialog::DialogButtonProps, notification::NotificationType,
     v_flex,
@@ -23,22 +24,26 @@ pub fn show_delete_theme_dialog(
         let theme_path = theme_path.clone();
         let theme_name_for_error = theme_name.clone();
         modal
-            .title(div().text_size(px(16.)).child("Delete Theme"))
+            .title(
+                div()
+                    .text_size(px(16.))
+                    .child(ts!("dialog.delete_theme.title")),
+            )
             .keyboard(true)
             .button_props(
                 DialogButtonProps::default()
                     .show_cancel(true)
-                    .cancel_text("Cancel")
+                    .cancel_text(ts!("common.cancel"))
                     .cancel_variant(ButtonVariant::Secondary)
-                    .ok_text("Delete")
+                    .ok_text(ts!("common.delete"))
                     .ok_variant(ButtonVariant::Danger),
             )
             .close_button(false)
             .child(
                 v_flex()
                     .gap_2()
-                    .child(format!("Delete the theme '{theme_name}'?"))
-                    .child("Its file is permanently removed. This cannot be undone."),
+                    .child(ts!("dialog.delete_theme.question", name = theme_name))
+                    .child(ts!("dialog.delete_theme.warning")),
             )
             .on_ok(move |_, window, cx| {
                 match std::fs::remove_file(&theme_path) {
@@ -48,9 +53,11 @@ pub fn show_delete_theme_dialog(
                         window.push_notification(
                             (
                                 NotificationType::Error,
-                                SharedString::from(format!(
-                                    "Failed to delete theme '{theme_name_for_error}': {e}"
-                                )),
+                                ts!(
+                                    "notification.theme.delete_failed",
+                                    name = theme_name_for_error,
+                                    error = e
+                                ),
                             ),
                             cx,
                         );

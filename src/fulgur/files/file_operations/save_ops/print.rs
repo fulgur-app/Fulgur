@@ -1,6 +1,7 @@
+use crate::fulgur::i18n::ts;
 use crate::fulgur::{Fulgur, tab::Tab};
 use gpui_kit::component::{WindowExt, notification::NotificationType};
-use gpui_kit::{Context, SharedString, Window};
+use gpui_kit::{Context, Window};
 use std::path::Path;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, SystemTime};
@@ -33,7 +34,7 @@ impl Fulgur {
         };
         let (title, content) = match self.tabs[active_tab_index].read(cx) {
             Tab::Editor(editor_tab) => {
-                let title = editor_tab.title.clone();
+                let title = editor_tab.title.display();
                 let content = editor_tab.content.read(cx).text().to_string();
                 (title, content)
             }
@@ -70,7 +71,7 @@ impl Fulgur {
             window.push_notification(
                 (
                     NotificationType::Error,
-                    SharedString::from(format!("Failed to prepare print: {e}")),
+                    ts!("notification.file.print_prepare_failed", error = e),
                 ),
                 cx,
             );
@@ -82,7 +83,7 @@ impl Fulgur {
             window.push_notification(
                 (
                     NotificationType::Error,
-                    SharedString::from(format!("Failed to open print dialog: {e}")),
+                    ts!("notification.file.print_dialog_failed", error = e),
                 ),
                 cx,
             );

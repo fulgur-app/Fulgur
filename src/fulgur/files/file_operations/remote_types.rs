@@ -23,8 +23,6 @@ use std::{
 /// for the answer: the connection and each SFTP call are bounded by the session timeouts.
 pub const SSH_USER_PROMPT_TIMEOUT_SECS: u64 = 60;
 pub const SSH_USER_PROMPT_TIMEOUT: Duration = Duration::from_secs(SSH_USER_PROMPT_TIMEOUT_SECS);
-pub const SSH_CONNECTION_TIMEOUT_LABEL: &str = "SSH connection timed out";
-pub const SSH_SAVE_TIMEOUT_LABEL: &str = "SSH save timed out";
 
 /// Result of a successfully loaded remote file, delivered by the SSH background thread.
 pub struct RemoteFileResult {

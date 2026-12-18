@@ -77,6 +77,10 @@ data-url = "0.3.2"
 # Logging
 log = "0.4.34"
 
+# Internationalisation (same rust-i18n major as gpui-component, so both share one locale)
+rust-i18n = "4.2.4"
+sys-locale = "0.3.2"
+
 # Time
 time = { version = "0.3.55", features = ["serde", "macros", "formatting", "parsing", "local-offset"] }
 
@@ -189,6 +193,8 @@ windows = { version = "0.101.0", features = [
 
 [dev-dependencies]
 tempfile = "3.27.0"
+# Parses `locales/*.yml` exactly like the `i18n!` macro, for the translation guards
+rust-i18n-support = { version = "4.2.4", features = ["codegen"] }
 tree-sitter = "0.27.2"
 
 [build-dependencies]
@@ -802,6 +808,7 @@ mimeType = "text/x-asm"
 [package.metadata.packager.macos]
 minimum-system-version = "12.0"
 entitlements = "entitlements.plist"
+info-plist-path = "resources/macos/Info.plist"
 
 [package.metadata.packager.linux]
 generate-desktop-entry = true

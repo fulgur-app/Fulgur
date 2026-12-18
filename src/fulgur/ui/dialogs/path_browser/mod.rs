@@ -18,6 +18,7 @@ use gpui_kit::{
 use super::file_browser::{
     BrowserEntry, render_browser_list, render_browser_path_field, replace_with_parent_folder,
 };
+use crate::fulgur::i18n::ts;
 use crate::fulgur::ui::menus::{GoToParentFolder, KEY_CONTEXT_PATH_BROWSER};
 use entries::{PathEntry, read_and_filter_entries};
 use paths::{home_dir, local_parent_folder, parse_input_path};
@@ -56,7 +57,8 @@ impl PathBrowser {
             s
         });
 
-        let input = cx.new(|cx| InputState::new(window, cx).placeholder("Enter a file path..."));
+        let input = cx
+            .new(|cx| InputState::new(window, cx).placeholder(ts!("dialog.open_path.placeholder")));
         input.update(cx, |state, cx| {
             state.set_value(&default_path, window, cx);
         });

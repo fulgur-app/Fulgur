@@ -5,6 +5,7 @@ use super::version::{
     FULGURANT_VERSION_WITHOUT_HEADER, RECOMMENDED_FULGURANT_VERSION, VersionCompatibility,
     compare_required_version,
 };
+use crate::fulgur::i18n::ts;
 use crate::fulgur::settings::ServerProfile;
 use crate::fulgur::shared_state::{AppNotification, SyncState};
 use crate::fulgur::sync::share::rejected_share_notification;
@@ -266,8 +267,11 @@ pub fn record_server_min_fulgur_version(
     if compare_required_version(current, &required) == VersionCompatibility::UpdateRequired {
         Some(AppNotification::background(
             NotificationType::Warning,
-            format!(
-                "{profile_name}: this server needs Fulgur v{required} or newer (you have v{current}). Please update Fulgur."
+            ts!(
+                "notification.sync.fulgur_too_old",
+                name = profile_name,
+                required = required,
+                current = current
             ),
         ))
     } else {
@@ -326,8 +330,11 @@ fn record_fulgurant_version_against(
     {
         Some(AppNotification::background(
             NotificationType::Warning,
-            format!(
-                "{profile_name}: Fulgur works best with Fulgurant v{recommended} or newer (this server runs v{effective}). Please update Fulgurant."
+            ts!(
+                "notification.sync.fulgurant_too_old",
+                name = profile_name,
+                recommended = recommended,
+                current = effective
             ),
         ))
     } else {

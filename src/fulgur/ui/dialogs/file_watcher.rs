@@ -9,10 +9,11 @@ use gpui_kit::component::{
     h_flex, v_flex,
 };
 use gpui_kit::{
-    App, ClickEvent, Context, InteractiveElement, ParentElement, Styled, Window, div, px,
+    App, ClickEvent, Context, InteractiveElement, ParentElement, SharedString, Styled, Window, div,
+    px,
 };
 
-use crate::fulgur::Fulgur;
+use crate::fulgur::{Fulgur, i18n::ts};
 
 /// The user's answer to the unprompted external-modification conflict dialog.
 #[derive(Clone, Copy)]
@@ -138,7 +139,7 @@ impl Fulgur {
                 }
             };
             let resolve_on_click =
-                |id: &'static str, label: &'static str, variant, choice: FileConflictChoice| {
+                |id: &'static str, label: SharedString, variant, choice: FileConflictChoice| {
                     let entity = entity.clone();
                     let path = path.clone();
                     Button::new(id)
@@ -155,7 +156,11 @@ impl Fulgur {
             let path_for_close = path.clone();
             let entity_for_close = entity.clone();
             modal
-                .title(div().text_size(px(16.)).child("File Modified Externally"))
+                .title(
+                    div()
+                        .text_size(px(16.))
+                        .child(ts!("dialog.file_conflict.title")),
+                )
                 .keyboard(true)
                 .close_button(false)
                 .footer(
@@ -164,13 +169,13 @@ impl Fulgur {
                         .justify_end()
                         .child(resolve_on_click(
                             "file-conflict-load-from-file",
-                            "Load from file",
+                            ts!("dialog.file_conflict.load_from_file"),
                             ButtonVariant::Danger,
                             FileConflictChoice::LoadFromDisk,
                         ))
                         .child(resolve_on_click(
                             "file-conflict-keep-local",
-                            "Keep local changes",
+                            ts!("dialog.file_conflict.keep_local"),
                             ButtonVariant::Primary,
                             FileConflictChoice::KeepLocal,
                         )),
@@ -178,10 +183,8 @@ impl Fulgur {
                 .child(
                     v_flex()
                         .gap_2()
-                        .child(format!(
-                            "The file \"{filename}\" has been modified externally."
-                        ))
-                        .child("You have unsaved changes in this file. Do you want to load the changes from the file?"),
+                        .child(ts!("dialog.file_conflict.modified", file = filename))
+                        .child(ts!("dialog.file_conflict.question")),
                 )
                 .on_ok(resolve_on_key(FileConflictChoice::KeepLocal))
                 .on_cancel(resolve_on_key(FileConflictChoice::KeepLocal))
@@ -220,24 +223,26 @@ impl Fulgur {
             let entity_for_ok = entity.clone();
             let path = path.clone();
             modal
-                .title(div().text_size(px(16.)).child("File Already Open"))
+                .title(
+                    div()
+                        .text_size(px(16.))
+                        .child(ts!("dialog.file_already_open.title")),
+                )
                 .keyboard(true)
                 .button_props(
                     DialogButtonProps::default()
                         .show_cancel(true)
-                        .cancel_text("Keep local changes")
+                        .cancel_text(ts!("dialog.file_conflict.keep_local"))
                         .cancel_variant(ButtonVariant::Secondary)
-                        .ok_text("Reload from disk")
+                        .ok_text(ts!("dialog.file_already_open.reload"))
                         .ok_variant(ButtonVariant::Primary),
                 )
                 .close_button(false)
                 .child(
                     v_flex()
                         .gap_2()
-                        .child(format!(
-                            "The file \"{filename}\" is already open with unsaved local changes."
-                        ))
-                        .child("Choose which version to keep."),
+                        .child(ts!("dialog.file_already_open.body", file = filename))
+                        .child(ts!("dialog.file_already_open.question")),
                 )
                 .on_ok(move |_, window, cx| {
                     let path = path.clone();

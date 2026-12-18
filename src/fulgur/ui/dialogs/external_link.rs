@@ -1,3 +1,4 @@
+use crate::fulgur::i18n::ts;
 use gpui_kit::component::{WindowExt, button::ButtonVariant, dialog::DialogButtonProps, v_flex};
 use gpui_kit::{App, ParentElement, SharedString, Styled, Window, div, px};
 
@@ -13,24 +14,25 @@ pub fn show_external_link_dialog(url: String, window: &mut Window, cx: &mut App)
     window.open_alert_dialog(cx, move |modal, _, _| {
         let url = url.clone();
         modal
-            .title(div().text_size(px(16.)).child("Open External Link?"))
+            .title(
+                div()
+                    .text_size(px(16.))
+                    .child(ts!("dialog.external_link.title")),
+            )
             .keyboard(true)
             .button_props(
                 DialogButtonProps::default()
                     .show_cancel(true)
-                    .cancel_text("Cancel")
+                    .cancel_text(ts!("common.cancel"))
                     .cancel_variant(ButtonVariant::Secondary)
-                    .ok_text("Open")
+                    .ok_text(ts!("common.open"))
                     .ok_variant(ButtonVariant::Danger),
             )
             .close_button(false)
             .child(
                 v_flex()
                     .gap_2()
-                    .child(
-                        "This link is not a web address and will be handed to another \
-                         application on your system. Only open it if you trust the document.",
-                    )
+                    .child(ts!("dialog.external_link.body"))
                     .child(
                         div()
                             .text_xs()

@@ -1,4 +1,5 @@
 use super::identities::{ProfileIdentities, generate_key_pair, serialize};
+use crate::fulgur::i18n::ts;
 use crate::fulgur::settings::{ProfileId, ServerProfile, Settings};
 use crate::fulgur::utils::crypto_helper::keychain::{
     load_private_key_from_keychain, save_private_key_to_keychain,
@@ -128,9 +129,7 @@ pub fn describe_key_failures(failures: &[ProfileKeyFailure]) -> String {
         .map(|failure| format!("{}: {}", failure.profile_name, failure.error))
         .collect::<Vec<_>>()
         .join("; ");
-    format!(
-        "Failed to initialize encryption keys. The affected servers stay disconnected until you reconnect them or restart Fulgur. Error: {details}"
-    )
+    ts!("notification.profile.key_init_failed", details = details).to_string()
 }
 
 /// Outcome of ensuring the keypairs of the active profiles.

@@ -13,6 +13,7 @@ use gpui_kit::{AppContext, Context, ParentElement, SharedString, Styled, Window,
 
 use crate::fulgur::{
     Fulgur,
+    i18n::ts,
     sync::ssh::{auth::PassphraseAnswer, session::home_dir},
     ui::dialogs::ssh_password::read_secret,
 };
@@ -36,15 +37,15 @@ impl Fulgur {
         error: Option<String>,
         answer_tx: Sender<PassphraseAnswer>,
     ) {
-        let prompt: SharedString = format!(
-            "Enter the passphrase of {} to log in as {target}.",
-            display_key_path(key_path)
-        )
-        .into();
+        let prompt = ts!(
+            "dialog.ssh.passphrase.prompt",
+            key = display_key_path(key_path),
+            target = target
+        );
         let error: Option<SharedString> = error.map(SharedString::from);
         let passphrase_input = cx.new(|cx| {
             InputState::new(window, cx)
-                .placeholder("Passphrase")
+                .placeholder(ts!("dialog.ssh.passphrase.placeholder"))
                 .masked(true)
         });
 
@@ -68,14 +69,18 @@ impl Fulgur {
             let form = form.child(Input::new(&passphrase_input));
 
             modal
-                .title(div().text_size(px(16.)).child("Unlock SSH key"))
+                .title(
+                    div()
+                        .text_size(px(16.))
+                        .child(ts!("dialog.ssh.passphrase.title")),
+                )
                 .keyboard(true)
                 .button_props(
                     DialogButtonProps::default()
                         .show_cancel(true)
-                        .cancel_text("Skip key")
+                        .cancel_text(ts!("dialog.ssh.passphrase.skip"))
                         .cancel_variant(ButtonVariant::Secondary)
-                        .ok_text("Unlock")
+                        .ok_text(ts!("dialog.ssh.passphrase.unlock"))
                         .ok_variant(ButtonVariant::Primary),
                 )
                 .close_button(false)
@@ -86,7 +91,7 @@ impl Fulgur {
                         window.push_notification(
                             (
                                 NotificationType::Error,
-                                SharedString::from("Passphrase is required"),
+                                ts!("notification.ssh.passphrase_required"),
                             ),
                             cx,
                         );

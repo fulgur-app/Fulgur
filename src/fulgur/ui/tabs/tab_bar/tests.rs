@@ -139,7 +139,10 @@ fn test_remote_tab_indicator_label_returns_ssh_for_remote_editor_tab(cx: &mut Te
                 .first()
                 .expect("default tab should exist")
                 .read(cx);
-            assert_eq!(TabBar::remote_tab_indicator_label(tab), Some("R"));
+            assert_eq!(
+                TabBar::remote_tab_indicator_label(tab).as_deref(),
+                Some("R")
+            );
         });
     });
 }
@@ -185,7 +188,8 @@ fn tooltip_for_location(
                 .clone();
             tab.update(cx, |tab, _cx| {
                 let editor_tab = tab.as_editor_mut().expect("expected an editor tab");
-                editor_tab.title = "received.md".into();
+                editor_tab.title =
+                    crate::fulgur::ui::tabs::editor_tab::TabTitle::named("received.md");
                 editor_tab.location = location;
             });
             TabBar::tab_tooltip_content(tab.read(cx))

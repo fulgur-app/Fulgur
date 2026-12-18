@@ -1,7 +1,7 @@
 use super::{
     DiskChangePolicy,
-    remote_ssh_task::{SshTaskContext, spawn_ssh_task},
-    remote_types::{RemoteSaveRequest, RemoteSaveTaskParams, SSH_SAVE_TIMEOUT_LABEL},
+    remote_ssh_task::{SshTaskContext, SshTaskKind, spawn_ssh_task},
+    remote_types::{RemoteSaveRequest, RemoteSaveTaskParams},
 };
 use crate::fulgur::{
     Fulgur,
@@ -162,9 +162,7 @@ impl Fulgur {
             cx,
             SshTaskContext {
                 spec,
-                progress_prefix: "Saving to ",
-                operation: "save",
-                timeout_label: SSH_SAVE_TIMEOUT_LABEL,
+                kind: SshTaskKind::Save,
                 cancel_callback,
             },
             move |session, spec, cancelled| {

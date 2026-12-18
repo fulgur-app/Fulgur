@@ -1,11 +1,13 @@
-use super::super::{DecodedContents, binary_file_notice, decode_text_file};
-use super::{notice_file_name, read_failure_notice};
+use super::super::notices::{
+    FileAction, binary_file_notice, notice_file_name, read_failure_notice,
+};
+use super::super::{DecodedContents, decode_text_file};
 use crate::fulgur::{
     Fulgur, editor_tab::ContentRevision, state::file_modified_system_time, tab::Tab,
     ui::tabs::tab::TabId,
 };
 use gpui_kit::component::{WindowExt, notification::NotificationType};
-use gpui_kit::{Context, SharedString, Window};
+use gpui_kit::{Context, Window};
 use std::path::PathBuf;
 use std::time::SystemTime;
 
@@ -83,25 +85,20 @@ impl Fulgur {
                         "Refusing to reload {}: it now looks binary",
                         guard.path.display()
                     );
-                    let notice = binary_file_notice("reload", &notice_file_name(&guard.path));
+                    let notice =
+                        binary_file_notice(FileAction::Reload, &notice_file_name(&guard.path));
                     window
                         .update(|window, cx| {
-                            window.push_notification(
-                                (NotificationType::Warning, SharedString::from(notice)),
-                                cx,
-                            );
+                            window.push_notification((NotificationType::Warning, notice), cx);
                         })
                         .ok();
                 }
                 Err(error) => {
                     log::error!("Failed to reload file {}: {error}", guard.path.display());
-                    let notice = read_failure_notice("reload", &guard.path, &error);
+                    let notice = read_failure_notice(FileAction::Reload, &guard.path, &error);
                     window
                         .update(|window, cx| {
-                            window.push_notification(
-                                (NotificationType::Error, SharedString::from(notice)),
-                                cx,
-                            );
+                            window.push_notification((NotificationType::Error, notice), cx);
                         })
                         .ok();
                 }

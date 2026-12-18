@@ -126,11 +126,15 @@ impl Fulgur {
         }
     }
 
-    /// Repaint the search highlights of every tab of this window with the current theme
+    /// Bring the search bars of every tab of this window up to date with the shared state
+    ///
+    /// Repaints their highlights with the current theme and shows their placeholders in
+    /// the active language.
     ///
     /// ### Arguments
+    /// - `window`: The window context
     /// - `cx`: The application context
-    pub(crate) fn refresh_search_decorations(&self, cx: &mut App) {
+    pub(crate) fn refresh_search_bars(&self, window: &mut Window, cx: &mut App) {
         let bars: Vec<Entity<SearchBar>> = self
             .tabs
             .iter()
@@ -138,7 +142,10 @@ impl Fulgur {
             .map(|tab_bar| tab_bar.bar.clone())
             .collect();
         for bar in bars {
-            bar.update(cx, SearchBar::refresh_match_decorations);
+            bar.update(cx, |bar, cx| {
+                bar.refresh_match_decorations(cx);
+                bar.refresh_placeholders(window, cx);
+            });
         }
     }
 

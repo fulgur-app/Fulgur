@@ -1,5 +1,5 @@
 use crate::fulgur::sync::ssh::REMOTE_ROOT_PATH;
-use crate::fulgur::sync::ssh::error::SshError;
+use crate::fulgur::sync::ssh::error::{SftpProblem, SshError};
 use crate::fulgur::sync::ssh::session::SshSession;
 use std::path::Path;
 
@@ -32,14 +32,14 @@ pub fn resolve_home_relative_path(session: &SshSession, path: &str) -> Result<St
 /// - `Ok(String)`: Absolute remote home directory.
 /// - `Err(SshError::SftpError)`: The lookup failed.
 fn remote_home_directory(session: &SshSession) -> Result<String, SshError> {
-    let home = session.sftp.realpath(Path::new(".")).map_err(|e| {
-        SshError::SftpError(format!("Cannot resolve the remote home directory: {e}"))
-    })?;
+    let home = session
+        .sftp
+        .realpath(Path::new("."))
+        .map_err(|e| SshError::SftpError(SftpProblem::ResolveHome(e.to_string())))?;
     home.to_str().map(str::to_string).ok_or_else(|| {
-        SshError::SftpError(format!(
-            "Remote home directory {} is not valid UTF-8",
-            home.display()
-        ))
+        SshError::SftpError(SftpProblem::HomeNotUtf8 {
+            path: home.display().to_string(),
+        })
     })
 }
 
@@ -137,7 +137,7 @@ pub(super) fn join_remote_path(directory: &str, name: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::{
-        REMOTE_ROOT_PATH, SshError, expand_home_relative_path, join_remote_path,
+        REMOTE_ROOT_PATH, SftpProblem, SshError, expand_home_relative_path, join_remote_path,
         normalize_remote_path, parent_remote_path,
     };
 
@@ -223,10 +223,12 @@ mod tests {
     #[test]
     fn expand_home_relative_path_propagates_the_lookup_error() {
         let result = expand_home_relative_path("~/notes.txt", || {
-            Err(SshError::SftpError("realpath refused".to_string()))
+            Err(SshError::SftpError(SftpProblem::ResolveHome(
+                "realpath refused".to_string(),
+            )))
         });
         assert!(
-            matches!(result, Err(SshError::SftpError(message)) if message == "realpath refused")
+            matches!(result, Err(SshError::SftpError(SftpProblem::ResolveHome(message))) if message == "realpath refused")
         );
     }
 

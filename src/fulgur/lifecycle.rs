@@ -1,3 +1,4 @@
+use crate::fulgur::i18n::ts;
 use crate::fulgur::shared_state::AppNotification;
 use crate::fulgur::{
     Fulgur, editor_tab,
@@ -82,9 +83,12 @@ impl Fulgur {
                     .map(|state| state.window_id)
             })
             .unwrap_or_else(state::WindowState::allocate_id);
-        let jump_to_line_input =
-            cx.new(|cx| InputState::new(window, cx).placeholder("Jump to line or line:character"));
-        let rename_tab_input = cx.new(|cx| InputState::new(window, cx).placeholder("Tab name"));
+        let jump_to_line_input = cx.new(|cx| {
+            InputState::new(window, cx).placeholder(ts!("dialog.jump_to_line.placeholder"))
+        });
+        let rename_tab_input = cx.new(|cx| {
+            InputState::new(window, cx).placeholder(ts!("dialog.rename_tab.placeholder"))
+        });
         let entity = cx.new(|cx| {
             let weak_fulgur = cx.weak_entity();
             let title_bar = CustomTitleBar::new(&weak_fulgur, window, cx);
@@ -138,7 +142,7 @@ impl Fulgur {
                     }
                     this.apply_editor_settings_to_tabs(window, cx);
                     this.apply_watch_files_setting(window, cx);
-                    this.refresh_search_decorations(cx);
+                    this.refresh_search_bars(window, cx);
                     cx.notify();
                 },
             );
@@ -170,7 +174,6 @@ impl Fulgur {
                 editor_context_menu_subscription: None,
                 markdown_preview_focus: cx.focus_handle(),
                 markdown_panel_preview: None,
-                markdown_preview_pending_copy: None,
                 status_bar,
                 _status_bar_subscription: status_bar_subscription,
                 tab_bar,
@@ -206,7 +209,7 @@ impl Fulgur {
                 WindowInit::Empty => {
                     let initial_tab = Tab::Editor(editor_tab::EditorTab::new(
                         TabId(0),
-                        crate::fulgur::ui::components_utils::UNTITLED,
+                        editor_tab::TabTitle::Untitled(None),
                         window,
                         cx,
                         &this.settings.editor_settings,

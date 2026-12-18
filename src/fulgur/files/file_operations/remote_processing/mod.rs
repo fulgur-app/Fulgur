@@ -1,6 +1,9 @@
 use super::{
-    RemoteFileResult, RemoteOpenResult, binary_file_notice, remote_types::RemoteReloadGuard,
+    RemoteFileResult, RemoteOpenResult,
+    notices::{FileAction, binary_file_notice},
+    remote_types::RemoteReloadGuard,
 };
+use crate::fulgur::i18n::ts;
 use crate::fulgur::ui::tabs::tab::TabId;
 use crate::fulgur::{Fulgur, editor_tab, tab::Tab};
 use gpui_kit::component::{WindowExt, notification::NotificationType};
@@ -94,9 +97,7 @@ impl Fulgur {
                         window.push_notification(
                             (
                                 NotificationType::Error,
-                                gpui_kit::SharedString::from(
-                                    "Restored remote tab path is no longer a file",
-                                ),
+                                ts!("notification.remote.no_longer_a_file"),
                             ),
                             cx,
                         );
@@ -119,7 +120,7 @@ impl Fulgur {
                     window.push_notification(
                         (
                             NotificationType::Warning,
-                            gpui_kit::SharedString::from(binary_file_notice("open", file_name)),
+                            binary_file_notice(FileAction::Open, file_name),
                         ),
                         cx,
                     );
@@ -196,9 +197,7 @@ impl Fulgur {
             window.push_notification(
                 (
                     NotificationType::Warning,
-                    gpui_kit::SharedString::from(
-                        "Remote reload skipped because the tab changed while loading; local edits were kept",
-                    ),
+                    ts!("notification.remote.reload_skipped"),
                 ),
                 cx,
             );
@@ -224,11 +223,12 @@ impl Fulgur {
                 remote_file.file_size,
                 remote_file.version.and_then(|version| version.modified()),
             );
-            editor_tab.title = remote_file.spec.file_name().to_string().into();
+            let file_name = remote_file.spec.file_name().to_string();
             let language = crate::fulgur::languages::supported_languages::language_from_content(
-                editor_tab.title.as_ref(),
+                &file_name,
                 &remote_file.content,
             );
+            editor_tab.title = editor_tab::TabTitle::named(file_name);
             tab.force_language(cx, language);
             cx.notify();
         });

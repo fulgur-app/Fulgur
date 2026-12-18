@@ -11,7 +11,7 @@ pub use paths::home_dir;
 pub use ssh_config::SshHostConfig;
 
 use super::auth::{CredentialPrompter, SshAuth};
-use super::error::SshError;
+use super::error::{ConnectionProblem, SftpProblem, SshError};
 use super::url::{EndpointPort, RemoteSpec, format_ssh_endpoint};
 use authenticate::authenticate;
 use host_key::check_host_key;
@@ -162,7 +162,8 @@ fn establish_session(
 ) -> Result<(SshSession, SshAuth), SshError> {
     let tcp = open_tcp_stream(&target.host, target.port)?;
 
-    let mut session = Session::new().map_err(|e| SshError::ConnectionFailed(e.to_string()))?;
+    let mut session = Session::new()
+        .map_err(|e| SshError::ConnectionFailed(ConnectionProblem::Ssh(e.to_string())))?;
     let known_hosts_store = KnownHostsStore::load();
     if let Some(hostkey_prefs) = hostkey_method_preferences_from_known_hosts(
         known_hosts_store.entries(),
@@ -175,7 +176,7 @@ fn establish_session(
     session.set_tcp_stream(tcp);
     session
         .handshake()
-        .map_err(|e| SshError::ConnectionFailed(e.to_string()))?;
+        .map_err(|e| SshError::ConnectionFailed(ConnectionProblem::Ssh(e.to_string())))?;
     log::debug!(
         "SSH handshake with {target} completed (kex: {})",
         session.methods(ssh2::MethodType::Kex).unwrap_or("unknown")
@@ -205,7 +206,7 @@ fn establish_session(
 
     let sftp = session
         .sftp()
-        .map_err(|e| SshError::SftpError(e.to_string()))?;
+        .map_err(|e| SshError::SftpError(SftpProblem::Subsystem(e.to_string())))?;
 
     Ok((SshSession { session, sftp }, auth))
 }
@@ -225,18 +226,16 @@ fn establish_session(
 ///
 /// ### Returns
 /// - `Ok(TcpStream)`: The connected stream.
-/// - `Err(SshError)`: The resolution error, or the error of the last address tried.
+/// - `Err(SshError)`: The resolution error, the absence of any address, or the error of the
+///   last address tried.
 fn open_tcp_stream(host: &str, port: u16) -> Result<TcpStream, SshError> {
     let endpoint = format_ssh_endpoint("", host, port, EndpointPort::Always);
-    let addrs: Vec<_> = (host, port)
-        .to_socket_addrs()
-        .map_err(|e| SshError::ConnectionFailed(format!("Cannot resolve {endpoint}: {e}")))?
-        .collect();
-    if addrs.is_empty() {
-        return Err(SshError::ConnectionFailed(format!(
-            "No addresses found for {endpoint}"
-        )));
-    }
+    let addrs = (host, port).to_socket_addrs().map_err(|e| {
+        SshError::ConnectionFailed(ConnectionProblem::Resolve {
+            endpoint: endpoint.clone(),
+            error: e.to_string(),
+        })
+    })?;
     let mut last_err = None;
     addrs
         .into_iter()
@@ -255,7 +254,9 @@ fn open_tcp_stream(host: &str, port: u16) -> Result<TcpStream, SshError> {
         })
         .ok_or_else(|| {
             SshError::ConnectionFailed(
-                last_err.map_or_else(|| "unknown error".to_string(), |e| e.to_string()),
+                last_err.map_or(ConnectionProblem::NoAddresses { endpoint }, |e| {
+                    ConnectionProblem::Tcp(e.to_string())
+                }),
             )
         })
 }
