@@ -1436,7 +1436,10 @@ fn test_dock_activate_tab_transfers_active_tab_to_other_window(cx: &mut TestAppC
                                 tab.update(cx, |tab, _| {
                                     if let Some(editor) = tab.as_editor_mut() {
                                         editor.location = TabLocation::Local(target_path.clone());
-                                        editor.title = "dock-target.rs".into();
+                                        editor.title =
+                                            crate::fulgur::ui::tabs::editor_tab::TabTitle::named(
+                                                "dock-target.rs",
+                                            );
                                     }
                                 });
                             }
@@ -1478,7 +1481,10 @@ fn test_dock_activate_tab_by_title_transfers_active_tab_to_other_window(cx: &mut
                             if let Some(tab) = this.tabs.get(1).cloned() {
                                 tab.update(cx, |tab, _| {
                                     if let Some(editor) = tab.as_editor_mut() {
-                                        editor.title = target_title.clone();
+                                        editor.title =
+                                            crate::fulgur::ui::tabs::editor_tab::TabTitle::named(
+                                                target_title.clone(),
+                                            );
                                     }
                                 });
                             }
@@ -1591,7 +1597,9 @@ fn test_process_window_state_updates_publishes_menu_tabs_on_tab_change(cx: &mut 
                 .clone();
             tab.update(cx, |tab, _| {
                 if let Some(editor) = tab.as_editor_mut() {
-                    editor.title = "menu-state-changed.md".into();
+                    editor.title = crate::fulgur::ui::tabs::editor_tab::TabTitle::named(
+                        "menu-state-changed.md",
+                    );
                 }
             });
         });

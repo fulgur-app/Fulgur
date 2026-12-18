@@ -9,7 +9,7 @@ use crate::fulgur::{
     files::file_watcher::{FileWatchEvent, test_helpers::settle_file_checks},
     state::persistence::TabState,
     tab::Tab,
-    ui::{components_utils::UNTITLED, tabs::color_tag::ColorTag},
+    ui::tabs::color_tag::ColorTag,
 };
 use crate::test_support::setup_fulgur_with_root as setup_fulgur;
 use gpui_kit::{Entity, TestAppContext, VisualTestContext};
@@ -126,7 +126,7 @@ fn externally_deleted_file_buffer_survives_a_restart(cx: &mut TestAppContext) {
         true,
         text,
         |editor_tab| {
-            editor_tab.title = "deleted.txt".into();
+            editor_tab.title = crate::fulgur::ui::tabs::editor_tab::TabTitle::named("deleted.txt");
             editor_tab.set_original_content_from_str(text);
             editor_tab.modified = false;
         },
@@ -389,7 +389,7 @@ fn empty_untitled_tab_is_skipped(cx: &mut TestAppContext) {
         TabLocation::Untitled,
         true,
         "",
-        |editor_tab| assert!(editor_tab.title.starts_with(UNTITLED)),
+        |editor_tab| assert!(editor_tab.title.is_untitled()),
     );
     assert!(
         tabs.is_empty(),
@@ -406,7 +406,9 @@ fn empty_renamed_untitled_tab_is_persisted(cx: &mut TestAppContext) {
         TabLocation::Untitled,
         true,
         "",
-        |editor_tab| editor_tab.title = "Scratch".into(),
+        |editor_tab| {
+            editor_tab.title = crate::fulgur::ui::tabs::editor_tab::TabTitle::named("Scratch");
+        },
     );
     assert_eq!(tabs.len(), 1, "a renamed tab must survive even when empty");
     assert_eq!(tabs[0].title, "Scratch");

@@ -1,11 +1,13 @@
 use super::{
-    encoding::{decode_text_file, large_file_notice},
-    remote_ssh_task::{SshTaskContext, spawn_ssh_task},
+    encoding::decode_text_file,
+    notices::large_file_notice,
+    remote_ssh_task::{SshTaskContext, SshTaskKind, spawn_ssh_task},
     remote_types::{
         PendingRemoteOpenOutcome, RemoteBrowseResult, RemoteFileResult, RemoteOpenResult,
-        RemoteOpenTaskParams, RemoteReloadGuard, SSH_CONNECTION_TIMEOUT_LABEL,
+        RemoteOpenTaskParams, RemoteReloadGuard,
     },
 };
+use crate::fulgur::i18n::ts;
 use crate::fulgur::ui::tabs::{
     editor_tab::{LARGE_FILE_THRESHOLD_BYTES, TabLocation},
     tab::TabId,
@@ -21,7 +23,6 @@ use crate::fulgur::{
     window_manager::WindowManager,
 };
 use futures::channel::mpsc::UnboundedSender;
-use gpui_kit::SharedString;
 use gpui_kit::component::{WindowExt, notification::NotificationType};
 use parking_lot::Mutex;
 use std::sync::{
@@ -107,8 +108,8 @@ impl Fulgur {
             return false;
         };
         let file_name = spec.file_name();
-        let message = format!("File '{file_name}' is already open in another window");
-        window.push_notification((NotificationType::Info, SharedString::from(message)), cx);
+        let message = ts!("notification.file.already_open_elsewhere", name = file_name);
+        window.push_notification((NotificationType::Info, message), cx);
         log::debug!(
             "Remote file {}:{} is already open in window {existing_window_id:?}",
             spec.host,
@@ -259,9 +260,7 @@ impl Fulgur {
         window.push_notification(
             (
                 NotificationType::Warning,
-                gpui_kit::SharedString::from(
-                    "This file has not loaded yet, so it was not saved. Loading it now.",
-                ),
+                ts!("notification.remote.not_loaded_yet"),
             ),
             cx,
         );
@@ -371,10 +370,14 @@ impl Fulgur {
             }
             RemotePathKind::Missing => {
                 let fallback_directory = closest_existing_remote_directory(session, &path)?;
-                let notice = Some(format!(
-                    "Remote path '{}' was not found. Showing closest existing directory '{}'.",
-                    spec.path, fallback_directory
-                ));
+                let notice = Some(
+                    ts!(
+                        "notification.remote.missing_path",
+                        path = spec.path,
+                        directory = fallback_directory
+                    )
+                    .to_string(),
+                );
                 Self::build_remote_browse_result(session, spec, &fallback_directory, notice)
             }
         }
@@ -465,9 +468,7 @@ impl Fulgur {
             cx,
             SshTaskContext {
                 spec,
-                progress_prefix: "Connecting to ",
-                operation: "open",
-                timeout_label: SSH_CONNECTION_TIMEOUT_LABEL,
+                kind: SshTaskKind::Open,
                 cancel_callback,
             },
             move |session, spec, _cancelled| {

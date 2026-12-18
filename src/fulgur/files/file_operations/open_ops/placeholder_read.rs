@@ -1,6 +1,8 @@
-use super::super::{DecodedContents, binary_file_notice};
+use super::super::DecodedContents;
+use super::super::notices::{
+    FileAction, binary_file_notice, notice_file_name, read_failure_notice,
+};
 use super::open_core::{FileReadOutcome, read_and_classify_file};
-use super::{notice_file_name, read_failure_notice};
 use crate::fulgur::{
     Fulgur,
     languages::supported_languages::SupportedLanguage,
@@ -93,7 +95,7 @@ impl Fulgur {
             }
             FileReadOutcome::Binary => {
                 log::warn!("Closing restored tab {}: file looks binary", path.display());
-                let notice = binary_file_notice("restore", &notice_file_name(path));
+                let notice = binary_file_notice(FileAction::Restore, &notice_file_name(path));
                 self.drop_unloadable_placeholder(
                     tab_id,
                     (NotificationType::Warning, notice),
@@ -106,7 +108,7 @@ impl Fulgur {
                     "Closing restored tab {}: cannot read file: {error}",
                     path.display()
                 );
-                let notice = read_failure_notice("restore", path, &error);
+                let notice = read_failure_notice(FileAction::Restore, path, &error);
                 self.drop_unloadable_placeholder(
                     tab_id,
                     (NotificationType::Error, notice),
@@ -174,7 +176,7 @@ impl Fulgur {
     fn drop_unloadable_placeholder(
         &mut self,
         tab_id: TabId,
-        notice: (NotificationType, String),
+        notice: (NotificationType, SharedString),
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
@@ -185,6 +187,6 @@ impl Fulgur {
             self.save_state_async(cx, window);
         }
         let (kind, text) = notice;
-        window.push_notification((kind, SharedString::from(text)), cx);
+        window.push_notification((kind, text), cx);
     }
 }

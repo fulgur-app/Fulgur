@@ -1,6 +1,7 @@
 //! One-row text field shared by the search and replace inputs.
 
 use super::SearchBar;
+use crate::fulgur::i18n::ts;
 use crate::fulgur::ui::components_utils::{
     CORNERS_SIZE, LINE_HEIGHT, SEARCH_BAR_HEIGHT, TEXT_SIZE,
 };
@@ -10,9 +11,42 @@ use gpui_kit::component::{
 };
 use gpui_kit::{
     App, AppContext, ClipboardItem, Context, Empty, Entity, InteractiveElement, IntoElement,
-    MouseButton, ParentElement, Role, Styled, TestSupportExt, Window, div,
+    MouseButton, ParentElement, Role, SharedString, Styled, TestSupportExt, Window, div,
 };
 use std::rc::Rc;
+
+/// Get the placeholders of the search and replace fields
+///
+/// ### Returns
+/// - `(SharedString, SharedString)`: The search field's, then the replace field's, in
+///   the active language
+pub(super) fn field_placeholders() -> (SharedString, SharedString) {
+    (
+        ts!("search.search_placeholder"),
+        ts!("search.replace_placeholder"),
+    )
+}
+
+/// Show a placeholder in a search bar field, leaving the field alone when it already does
+///
+/// ### Arguments
+/// - `state`: The state of the field
+/// - `placeholder`: The text to show while the field is empty
+/// - `window`: The window context
+/// - `cx`: The application context
+pub(super) fn set_field_placeholder(
+    state: &Entity<TextareaState>,
+    placeholder: SharedString,
+    window: &mut Window,
+    cx: &mut App,
+) {
+    if state.read(cx).presentation().placeholder() == &placeholder {
+        return;
+    }
+    state.update(cx, |state, cx| {
+        state.set_placeholder(placeholder, window, cx);
+    });
+}
 
 /// Create the state of a one-row search bar field
 ///
@@ -24,7 +58,7 @@ use std::rc::Rc;
 /// ### Returns
 /// - `Entity<TextareaState>`: The state of the field
 pub(super) fn new_field(
-    placeholder: &'static str,
+    placeholder: SharedString,
     window: &mut Window,
     cx: &mut Context<SearchBar>,
 ) -> Entity<TextareaState> {

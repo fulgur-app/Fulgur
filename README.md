@@ -64,11 +64,18 @@ Fulgur edits at several places at once. Every cursor types, deletes, indents and
 | Add a cursor on the line below | `Cmd` + `Alt` + `Down` | `Ctrl` + `Alt` + `Down` | `Shift` + `Alt` + `Down` |
 | Add a cursor where you click | `Alt` + click | `Alt` + click | `Alt` + click |
 | Select a rectangular block | `Shift` + `Alt` + drag | `Shift` + `Alt` + drag | `Shift` + `Alt` + drag |
+| Select the word, then add its next occurrence | `Cmd` + `D` | `Ctrl` + `D` | `Ctrl` + `D` |
+| Select all occurrences | `Cmd` + `Shift` + `L` | `Ctrl` + `Shift` + `L` | `Ctrl` + `Shift` + `L` |
+| Split the selection into lines (a cursor at each line end) | `Shift` + `Alt` + `I` | `Shift` + `Alt` + `I` | `Shift` + `Alt` + `I` |
 | Collapse back to one cursor | `Esc` | `Esc` | `Esc` |
 
-`Add Cursor Above` and `Add Cursor Below` are also in the **Edit** menu and in the command palette
-under **Edit**. Multiple cursors need a multi-line editor, so they are unavailable in single-line
-fields such as the search bar.
+Occurrences match case-sensitively, and only as whole words when the selection is a whole word (as it
+is after growing a cursor with `Cmd`/`Ctrl` + `D`). The status bar shows how many cursors or
+selections are active when there is more than one.
+
+All these commands are also in the **Edit** menu and in the command palette under **Edit**.
+Multiple cursors need a multi-line editor, so they are unavailable in single-line fields such as the
+search bar.
 
 ## Screenshots
 

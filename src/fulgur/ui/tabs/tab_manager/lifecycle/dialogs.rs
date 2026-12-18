@@ -1,4 +1,4 @@
-use crate::fulgur::Fulgur;
+use crate::fulgur::{Fulgur, i18n::ts};
 use gpui_kit::component::WindowExt;
 use gpui_kit::{Context, ParentElement, Styled, Window, WindowId, div, px};
 
@@ -22,7 +22,11 @@ impl Fulgur {
             let entity_ok = entity.clone();
             let on_confirm_clone = on_confirm.clone();
             modal
-                .title(div().text_size(px(16.)).child("Unsaved changes"))
+                .title(
+                    div()
+                        .text_size(px(16.))
+                        .child(ts!("dialog.unsaved_changes.title")),
+                )
                 .keyboard(true)
                 .show_cancel(true)
                 .on_ok(move |_, window, cx| {
@@ -39,9 +43,9 @@ impl Fulgur {
                 })
                 .on_cancel(move |_, _window, _cx| true)
                 .child(
-                    div().text_size(px(14.)).child(
-                        "Are you sure you want to close this tab? Your changes will be lost.",
-                    ),
+                    div()
+                        .text_size(px(14.))
+                        .child(ts!("dialog.unsaved_changes.body")),
                 )
                 .close_button(false)
         });

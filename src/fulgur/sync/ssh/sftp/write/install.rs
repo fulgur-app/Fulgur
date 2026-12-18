@@ -1,7 +1,7 @@
 use super::attributes::{DestAttributes, FileOwner};
 use super::ops::RemoteReplaceOps;
 use super::swap::replace_with_temp;
-use crate::fulgur::sync::ssh::error::SshError;
+use crate::fulgur::sync::ssh::error::{SftpProblem, SshError};
 use crate::fulgur::sync::ssh::session::SshSession;
 use ssh2::{OpenFlags, OpenType};
 use std::io::Write;
@@ -67,9 +67,12 @@ pub(super) fn replace_destination(
                 .sftp
                 .write_truncating(dest_path, data, dest_mode)
                 .map_err(|write_err| {
-                    SshError::SftpError(format!(
-                        "Cannot create temp file {tmp_str}: {create_err}; direct write to {resolved} failed: {write_err}"
-                    ))
+                    SshError::SftpError(SftpProblem::TempAndDirectWrite {
+                        temp_path: tmp_str.clone(),
+                        temp_error: create_err.to_string(),
+                        path: resolved.to_string(),
+                        error: write_err,
+                    })
                 });
         }
     };
@@ -77,9 +80,10 @@ pub(super) fn replace_destination(
     if let Err(e) = tmp.write_all(data) {
         drop(tmp);
         let _ = session.sftp.unlink(tmp_path);
-        return Err(SshError::SftpError(format!(
-            "Write error on {tmp_str}: {e}"
-        )));
+        return Err(SshError::SftpError(SftpProblem::Write {
+            path: tmp_str,
+            error: e.to_string(),
+        }));
     }
     drop(tmp);
 
@@ -91,7 +95,12 @@ pub(super) fn replace_destination(
         data,
         dest_attributes,
     )
-    .map_err(|e| SshError::SftpError(format!("Cannot replace {resolved}: {e}")))
+    .map_err(|e| {
+        SshError::SftpError(SftpProblem::Replace {
+            path: resolved.to_string(),
+            error: e,
+        })
+    })
 }
 
 /// Give a fully written temp file the destination's attributes, then move it over the destination.

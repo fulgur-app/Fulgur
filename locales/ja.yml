@@ -1,0 +1,919 @@
+# Japanese translation of `en.yml`, the source of truth for every key.
+#
+# Japanese has no plural forms: plural keys hold `other` only. Quotes use 「...」.
+_version: 1
+
+search:
+  no_matches: "一致なし"
+  match_position: "%{current} / %{total}"
+  match_count:
+    other: "%{count} 件"
+  search_placeholder: "検索"
+  replace_placeholder: "置換"
+  match_case: "大文字と小文字を区別"
+  match_whole_word: "単語単位"
+  previous: "前へ"
+  next: "次へ"
+  replace: "置換"
+  replace_all: "すべて置換"
+
+settings:
+  tab_title: "設定"
+  editor:
+    title: "エディタ"
+    font:
+      title: "フォント"
+      family:
+        title: "フォントファミリー"
+        description: "エディタのフォントファミリーを選択します。"
+      size:
+        title: "フォントサイズ"
+        description: "エディタのフォントサイズを調整します (8-24)。"
+    indentation:
+      title: "インデント"
+      tab_size:
+        title: "タブ幅"
+        description: "インデント 1 段あたりのスペース数です。新しいタブに適用されます。"
+      use_spaces:
+        title: "タブの代わりにスペースを使用"
+        description: "Tab キーを押したときにタブ文字ではなくスペースを挿入します。新しいタブに適用されます。"
+      indent_guides:
+        title: "インデントガイドを表示"
+        description: "インデントの階層を示す縦線を表示します。"
+      smart_indent:
+        title: "スマートインデント"
+        description: "新しい行で現在のインデントを保ち、開き区切り文字の後では 1 段深くします。"
+      auto_close_pairs:
+        title: "括弧を自動で閉じる"
+        description: "入力中に対応する括弧や引用符を言語ごとのルールで挿入します。"
+    display:
+      title: "表示"
+      line_numbers:
+        title: "行番号を表示"
+        description: "エディタの左端に行番号を表示します。"
+      soft_wrap:
+        title: "折り返し"
+        description: "長い行を横スクロールせずに次の行へ折り返します。"
+      whitespaces:
+        title: "空白文字を表示"
+        description: "エディタに空白文字 (スペースとタブ) を表示します。"
+      highlight_colors:
+        title: "カラーコードを強調"
+        description: "エディタ内の 16 進カラーコード (#RGB と #RRGGBB) に色付きの背景を表示します。"
+      cursor_blink:
+        title: "カーソルの点滅"
+        description: "テキストカーソルを点滅させます。入力も移動もせずに %{seconds} 秒経つと、点滅をやめて表示されたままになります。"
+    markdown:
+      title: "Markdown"
+      preview_mode:
+        title: "プレビューモード"
+        description: "Markdown プレビューの表示方法です。"
+        dedicated_tab: "プレビュータブ"
+        panel: "プレビューパネル"
+      show_preview:
+        title: "プレビューを既定で表示"
+        description: "Markdown ファイルを開いたときにプレビューを表示します。"
+      remote_images:
+        title: "リモート画像を読み込む"
+        description: "プレビューがインターネットやローカルネットワーク上の画像を読み込めるようにします。IP アドレスや文書を開いた時刻が知られる可能性があります。"
+      show_toolbar:
+        title: "ツールバーを既定で表示"
+        description: "Markdown ファイルを開いたときにツールバーを表示します。"
+      limit_width:
+        title: "プレビューの幅を制限"
+        description: "プレビューの幅を 800px までにし、パネルの中央に配置します。"
+      frontmatter:
+        title: "フロントマターを表示"
+        description: "YAML フロントマターをコードブロックではなくメタデータの一覧として表示します。"
+    file_monitoring:
+      title: "ファイルの監視"
+      watch_files:
+        title: "ファイルを監視"
+        description: "ファイルの外部での変更を検出します。"
+  app:
+    title: "アプリケーション"
+    general:
+      title: "一般"
+      language:
+        title: "言語"
+        description: "ユーザーインターフェイスの言語です。「システム」は OS の設定に従います。"
+        system: "システム (%{name})"
+      confirm_exit:
+        title: "終了時に確認"
+        description: "アプリケーションを終了する前に確認ダイアログを表示します。"
+      persist_unsaved:
+        title: "未保存の変更を保持"
+        description: "再起動後に未保存の編集を復元します。オフの場合はファイルパスだけを保持し、無題のタブは破棄します。"
+      system_notifications:
+        title: "システム通知"
+        description: "同期やファイルの受信などのバックグラウンドのイベントを、システムの通知センターにも表示します。"
+      debug_mode:
+        title: "デバッグモード"
+        description: "デバッグモードを有効にし、ログにより多くの情報を出力します。"
+      tab_color_style:
+        title: "タブの色の表示"
+        description: "タブのカラータグの表示方法です: タイトルの文字色、または点。"
+        text_color: "タイトルに色を付ける"
+        dot: "色付きの点"
+      title_bar_style:
+        title: "タイトルバーのスタイル"
+        description: "タブバーの上に独立したタイトルバーを置くか、タブをタイトルバーに統合します。"
+        classic: "独立したタイトルバー"
+        unified: "タイトルバーにタブを表示"
+      portable_mode:
+        title: "ポータブルモード"
+        description: "設定、セッション、同期用の秘密情報はこのフォルダに保存されます。同期用の秘密情報は暗号化されていません (%{file}): ドライブを安全に保管し、紛失した場合は別のデバイスからこのデバイスを無効にしてください。"
+    remote:
+      title: "リモート"
+      history:
+        title: "リモート URL の履歴"
+        description: "「リモートファイルを開く」ダイアログで開いた直近 %{max} 件の URL です。"
+        clear: "履歴を消去"
+    sync:
+      title: "同期"
+      master_switch:
+        title: "共有を有効にする"
+        description: "同期全体のスイッチです。オフの場合、Fulgurant インスタンスへの接続はすべて無効になります。"
+      add_instance: "Fulgurant インスタンスを追加"
+      profiles:
+        title: "Fulgurant インスタンス"
+        empty: "サーバーが設定されていません。下の「Fulgurant インスタンスを追加」をクリックして最初のサーバーを追加してください。"
+        edit: "編集"
+        column:
+          name: "名前"
+          version: "バージョン"
+          url: "URL"
+          status: "状態"
+          activate: "有効化"
+        warning:
+          update_fulgur: "このサーバーには Fulgur v%{required} 以降が必要です (現在は v%{current})。Fulgur を更新してください。"
+          update_fulgurant: "このサーバーは Fulgurant v%{current} を実行していますが、Fulgur は v%{required} 以降で最もよく動作します。Fulgurant を更新してください。"
+          update_legacy_fulgurant: "このサーバーは古い Fulgurant (0.7.0 より前) を実行しています。Fulgur は v%{required} 以降で最もよく動作します。Fulgurant を更新してください。"
+  themes:
+    title: "テーマ"
+    user: "ユーザーテーマ"
+    default: "標準テーマ"
+    user_theme: "%{name} (作者: %{author})"
+    default_theme: "%{name} (作者: %{author}、標準)"
+    delete: "テーマ %{name} を削除"
+
+menu:
+  app:
+    about: "Fulgur について"
+    check_updates: "アップデートを確認"
+    update_available: "アップデートがあります"
+    settings: "設定"
+    select_theme: "テーマを選択"
+    get_themes: "テーマを探す..."
+    quit: "終了"
+  file:
+    title: "ファイル"
+    new: "新規"
+    new_window: "新規ウインドウ"
+    open: "開く..."
+    open_path: "パスから開く..."
+    open_remote: "リモートファイルを開く..."
+    recent_files: "最近使ったファイル"
+    no_recent_files: "最近使ったファイルはありません"
+    clear_recent_files: "最近使ったファイルを消去"
+    save: "保存"
+    save_as: "名前を付けて保存..."
+    print: "プリント..."
+    close_file: "ファイルを閉じる"
+    close_all_files: "すべてのファイルを閉じる"
+    close_window: "ウインドウを閉じる"
+  edit:
+    title: "編集"
+    undo: "取り消す"
+    redo: "やり直す"
+    cut: "カット"
+    copy: "コピー"
+    paste: "ペースト"
+    add_cursor_above: "上にカーソルを追加"
+    add_cursor_below: "下にカーソルを追加"
+    add_next_occurrence: "次の一致箇所を追加"
+    select_all_occurrences: "すべての一致箇所を選択"
+    split_selection_into_lines: "選択範囲を行ごとに分割"
+    find: "検索"
+    find_and_replace: "検索と置換"
+  folding:
+    title: "折りたたみ"
+    toggle: "折りたたみを切り替え"
+    fold_all: "すべて折りたたむ"
+    unfold_all: "すべて展開"
+    fold_level: "レベル %{level} で折りたたむ"
+  view:
+    title: "表示"
+    command_palette: "コマンドパレット"
+    color_picker: "カラーピッカー"
+    view_log: "ログを表示"
+    open_config_folder: "設定フォルダを開く"
+  go:
+    title: "移動"
+    next_tab: "次のタブ"
+    previous_tab: "前のタブ"
+    jump_to_line: "指定行へ移動"
+  # Dock menu (macOS) and jump list (Windows)
+  system:
+    new_tab: "新規タブ"
+    new_tab_description: "新しいタブを開きます"
+    new_window_description: "新しいウインドウを開きます"
+    open_tabs: "開いているタブ"
+
+palette:
+  placeholder: "コマンドを入力..."
+  footer:
+    navigate: "上/下キーで移動"
+    run: "Enter で実行"
+    close: "Esc で閉じる"
+  group:
+    file: "ファイル"
+    edit: "編集"
+    search: "検索"
+    view: "表示"
+    tabs: "タブ"
+    application: "アプリケーション"
+  # `keywords` are comma-separated search synonyms, never displayed.
+  command:
+    new_file:
+      label: "新規ファイル"
+      keywords: "作成, 空, ドキュメント, 無題"
+    new_window:
+      label: "新規ウインドウ"
+      keywords: "作成, 分割"
+    open_file:
+      label: "ファイルを開く..."
+      keywords: "読み込み, 参照, インポート"
+    open_from_path:
+      label: "パスから開く..."
+      keywords: "読み込み, 場所, ディレクトリ, フォルダ"
+    open_remote_file:
+      label: "リモートファイルを開く..."
+      keywords: "ssh, sftp, サーバー, ホスト"
+    save_file:
+      label: "保存"
+      keywords: "書き込み, 保管, 保持"
+    save_file_as:
+      label: "名前を付けて保存..."
+      keywords: "書き込み, コピー, 複製, 名前の変更"
+    print_file:
+      label: "プリント..."
+      keywords: "印刷, 紙, pdf"
+    share_file:
+      label: "ファイルを共有..."
+      keywords: "送信, 同期, デバイス, 暗号化"
+    close_file:
+      label: "ファイルを閉じる"
+      keywords: "タブを閉じる, 破棄"
+    close_all_files:
+      label: "すべてのファイルを閉じる"
+      keywords: "破棄, すべて"
+    close_window:
+      label: "ウインドウを閉じる"
+      keywords: "破棄, 閉じる"
+    clear_recent_files:
+      label: "最近使ったファイルを消去"
+      keywords: "履歴, 忘れる, 削除"
+    clear_remote_history:
+      label: "リモート URL の履歴を消去"
+      keywords: "ssh, sftp, サーバー, 忘れる, 削除"
+    quit:
+      label: "Fulgur を終了"
+      keywords: "終了, アプリケーションを閉じる"
+    add_cursor_above:
+      label: "上にカーソルを追加"
+      keywords: "マルチカーソル, 複数カーソル, 列, 上"
+    add_cursor_below:
+      label: "下にカーソルを追加"
+      keywords: "マルチカーソル, 複数カーソル, 列, 下"
+    add_next_occurrence:
+      label: "次の一致箇所を追加"
+      keywords: "マルチカーソル, 一致, 検索, 単語, 複製"
+    select_all_occurrences:
+      label: "すべての一致箇所を選択"
+      keywords: "マルチカーソル, 一致, 検索, すべて, 単語"
+    split_selection_into_lines:
+      label: "選択範囲を行ごとに分割"
+      keywords: "マルチカーソル, 行末, 列, カーソル"
+    toggle_fold:
+      label: "折りたたみを切り替え"
+      keywords: "コードの折りたたみ, 折りたたむ, 展開, ブロック"
+    fold_all:
+      label: "すべて折りたたむ"
+      keywords: "コードの折りたたみ, 折りたたむ, アウトライン"
+    unfold_all:
+      label: "すべて展開"
+      keywords: "コードの折りたたみ, 展開, 表示"
+    fold_at_level:
+      label: "レベル %{level} で折りたたむ"
+      keywords: "コードの折りたたみ, 折りたたむ, 深さ, 入れ子"
+    convert_line_endings_to_lf:
+      label: "改行コードを LF に変換"
+      keywords: "eol, 改行, unix, linux, macos"
+    convert_line_endings_to_crlf:
+      label: "改行コードを CRLF に変換"
+      keywords: "eol, 改行, windows, キャリッジリターン"
+    find_in_file:
+      label: "ファイル内を検索"
+      keywords: "検索, 探す, grep"
+    find_and_replace:
+      label: "検索と置換"
+      keywords: "検索, 置き換え, 入れ替え"
+    jump_to_line:
+      label: "指定行へ移動..."
+      keywords: "goto, 移動, 行番号"
+    select_language:
+      label: "言語モードを選択..."
+      keywords: "構文, ハイライト, 文法, モード"
+    toggle_markdown_preview:
+      label: "Markdown プレビューを切り替え"
+      keywords: "md, レンダリング, html"
+    toggle_markdown_toolbar:
+      label: "Markdown ツールバーを切り替え"
+      keywords: "md, 書式, 太字, 斜体"
+    toggle_csv_view:
+      label: "CSV テーブル表示を切り替え"
+      keywords: "スプレッドシート, 表, 列, グリッド"
+    toggle_log_view:
+      label: "ログ表示を切り替え"
+      keywords: "tail, 追従, トレース"
+    toggle_color_picker:
+      label: "カラーピッカーを切り替え"
+      keywords: "色, hex, rgb, スウォッチ"
+    view_log:
+      label: "ログを表示"
+      keywords: "ログ, ロガー, デバッグ, 診断, トラブルシューティング"
+    open_config_folder:
+      label: "設定フォルダを開く"
+      keywords: "設定, データ, 状態, ディレクトリ, 表示, finder, explorer"
+    select_theme:
+      label: "テーマを選択..."
+      keywords: "配色, 外観, ダーク, ライト"
+    get_more_themes:
+      label: "テーマを探す..."
+      keywords: "ダウンロード, リポジトリ, インストール"
+    next_tab:
+      label: "次のタブ"
+      keywords: "進む, 右, 切り替え"
+    previous_tab:
+      label: "前のタブ"
+      keywords: "戻る, 左, 切り替え"
+    rename_active_tab:
+      label: "タブ名を変更..."
+      keywords: "タイトル, ラベル"
+    duplicate_active_tab:
+      label: "タブを複製"
+      keywords: "クローン, コピー"
+    copy_active_tab_path:
+      label: "ファイルパスをコピー"
+      keywords: "クリップボード, 場所, ファイル名"
+    show_active_tab_in_file_manager:
+      label: "ファイルマネージャで表示"
+      keywords: "表示, finder, explorer, フォルダ"
+    close_tabs_to_left:
+      label: "左側のタブを閉じる"
+      keywords: "前, 破棄"
+    close_tabs_to_right:
+      label: "右側のタブを閉じる"
+      keywords: "後, 破棄"
+    close_other_tabs:
+      label: "ほかのタブを閉じる"
+      keywords: "破棄, これだけ残す"
+    open_settings:
+      label: "設定を開く"
+      keywords: "環境設定, オプション, 構成"
+    check_for_updates:
+      label: "アップデートを確認"
+      keywords: "更新, バージョン, リリース"
+    about:
+      label: "Fulgur について"
+      keywords: "バージョン, クレジット, ライセンス"
+
+# Button labels shared by several dialogs and sheets
+common:
+  cancel: "キャンセル"
+  ok: "OK"
+  open: "開く"
+  delete: "削除"
+  save: "保存"
+  continue: "続ける"
+  close: "閉じる"
+
+dialog:
+  about:
+    version: "バージョン %{version}"
+  external_link:
+    title: "外部リンクを開きますか?"
+    body: "このリンクは Web アドレスではなく、システム上の別のアプリケーションに渡されます。文書を信頼できる場合にのみ開いてください。"
+  delete_theme:
+    title: "テーマを削除"
+    question: "テーマ「%{name}」を削除しますか?"
+    warning: "ファイルは完全に削除されます。この操作は取り消せません。"
+  replace_theme:
+    title: "テーマを置き換え"
+    confirm: "置き換え"
+    exists: "「%{file}」という名前のテーマファイルはすでに存在します。"
+    warning: "置き換えると、編集内容を含む現在の内容は破棄されます。"
+  jump_to_line:
+    title: "指定行へ移動..."
+    placeholder: "行番号、または 行:文字"
+    confirm: "移動"
+  rename_tab:
+    title: "タブ名を変更..."
+    placeholder: "タブ名"
+    confirm: "名前を変更"
+  unsaved_changes:
+    title: "未保存の変更"
+    body: "このタブを閉じてもよろしいですか? 変更内容は失われます。"
+  quit:
+    title: "Fulgur を終了"
+    body: "Fulgur を終了してもよろしいですか?"
+  large_file_close:
+    title: "未保存の大きなファイル"
+    too_large: "「%{file}」は大きすぎるため、Fulgur の終了時にメモリに保持できません。"
+    warning: "今すぐディスクに保存しないと、未保存の変更は失われます。"
+    discard: "破棄"
+  file_conflict:
+    title: "ファイルが外部で変更されました"
+    modified: "ファイル「%{file}」が外部で変更されました。"
+    question: "このファイルには未保存の変更があります。ファイルの変更内容を読み込みますか?"
+    load_from_file: "ファイルから読み込む"
+    keep_local: "ローカルの変更を保持"
+  file_already_open:
+    title: "ファイルはすでに開いています"
+    body: "ファイル「%{file}」は未保存のローカルの変更がある状態ですでに開いています。"
+    question: "保持するバージョンを選んでください。"
+    reload: "ディスクから再読み込み"
+  save_conflict:
+    title:
+      local: "ディスク上のファイルが変更されています"
+      remote_changed: "サーバー上のファイルが変更されています"
+      remote_unknown: "サーバー上にファイルが存在します"
+    explanation:
+      local: "ファイル「%{file}」は最後に読み込みまたは保存した後に別のプログラムによって変更されたため、保存されませんでした。"
+      remote_changed: "ファイル「%{file}」は最後に読み込みまたは保存した後に %{host} 上で変更されたため、保存されませんでした。"
+      remote_unknown: "「%{file}」への変更は以前のセッションから復元されたもので、その後 %{host} 上でファイルが変更された可能性があるため、保存されませんでした。"
+    question:
+      local: "あなたのバージョンで上書きしますか? それともディスク上のバージョンを読み込み、未保存の変更を破棄しますか?"
+      remote: "あなたのバージョンで上書きしますか? それともサーバー上のバージョンを読み込み、未保存の変更を破棄しますか?"
+    load_from_server: "サーバーから読み込む"
+    overwrite: "上書き"
+  lossy_save:
+    title:
+      unrepresentable: "この文字コードでは保存できません"
+      lossy_decode: "置換された文字を保存しますか?"
+    explanation:
+      unrepresentable: "このファイルには %{encoding} で表現できない文字が含まれています。"
+      lossy_decode: "このファイルの一部のバイトはデコードできず、開いたときに � に置き換えられました。"
+    question:
+      unrepresentable: "代わりに UTF-8 で保存しますか? ファイルの文字コードが変わります。"
+      lossy_decode: "それでも UTF-8 で保存しますか? 保存されたファイルには元のバイトではなく置換文字が残ります。"
+    confirm: "UTF-8 で保存"
+  open_path:
+    title: "パスからファイルを開く..."
+    placeholder: "ファイルのパスを入力..."
+  open_remote:
+    title: "リモートファイルを開く..."
+    placeholder: "ssh://user@host/path/to/file"
+    history: "最近使ったリモート URL"
+    forget: "履歴から削除"
+  remote_browser:
+    title: "リモートファイルを参照..."
+    placeholder: "リモートのパスを入力..."
+  file_browser:
+    parent_folder: "親フォルダ"
+  ssh:
+    login_title: "%{target} への SSH ログイン"
+    username_placeholder: "ユーザー名"
+    password_placeholder: "パスワード"
+    key_file_placeholder: "秘密鍵ファイル (任意)"
+    key_preferred_hint: "鍵ファイルを指定すると、パスワードの代わりにそれが使用されます。"
+    key_only_hint: "このサーバーは鍵認証のみを受け付けます。"
+    browse_key: "参照..."
+    select_key: "秘密鍵を選択"
+    connect: "接続"
+    submit: "送信"
+    passphrase:
+      title: "SSH 鍵のロックを解除"
+      prompt: "%{target} としてログインするため、%{key} のパスフレーズを入力してください。"
+      placeholder: "パスフレーズ"
+      skip: "鍵をスキップ"
+      unlock: "ロック解除"
+    unknown_host:
+      title: "不明な SSH ホスト"
+      host: "ホスト: %{endpoint}"
+      fingerprint: "SHA-256 フィンガープリント:"
+      reject: "拒否"
+      trust: "信頼して接続"
+  csv_edit:
+    header_title: "列見出しを編集"
+    cell_title: "セルを編集"
+
+sheet:
+  select_language:
+    title: "言語モードを選択"
+  select_theme:
+    title: "テーマを選択"
+    dark: "ダークテーマ"
+    light: "ライトテーマ"
+    add: "新しいテーマを追加..."
+    file_prompt: "テーマを選択"
+  share:
+    title: "共有先..."
+    confirm: "共有"
+    loading: "デバイスを読み込んでいます..."
+    unreachable: "このプロファイルに接続できませんでした: %{error}"
+    no_devices: "利用できるデバイスはありません。"
+    no_url: "(URL なし)"
+    expires: "有効期限: %{date}"
+    trust_key: "新しい鍵を信頼"
+    key:
+      upgraded: "鍵が耐量子暗号に更新されました: 信頼済み %{trusted}、サーバーの現在の報告 %{reported}。信頼する前に、そのデバイスに表示されているフィンガープリントと比較してください。"
+      changed: "鍵が変更されました: 信頼済み %{trusted}、サーバーの現在の報告 %{reported}。信頼する前に、そのデバイスに表示されているフィンガープリントと比較してください。"
+      fingerprint: "鍵のフィンガープリント: %{fingerprint}"
+      missing: "このデバイスの公開鍵はありません"
+  edit_profile:
+    add_title: "Fulgurant インスタンスを追加"
+    edit_title: "Fulgurant インスタンスを編集"
+    test_connection: "接続をテスト"
+    field:
+      name: "名前"
+      activate: "このサーバーを有効にする"
+      server_url: "サーバー URL"
+      email: "メール"
+      device_key: "デバイスキー"
+      remove_key: "保存されているキーを削除"
+      fingerprint: "暗号鍵のフィンガープリント"
+      deduplication: "重複排除"
+    placeholder:
+      name: "サーバー名"
+      server_url: "https://example.com"
+      email: "you@example.com"
+      device_key: "デバイスキー"
+      keep_key: "保存されているキーを使うには空のままにします"
+    device_key_hint: "デバイスキーはシステムのキーチェーンに保存されます。置き換えるには新しいキーを入力してください。"
+    fingerprint_hint: "共有時、ほかのデバイスにはこのデバイスのフィンガープリントとしてこの値が表示されます。相手側の表示と異なる場合は、新しい鍵を信頼しないでください。"
+    insecure_http:
+      title: "安全でない HTTP 接続"
+      warning: "サーバー URL「%{url}」は HTTP を使用しているため、通信中に認証情報が漏れる可能性があります。"
+      test_question: "このサーバーへの接続をテストしてもよろしいですか?"
+      save_question: "このサーバーの保存を続けてもよろしいですか?"
+    delete:
+      title: "サーバーを削除"
+      named: "「%{name}」を削除しますか?"
+      unnamed: "このサーバーを削除しますか?"
+      warning: "この操作は取り消せません。"
+
+title_bar:
+  menu: "メニュー"
+  minimize: "最小化"
+  maximize: "最大化"
+  restore: "元のサイズに戻す"
+  close_window: "ウインドウを閉じる"
+
+tab:
+  untitled: "無題"
+  untitled_numbered: "無題 %{number}"
+  preview: "プレビュー"
+  preview_of: "プレビュー - %{title}"
+
+tab_bar:
+  new_tab: "新規タブ"
+  open_file: "ファイルを開く (+Shift でパスから開く)"
+  save_file: "ファイルを保存 (+Shift で名前を付けて保存)"
+  close_named: "%{title} を閉じる"
+  remote_badge: "R"
+  tooltip:
+    size: "サイズ: %{size}"
+    shared_by: "共有元: %{device}"
+    shared_on: "共有日: %{date}"
+    last_modified: "最終更新: %{date}"
+    unknown_device: "不明なデバイス"
+  menu:
+    copy_path: "パスをコピー"
+    duplicate: "タブを複製"
+    rename: "タブ名を変更..."
+    send_to: "送る..."
+    send_to_window: "ウインドウ %{name}"
+    color_tag: "カラータグ"
+    no_color: "なし"
+    close: "タブを閉じる"
+    close_left: "左側のタブを閉じる"
+    close_right: "右側のタブを閉じる"
+    close_all: "すべてのタブを閉じる"
+    close_others: "ほかのタブをすべて閉じる"
+
+# Shared by the tab and editor context menus
+context_menu:
+  reveal_in_finder: "Finder に表示"
+  reveal_in_explorer: "エクスプローラーで表示"
+  reveal_in_file_manager: "ファイルマネージャで表示"
+  select_all: "すべてを選択"
+
+color_tag:
+  red: "赤"
+  red_light: "明るい赤"
+  green: "緑"
+  green_light: "明るい緑"
+  blue: "青"
+  blue_light: "明るい青"
+  yellow: "黄"
+  yellow_light: "明るい黄"
+  magenta: "マゼンタ"
+  magenta_light: "明るいマゼンタ"
+  cyan: "シアン"
+  cyan_light: "明るいシアン"
+  accent: "アクセント"
+  primary: "プライマリ"
+
+status_bar:
+  position: "%{line} 行、%{column} 列"
+  position_cursors:
+    other: "%{line} 行、%{column} 列 (カーソル %{count} 個)"
+  position_selections:
+    other: "%{line} 行、%{column} 列 (選択範囲 %{count} 個)"
+  not_loaded: "未読み込み"
+  read_only: "読み取り専用"
+  select_language: "言語モードを選択"
+  preview: "プレビュー"
+  toolbar: "ツールバー"
+  table: "テーブル"
+  log: "ログ"
+  follow: "追従"
+  color: "色"
+  convert_line_endings: "改行コードを %{style} に変換"
+  sync:
+    connected: "同期: 接続済み、共有を開く"
+    connecting: "同期: 接続中、共有を開く"
+    disconnected: "同期: 切断、共有を開く"
+    profile_row: "%{name}:"
+
+markdown_toolbar:
+  bold: "太字"
+  italic: "斜体"
+  strikethrough: "取り消し線"
+  link: "リンク"
+  heading: "見出し %{level}"
+  list: "箇条書き"
+  numbered_list: "番号付きリスト"
+  task_list: "タスクリスト"
+  quote: "引用"
+  separator: "区切り線"
+  code: "コード"
+  code_block: "コードブロック"
+  image_or_file: "画像またはファイル"
+  table: "表"
+
+csv_toolbar:
+  add_row_above: "上に行を追加"
+  add_row_below: "下に行を追加"
+  delete_row: "行を削除"
+  add_column_before: "前に列を追加"
+  add_column_after: "後に列を追加"
+  delete_column: "列を削除"
+
+color_picker:
+  toggle_highlighting: "カラーコードの強調を切り替え"
+
+notification:
+  config_folder_failed: "設定フォルダを開けませんでした。"
+  multi_selection_capped: "%{total} 件の一致箇所のうち、最初の %{max} 件を選択しました"
+  save_named_failed: "「%{name}」を保存できませんでした: %{error}"
+  file:
+    fallback_name: "ファイル"
+    already_open_editable: "このファイルはすでに開いており、編集可能なままです"
+    already_open_elsewhere: "ファイル「%{name}」はすでに別のウインドウで開いています"
+    large: "大きなファイル「%{name}」を開いています。しばらくお待ちください..."
+    binary:
+      open: "「%{name}」を開けません: バイナリファイルのようです"
+      reload: "「%{name}」を再読み込みできません: バイナリファイルのようです"
+      restore: "「%{name}」を復元できません: バイナリファイルのようです"
+    read_failed:
+      open: "「%{name}」を開けません: %{error}"
+      reload: "「%{name}」を再読み込みできません: %{error}"
+      restore: "「%{name}」を復元できません: %{error}"
+    dropped_no_files: "ドロップした項目に開けるファイルがありません"
+    dropped_skipped:
+      other: "ファイルではない %{count} 個のドロップ項目を無視しました"
+    updated_externally: "ファイル %{name} が外部で更新されました"
+    deleted_externally: "ファイル「%{name}」が外部で削除されました"
+    renamed: "ファイル名が変更されました: %{from} → %{to}"
+    read_only_save: "このファイルは読み取り専用です。コピーを書き出すには「名前を付けて保存」を使用してください。"
+    save_as_over_unsaved: "「%{name}」として保存できません: 別のタブで未保存の変更がある状態で開いています。先にそのタブを保存するか閉じてください。"
+    print_prepare_failed: "プリントの準備に失敗しました: %{error}"
+    print_dialog_failed: "プリントダイアログを開けませんでした: %{error}"
+  remote:
+    connecting: "%{endpoint} に接続しています"
+    saving: "%{endpoint} に保存しています"
+    connection_timed_out: "SSH 接続がタイムアウトしました (%{seconds} 秒)"
+    save_timed_out: "SSH での保存がタイムアウトしました (%{seconds} 秒)"
+    worker_stopped: "SSH ワーカーが予期せず停止しました"
+    open_recent_failed: "最近使ったリモートファイルを開けませんでした: %{error}"
+    not_loaded_yet: "このファイルはまだ読み込まれていないため、保存されませんでした。今から読み込みます。"
+    no_longer_a_file: "復元したリモートタブのパスはもうファイルではありません"
+    reload_skipped: "読み込み中にタブが変更されたため、リモートの再読み込みをスキップしました。ローカルの編集は保持されています"
+    missing_path: "リモートパス「%{path}」が見つかりませんでした。存在する最も近いディレクトリ「%{directory}」を表示しています。"
+    save_failed: "保存に失敗しました: %{error}"
+  close_save_failed:
+    quit: "アプリケーションの状態を保存できませんでした: %{error}。強制終了するには、もう一度終了してください。"
+    window: "アプリケーションの状態を保存できませんでした: %{error}。強制的に閉じるには、もう一度閉じてください。"
+  markdown_link:
+    network_share: "ネットワーク共有へのリンクはプレビューからは開きません: %{path}"
+    missing_file: "「%{path}」を開けません: ファイルが存在しません"
+  csv:
+    malformed_rows:
+      other: "不正な形式の CSV 行 %{count} 行を解析できませんでした。データの損失を防ぐため、元のテキストを表示しています。"
+  log_view:
+    log_file_missing: "アプリケーションのログファイルが見つかりませんでした。"
+    unsupported_encoding: "%{encoding} のファイルではログ表示を利用できません。"
+    unsaved_changes: "ログ表示に切り替える前に、変更を保存するか破棄してください。"
+  update:
+    none_found: "アップデートはありません"
+    check_failed: "アップデートを確認できませんでした: %{error}"
+    available: "Fulgur の新しいバージョンがあります: %{version}"
+    download: "ダウンロード"
+  open_path:
+    empty: "ファイルのパスを入力してください"
+    missing: "パスが存在しません: %{path}"
+    not_a_file: "パスはファイルではありません: %{path}"
+  ssh:
+    username_required: "ユーザー名は必須です"
+    passphrase_required: "パスフレーズは必須です"
+    password_or_key_required: "パスワードを入力するか、鍵ファイルを選択してください"
+    key_required: "鍵ファイルを選択してください"
+  remote_browser:
+    missing_user: "リモートパスを参照できません: SSH ユーザーがありません"
+    choose_path: "リモートのパスを選択してください"
+    worker_stopped: "リモートブラウザのワーカーが停止しました。ダイアログを開き直してください。"
+  theme:
+    delete_failed: "テーマ「%{name}」を削除できませんでした: %{error}"
+    invalid_file_type: "ファイルの種類が無効です。JSON のテーマファイルを選択してください。"
+    invalid_path: "テーマファイルのパスが無効です。"
+    read_failed: "テーマ「%{name}」を読み込めませんでした: %{error}"
+    invalid_theme: "「%{name}」は有効なテーマファイルではありません: %{error}"
+    already_installed: "テーマ「%{name}」はすでにインストールされています。"
+    added: "テーマ「%{name}」を追加しました!"
+    add_failed: "テーマを追加できませんでした: %{error}"
+    directory_failed: "テーマフォルダにアクセスできませんでした: %{error}"
+  profile:
+    url_required_for_test: "接続をテストするにはサーバー URL を入力してください。"
+    url_malformed: "サーバー URL が有効な URL ではありません。"
+    url_unsupported_scheme: "サーバー URL は http:// または https:// で始まる必要があります。"
+    url_missing_host: "サーバー URL にはホスト名が必要です。"
+    url_query_or_fragment: "サーバー URL にクエリ (?) やフラグメント (#) は使えません。"
+    invalid_email: "メールアドレスが無効です。"
+    empty_name: "サーバー名は空にできません。"
+    duplicate_name: "この名前はすでに別のサーバーで使われています。"
+    save_device_key_failed: "デバイスキーを保存できませんでした: %{error}"
+    save_failed: "プロファイルを保存できませんでした: %{error}"
+    delete_failed: "サーバーを削除できませんでした: %{error}"
+    limit_reached: "Fulgurant インスタンスの上限 (%{max} 個) に達しました。"
+    disconnected: "%{name}: 切断されました"
+    key_init_failed: "暗号鍵を初期化できませんでした。影響を受けたサーバーは、再接続するか Fulgur を再起動するまで切断されたままになります。エラー: %{details}"
+  share:
+    no_active_profile: "有効な同期プロファイルがありません。「設定」の「同期」でプロファイルを有効にしてください。"
+    no_device_selected: "共有するデバイスを 1 つ以上選択してください。"
+    untrusted_keys: "%{names} とは共有されませんでした: 信頼した後に鍵が変更されています。先に新しい鍵を確認して信頼してください。"
+    no_devices: "共有できるデバイスがありません。デバイスの一覧が読み込まれるのを待ってから、もう一度お試しください。"
+    in_progress: "%{name} を共有しています..."
+    rejected: "%{name}: 共有ファイルをダウンロードできませんでした (%{error})。再試行はしません。"
+    received:
+      from_on: "新しいファイルを受信しました: %{source} からの %{name} (共有日 %{date})"
+      from: "新しいファイルを受信しました: %{source} からの %{name}"
+      unknown_source_on: "新しいファイルを受信しました: 不明なデバイスからの %{name} (共有日 %{date})"
+      unknown_source: "新しいファイルを受信しました: 不明なデバイスからの %{name}"
+    key_unavailable: "%{name}: キーチェーンで暗号鍵を利用できないため、共有ファイルを受信できません。Fulgur が自動的に再試行します。"
+    key_load_failed: "%{name}: キーチェーンから暗号鍵を読み込めなかったため、共有ファイルを受信できません。Fulgur が自動的に再試行します。"
+    quarantined:
+      other: "%{name}: %{attempts} 回試行しましたが、共有ファイル %{count} 個を復号できませんでした。別のデバイス向けに暗号化された可能性があるため、再試行はしません。"
+    content_rejected:
+      other: "%{name}: 内容が破損している、有効なテキストではない、またはこのデバイスが受け付けるサイズを超えているため、共有ファイル %{count} 個を開けませんでした。再試行はしません。"
+    decrypt_failed:
+      other: "%{name}: 共有ファイル %{count} 個の復号に失敗しました。Fulgur が自動的に再試行します。"
+    summary:
+      shared: "ファイルを共有しました:"
+      failed: "ファイルを共有できませんでした:"
+      profile_line: "%{name}: %{summary}"
+      no_devices: "デバイスが選択されていません"
+      all_succeeded_until: "%{total}/%{total} 件成功 (%{expiration} まで)"
+      all_failed: "0/%{total} 件失敗 (%{error})"
+      partial: "%{succeeded}/%{total} 件成功、%{failed} 件失敗 (%{error})"
+      aborted: "中止 (%{error})"
+      unknown_profile: "(不明)"
+      internal_error: "内部エラー"
+  window:
+    restore_failed: "ウインドウ %{number} を復元できなかったため、そのタブは失われました: %{error}"
+    open_failed: "ウインドウを開けませんでした: %{error}"
+    new_failed: "新しいウインドウを開けませんでした: %{error}"
+  settings:
+    save_failed: "設定を保存できませんでした: %{error}"
+    unlocatable: "設定が見つかりませんでした: %{error}。既定の設定を使用しています。"
+    load_failed: "設定を読み込めませんでした: %{error}。"
+    restored_backup: "最新のバックアップを復元しました。"
+    using_defaults: "既定の設定を使用しています。"
+    kept_as: "使用できないファイルは「%{path}」として保持しました。"
+    kept_as_restore_unsaved: "使用できないファイルは「%{path}」として保持しました。復元した設定を保存できなかったため (%{error})、保持するには終了前にいずれかの設定を変更してください。"
+    not_set_aside: "退避できなかったため (%{error})、次に設定を変更したときに置き換えられます。"
+  state:
+    session_save_failed: "セッションの状態を保存できませんでした: Fulgur がクラッシュした場合、最後に保存に成功した後に変更された未保存のバッファは失われます。%{error}"
+    remote_history_save_failed: "リモートファイルの履歴を保存できませんでした。%{error}"
+    device_keys_save_failed: "共有デバイスの信頼済みの鍵を保存できませんでした: 再起動後は、最初に確認したときに改めて信頼されます。%{error}"
+    recovered: "Fulgur は再びセッションの状態を保存できるようになりました。"
+    recovery_unavailable: "セッションの復元を利用できません。Fulgur を閉じると、開いているタブと未保存のバッファは失われます。%{error}"
+  sync:
+    testing: "%{name} への接続をテストしています..."
+    reachable: "%{name}: サーバーに到達できます"
+    ping_failed: "%{name}: ping に失敗しました: %{error}"
+    connecting: "%{name} に接続しています..."
+    connected: "%{name}: %{device} として接続しました"
+    connection_failed: "%{name}: 接続に失敗しました: %{error}。"
+    connection_failed_retrying: "%{name}: 接続に失敗しました: %{error}。バックグラウンドで再試行しています。"
+    fulgur_too_old: "%{name}: このサーバーには Fulgur v%{required} 以降が必要です (現在は v%{current})。Fulgur を更新してください。"
+    fulgurant_too_old: "%{name}: Fulgur は Fulgurant v%{recommended} 以降で最もよく動作します (このサーバーは v%{current})。Fulgurant を更新してください。"
+    key_save_failed: "生成した暗号鍵を保存できませんでした: %{error}"
+
+markdown_preview:
+  copy_as_markdown: "Markdown としてコピー"
+  copy_as_csv: "CSV としてコピー"
+
+insert_button:
+  insert_at_cursor: "カーソル位置に挿入"
+
+content_area:
+  editor: "エディタ"
+  drop_files_to_open: "ファイルをドロップして開く"
+
+sync_status:
+  connected: "接続済み"
+  connecting: "接続中"
+  disconnected: "切断"
+  inactive: "無効"
+  error: "エラー"
+
+error:
+  sync:
+    authentication_failed: "認証に失敗しました"
+    bad_request: "不正なリクエスト"
+    compression_failed: "圧縮に失敗しました"
+    connection_failed: "同期サーバーに接続できません"
+    content_missing: "内容がありません"
+    content_too_large_server: "ファイルが大きすぎるため共有できません (サーバーが拒否しました)"
+    content_too_large: "ファイルが大きすぎるため共有できません (%{size} KB、上限 %{max} KB)"
+    content_too_compressible: "ファイルの繰り返しが多すぎるため共有できません (%{size} KB): 圧縮率が高すぎて、受信側は %{max} KB までしか受け付けません"
+    device_ids_missing: "デバイス ID がありません"
+    device_key_missing: "キーがありません"
+    email_missing: "メールアドレスがありません"
+    encryption_failed: "暗号化に失敗しました"
+    file_name_missing: "ファイル名がありません"
+    host_not_found: "ホストが見つかりません"
+    invalid_public_key: "デバイスの公開鍵が無効です: %{device}"
+    keychain_unavailable: "キーチェーンからデバイスキーを読み取れません: %{error}"
+    missing_encryption_key: "暗号鍵がありません"
+    missing_expiration_date: "有効期限がありません"
+    missing_public_key: "デバイスの公開鍵がありません: %{device}"
+    server_error: "サーバーエラー (HTTP %{code})"
+    server_too_old: "サーバーが古すぎます: Fulgurant %{required} 以降が必要です"
+    server_url_missing: "サーバー URL がありません"
+    share_too_large: "共有ファイルがダウンロードの上限 %{limit} KB を超えています"
+    timeout: "タイムアウト: %{error}"
+  ssh:
+    invalid_url: "リモート URL が無効です: %{error}"
+    connection_failed: "接続に失敗しました: %{error}"
+    host_key_mismatch: "%{endpoint} のホスト鍵が一致しません。中間者攻撃の可能性があります。~/.ssh/known_hosts を確認または更新してください。"
+    authentication_failed: "認証に失敗しました: SSH エージェントの ID、鍵、パスワードのいずれも受け付けられませんでした。"
+    login_cancelled: "SSH ログインをキャンセルしました。"
+    cancelled: "リモート操作をキャンセルしました。"
+    sftp: "SFTP エラー: %{error}"
+    ssh_dir_creation_failed: "I/O エラー: ~/.ssh を作成できませんでした: %{error}"
+    url_problem:
+      empty: "URL を空にすることはできません"
+      empty_host: "ホストを空にすることはできません"
+      empty_port: "ポートを空にすることはできません"
+      unclosed_ipv6_bracket: "IPv6 アドレスの「[」が閉じられていません"
+      invalid_port: "ポートが無効です: %{port}"
+      invalid_ipv6_suffix: "IPv6 ホストの後の文字列が無効です: %{suffix}"
+    connection_problem:
+      resolve: "%{endpoint} を名前解決できません: %{error}"
+      no_addresses: "%{endpoint} のアドレスが見つかりません"
+      no_host_key: "サーバーがホスト鍵を提示しませんでした"
+      host_key_rejected: "%{endpoint} のホスト鍵を拒否しました"
+      unrecognized_host_key: "サーバーのホスト鍵が認識できる SSH の形式ではありません"
+      known_hosts_open: "known_hosts を開けませんでした: %{error}"
+      known_hosts_read: "known_hosts を読み込めませんでした: %{error}"
+      known_hosts_write: "known_hosts に書き込めませんでした: %{error}"
+      auth_request: "SSH 認証リクエストに失敗しました: %{error}"
+      home_unresolved: "SSH の信頼情報を保存するホームディレクトリを特定できません。HOME を設定してから再試行してください。"
+      home_unresolved_windows: "SSH の信頼情報を保存するホームディレクトリを特定できません。USERPROFILE または HOMEDRIVE/HOMEPATH を設定してから再試行してください。"
+      home_not_absolute: "特定したホームディレクトリが絶対パスではないため、SSH の信頼情報の保存に使用できません。"
+    sftp_problem:
+      resolve_home: "リモートのホームディレクトリを特定できません: %{error}"
+      home_not_utf8: "リモートのホームディレクトリ %{path} は有効な UTF-8 ではありません"
+      inspect: "%{path} を調べられません: %{error}"
+      list_directory: "ディレクトリ %{path} の一覧を取得できません: %{error}"
+      open: "%{path} を開けません: %{error}"
+      read: "%{path} の読み込みエラー: %{error}"
+      not_regular_file: "%{path} を開けません: 通常のファイルではありません (デバイス、FIFO、またはソケット)"
+      too_large: "%{path} を開けません: リモートファイルの上限 %{limit} MiB を超えています"
+      write: "%{path} の書き込みエラー: %{error}"
+      temp_and_direct_write: "一時ファイル %{temp_path} を作成できません: %{temp_error}。%{path} への直接の書き込みにも失敗しました: %{error}"
+      replace: "%{path} を置き換えられません: %{error}"

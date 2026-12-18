@@ -4,6 +4,7 @@ use gpui_kit::{
     prelude::FluentBuilder, px,
 };
 
+use crate::fulgur::i18n::ts;
 use crate::fulgur::ui::icons::CustomIcon;
 
 use super::RemotePathBrowser;
@@ -45,7 +46,11 @@ impl Render for BrowserDialogTitle {
         h_flex()
             .w_full()
             .items_center()
-            .child(div().text_size(px(16.)).child("Browse remote files..."))
+            .child(
+                div()
+                    .text_size(px(16.))
+                    .child(ts!("dialog.remote_browser.title")),
+            )
             .when(is_loading, |this| {
                 this.child(
                     div()

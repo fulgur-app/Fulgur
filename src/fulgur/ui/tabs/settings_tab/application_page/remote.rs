@@ -1,4 +1,4 @@
-use crate::fulgur::{Fulgur, state::MAX_REMOTE_HISTORY_ENTRIES};
+use crate::fulgur::{Fulgur, i18n::ts, state::MAX_REMOTE_HISTORY_ENTRIES};
 use gpui_kit::component::{
     Disableable, Sizable,
     button::Button,
@@ -12,13 +12,14 @@ use gpui_kit::{App, IntoElement};
 /// - `SettingItem`: The row with its clear button, disabled while the history is empty
 pub(super) fn remote_history_item() -> SettingItem {
     SettingItem::new(
-        "Remote URL History",
+        ts!("settings.app.remote.history.title"),
         SettingField::render(|_options, _window, cx: &mut App| {
             render_clear_remote_history_button(cx)
         }),
     )
-    .description(format!(
-        "The last {MAX_REMOTE_HISTORY_ENTRIES} URLs opened from the Open Remote File dialog."
+    .description(ts!(
+        "settings.app.remote.history.description",
+        max = MAX_REMOTE_HISTORY_ENTRIES
     ))
 }
 
@@ -31,7 +32,7 @@ pub(super) fn remote_history_item() -> SettingItem {
 /// - `impl IntoElement`: The clear button, disabled while the history is empty
 fn render_clear_remote_history_button(cx: &App) -> impl IntoElement + use<> {
     Button::new("clear-remote-history")
-        .label("Clear History")
+        .label(ts!("settings.app.remote.history.clear"))
         .outline()
         .small()
         .disabled(Fulgur::shared_state(cx).remote_history.is_empty())

@@ -1,10 +1,11 @@
+use crate::fulgur::i18n::ts;
+use gpui_kit::SharedString;
 mod monitor;
 mod prompter;
 mod resolve_user;
 
 use super::remote_types::{
-    PromptWaitFlags, SSH_USER_PROMPT_TIMEOUT_SECS, format_remote_endpoint_label,
-    wait_for_host_key_decision,
+    PromptWaitFlags, SSH_USER_PROMPT_TIMEOUT_SECS, wait_for_host_key_decision,
 };
 use crate::fulgur::{
     Fulgur,
@@ -14,7 +15,7 @@ use crate::fulgur::{
         credentials::SshCredKey,
         pool::{SessionAttempt, retry_once_on_reused_session},
         session::{HostKeyRequest, SshSession},
-        url::RemoteSpec,
+        url::{EndpointPort, RemoteSpec, format_ssh_endpoint},
     },
     ui::notifications::progress::{CancelCallback, start_progress},
 };
@@ -26,16 +27,64 @@ use std::sync::{
     atomic::{AtomicBool, Ordering},
 };
 
+/// Remote operation run by an SSH task.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum SshTaskKind {
+    Open,
+    Save,
+}
+
+impl SshTaskKind {
+    /// Label of the progress notification shown while the operation runs.
+    ///
+    /// ### Arguments
+    /// - `endpoint`: The `user@host:port` the operation connects to
+    ///
+    /// ### Returns
+    /// - `SharedString`: The label, in the active language
+    fn progress_label(self, endpoint: &str) -> SharedString {
+        match self {
+            Self::Open => ts!("notification.remote.connecting", endpoint = endpoint),
+            Self::Save => ts!("notification.remote.saving", endpoint = endpoint),
+        }
+    }
+
+    /// Message published when a host-key or credential prompt goes unanswered.
+    ///
+    /// ### Returns
+    /// - `String`: The message, in the active language
+    fn timeout_message(self) -> String {
+        match self {
+            Self::Open => ts!(
+                "notification.remote.connection_timed_out",
+                seconds = SSH_USER_PROMPT_TIMEOUT_SECS
+            ),
+            Self::Save => ts!(
+                "notification.remote.save_timed_out",
+                seconds = SSH_USER_PROMPT_TIMEOUT_SECS
+            ),
+        }
+        .to_string()
+    }
+
+    /// Operation named in the logs, which stay in English.
+    ///
+    /// ### Returns
+    /// - `&'static str`: `"open"` or `"save"`
+    fn log_name(self) -> &'static str {
+        match self {
+            Self::Open => "open",
+            Self::Save => "save",
+        }
+    }
+}
+
 /// Connection inputs and presentation labels shared by every remote SSH operation.
 pub(super) struct SshTaskContext {
     /// Remote location; `user` must already be resolved.
     pub spec: RemoteSpec,
-    /// Verb prefix of the progress label, ending with a space, e.g. `"Connecting to "`.
-    pub progress_prefix: &'static str,
-    /// Operation named in the logs, e.g. `"open"`.
-    pub operation: &'static str,
-    /// Label of the message shown when a prompt goes unanswered, e.g. `SSH_CONNECTION_TIMEOUT_LABEL`.
-    pub timeout_label: &'static str,
+    /// The operation, which sets the progress, timeout and log texts.
+    pub kind: SshTaskKind,
     pub cancel_callback: Option<CancelCallback>,
 }
 
@@ -69,9 +118,7 @@ pub(super) fn spawn_ssh_task<Work, Payload>(
 {
     let SshTaskContext {
         spec,
-        progress_prefix,
-        operation,
-        timeout_label,
+        kind,
         cancel_callback,
     } = context;
     let ssh_session_cache = Arc::clone(&Fulgur::shared_state(cx).ssh_session_cache);
@@ -85,19 +132,15 @@ pub(super) fn spawn_ssh_task<Work, Payload>(
     let finished_for_thread = Arc::clone(&finished);
     let prompt_timed_out_for_thread = Arc::new(AtomicBool::new(false));
 
-    let timeout_message_for_thread = format!("{timeout_label} ({SSH_USER_PROMPT_TIMEOUT_SECS} s)");
+    let timeout_message_for_thread = kind.timeout_message();
 
     let user = spec.user.clone().unwrap_or_default();
     let credential_key = SshCredKey::new(spec.host.clone(), spec.port, user.clone());
-    let progress_label =
-        format_remote_endpoint_label(progress_prefix, &spec.host, spec.port, &user);
-    let log_label = format!(
-        "Remote {operation} of {} on {}",
-        spec.path,
-        format_remote_endpoint_label("", &spec.host, spec.port, &user)
-    );
+    let endpoint = format_ssh_endpoint(&user, &spec.host, spec.port, EndpointPort::Always);
+    let progress_label = kind.progress_label(&endpoint);
+    let log_label = format!("Remote {} of {} on {endpoint}", kind.log_name(), spec.path);
     let log_label_for_thread = log_label.clone();
-    let progress = start_progress(window, cx, progress_label.into(), cancel_callback);
+    let progress = start_progress(window, cx, progress_label, cancel_callback);
     let cancel_flag = progress.cancel_flag();
     let cancel_flag_for_thread = Arc::clone(&cancel_flag);
 

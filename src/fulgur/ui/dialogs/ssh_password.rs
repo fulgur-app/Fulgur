@@ -1,7 +1,7 @@
 use std::path::PathBuf;
 use std::sync::mpsc::Sender;
 
-use crate::fulgur::ui::dialogs::initial_focus::OpenAlertDialogWithFocus;
+use crate::fulgur::i18n::ts;
 use gpui_kit::component::{
     ActiveTheme, WindowExt,
     button::{Button, ButtonVariant, ButtonVariants},
@@ -12,8 +12,8 @@ use gpui_kit::component::{
     v_flex,
 };
 use gpui_kit::{
-    App, AppContext, Context, Entity, Focusable, ParentElement, PathPromptOptions, SharedString,
-    Styled, Window, div, px,
+    App, AppContext, Context, Entity, ParentElement, PathPromptOptions, SharedString, Styled,
+    Window, div, px,
 };
 use ropey::Rope;
 use zeroize::Zeroizing;
@@ -23,6 +23,7 @@ use crate::fulgur::{
     sync::ssh::{
         auth::{CredentialRequest, CredentialRequestKind, LoginAnswer},
         session::{expand_tilde, home_dir},
+        url::{EndpointPort, format_ssh_endpoint},
     },
     ui::dialogs::ssh_challenge::SshChallenge,
 };
@@ -43,7 +44,12 @@ impl Fulgur {
         cx: &mut Context<Self>,
         request: CredentialRequest,
     ) -> DialogId {
-        let target = format_login_target(&request.user, &request.host, request.port);
+        let target = format_ssh_endpoint(
+            &request.user,
+            &request.host,
+            request.port,
+            EndpointPort::UnlessDefault,
+        );
         match request.kind {
             CredentialRequestKind::Passphrase {
                 key_path,
@@ -97,28 +103,23 @@ impl Fulgur {
         error: Option<String>,
         answer_tx: Sender<LoginAnswer>,
     ) -> DialogId {
-        let title: SharedString = format!("SSH login for {target}").into();
+        let title = ts!("dialog.ssh.login_title", target = target);
         let error: Option<SharedString> = error.map(SharedString::from);
-        let hint: SharedString = if password_allowed {
-            "When a key file is set, it is used instead of the password.".into()
+        let hint = if password_allowed {
+            ts!("dialog.ssh.key_preferred_hint")
         } else {
-            "This server only accepts key authentication.".into()
+            ts!("dialog.ssh.key_only_hint")
         };
         let password_input = cx.new(|cx| {
             InputState::new(window, cx)
-                .placeholder("Password")
+                .placeholder(ts!("dialog.ssh.password_placeholder"))
                 .masked(true)
         });
-        let key_input =
-            cx.new(|cx| InputState::new(window, cx).placeholder("Private key file (optional)"));
-        let initial_input = if password_allowed {
-            &password_input
-        } else {
-            &key_input
-        };
-        let initial_focus = initial_input.read(cx).focus_handle(cx);
+        let key_input = cx.new(|cx| {
+            InputState::new(window, cx).placeholder(ts!("dialog.ssh.key_file_placeholder"))
+        });
 
-        window.open_alert_dialog_with_focus(initial_focus, cx, move |modal, _window, cx| {
+        window.open_alert_dialog(cx, move |modal, _window, cx| {
             let password_input_ok = password_input.clone();
             let key_input_ok = key_input.clone();
             let key_input_browse = key_input.clone();
@@ -145,7 +146,7 @@ impl Fulgur {
                         .child(div().flex_1().child(Input::new(&key_input)))
                         .child(
                             Button::new("ssh-login-browse-key")
-                                .label("Browse...")
+                                .label(ts!("dialog.ssh.browse_key"))
                                 .with_variant(ButtonVariant::Secondary)
                                 .on_click(move |_, window, cx| {
                                     browse_for_key_file(&key_input_browse, window, cx);
@@ -165,9 +166,9 @@ impl Fulgur {
                 .button_props(
                     DialogButtonProps::default()
                         .show_cancel(true)
-                        .cancel_text("Cancel")
+                        .cancel_text(ts!("common.cancel"))
                         .cancel_variant(ButtonVariant::Secondary)
-                        .ok_text("Connect")
+                        .ok_text(ts!("dialog.ssh.connect"))
                         .ok_variant(ButtonVariant::Primary),
                 )
                 .close_button(false)
@@ -178,14 +179,11 @@ impl Fulgur {
                         let password = read_secret(password_input_ok.read(cx).text());
                         if password.is_empty() {
                             let message = if password_allowed {
-                                "Enter a password or choose a key file"
+                                ts!("notification.ssh.password_or_key_required")
                             } else {
-                                "Choose a key file"
+                                ts!("notification.ssh.key_required")
                             };
-                            window.push_notification(
-                                (NotificationType::Error, SharedString::from(message)),
-                                cx,
-                            );
+                            window.push_notification((NotificationType::Error, message), cx);
                             return false;
                         }
                         LoginAnswer::Password(password)
@@ -214,7 +212,7 @@ fn browse_for_key_file(key_input: &Entity<InputState>, window: &mut Window, cx: 
         files: true,
         directories: false,
         multiple: false,
-        prompt: Some("Select private key".into()),
+        prompt: Some(ts!("dialog.ssh.select_key")),
     });
     let key_input = key_input.clone();
     window
@@ -283,28 +281,11 @@ pub(super) fn read_secret(text: &Rope) -> Zeroizing<String> {
     secret
 }
 
-/// Format the `user@host[:port]` label used by SSH credential dialogs.
-///
-/// ### Arguments
-/// - `user`: Remote username
-/// - `host`: Remote hostname
-/// - `port`: SSH port, omitted when it is the default 22
-///
-/// ### Returns
-/// - `String`: The formatted label
-pub(super) fn format_login_target(user: &str, host: &str, port: u16) -> String {
-    if port == 22 {
-        format!("{user}@{host}")
-    } else {
-        format!("{user}@{host}:{port}")
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use ropey::Rope;
 
-    use super::{format_login_target, read_secret};
+    use super::read_secret;
 
     #[test]
     fn read_secret_joins_every_rope_chunk() {
@@ -320,17 +301,5 @@ mod tests {
     #[test]
     fn read_secret_of_empty_rope_is_empty() {
         assert_eq!(read_secret(&Rope::new()).as_str(), "");
-    }
-
-    #[test]
-    fn format_login_target_omits_default_port() {
-        assert_eq!(
-            format_login_target("alice", "example.com", 22),
-            "alice@example.com"
-        );
-        assert_eq!(
-            format_login_target("alice", "example.com", 2222),
-            "alice@example.com:2222"
-        );
     }
 }

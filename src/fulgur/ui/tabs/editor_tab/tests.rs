@@ -1,5 +1,5 @@
 use super::{
-    EditorTab, FromDuplicateParams, FromFileParams, TabLocation, TabTransferData,
+    EditorTab, FromDuplicateParams, FromFileParams, TabLocation, TabTitle, TabTransferData,
     content_fingerprint_from_str,
 };
 use crate::fulgur::files::line_ending::LineEnding;
@@ -11,8 +11,7 @@ use crate::fulgur::ui::tabs::tab::TabId;
 use crate::test_support::open_test_window;
 use gpui_kit::component::table::TableDelegate;
 use gpui_kit::{
-    AppContext, Context, IntoElement, Pixels, Render, SharedString, TestAppContext, Window,
-    WindowOptions, div,
+    AppContext, Context, IntoElement, Pixels, Render, TestAppContext, Window, WindowOptions, div,
 };
 use std::cell::RefCell;
 use std::path::PathBuf;
@@ -40,7 +39,7 @@ fn temp_test_path(file_name: &str) -> PathBuf {
 
 fn make_transfer_data() -> TabTransferData {
     TabTransferData {
-        title: SharedString::from("transfer.rs"),
+        title: TabTitle::named("transfer.rs"),
         content: "fn main() {}".to_string(),
         location: TabLocation::Local(std::path::PathBuf::from("/tmp/transfer.rs")),
         modified: false,
@@ -75,9 +74,9 @@ fn test_editor_tab_new_construction(cx: &mut TestAppContext) {
     let settings = EditorSettings::new();
 
     open_test_window(cx, WindowOptions::default(), move |window, cx| {
-        let tab = EditorTab::new(TabId(7), "Scratch", window, cx, &settings);
+        let tab = EditorTab::new(TabId(7), TabTitle::named("Scratch"), window, cx, &settings);
         assert_eq!(tab.id, TabId(7));
-        assert_eq!(tab.title, SharedString::from("Scratch"));
+        assert_eq!(tab.title, TabTitle::named("Scratch"));
         assert!(tab.file_path().is_none());
         assert!(!tab.modified);
         assert_eq!(
@@ -119,14 +118,14 @@ fn test_editor_tab_from_share_construction(cx: &mut TestAppContext) {
         let tab = EditorTab::from_share(
             TabId(9),
             &contents,
-            "shared.rs".to_string(),
+            "shared.rs",
             origin.clone(),
             window,
             cx,
             &settings,
         );
         assert_eq!(tab.id, TabId(9));
-        assert_eq!(tab.title, SharedString::from("shared.rs"));
+        assert_eq!(tab.title, TabTitle::named("shared.rs"));
         assert!(tab.file_path().is_none());
         assert_eq!(tab.location.share_origin(), Some(&origin));
         assert!(tab.is_renameable());
@@ -167,7 +166,7 @@ fn test_editor_tab_from_file_construction(cx: &mut TestAppContext) {
     open_test_window(cx, WindowOptions::default(), move |window, cx| {
         let tab = EditorTab::from_file(params, window, cx, &settings);
         assert_eq!(tab.id, TabId(13));
-        assert_eq!(tab.title, SharedString::from("test_file.md"));
+        assert_eq!(tab.title, TabTitle::named("test_file.md"));
         assert_eq!(tab.file_path().cloned(), Some(path));
         assert!(tab.modified);
         assert_eq!(
@@ -233,7 +232,7 @@ fn test_editor_tab_from_duplicate_construction(cx: &mut TestAppContext) {
     let settings = EditorSettings::new();
     let params = FromDuplicateParams {
         id: TabId(22),
-        title: SharedString::from("copy.rs"),
+        title: TabTitle::named("copy.rs"),
         current_content: "let value = 42;".to_string(),
         encoding: "UTF-8".to_string(),
         line_ending: LineEnding::Lf,
@@ -244,7 +243,7 @@ fn test_editor_tab_from_duplicate_construction(cx: &mut TestAppContext) {
     open_test_window(cx, WindowOptions::default(), move |window, cx| {
         let tab = EditorTab::from_duplicate(params, window, cx, &settings);
         assert_eq!(tab.id, TabId(22));
-        assert_eq!(tab.title, SharedString::from("copy.rs"));
+        assert_eq!(tab.title, TabTitle::named("copy.rs"));
         assert!(tab.file_path().is_none());
         assert!(tab.modified);
         assert_eq!(
@@ -422,8 +421,8 @@ fn test_editor_tab_from_file_title_is_file_name_clean_and_dirty(cx: &mut TestApp
         let clean_tab = EditorTab::from_file(clean, window, cx, &settings);
         let dirty_tab = EditorTab::from_file(dirty, window, cx, &settings);
 
-        assert_eq!(clean_tab.title, SharedString::from("clean.md"));
-        assert_eq!(dirty_tab.title, SharedString::from("dirty.md"));
+        assert_eq!(clean_tab.title, TabTitle::named("clean.md"));
+        assert_eq!(dirty_tab.title, TabTitle::named("dirty.md"));
         assert!(dirty_tab.modified);
 
         cx.new(|_| EmptyView)
@@ -446,7 +445,7 @@ fn test_editor_tab_get_suggested_filename_of_modified_file(cx: &mut TestAppConte
 
     open_test_window(cx, WindowOptions::default(), move |window, cx| {
         let tab = EditorTab::from_file(params, window, cx, &settings);
-        assert_eq!(tab.title, SharedString::from("suggested_name.md"));
+        assert_eq!(tab.title, TabTitle::named("suggested_name.md"));
         assert_eq!(
             tab.get_suggested_filename(),
             Some("suggested_name.md".to_string())
@@ -484,11 +483,23 @@ fn test_share_file_name_uses_renamed_title_for_untitled_tab(cx: &mut TestAppCont
     let settings = EditorSettings::new();
 
     open_test_window(cx, WindowOptions::default(), move |window, cx| {
-        let renamed = EditorTab::new(TabId(53), "notes.md", window, cx, &settings);
+        let renamed = EditorTab::new(
+            TabId(53),
+            TabTitle::named("notes.md"),
+            window,
+            cx,
+            &settings,
+        );
         assert!(renamed.file_path().is_none());
         assert_eq!(renamed.share_file_name(), "notes.md");
 
-        let default_tab = EditorTab::new(TabId(54), "Untitled 2", window, cx, &settings);
+        let default_tab = EditorTab::new(
+            TabId(54),
+            TabTitle::Untitled(Some(2)),
+            window,
+            cx,
+            &settings,
+        );
         assert_eq!(default_tab.share_file_name(), "Untitled");
 
         cx.new(|_| EmptyView)
@@ -504,7 +515,7 @@ fn test_from_transfer_preserves_all_fields(cx: &mut TestAppContext) {
     open_test_window(cx, WindowOptions::default(), move |window, cx| {
         let tab = EditorTab::from_transfer(TabId(99), make_transfer_data(), window, cx, &settings);
         assert_eq!(tab.id, TabId(99));
-        assert_eq!(tab.title, SharedString::from("transfer.rs"));
+        assert_eq!(tab.title, TabTitle::named("transfer.rs"));
         assert_eq!(
             tab.file_path().cloned(),
             Some(std::path::PathBuf::from("/tmp/transfer.rs"))
@@ -546,7 +557,7 @@ fn test_from_transfer_untitled_no_file_metadata(cx: &mut TestAppContext) {
     cx.update(gpui_kit::init);
     let settings = EditorSettings::new();
     let data = TabTransferData {
-        title: SharedString::from("Untitled"),
+        title: TabTitle::Untitled(None),
         content: "scratch content".to_string(),
         location: TabLocation::Untitled,
         modified: false,
@@ -588,7 +599,7 @@ fn test_from_transfer_modified_state_preserved(cx: &mut TestAppContext) {
     cx.update(gpui_kit::init);
     let settings = EditorSettings::new();
     let data = TabTransferData {
-        title: SharedString::from("changed.md"),
+        title: TabTitle::named("changed.md"),
         content: "edited content".to_string(),
         location: TabLocation::Local(std::path::PathBuf::from("/tmp/changed.md")),
         modified: true,
@@ -633,7 +644,7 @@ fn test_from_transfer_preserves_language(cx: &mut TestAppContext) {
     cx.update(gpui_kit::init);
     let settings = EditorSettings::new();
     let data = TabTransferData {
-        title: SharedString::from("script.py"),
+        title: TabTitle::named("script.py"),
         content: "print('hello')".to_string(),
         location: TabLocation::Untitled,
         modified: false,
@@ -672,7 +683,7 @@ fn test_from_transfer_preserves_markdown_flags(cx: &mut TestAppContext) {
     cx.update(gpui_kit::init);
     let settings = EditorSettings::new();
     let data = TabTransferData {
-        title: SharedString::from("note.md"),
+        title: TabTitle::named("note.md"),
         content: "# Note".to_string(),
         location: TabLocation::Untitled,
         modified: false,
@@ -1034,7 +1045,7 @@ fn test_a_received_crlf_share_opens_in_buffer_form(cx: &mut TestAppContext) {
         let tab = EditorTab::from_share(
             TabId(22),
             "a\r\nb\r\n",
-            "shared.txt".to_string(),
+            "shared.txt",
             ShareOrigin {
                 source_device_name: None,
                 shared_at: None,

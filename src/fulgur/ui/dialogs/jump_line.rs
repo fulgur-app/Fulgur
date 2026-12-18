@@ -1,8 +1,9 @@
-use crate::fulgur::ui::dialogs::initial_focus::OpenAlertDialogWithFocus;
-use gpui_kit::component::{button::ButtonVariant, dialog::DialogButtonProps, input::Input};
-use gpui_kit::{Context, Focusable, ParentElement, Styled, Window, div, px};
+use gpui_kit::component::{
+    WindowExt, button::ButtonVariant, dialog::DialogButtonProps, input::Input,
+};
+use gpui_kit::{Context, ParentElement, Styled, Window, div, px};
 
-use crate::fulgur::{Fulgur, editor_tab};
+use crate::fulgur::{Fulgur, editor_tab, i18n::ts};
 
 impl Fulgur {
     /// Show the jump to line dialog
@@ -12,25 +13,29 @@ impl Fulgur {
     /// - `cx`: The application context
     pub fn show_jump_to_line_dialog(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.jump_to_line_input.update(cx, |input_state, cx| {
+            input_state.set_placeholder(ts!("dialog.jump_to_line.placeholder"), window, cx);
             input_state.set_value("", window, cx);
             cx.notify();
         });
         let jump_to_line_input = self.jump_to_line_input.clone();
         let entity = cx.entity().clone();
-        let initial_focus = jump_to_line_input.read(cx).focus_handle(cx);
-        window.open_alert_dialog_with_focus(initial_focus, cx, move |modal, _window, _cx| {
+        window.open_alert_dialog(cx, move |modal, _window, _cx| {
             let jump_to_line_input_clone = jump_to_line_input.clone();
             let entity_for_ok = entity.clone();
             let entity_for_cancel = entity.clone();
             modal
-                .title(div().text_size(px(16.)).child("Jump to line..."))
+                .title(
+                    div()
+                        .text_size(px(16.))
+                        .child(ts!("dialog.jump_to_line.title")),
+                )
                 .keyboard(true)
                 .button_props(
                     DialogButtonProps::default()
                         .show_cancel(true)
-                        .cancel_text("Cancel")
+                        .cancel_text(ts!("common.cancel"))
                         .cancel_variant(ButtonVariant::Secondary)
-                        .ok_text("Jump")
+                        .ok_text(ts!("dialog.jump_to_line.confirm"))
                         .ok_variant(ButtonVariant::Primary),
                 )
                 .close_button(false)

@@ -1,11 +1,11 @@
 // The minimize, maximize and close buttons of the unified layout on Windows and Linux
 
 use super::CustomTitleBar;
-use crate::fulgur::{Fulgur, ui::icons::CustomIcon};
+use crate::fulgur::{Fulgur, i18n::ts, ui::icons::CustomIcon};
 use gpui_kit::component::{ActiveTheme, Sizable, TITLE_BAR_HEIGHT, h_flex};
 use gpui_kit::{
     AnyElement, App, Context, Hsla, InteractiveElement, IntoElement, ParentElement, Role,
-    StatefulInteractiveElement, Styled, WeakEntity, Window, div,
+    SharedString, StatefulInteractiveElement, Styled, WeakEntity, Window, div,
 };
 
 /// Render the window control cluster sitting at the end of the unified row
@@ -73,13 +73,13 @@ impl Control {
     /// The name a screen reader announces for this button
     ///
     /// ### Returns
-    /// - `&'static str`: The accessible name of the button
-    fn label(self) -> &'static str {
+    /// - `SharedString`: The accessible name of the button, in the active language
+    fn label(self) -> SharedString {
         match self {
-            Self::Minimize => "Minimize",
-            Self::Maximize => "Maximize",
-            Self::Restore => "Restore",
-            Self::Close => "Close window",
+            Self::Minimize => ts!("title_bar.minimize"),
+            Self::Maximize => ts!("title_bar.maximize"),
+            Self::Restore => ts!("title_bar.restore"),
+            Self::Close => ts!("title_bar.close_window"),
         }
     }
 
@@ -198,6 +198,7 @@ fn render_control(
 #[cfg(test)]
 mod tests {
     use super::Control;
+    use gpui_kit::SharedString;
 
     #[test]
     fn every_control_has_a_distinct_accessible_name() {
@@ -207,7 +208,7 @@ mod tests {
             Control::Restore,
             Control::Close,
         ];
-        let labels: Vec<&str> = controls.iter().map(|control| control.label()).collect();
+        let labels: Vec<SharedString> = controls.iter().map(|control| control.label()).collect();
         assert!(labels.iter().all(|label| !label.is_empty()));
         for (index, label) in labels.iter().enumerate() {
             assert!(

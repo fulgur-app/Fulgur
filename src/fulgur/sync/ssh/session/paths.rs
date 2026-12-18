@@ -1,4 +1,4 @@
-use super::super::error::SshError;
+use super::super::error::{ConnectionProblem, SshError};
 use std::path::{Path, PathBuf};
 
 /// Return the platform-appropriate path to `~/.ssh/known_hosts`.
@@ -35,12 +35,12 @@ pub(super) fn global_known_hosts_paths() -> Vec<PathBuf> {
 ///
 /// ### Returns
 /// - `Ok(())`: Directory exists or was created successfully.
-/// - `Err(SshError::IoError)`: Directory could not be created.
+/// - `Err(SshError::SshDirCreationFailed)`: Directory could not be created.
 pub(super) fn ensure_ssh_dir() -> Result<(), SshError> {
     let ssh_dir = home_dir()?.join(".ssh");
     if !ssh_dir.exists() {
         std::fs::create_dir_all(&ssh_dir)
-            .map_err(|e| SshError::IoError(format!("Failed to create ~/.ssh: {e}")))?;
+            .map_err(|e| SshError::SshDirCreationFailed(e.to_string()))?;
         set_dir_permissions_700(&ssh_dir);
     }
     Ok(())
@@ -63,22 +63,12 @@ pub fn home_dir() -> Result<PathBuf, SshError> {
                 .and_then(|d| std::env::var("HOMEPATH").map(|p| format!("{d}{p}")))
         })
         .map(PathBuf::from)
-        .map_err(|_| {
-            SshError::ConnectionFailed(
-                "Cannot resolve the home directory for SSH trust storage. \
-                 Set USERPROFILE or HOMEDRIVE/HOMEPATH and retry."
-                    .to_string(),
-            )
-        })?;
+        .map_err(|_| SshError::ConnectionFailed(ConnectionProblem::HomeUnresolved))?;
 
     #[cfg(not(windows))]
-    let home = std::env::var("HOME").map(PathBuf::from).map_err(|_| {
-        SshError::ConnectionFailed(
-            "Cannot resolve the home directory for SSH trust storage. \
-             Set HOME and retry."
-                .to_string(),
-        )
-    })?;
+    let home = std::env::var("HOME")
+        .map(PathBuf::from)
+        .map_err(|_| SshError::ConnectionFailed(ConnectionProblem::HomeUnresolved))?;
 
     ensure_absolute_home(home)
 }
@@ -97,8 +87,7 @@ pub fn home_dir() -> Result<PathBuf, SshError> {
 fn ensure_absolute_home(home: PathBuf) -> Result<PathBuf, SshError> {
     if !home.is_absolute() {
         return Err(SshError::ConnectionFailed(
-            "Resolved home directory is not an absolute path; cannot use it for SSH trust storage."
-                .to_string(),
+            ConnectionProblem::HomeNotAbsolute,
         ));
     }
 

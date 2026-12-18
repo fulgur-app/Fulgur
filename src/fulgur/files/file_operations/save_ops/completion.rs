@@ -1,10 +1,12 @@
 use super::super::SaveContinuation;
+use super::super::notices::notice_file_name;
 use super::snapshot::SnapshotFingerprint;
 use crate::fulgur::editor_tab::EditorTab;
+use crate::fulgur::i18n::ts;
 use crate::fulgur::ui::tabs::tab::TabId;
 use crate::fulgur::{Fulgur, PendingSaveCloseAction};
 use gpui_kit::component::{WindowExt, notification::NotificationType};
-use gpui_kit::{App, Context, SharedString, Window, WindowId};
+use gpui_kit::{App, Context, Window, WindowId};
 use std::fs::Metadata;
 use std::path::PathBuf;
 
@@ -218,15 +220,14 @@ impl Fulgur {
         cx: &mut Context<Self>,
     ) {
         log::error!("Failed to save file {}: {error}", completion.path.display());
-        let file_name = completion
-            .path
-            .file_name()
-            .and_then(|n| n.to_str())
-            .unwrap_or("file");
         window.push_notification(
             (
                 NotificationType::Error,
-                SharedString::from(format!("Failed to save '{file_name}': {error}")),
+                ts!(
+                    "notification.save_named_failed",
+                    name = notice_file_name(&completion.path),
+                    error = error
+                ),
             ),
             cx,
         );

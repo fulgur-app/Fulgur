@@ -1,0 +1,929 @@
+# English, the source of truth for every user interface string.
+#
+# Keys are semantic and namespaced by UI area, never the English text itself.
+# Placeholders use `%{name}`. Plural keys (read through `tp!`) hold one sub-key
+# per plural category: `one` and `other` for English.
+_version: 1
+
+search:
+  no_matches: "No matches"
+  match_position: "%{current} of %{total}"
+  match_count:
+    one: "%{count} match"
+    other: "%{count} matches"
+  search_placeholder: "Search"
+  replace_placeholder: "Replace"
+  match_case: "Match case"
+  match_whole_word: "Match whole word"
+  previous: "Previous"
+  next: "Next"
+  replace: "Replace"
+  replace_all: "Replace all"
+
+settings:
+  tab_title: "Settings"
+  editor:
+    title: "Editor"
+    font:
+      title: "Font"
+      family:
+        title: "Font Family"
+        description: "Select the font family for the editor."
+      size:
+        title: "Font Size"
+        description: "Adjust the font size for the editor (8-24)."
+    indentation:
+      title: "Indentation"
+      tab_size:
+        title: "Tab Size"
+        description: "Number of spaces for indentation. Takes effect on new tabs."
+      use_spaces:
+        title: "Use Spaces for Tabs"
+        description: "Insert spaces when pressing Tab instead of a tab character. Takes effect on new tabs."
+      indent_guides:
+        title: "Show Indent Guides"
+        description: "Show vertical lines indicating indentation levels."
+      smart_indent:
+        title: "Smart Indentation"
+        description: "Keep the current indentation on a new line and add a level after an opening delimiter."
+      auto_close_pairs:
+        title: "Auto Close Pairs"
+        description: "Insert the matching bracket or quote while typing, using rules specific to the language."
+    display:
+      title: "Display"
+      line_numbers:
+        title: "Show Line Numbers"
+        description: "Display line numbers in the editor gutter."
+      soft_wrap:
+        title: "Soft Wrap"
+        description: "Wrap long lines to the next line instead of scrolling."
+      whitespaces:
+        title: "Show Whitespaces"
+        description: "Show whitespace characters (spaces and tabs) in the editor."
+      highlight_colors:
+        title: "Highlight Colors"
+        description: "Show colored backgrounds for hex color codes (#RGB and #RRGGBB) in the editor."
+      cursor_blink:
+        title: "Blinking Cursor"
+        description: "Blink the text cursor. It stops blinking and stays visible after %{seconds} seconds without typing or moving it."
+    markdown:
+      title: "Markdown"
+      preview_mode:
+        title: "Preview Mode"
+        description: "How the Markdown preview is displayed."
+        dedicated_tab: "Preview Tab"
+        panel: "Preview Panel"
+      show_preview:
+        title: "Show Preview by default"
+        description: "Show preview when opening Markdown files."
+      remote_images:
+        title: "Load Remote Images"
+        description: "Allow previews to load images from the internet and local network. This can reveal your IP address and when you open a document."
+      show_toolbar:
+        title: "Show Toolbar by default"
+        description: "Show toolbar by default when opening Markdown files."
+      limit_width:
+        title: "Limit Preview Width"
+        description: "Cap the preview at 800px and center it in its panel."
+      frontmatter:
+        title: "Render Frontmatter"
+        description: "Show YAML frontmatter as a metadata list instead of a code block."
+    file_monitoring:
+      title: "File Monitoring"
+      watch_files:
+        title: "Watch Files"
+        description: "Monitor files for external changes."
+  app:
+    title: "Application"
+    general:
+      title: "General"
+      language:
+        title: "Language"
+        description: "Language of the user interface. System follows the operating system."
+        system: "System (%{name})"
+      confirm_exit:
+        title: "Confirm Exit"
+        description: "Show confirmation dialog before exiting the application."
+      persist_unsaved:
+        title: "Persist Unsaved Changes"
+        description: "Restore unsaved edits after a restart. When off, only file paths are kept and untitled tabs are discarded."
+      system_notifications:
+        title: "System Notifications"
+        description: "Also show background events, such as sync and received files, in the system notification center."
+      debug_mode:
+        title: "Debug mode"
+        description: "Enables debug mode, showing more info in the logs."
+      tab_color_style:
+        title: "Tab Color Style"
+        description: "How a tab's color tag is shown: title text or a dot."
+        text_color: "Colored Title"
+        dot: "Colored Dot"
+      title_bar_style:
+        title: "Title Bar Style"
+        description: "Keep a separate title bar above the tab bar, or merge the tabs into the title bar."
+        classic: "Separate Title Bar"
+        unified: "Tabs in Title Bar"
+      portable_mode:
+        title: "Portable Mode"
+        description: "Settings, session and sync secrets are stored in this folder. Sync secrets are not encrypted (%{file}): keep the drive safe, and revoke this device from another one if the drive is lost."
+    remote:
+      title: "Remote"
+      history:
+        title: "Remote URL History"
+        description: "The last %{max} URLs opened from the Open Remote File dialog."
+        clear: "Clear History"
+    sync:
+      title: "Synchronization"
+      master_switch:
+        title: "Activate sharing"
+        description: "Master switch for synchronization. When off, all connections to Fulgurant instances are disabled."
+      add_instance: "Add Fulgurant instance"
+      profiles:
+        title: "Fulgurant instances"
+        empty: "No server configured. Click \"Add server\" below to add your first one."
+        edit: "Edit"
+        column:
+          name: "Name"
+          version: "Version"
+          url: "URL"
+          status: "Status"
+          activate: "Activate"
+        warning:
+          update_fulgur: "This server needs Fulgur v%{required} or newer (you have v%{current}). Please update Fulgur."
+          update_fulgurant: "This server runs Fulgurant v%{current}, but Fulgur works best with v%{required} or newer. Please update Fulgurant."
+          update_legacy_fulgurant: "This server runs an old Fulgurant (pre-0.7.0). Fulgur works best with v%{required} or newer. Please update Fulgurant."
+  themes:
+    title: "Themes"
+    user: "User Themes"
+    default: "Default Themes"
+    user_theme: "%{name} by %{author}"
+    default_theme: "%{name} by %{author} (Default)"
+    delete: "Delete theme %{name}"
+
+menu:
+  app:
+    about: "About Fulgur"
+    check_updates: "Check for updates"
+    update_available: "Update available"
+    settings: "Settings"
+    select_theme: "Select theme"
+    get_themes: "Get more themes..."
+    quit: "Quit"
+  file:
+    title: "File"
+    new: "New"
+    new_window: "New Window"
+    open: "Open..."
+    open_path: "Open from path..."
+    open_remote: "Open remote file..."
+    recent_files: "Recent Files"
+    no_recent_files: "No recent files"
+    clear_recent_files: "Clear recent files"
+    save: "Save"
+    save_as: "Save as..."
+    print: "Print..."
+    close_file: "Close file"
+    close_all_files: "Close all files"
+    close_window: "Close Window"
+  edit:
+    title: "Edit"
+    undo: "Undo"
+    redo: "Redo"
+    cut: "Cut"
+    copy: "Copy"
+    paste: "Paste"
+    add_cursor_above: "Add Cursor Above"
+    add_cursor_below: "Add Cursor Below"
+    add_next_occurrence: "Add Next Occurrence"
+    select_all_occurrences: "Select All Occurrences"
+    split_selection_into_lines: "Split Selection into Lines"
+    find: "Find"
+    find_and_replace: "Find and Replace"
+  folding:
+    title: "Folding"
+    toggle: "Toggle Fold"
+    fold_all: "Fold All"
+    unfold_all: "Unfold All"
+    fold_level: "Fold Level %{level}"
+  view:
+    title: "View"
+    command_palette: "Command palette"
+    color_picker: "Color picker"
+    view_log: "View log"
+    open_config_folder: "Open config folder"
+  go:
+    title: "Go"
+    next_tab: "Next Tab"
+    previous_tab: "Previous Tab"
+    jump_to_line: "Jump to line"
+  # Dock menu (macOS) and jump list (Windows)
+  system:
+    new_tab: "New Tab"
+    new_tab_description: "Open a new tab"
+    new_window_description: "Open a new window"
+    open_tabs: "Open Tabs"
+
+palette:
+  placeholder: "Type a command..."
+  footer:
+    navigate: "Up/Down to navigate"
+    run: "Enter to run"
+    close: "Escape to close"
+  group:
+    file: "File"
+    edit: "Edit"
+    search: "Search"
+    view: "View"
+    tabs: "Tabs"
+    application: "Application"
+  # `keywords` are comma-separated search synonyms, never displayed.
+  command:
+    new_file:
+      label: "New file"
+      keywords: "create, blank, buffer, untitled"
+    new_window:
+      label: "New window"
+      keywords: "create, split"
+    open_file:
+      label: "Open file..."
+      keywords: "load, browse, import"
+    open_from_path:
+      label: "Open from path..."
+      keywords: "load, location, directory, folder"
+    open_remote_file:
+      label: "Open remote file..."
+      keywords: "ssh, sftp, server, host"
+    save_file:
+      label: "Save"
+      keywords: "write, store, persist"
+    save_file_as:
+      label: "Save as..."
+      keywords: "write, copy, duplicate, rename"
+    print_file:
+      label: "Print..."
+      keywords: "paper, pdf"
+    share_file:
+      label: "Share file..."
+      keywords: "send, sync, device, encrypt"
+    close_file:
+      label: "Close file"
+      keywords: "quit tab, dismiss"
+    close_all_files:
+      label: "Close all files"
+      keywords: "dismiss, everything"
+    close_window:
+      label: "Close window"
+      keywords: "dismiss, shut"
+    clear_recent_files:
+      label: "Clear recent files"
+      keywords: "history, forget, purge"
+    clear_remote_history:
+      label: "Clear remote URL history"
+      keywords: "ssh, sftp, server, forget, purge"
+    quit:
+      label: "Quit Fulgur"
+      keywords: "exit, close application"
+    add_cursor_above:
+      label: "Add cursor above"
+      keywords: "multi cursor, multiple carets, column, up"
+    add_cursor_below:
+      label: "Add cursor below"
+      keywords: "multi cursor, multiple carets, column, down"
+    add_next_occurrence:
+      label: "Add next occurrence"
+      keywords: "multi cursor, match, find, word, duplicate"
+    select_all_occurrences:
+      label: "Select all occurrences"
+      keywords: "multi cursor, match, find, every, word"
+    split_selection_into_lines:
+      label: "Split selection into lines"
+      keywords: "multi cursor, line ends, column, carets"
+    toggle_fold:
+      label: "Toggle fold"
+      keywords: "code folding, collapse, expand, block"
+    fold_all:
+      label: "Fold all"
+      keywords: "code folding, collapse, outline"
+    unfold_all:
+      label: "Unfold all"
+      keywords: "code folding, expand, reveal"
+    fold_at_level:
+      label: "Fold level %{level}"
+      keywords: "code folding, collapse, depth, nesting"
+    convert_line_endings_to_lf:
+      label: "Convert line endings to LF"
+      keywords: "eol, newline, unix, linux, macos"
+    convert_line_endings_to_crlf:
+      label: "Convert line endings to CRLF"
+      keywords: "eol, newline, windows, carriage return"
+    find_in_file:
+      label: "Find in file"
+      keywords: "search, locate, grep"
+    find_and_replace:
+      label: "Find and replace"
+      keywords: "search, substitute, swap"
+    jump_to_line:
+      label: "Jump to line..."
+      keywords: "goto, go to, line number"
+    select_language:
+      label: "Select language..."
+      keywords: "syntax, highlighting, grammar, mode"
+    toggle_markdown_preview:
+      label: "Toggle Markdown preview"
+      keywords: "md, render, html"
+    toggle_markdown_toolbar:
+      label: "Toggle Markdown toolbar"
+      keywords: "md, format, bold, italic"
+    toggle_csv_view:
+      label: "Toggle CSV table view"
+      keywords: "spreadsheet, table, columns, grid"
+    toggle_log_view:
+      label: "Toggle log view"
+      keywords: "tail, follow, trace"
+    toggle_color_picker:
+      label: "Toggle color picker"
+      keywords: "colour, hex, rgb, swatch"
+    view_log:
+      label: "View log"
+      keywords: "logs, logger, debug, diagnostics, troubleshoot"
+    open_config_folder:
+      label: "Open config folder"
+      keywords: "settings, data, state, directory, reveal, finder, explorer"
+    select_theme:
+      label: "Select theme..."
+      keywords: "colour scheme, appearance, dark, light"
+    get_more_themes:
+      label: "Get more themes..."
+      keywords: "download, repository, install"
+    next_tab:
+      label: "Next tab"
+      keywords: "forward, right, cycle"
+    previous_tab:
+      label: "Previous tab"
+      keywords: "back, left, cycle"
+    rename_active_tab:
+      label: "Rename tab..."
+      keywords: "title, label"
+    duplicate_active_tab:
+      label: "Duplicate tab"
+      keywords: "clone, copy"
+    copy_active_tab_path:
+      label: "Copy file path"
+      keywords: "clipboard, location, filename"
+    show_active_tab_in_file_manager:
+      label: "Show in file manager"
+      keywords: "reveal, finder, explorer, folder"
+    close_tabs_to_left:
+      label: "Close tabs to the left"
+      keywords: "before, dismiss"
+    close_tabs_to_right:
+      label: "Close tabs to the right"
+      keywords: "after, dismiss"
+    close_other_tabs:
+      label: "Close other tabs"
+      keywords: "dismiss, keep only"
+    open_settings:
+      label: "Open settings"
+      keywords: "preferences, options, configuration"
+    check_for_updates:
+      label: "Check for updates"
+      keywords: "upgrade, version, release"
+    about:
+      label: "About Fulgur"
+      keywords: "version, credits, licence, license"
+
+# Button labels shared by several dialogs and sheets
+common:
+  cancel: "Cancel"
+  ok: "OK"
+  open: "Open"
+  delete: "Delete"
+  save: "Save"
+  continue: "Continue"
+  close: "Close"
+
+dialog:
+  about:
+    version: "Version %{version}"
+  external_link:
+    title: "Open External Link?"
+    body: "This link is not a web address and will be handed to another application on your system. Only open it if you trust the document."
+  delete_theme:
+    title: "Delete Theme"
+    question: "Delete the theme '%{name}'?"
+    warning: "Its file is permanently removed. This cannot be undone."
+  replace_theme:
+    title: "Replace Theme"
+    confirm: "Replace"
+    exists: "A theme file named '%{file}' already exists."
+    warning: "Replacing it discards its current content, including your edits."
+  jump_to_line:
+    title: "Jump to line..."
+    placeholder: "Jump to line or line:character"
+    confirm: "Jump"
+  rename_tab:
+    title: "Rename tab..."
+    placeholder: "Tab name"
+    confirm: "Rename"
+  unsaved_changes:
+    title: "Unsaved changes"
+    body: "Are you sure you want to close this tab? Your changes will be lost."
+  quit:
+    title: "Quit Fulgur"
+    body: "Are you sure you want to quit Fulgur?"
+  large_file_close:
+    title: "Unsaved large file"
+    too_large: "\"%{file}\" is too large to keep in memory when Fulgur closes."
+    warning: "Its unsaved changes will be dropped unless you save it to disk now."
+    discard: "Discard"
+  file_conflict:
+    title: "File Modified Externally"
+    modified: "The file \"%{file}\" has been modified externally."
+    question: "You have unsaved changes in this file. Do you want to load the changes from the file?"
+    load_from_file: "Load from file"
+    keep_local: "Keep local changes"
+  file_already_open:
+    title: "File Already Open"
+    body: "The file \"%{file}\" is already open with unsaved local changes."
+    question: "Choose which version to keep."
+    reload: "Reload from disk"
+  save_conflict:
+    title:
+      local: "File Changed on Disk"
+      remote_changed: "File Changed on Server"
+      remote_unknown: "File Exists on Server"
+    explanation:
+      local: "The file \"%{file}\" was modified by another program since it was last loaded or saved, so it was not saved."
+      remote_changed: "The file \"%{file}\" was modified on %{host} since it was last loaded or saved, so it was not saved."
+      remote_unknown: "Your changes to \"%{file}\" were recovered from a previous session, and the file may have been modified on %{host} since then, so it was not saved."
+    question:
+      local: "Overwrite it with your version, or load the version on disk and discard your unsaved changes?"
+      remote: "Overwrite it with your version, or load the version on the server and discard your unsaved changes?"
+    load_from_server: "Load from server"
+    overwrite: "Overwrite"
+  lossy_save:
+    title:
+      unrepresentable: "Cannot Save in Encoding"
+      lossy_decode: "Save Replaced Characters?"
+    explanation:
+      unrepresentable: "This file contains characters that cannot be represented in %{encoding}."
+      lossy_decode: "Some bytes of this file could not be decoded and were replaced with � when it was opened."
+    question:
+      unrepresentable: "Save it as UTF-8 instead? This changes the file's encoding."
+      lossy_decode: "Save it as UTF-8 anyway? The saved file keeps the replacement characters, not the original bytes."
+    confirm: "Save as UTF-8"
+  open_path:
+    title: "Open file from path..."
+    placeholder: "Enter a file path..."
+  open_remote:
+    title: "Open remote file..."
+    placeholder: "ssh://user@host/path/to/file"
+    history: "Recent remote URLs"
+    forget: "Remove from history"
+  remote_browser:
+    title: "Browse remote files..."
+    placeholder: "Enter a remote path..."
+  file_browser:
+    parent_folder: "Parent folder"
+  ssh:
+    login_title: "SSH login for %{target}"
+    username_placeholder: "Username"
+    password_placeholder: "Password"
+    key_file_placeholder: "Private key file (optional)"
+    key_preferred_hint: "When a key file is set, it is used instead of the password."
+    key_only_hint: "This server only accepts key authentication."
+    browse_key: "Browse..."
+    select_key: "Select private key"
+    connect: "Connect"
+    submit: "Submit"
+    passphrase:
+      title: "Unlock SSH key"
+      prompt: "Enter the passphrase of %{key} to log in as %{target}."
+      placeholder: "Passphrase"
+      skip: "Skip key"
+      unlock: "Unlock"
+    unknown_host:
+      title: "Unknown SSH host"
+      host: "Host: %{endpoint}"
+      fingerprint: "SHA-256 fingerprint:"
+      reject: "Reject"
+      trust: "Trust and connect"
+  csv_edit:
+    header_title: "Edit column header"
+    cell_title: "Edit cell"
+
+sheet:
+  select_language:
+    title: "Select Language"
+  select_theme:
+    title: "Select Theme"
+    dark: "Dark themes"
+    light: "Light themes"
+    add: "Add new theme..."
+    file_prompt: "Select theme"
+  share:
+    title: "Share with..."
+    confirm: "Share"
+    loading: "Loading devices..."
+    unreachable: "Could not reach this profile: %{error}"
+    no_devices: "No devices available."
+    no_url: "(no URL)"
+    expires: "Expires: %{date}"
+    trust_key: "Trust new key"
+    key:
+      upgraded: "Key upgraded to post-quantum: trusted %{trusted}, server now reports %{reported}. Compare with the fingerprint shown on that device before trusting it."
+      changed: "Key changed: trusted %{trusted}, server now reports %{reported}. Compare with the fingerprint shown on that device before trusting it."
+      fingerprint: "Key fingerprint: %{fingerprint}"
+      missing: "No public key for this device"
+  edit_profile:
+    add_title: "Add Fulgurant instance"
+    edit_title: "Edit Fulgurant instance"
+    test_connection: "Test connection"
+    field:
+      name: "Name"
+      activate: "Activate this server"
+      server_url: "Server URL"
+      email: "Email"
+      device_key: "Device Key"
+      remove_key: "Remove the saved key"
+      fingerprint: "Encryption key fingerprint"
+      deduplication: "Deduplication"
+    placeholder:
+      name: "Server name"
+      server_url: "https://example.com"
+      email: "you@example.com"
+      device_key: "Device key"
+      keep_key: "Leave empty to keep the saved key"
+    device_key_hint: "Device key is stored in the system keychain. Type a new key to replace it."
+    fingerprint_hint: "Other devices show this fingerprint for this device when sharing. If theirs differs, do not trust the new key."
+    insecure_http:
+      title: "Insecure HTTP connection"
+      warning: "The server URL \"%{url}\" uses HTTP and can expose credentials in transit."
+      test_question: "Are you sure you want to test the connection to this server?"
+      save_question: "Are you sure you want to continue saving this server?"
+    delete:
+      title: "Delete Server"
+      named: "Delete '%{name}'?"
+      unnamed: "Delete this server?"
+      warning: "This cannot be undone."
+
+title_bar:
+  menu: "Menu"
+  minimize: "Minimize"
+  maximize: "Maximize"
+  restore: "Restore"
+  close_window: "Close window"
+
+tab:
+  untitled: "Untitled"
+  untitled_numbered: "Untitled %{number}"
+  preview: "Preview"
+  preview_of: "Preview - %{title}"
+
+tab_bar:
+  new_tab: "New Tab"
+  open_file: "Open File (+Shift - Open Path)"
+  save_file: "Save File (+Shift - Save As)"
+  close_named: "Close %{title}"
+  remote_badge: "R"
+  tooltip:
+    size: "Size: %{size}"
+    shared_by: "Shared by: %{device}"
+    shared_on: "Shared on: %{date}"
+    last_modified: "Last Modified: %{date}"
+    unknown_device: "Unknown device"
+  menu:
+    copy_path: "Copy path"
+    duplicate: "Duplicate Tab"
+    rename: "Rename Tab..."
+    send_to: "Send to..."
+    send_to_window: "Window %{name}"
+    color_tag: "Color Tag"
+    no_color: "None"
+    close: "Close Tab"
+    close_left: "Close Tabs to the Left"
+    close_right: "Close Tabs to the Right"
+    close_all: "Close All Tabs"
+    close_others: "Close All Other Tabs"
+
+# Shared by the tab and editor context menus
+context_menu:
+  reveal_in_finder: "Reveal in Finder"
+  reveal_in_explorer: "Reveal in Explorer"
+  reveal_in_file_manager: "Reveal in File Manager"
+  select_all: "Select All"
+
+color_tag:
+  red: "Red"
+  red_light: "Light Red"
+  green: "Green"
+  green_light: "Light Green"
+  blue: "Blue"
+  blue_light: "Light Blue"
+  yellow: "Yellow"
+  yellow_light: "Light Yellow"
+  magenta: "Magenta"
+  magenta_light: "Light Magenta"
+  cyan: "Cyan"
+  cyan_light: "Light Cyan"
+  accent: "Accent"
+  primary: "Primary"
+
+status_bar:
+  position: "Ln %{line}, Col %{column}"
+  position_cursors:
+    one: "Ln %{line}, Col %{column} (%{count} cursor)"
+    other: "Ln %{line}, Col %{column} (%{count} cursors)"
+  position_selections:
+    one: "Ln %{line}, Col %{column} (%{count} selection)"
+    other: "Ln %{line}, Col %{column} (%{count} selections)"
+  not_loaded: "Not loaded"
+  read_only: "Read-only"
+  select_language: "Select language"
+  preview: "Preview"
+  toolbar: "Toolbar"
+  table: "Table"
+  log: "Log"
+  follow: "Follow"
+  color: "Color"
+  convert_line_endings: "Convert line endings to %{style}"
+  sync:
+    connected: "Synchronization connected, open sharing"
+    connecting: "Synchronization connecting, open sharing"
+    disconnected: "Synchronization disconnected, open sharing"
+    profile_row: "%{name}:"
+
+markdown_toolbar:
+  bold: "Bold"
+  italic: "Italic"
+  strikethrough: "Strikethrough"
+  link: "Link"
+  heading: "Heading %{level}"
+  list: "List"
+  numbered_list: "Numbered List"
+  task_list: "Task List"
+  quote: "Quote"
+  separator: "Separator"
+  code: "Code"
+  code_block: "Code Block"
+  image_or_file: "Image or file"
+  table: "Table"
+
+csv_toolbar:
+  add_row_above: "Add row above"
+  add_row_below: "Add row below"
+  delete_row: "Delete row"
+  add_column_before: "Add column before"
+  add_column_after: "Add column after"
+  delete_column: "Delete column"
+
+color_picker:
+  toggle_highlighting: "Toggle color highlighting"
+
+notification:
+  config_folder_failed: "The configuration folder could not be opened."
+  multi_selection_capped: "Selected the first %{max} of %{total} occurrences"
+  save_named_failed: "Failed to save '%{name}': %{error}"
+  file:
+    fallback_name: "file"
+    already_open_editable: "This file is already open and stays editable"
+    already_open_elsewhere: "File '%{name}' is already open in another window"
+    large: "Opening large file '%{name}', this may take a moment..."
+    binary:
+      open: "Cannot open '%{name}': appears to be a binary file"
+      reload: "Cannot reload '%{name}': appears to be a binary file"
+      restore: "Cannot restore '%{name}': appears to be a binary file"
+    read_failed:
+      open: "Cannot open '%{name}': %{error}"
+      reload: "Cannot reload '%{name}': %{error}"
+      restore: "Cannot restore '%{name}': %{error}"
+    dropped_no_files: "Dropped items contain no files to open"
+    dropped_skipped:
+      one: "Ignored %{count} dropped item that is not a file"
+      other: "Ignored %{count} dropped items that are not files"
+    updated_externally: "File %{name} has been updated externally"
+    deleted_externally: "File '%{name}' deleted externally"
+    renamed: "File renamed: %{from} → %{to}"
+    read_only_save: "This file is read-only. Use Save As to write a copy."
+    save_as_over_unsaved: "Cannot save as '%{name}': it is open with unsaved changes in another tab. Save or close that tab first."
+    print_prepare_failed: "Failed to prepare print: %{error}"
+    print_dialog_failed: "Failed to open print dialog: %{error}"
+  remote:
+    connecting: "Connecting to %{endpoint}"
+    saving: "Saving to %{endpoint}"
+    connection_timed_out: "SSH connection timed out (%{seconds} s)"
+    save_timed_out: "SSH save timed out (%{seconds} s)"
+    worker_stopped: "SSH worker stopped unexpectedly"
+    open_recent_failed: "Failed to open remote recent file: %{error}"
+    not_loaded_yet: "This file has not loaded yet, so it was not saved. Loading it now."
+    no_longer_a_file: "Restored remote tab path is no longer a file"
+    reload_skipped: "Remote reload skipped because the tab changed while loading; local edits were kept"
+    missing_path: "Remote path '%{path}' was not found. Showing closest existing directory '%{directory}'."
+    save_failed: "Failed to save: %{error}"
+  close_save_failed:
+    quit: "Failed to save application state: %{error}. Quit again to force-quit."
+    window: "Failed to save application state: %{error}. Close again to force-close."
+  markdown_link:
+    network_share: "Links to network shares are not opened from the preview: %{path}"
+    missing_file: "Cannot open '%{path}': the file does not exist"
+  csv:
+    malformed_rows:
+      one: "%{count} malformed CSV row could not be parsed. Showing raw text to avoid data loss."
+      other: "%{count} malformed CSV rows could not be parsed. Showing raw text to avoid data loss."
+  log_view:
+    log_file_missing: "The application log file could not be found."
+    unsupported_encoding: "Log view is not available for %{encoding} files."
+    unsaved_changes: "Save or discard your changes before switching to log view."
+  update:
+    none_found: "No update found"
+    check_failed: "Could not check for updates: %{error}"
+    available: "A new version of Fulgur is available: %{version}"
+    download: "Download"
+  open_path:
+    empty: "Please enter a file path"
+    missing: "Path does not exist: %{path}"
+    not_a_file: "Path is not a file: %{path}"
+  ssh:
+    username_required: "Username is required"
+    passphrase_required: "Passphrase is required"
+    password_or_key_required: "Enter a password or choose a key file"
+    key_required: "Choose a key file"
+  remote_browser:
+    missing_user: "Cannot browse remote path: missing SSH user"
+    choose_path: "Please choose a remote path"
+    worker_stopped: "Remote browser worker stopped. Re-open the browser dialog."
+  theme:
+    delete_failed: "Failed to delete theme '%{name}': %{error}"
+    invalid_file_type: "Invalid file type. Please select a JSON theme file."
+    invalid_path: "Invalid theme file path."
+    read_failed: "Failed to read theme '%{name}': %{error}"
+    invalid_theme: "'%{name}' is not a valid theme file: %{error}"
+    already_installed: "Theme '%{name}' is already installed."
+    added: "Theme '%{name}' added successfully!"
+    add_failed: "Failed to add theme: %{error}"
+    directory_failed: "Failed to access themes directory: %{error}"
+  profile:
+    url_required_for_test: "Enter a server URL to test the connection."
+    url_malformed: "Server URL is not a valid URL."
+    url_unsupported_scheme: "Server URL must start with http:// or https://."
+    url_missing_host: "Server URL must include a host name."
+    url_query_or_fragment: "Server URL cannot contain a query (?) or a fragment (#)."
+    invalid_email: "Email address is not valid."
+    empty_name: "Server name cannot be empty."
+    duplicate_name: "Another server already uses this name."
+    save_device_key_failed: "Failed to save device key: %{error}"
+    save_failed: "Failed to save profile: %{error}"
+    delete_failed: "Failed to delete server: %{error}"
+    limit_reached: "Maximum of %{max} Fulgurant instances reached."
+    disconnected: "%{name}: Disconnected"
+    key_init_failed: "Failed to initialize encryption keys. The affected servers stay disconnected until you reconnect them or restart Fulgur. Error: %{details}"
+  share:
+    no_active_profile: "No active sync profile. Enable a profile in Settings, Synchronization."
+    no_device_selected: "Please select at least one device to share with."
+    untrusted_keys: "Not shared with %{names}: the key changed since you trusted it. Verify and trust the new key first."
+    no_devices: "No devices available to share with. Wait for the device list to load and try again."
+    in_progress: "Sharing %{name}..."
+    rejected: "%{name}: Could not download a shared file (%{error}). It will not be retried."
+    received:
+      from_on: "New file received: %{name} from %{source}, shared on %{date}"
+      from: "New file received: %{name} from %{source}"
+      unknown_source_on: "New file received: %{name} from an unknown device, shared on %{date}"
+      unknown_source: "New file received: %{name} from an unknown device"
+    key_unavailable: "%{name}: Cannot receive shared files because the encryption key is unavailable in the keychain. Fulgur will retry automatically."
+    key_load_failed: "%{name}: Cannot receive shared files because the encryption key could not be loaded from the keychain. Fulgur will retry automatically."
+    quarantined:
+      one: "%{name}: Could not decrypt %{count} shared file after %{attempts} attempts. It may have been encrypted for a different device and will not be retried."
+      other: "%{name}: Could not decrypt %{count} shared files after %{attempts} attempts. They may have been encrypted for a different device and will not be retried."
+    content_rejected:
+      one: "%{name}: Could not open %{count} shared file because its content is corrupt, not valid text, or larger than this device accepts. It will not be retried."
+      other: "%{name}: Could not open %{count} shared files because their content is corrupt, not valid text, or larger than this device accepts. They will not be retried."
+    decrypt_failed:
+      one: "%{name}: Failed to decrypt %{count} shared file. Fulgur will retry automatically."
+      other: "%{name}: Failed to decrypt %{count} shared files. Fulgur will retry automatically."
+    summary:
+      shared: "File shared:"
+      failed: "Failed to share file:"
+      profile_line: "%{name}: %{summary}"
+      no_devices: "no devices selected"
+      all_succeeded_until: "%{total}/%{total} succeeded until %{expiration}"
+      all_failed: "0/%{total} failed (%{error})"
+      partial: "%{succeeded}/%{total} succeeded, %{failed} failed (%{error})"
+      aborted: "aborted (%{error})"
+      unknown_profile: "(unknown)"
+      internal_error: "Internal issue"
+  window:
+    restore_failed: "Window %{number} could not be restored, its tabs are lost: %{error}"
+    open_failed: "The window could not be opened: %{error}"
+    new_failed: "The new window could not be opened: %{error}"
+  settings:
+    save_failed: "Failed to save settings: %{error}"
+    unlocatable: "Settings could not be located: %{error}. Default settings are in use."
+    load_failed: "Settings could not be loaded: %{error}."
+    restored_backup: "The last backup was restored."
+    using_defaults: "Default settings are in use."
+    kept_as: "The unusable file was kept as '%{path}'."
+    kept_as_restore_unsaved: "The unusable file was kept as '%{path}'. The restored settings could not be saved (%{error}), so change a setting before quitting to keep them."
+    not_set_aside: "It could not be set aside (%{error}), so the next settings change replaces it."
+  state:
+    session_save_failed: "Session state could not be saved: unsaved buffers changed since the last successful save will be lost if Fulgur crashes. %{error}"
+    remote_history_save_failed: "The remote file history could not be saved. %{error}"
+    device_keys_save_failed: "Trusted share device keys could not be saved: they will be trusted on first sight again after a restart. %{error}"
+    recovered: "Fulgur can save its session state again."
+    recovery_unavailable: "Session recovery is unavailable. Open tabs and unsaved buffers will be lost when Fulgur closes. %{error}"
+  sync:
+    testing: "Testing connection to %{name}..."
+    reachable: "%{name}: Server is reachable"
+    ping_failed: "%{name}: Ping failed: %{error}"
+    connecting: "Connecting to %{name}..."
+    connected: "%{name}: Connection successful as %{device}"
+    connection_failed: "%{name}: Connection failed: %{error}."
+    connection_failed_retrying: "%{name}: Connection failed: %{error}. Retrying in the background."
+    fulgur_too_old: "%{name}: this server needs Fulgur v%{required} or newer (you have v%{current}). Please update Fulgur."
+    fulgurant_too_old: "%{name}: Fulgur works best with Fulgurant v%{recommended} or newer (this server runs v%{current}). Please update Fulgurant."
+    key_save_failed: "Failed to save the generated encryption keys: %{error}"
+
+markdown_preview:
+  copy_as_markdown: "Copy as Markdown"
+  copy_as_csv: "Copy as CSV"
+
+insert_button:
+  insert_at_cursor: "Insert at cursor"
+
+content_area:
+  editor: "Editor"
+  drop_files_to_open: "Drop files to open"
+
+sync_status:
+  connected: "Connected"
+  connecting: "Connecting"
+  disconnected: "Disconnected"
+  inactive: "Inactive"
+  error: "Error"
+
+error:
+  sync:
+    authentication_failed: "Authentication failed"
+    bad_request: "Bad request"
+    compression_failed: "Compression failed"
+    connection_failed: "Cannot connect to sync server"
+    content_missing: "Content is missing"
+    content_too_large_server: "File is too large to share (rejected by server)"
+    content_too_large: "File is too large to share (%{size} KB, max %{max} KB)"
+    content_too_compressible: "File is too repetitive to share (%{size} KB): it compresses so well that receivers only accept %{max} KB of it"
+    device_ids_missing: "Device IDs are missing"
+    device_key_missing: "Key is missing"
+    email_missing: "Email is missing"
+    encryption_failed: "Encryption failed"
+    file_name_missing: "File name is missing"
+    host_not_found: "Host not found"
+    invalid_public_key: "Invalid public key for device: %{device}"
+    keychain_unavailable: "Cannot read the device key from the keychain: %{error}"
+    missing_encryption_key: "Missing encryption key"
+    missing_expiration_date: "Missing expiration date"
+    missing_public_key: "Missing public key for device: %{device}"
+    server_error: "Server error (HTTP %{code})"
+    server_too_old: "Server is too old: Fulgurant %{required} or newer is required"
+    server_url_missing: "Server URL is missing"
+    share_too_large: "Shared file exceeds the %{limit} KB download limit"
+    timeout: "Timeout: %{error}"
+  ssh:
+    invalid_url: "Invalid remote URL: %{error}"
+    connection_failed: "Connection failed: %{error}"
+    host_key_mismatch: "Host key mismatch for %{endpoint}, possible MITM. Verify or update ~/.ssh/known_hosts."
+    authentication_failed: "Authentication failed: no SSH agent identity, key, or password was accepted."
+    login_cancelled: "SSH login cancelled."
+    cancelled: "Remote operation cancelled."
+    sftp: "SFTP error: %{error}"
+    ssh_dir_creation_failed: "I/O error: Failed to create ~/.ssh: %{error}"
+    url_problem:
+      empty: "URL must not be empty"
+      empty_host: "Host must not be empty"
+      empty_port: "Port must not be empty"
+      unclosed_ipv6_bracket: "Unclosed '[' in IPv6 address"
+      invalid_port: "Invalid port: %{port}"
+      invalid_ipv6_suffix: "Invalid IPv6 host suffix: %{suffix}"
+    connection_problem:
+      resolve: "Cannot resolve %{endpoint}: %{error}"
+      no_addresses: "No addresses found for %{endpoint}"
+      no_host_key: "Server provided no host key"
+      host_key_rejected: "Host key rejected for %{endpoint}"
+      unrecognized_host_key: "Server host key is not in a recognizable SSH wire format"
+      known_hosts_open: "Failed to open known_hosts: %{error}"
+      known_hosts_read: "Failed to read known_hosts: %{error}"
+      known_hosts_write: "Failed to write known_hosts: %{error}"
+      auth_request: "SSH authentication request failed: %{error}"
+      home_unresolved: "Cannot resolve the home directory for SSH trust storage. Set HOME and retry."
+      home_unresolved_windows: "Cannot resolve the home directory for SSH trust storage. Set USERPROFILE or HOMEDRIVE/HOMEPATH and retry."
+      home_not_absolute: "Resolved home directory is not an absolute path; cannot use it for SSH trust storage."
+    sftp_problem:
+      resolve_home: "Cannot resolve the remote home directory: %{error}"
+      home_not_utf8: "Remote home directory %{path} is not valid UTF-8"
+      inspect: "Cannot inspect %{path}: %{error}"
+      list_directory: "Cannot list directory %{path}: %{error}"
+      open: "Cannot open %{path}: %{error}"
+      read: "Read error on %{path}: %{error}"
+      not_regular_file: "Cannot open %{path}: not a regular file (device, FIFO or socket)"
+      too_large: "Cannot open %{path}: larger than the %{limit} MiB remote file limit"
+      write: "Write error on %{path}: %{error}"
+      temp_and_direct_write: "Cannot create temp file %{temp_path}: %{temp_error}; direct write to %{path} failed: %{error}"
+      replace: "Cannot replace %{path}: %{error}"

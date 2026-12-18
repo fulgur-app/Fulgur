@@ -11,6 +11,7 @@ use gpui_kit::{
     Pixels, SharedString, StatefulInteractiveElement, Styled, Window, div, px,
 };
 
+use crate::fulgur::i18n::ts;
 use crate::fulgur::ui::{
     icons::CustomIcon,
     menus::{GoToParentFolder, KEY_CONTEXT_PATH_BROWSER},
@@ -27,9 +28,6 @@ const BROWSER_PATH_ACTIONS_ID: &str = "browser-path-actions";
 
 /// Element id of the button replacing a browser path with its parent folder.
 pub const PARENT_FOLDER_BUTTON_ID: &str = "browser-parent-folder";
-
-/// Label of the button replacing a browser path with its parent folder.
-const PARENT_FOLDER_BUTTON_LABEL: &str = "Parent folder";
 
 /// A normalized browser entry used by `render_browser_list`.
 pub struct BrowserEntry {
@@ -142,11 +140,11 @@ pub fn render_browser_path_field(
                         .xsmall()
                         .disabled(!has_parent_folder)
                         .tooltip_with_action(
-                            PARENT_FOLDER_BUTTON_LABEL,
+                            ts!("dialog.file_browser.parent_folder"),
                             &GoToParentFolder,
                             Some(KEY_CONTEXT_PATH_BROWSER),
                         )
-                        .accessibility_label(PARENT_FOLDER_BUTTON_LABEL)
+                        .accessibility_label(ts!("dialog.file_browser.parent_folder"))
                         .on_click(on_parent_folder),
                 ),
         )

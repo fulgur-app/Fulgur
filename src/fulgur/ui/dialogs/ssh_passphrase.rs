@@ -1,7 +1,6 @@
 use std::path::Path;
 use std::sync::mpsc::Sender;
 
-use crate::fulgur::ui::dialogs::initial_focus::OpenAlertDialogWithFocus;
 use gpui_kit::component::{
     ActiveTheme, WindowExt,
     button::ButtonVariant,
@@ -10,12 +9,11 @@ use gpui_kit::component::{
     notification::NotificationType,
     v_flex,
 };
-use gpui_kit::{
-    AppContext, Context, Focusable, ParentElement, SharedString, Styled, Window, div, px,
-};
+use gpui_kit::{AppContext, Context, ParentElement, SharedString, Styled, Window, div, px};
 
 use crate::fulgur::{
     Fulgur,
+    i18n::ts,
     sync::ssh::{auth::PassphraseAnswer, session::home_dir},
     ui::dialogs::ssh_password::{read_secret, send_prompt_answer},
 };
@@ -42,20 +40,19 @@ impl Fulgur {
         error: Option<String>,
         answer_tx: Sender<PassphraseAnswer>,
     ) -> DialogId {
-        let prompt: SharedString = format!(
-            "Enter the passphrase of {} to log in as {target}.",
-            display_key_path(key_path)
-        )
-        .into();
+        let prompt = ts!(
+            "dialog.ssh.passphrase.prompt",
+            key = display_key_path(key_path),
+            target = target
+        );
         let error: Option<SharedString> = error.map(SharedString::from);
         let passphrase_input = cx.new(|cx| {
             InputState::new(window, cx)
-                .placeholder("Passphrase")
+                .placeholder(ts!("dialog.ssh.passphrase.placeholder"))
                 .masked(true)
         });
-        let initial_focus = passphrase_input.read(cx).focus_handle(cx);
 
-        window.open_alert_dialog_with_focus(initial_focus, cx, move |modal, _window, cx| {
+        window.open_alert_dialog(cx, move |modal, _window, cx| {
             let passphrase_input_ok = passphrase_input.clone();
             let answer_ok = answer_tx.clone();
             let answer_skip = answer_tx.clone();
@@ -75,14 +72,18 @@ impl Fulgur {
             let form = form.child(Input::new(&passphrase_input));
 
             modal
-                .title(div().text_size(px(16.)).child("Unlock SSH key"))
+                .title(
+                    div()
+                        .text_size(px(16.))
+                        .child(ts!("dialog.ssh.passphrase.title")),
+                )
                 .keyboard(true)
                 .button_props(
                     DialogButtonProps::default()
                         .show_cancel(true)
-                        .cancel_text("Skip key")
+                        .cancel_text(ts!("dialog.ssh.passphrase.skip"))
                         .cancel_variant(ButtonVariant::Secondary)
-                        .ok_text("Unlock")
+                        .ok_text(ts!("dialog.ssh.passphrase.unlock"))
                         .ok_variant(ButtonVariant::Primary),
                 )
                 .close_button(false)
@@ -93,7 +94,7 @@ impl Fulgur {
                         window.push_notification(
                             (
                                 NotificationType::Error,
-                                SharedString::from("Passphrase is required"),
+                                ts!("notification.ssh.passphrase_required"),
                             ),
                             cx,
                         );

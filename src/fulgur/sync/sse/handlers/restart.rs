@@ -1,3 +1,4 @@
+use crate::fulgur::i18n::ts;
 use crate::fulgur::shared_state::AppNotification;
 use crate::fulgur::shared_state::SyncState;
 use crate::fulgur::ui::notifications::progress::{CancelCallback, spawn_with_progress};
@@ -166,19 +167,29 @@ fn first_attempt_notification(profile_name: &str, report: InitialSyncReport) -> 
         } => notifications.into_iter().next().unwrap_or_else(|| {
             AppNotification::background(
                 NotificationType::Success,
-                format!("{profile_name}: Connection successful as {device_name}"),
+                ts!(
+                    "notification.sync.connected",
+                    name = profile_name,
+                    device = device_name
+                ),
             )
         }),
         InitialSyncReport::Failed { error, retrying } => {
-            let retry_note = if retrying {
-                " Retrying in the background."
+            let error = error.user_message();
+            let message = if retrying {
+                ts!(
+                    "notification.sync.connection_failed_retrying",
+                    name = profile_name,
+                    error = error
+                )
             } else {
-                ""
+                ts!(
+                    "notification.sync.connection_failed",
+                    name = profile_name,
+                    error = error
+                )
             };
-            AppNotification::background(
-                NotificationType::Error,
-                format!("{profile_name}: Connection failed: {error}.{retry_note}"),
-            )
+            AppNotification::background(NotificationType::Error, message)
         }
     }
 }
@@ -361,7 +372,7 @@ impl Fulgur {
         spawn_with_progress(
             window,
             cx,
-            format!("Connecting to {profile_name}...").into(),
+            ts!("notification.sync.connecting", name = profile_name),
             cancel_callback,
             move |cancel_flag| {
                 let (report_tx, report_rx) = mpsc::channel();
@@ -371,7 +382,11 @@ impl Fulgur {
                         publish_restart_status(&sync_state, SynchronizationStatus::from_error(&e));
                         AppNotification::background(
                             NotificationType::Error,
-                            format!("{profile_name}: Connection failed: {e}"),
+                            ts!(
+                                "notification.sync.connection_failed",
+                                name = profile_name,
+                                error = e.user_message()
+                            ),
                         )
                     }
                     SseRestartOutcome::Started => {
