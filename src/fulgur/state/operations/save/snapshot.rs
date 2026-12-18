@@ -7,7 +7,6 @@ use crate::fulgur::{
         format_modified_time,
     },
     tab::Tab,
-    ui::components_utils::UNTITLED,
 };
 use gpui_kit::{App, Window};
 
@@ -41,7 +40,7 @@ impl Fulgur {
                                 .and_then(format_modified_time);
                             TabState {
                                 tab_id: editor_tab.id.0,
-                                title: editor_tab.title.to_string(),
+                                title: editor_tab.title.persisted(),
                                 log_view: editor_tab.log_view,
                                 color_tag: editor_tab.color_tag.map(|c| c.key().to_string()),
                                 file_path: Some(path.clone()),
@@ -56,7 +55,7 @@ impl Fulgur {
                         } else {
                             TabState {
                                 tab_id: editor_tab.id.0,
-                                title: editor_tab.title.to_string(),
+                                title: editor_tab.title.persisted(),
                                 log_view: editor_tab.log_view,
                                 color_tag: editor_tab.color_tag.map(|c| c.key().to_string()),
                                 file_path: Some(path.clone()),
@@ -75,7 +74,7 @@ impl Fulgur {
                             .then(|| TabContent::Rope(editor_tab.content.read(cx).text().clone()));
                         TabState {
                             tab_id: editor_tab.id.0,
-                            title: editor_tab.title.to_string(),
+                            title: editor_tab.title.persisted(),
                             log_view: editor_tab.log_view,
                             color_tag: editor_tab.color_tag.map(|c| c.key().to_string()),
                             file_path: None,
@@ -92,18 +91,18 @@ impl Fulgur {
                         if !keeps_buffer {
                             log::debug!(
                                 "Not persisting untitled tab '{}': unsaved buffer persistence is disabled or the content exceeds the large-file threshold",
-                                editor_tab.title
+                                editor_tab.title.persisted()
                             );
                             continue;
                         }
                         let current_content =
                             TabContent::Rope(editor_tab.content.read(cx).text().clone());
-                        if current_content.is_empty() && editor_tab.title.starts_with(UNTITLED) {
+                        if current_content.is_empty() && editor_tab.title.is_untitled() {
                             continue;
                         }
                         TabState {
                             tab_id: editor_tab.id.0,
-                            title: editor_tab.title.to_string(),
+                            title: editor_tab.title.persisted(),
                             log_view: editor_tab.log_view,
                             color_tag: editor_tab.color_tag.map(|c| c.key().to_string()),
                             file_path: None,

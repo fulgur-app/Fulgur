@@ -1,4 +1,5 @@
 use super::state::{ProfileFetchState, ShareSheetState};
+use crate::fulgur::i18n::ts;
 use crate::fulgur::shared_state::AppNotification;
 use crate::fulgur::{
     Fulgur,
@@ -11,7 +12,7 @@ use crate::fulgur::{
     ui::{components_utils::UNTITLED, notifications::progress::start_progress},
 };
 use gpui_kit::component::{WindowExt, notification::NotificationType};
-use gpui_kit::{App, Entity, SharedString, Window};
+use gpui_kit::{App, Entity, Window};
 use std::sync::Arc;
 
 /// Snapshot of the file content captured from the active editor tab when Share is pressed. Reused across each per-profile share request.
@@ -253,7 +254,7 @@ pub(super) fn handle_share_file(
         window.push_notification(
             (
                 NotificationType::Warning,
-                SharedString::from("Please select at least one device to share with."),
+                ts!("notification.share.no_device_selected"),
             ),
             cx,
         );
@@ -268,10 +269,10 @@ pub(super) fn handle_share_file(
         window.push_notification(
             (
                 NotificationType::Warning,
-                SharedString::from(format!(
-                    "Not shared with {}: the key changed since you trusted it. Verify and trust the new key first.",
-                    untrusted_names.join(", ")
-                )),
+                ts!(
+                    "notification.share.untrusted_keys",
+                    names = untrusted_names.join(", ")
+                ),
             ),
             cx,
         );
@@ -284,9 +285,7 @@ pub(super) fn handle_share_file(
         window.push_notification(
             (
                 NotificationType::Warning,
-                SharedString::from(
-                    "No devices available to share with. Wait for the device list to load and try again.",
-                ),
+                ts!("notification.share.no_devices"),
             ),
             cx,
         );
@@ -298,11 +297,14 @@ pub(super) fn handle_share_file(
         entity.update(cx, |_, cx| Fulgur::shared_state(cx).notification_tx.clone());
     entity.update(cx, |this, _| this.release_share_sheet_state(state));
     window.close_sheet(cx);
-    let progress_label = format!("Sharing {}...", share_context.file_name);
+    let progress_label = ts!(
+        "notification.share.in_progress",
+        name = share_context.file_name
+    );
     // No Cancel button: every per-device upload is dispatched in parallel via
     // nested `thread::scope` and `ureq` offers no in-flight abort, so a cancel
     // flag could not actually stop a share once started. See improvement 025.
-    let progress = start_progress(window, cx, progress_label.into(), None);
+    let progress = start_progress(window, cx, progress_label, None);
     std::thread::spawn(move || {
         let _progress = progress;
         let outcomes: Vec<(String, ProfileShareOutcome)> = std::thread::scope(|scope| {
@@ -328,10 +330,10 @@ pub(super) fn handle_share_file(
                     h.join().unwrap_or_else(|e| {
                         log::error!("Per-profile share thread panicked: {e:?}");
                         (
-                            String::from("(unknown)"),
+                            ts!("notification.share.summary.unknown_profile").to_string(),
                             ProfileShareOutcome::Aborted(
                                 crate::fulgur::sync::synchronization::SynchronizationError::Other(
-                                    "Internal issue".to_string(),
+                                    ts!("notification.share.summary.internal_error").to_string(),
                                 ),
                             ),
                         )
@@ -371,7 +373,7 @@ pub(super) fn spawn_profile_device_fetch(
                 );
                 ProfileFetchState::Loaded(Arc::new(devices))
             }
-            Err(e) => ProfileFetchState::Failed(format!("{e}")),
+            Err(e) => ProfileFetchState::Failed(e.user_message()),
         };
         state.per_profile.write().insert(profile.id, fetch_state);
     });

@@ -1,3 +1,4 @@
+use super::load_problem::{Preservation, Replacement, SettingsLoadProblem};
 use super::{MAX_PROFILES, Settings, normalize_server_url};
 use crate::fulgur::utils::{
     atomic_write::{atomic_write_file, backup_path_for},
@@ -15,15 +16,6 @@ const TAB_SIZE_MIN: usize = 1;
 const TAB_SIZE_MAX: usize = 16;
 const MAX_RECENT_FILES_MAX: usize = 100;
 
-/// Which settings the application runs with when the settings file is unusable
-#[derive(Clone, Copy)]
-enum Replacement {
-    /// The settings restored from the backup
-    Backup,
-    /// The default settings
-    Defaults,
-}
-
 /// Settings resolved at startup, together with what the user must be told about them
 pub struct StartupSettings {
     /// The settings the application runs with
@@ -31,7 +23,7 @@ pub struct StartupSettings {
     /// Whether no settings file existed yet, so first-run defaults such as the theme apply
     pub is_first_run: bool,
     /// Why the settings file could not be used, to show the user once a window exists
-    pub load_problem: Option<String>,
+    pub load_problem: Option<SettingsLoadProblem>,
 }
 
 /// Why a settings file did not yield settings
@@ -262,6 +254,20 @@ impl Settings {
             self.recent_files.max_files = MAX_RECENT_FILES_MAX;
         }
 
+        let ui_language = &mut self.app_settings.ui_language;
+        if ui_language
+            .as_deref()
+            .is_some_and(|code| code.trim().is_empty())
+        {
+            log::warn!("Empty ui_language, following the system language");
+            *ui_language = None;
+        }
+        if let Some(code) = ui_language.as_deref()
+            && !crate::fulgur::i18n::is_supported_locale(code)
+        {
+            log::warn!("Unsupported ui_language '{code}', following the system language");
+        }
+
         let sync = &mut self.app_settings.synchronization_settings;
         if sync.profiles.len() > MAX_PROFILES {
             log::warn!(
@@ -325,9 +331,9 @@ impl Settings {
                 StartupSettings {
                     settings: Settings::new(),
                     is_first_run: false,
-                    load_problem: Some(format!(
-                        "Settings could not be located: {error}. Default settings are in use."
-                    )),
+                    load_problem: Some(SettingsLoadProblem::Unlocatable {
+                        error: error.to_string(),
+                    }),
                 }
             }
         }
@@ -430,32 +436,27 @@ fn startup_settings_after_failure(
     error: &anyhow::Error,
     replacement: Replacement,
 ) -> StartupSettings {
-    let recovery = match replacement {
-        Replacement::Backup => "The last backup was restored.",
-        Replacement::Defaults => "Default settings are in use.",
-    };
     let preservation = match move_unusable_file_aside(path) {
         Ok(kept_at) => {
             log::warn!(
                 "Moved the unusable settings file to '{}'",
                 kept_at.display()
             );
-            let kept = format!("The unusable file was kept as '{}'.", kept_at.display());
             match replacement {
                 Replacement::Backup => match settings.save_to_path(path) {
-                    Ok(()) => kept,
+                    Ok(()) => Preservation::Kept { at: kept_at },
                     Err(e) => {
                         log::error!(
                             "Failed to write the restored settings back to '{}': {e}",
                             path.display()
                         );
-                        format!(
-                            "{kept} The restored settings could not be saved ({e}), so change \
-                             a setting before quitting to keep them."
-                        )
+                        Preservation::KeptRestoreUnsaved {
+                            at: kept_at,
+                            error: e.to_string(),
+                        }
                     }
                 },
-                Replacement::Defaults => kept,
+                Replacement::Defaults => Preservation::Kept { at: kept_at },
             }
         }
         Err(e) => {
@@ -463,15 +464,19 @@ fn startup_settings_after_failure(
                 "Failed to move the unusable settings file '{}' aside: {e}",
                 path.display()
             );
-            format!("It could not be set aside ({e}), so the next settings change replaces it.")
+            Preservation::NotSetAside {
+                error: e.to_string(),
+            }
         }
     };
     StartupSettings {
         settings,
         is_first_run: false,
-        load_problem: Some(format!(
-            "Settings could not be loaded: {error}. {recovery} {preservation}"
-        )),
+        load_problem: Some(SettingsLoadProblem::Unusable {
+            error: error.to_string(),
+            replacement,
+            preservation,
+        }),
     }
 }
 

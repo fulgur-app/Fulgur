@@ -1,3 +1,4 @@
+use crate::fulgur::i18n::ts;
 mod write;
 
 #[cfg(all(test, feature = "gpui-test-support"))]
@@ -16,7 +17,7 @@ use crate::fulgur::ui::dialogs::save_conflict::ConflictedFile;
 use crate::fulgur::ui::tabs::tab::TabId;
 use crate::fulgur::{Fulgur, editor_tab::TabLocation, tab::Tab};
 use gpui_kit::component::{WindowExt, notification::NotificationType};
-use gpui_kit::{Context, SharedString, Window};
+use gpui_kit::{Context, Window};
 pub(crate) use write::{DiskChangePolicy, disk_changed_since};
 use write::{LocalSaveTarget, LocalWriteOutcome, write_local_snapshot};
 
@@ -90,7 +91,7 @@ impl Fulgur {
             window.push_notification(
                 (
                     NotificationType::Info,
-                    SharedString::from("This file is read-only. Use Save As to write a copy."),
+                    ts!("notification.file.read_only_save"),
                 ),
                 cx,
             );

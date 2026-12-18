@@ -1,12 +1,14 @@
 use super::actions::{
-    About, CheckForUpdates, ClearRecentFiles, CloseAllFiles, CloseFile, CloseWindow,
-    FindAndReplace, FindInFile, FoldAll, FoldAtLevel, GetTheme, JumpToLine, NewFile, NewWindow,
-    NextTab, NoneAction, OpenConfigFolder, OpenFile, OpenPath, OpenRecentFile, OpenRemote,
-    PreviousTab, PrintFile, Quit, SaveFile, SaveFileAs, SelectTheme, SettingsTab,
-    ToggleColorPicker, ToggleCommandPalette, ToggleFold, UnfoldAll, ViewLog,
+    About, AddNextOccurrence, CheckForUpdates, ClearRecentFiles, CloseAllFiles, CloseFile,
+    CloseWindow, FindAndReplace, FindInFile, FoldAll, FoldAtLevel, GetTheme, JumpToLine, NewFile,
+    NewWindow, NextTab, NoneAction, OpenConfigFolder, OpenFile, OpenPath, OpenRecentFile,
+    OpenRemote, PreviousTab, PrintFile, Quit, SaveFile, SaveFileAs, SelectAllOccurrences,
+    SelectTheme, SettingsTab, SplitSelectionIntoLines, ToggleColorPicker, ToggleCommandPalette,
+    ToggleFold, UnfoldAll, ViewLog,
 };
 use crate::fulgur::Fulgur;
 use crate::fulgur::editor_tab::MAX_FOLD_LEVEL;
+use crate::fulgur::i18n::{active_locale, ts};
 use crate::fulgur::shared_state::SharedAppState;
 use gpui_kit::base::input::{AddCursorAbove, AddCursorBelow};
 #[cfg(not(target_os = "macos"))]
@@ -24,14 +26,20 @@ use std::path::PathBuf;
 /// - `Vec<Menu>`: The menus for the Fulgur instance
 pub fn build_menus(recent_files: &[PathBuf], update_available: bool) -> Vec<Menu> {
     let recent_files_items = if recent_files.is_empty() {
-        vec![MenuItem::action("No recent files", NoneAction)]
+        vec![MenuItem::action(
+            ts!("menu.file.no_recent_files"),
+            NoneAction,
+        )]
     } else {
         let mut items: Vec<MenuItem> = recent_files
             .iter()
             .map(|file| MenuItem::action(file.display().to_string(), OpenRecentFile(file.clone())))
             .collect();
         items.push(MenuItem::Separator);
-        items.push(MenuItem::action("Clear recent files", ClearRecentFiles));
+        items.push(MenuItem::action(
+            ts!("menu.file.clear_recent_files"),
+            ClearRecentFiles,
+        ));
         items
     };
     vec![
@@ -39,87 +47,96 @@ pub fn build_menus(recent_files: &[PathBuf], update_available: bool) -> Vec<Menu
             name: "Fulgur".into(),
             disabled: false,
             items: vec![
-                MenuItem::action("About Fulgur", About),
+                MenuItem::action(ts!("menu.app.about"), About),
                 if update_available {
-                    MenuItem::action("Update available", CheckForUpdates)
+                    MenuItem::action(ts!("menu.app.update_available"), CheckForUpdates)
                 } else {
-                    MenuItem::action("Check for updates", CheckForUpdates)
+                    MenuItem::action(ts!("menu.app.check_updates"), CheckForUpdates)
                 },
                 MenuItem::Separator,
-                MenuItem::action("Settings", SettingsTab),
-                MenuItem::action("Select theme", SelectTheme),
-                MenuItem::action("Get more themes...", GetTheme),
+                MenuItem::action(ts!("menu.app.settings"), SettingsTab),
+                MenuItem::action(ts!("menu.app.select_theme"), SelectTheme),
+                MenuItem::action(ts!("menu.app.get_themes"), GetTheme),
                 MenuItem::Separator,
-                MenuItem::action("Quit", Quit),
+                MenuItem::action(ts!("menu.app.quit"), Quit),
             ],
         },
         Menu {
-            name: "File".into(),
+            name: ts!("menu.file.title"),
             disabled: false,
             items: vec![
-                MenuItem::action("New", NewFile),
-                MenuItem::action("New Window", NewWindow),
-                MenuItem::action("Open...", OpenFile),
-                MenuItem::action("Open from path...", OpenPath),
-                MenuItem::action("Open remote file...", OpenRemote),
+                MenuItem::action(ts!("menu.file.new"), NewFile),
+                MenuItem::action(ts!("menu.file.new_window"), NewWindow),
+                MenuItem::action(ts!("menu.file.open"), OpenFile),
+                MenuItem::action(ts!("menu.file.open_path"), OpenPath),
+                MenuItem::action(ts!("menu.file.open_remote"), OpenRemote),
                 MenuItem::Submenu(Menu {
-                    name: "Recent Files".into(),
+                    name: ts!("menu.file.recent_files"),
                     disabled: false,
                     items: recent_files_items,
                 }),
                 MenuItem::separator(),
-                MenuItem::action("Save", SaveFile),
-                MenuItem::action("Save as...", SaveFileAs),
+                MenuItem::action(ts!("menu.file.save"), SaveFile),
+                MenuItem::action(ts!("menu.file.save_as"), SaveFileAs),
                 MenuItem::separator(),
-                MenuItem::action("Print...", PrintFile),
+                MenuItem::action(ts!("menu.file.print"), PrintFile),
                 MenuItem::separator(),
-                MenuItem::action("Close file", CloseFile),
-                MenuItem::action("Close all files", CloseAllFiles),
-                MenuItem::action("Close Window", CloseWindow),
+                MenuItem::action(ts!("menu.file.close_file"), CloseFile),
+                MenuItem::action(ts!("menu.file.close_all_files"), CloseAllFiles),
+                MenuItem::action(ts!("menu.file.close_window"), CloseWindow),
             ],
         },
         Menu {
-            name: "Edit".into(),
+            name: ts!("menu.edit.title"),
             disabled: false,
             items: vec![
-                MenuItem::action("Undo", gpui_kit::component::input::Undo),
-                MenuItem::action("Redo", gpui_kit::component::input::Redo),
+                MenuItem::action(ts!("menu.edit.undo"), gpui_kit::component::input::Undo),
+                MenuItem::action(ts!("menu.edit.redo"), gpui_kit::component::input::Redo),
                 MenuItem::separator(),
-                MenuItem::action("Cut", gpui_kit::component::input::Cut),
-                MenuItem::action("Copy", gpui_kit::component::input::Copy),
-                MenuItem::action("Paste", gpui_kit::component::input::Paste),
+                MenuItem::action(ts!("menu.edit.cut"), gpui_kit::component::input::Cut),
+                MenuItem::action(ts!("menu.edit.copy"), gpui_kit::component::input::Copy),
+                MenuItem::action(ts!("menu.edit.paste"), gpui_kit::component::input::Paste),
                 MenuItem::separator(),
-                MenuItem::action("Add Cursor Above", AddCursorAbove),
-                MenuItem::action("Add Cursor Below", AddCursorBelow),
+                MenuItem::action(ts!("menu.edit.add_cursor_above"), AddCursorAbove),
+                MenuItem::action(ts!("menu.edit.add_cursor_below"), AddCursorBelow),
+                MenuItem::action(ts!("menu.edit.add_next_occurrence"), AddNextOccurrence),
+                MenuItem::action(
+                    ts!("menu.edit.select_all_occurrences"),
+                    SelectAllOccurrences,
+                ),
+                MenuItem::action(
+                    ts!("menu.edit.split_selection_into_lines"),
+                    SplitSelectionIntoLines,
+                ),
                 MenuItem::separator(),
                 folding_submenu(),
                 MenuItem::separator(),
-                MenuItem::action("Find", FindInFile),
-                MenuItem::action("Find and Replace", FindAndReplace),
+                MenuItem::action(ts!("menu.edit.find"), FindInFile),
+                MenuItem::action(ts!("menu.edit.find_and_replace"), FindAndReplace),
             ],
         },
         Menu {
-            name: "View".into(),
+            name: ts!("menu.view.title"),
             disabled: false,
             items: vec![
-                MenuItem::action("Command palette", ToggleCommandPalette),
-                MenuItem::action("Color picker", ToggleColorPicker),
+                MenuItem::action(ts!("menu.view.command_palette"), ToggleCommandPalette),
+                MenuItem::action(ts!("menu.view.color_picker"), ToggleColorPicker),
                 MenuItem::separator(),
-                MenuItem::action("View log", ViewLog),
-                MenuItem::action("Open config folder", OpenConfigFolder),
+                MenuItem::action(ts!("menu.view.view_log"), ViewLog),
+                MenuItem::action(ts!("menu.view.open_config_folder"), OpenConfigFolder),
                 // macOS appends "Enter Full Screen" to the View menu, other platforms add nothing
                 #[cfg(target_os = "macos")]
                 MenuItem::separator(),
             ],
         },
         Menu {
-            name: "Go".into(),
+            name: ts!("menu.go.title"),
             disabled: false,
             items: vec![
-                MenuItem::action("Next Tab", NextTab),
-                MenuItem::action("Previous Tab", PreviousTab),
+                MenuItem::action(ts!("menu.go.next_tab"), NextTab),
+                MenuItem::action(ts!("menu.go.previous_tab"), PreviousTab),
                 MenuItem::Separator,
-                MenuItem::action("Jump to line", JumpToLine),
+                MenuItem::action(ts!("menu.go.jump_to_line"), JumpToLine),
             ],
         },
     ]
@@ -131,17 +148,19 @@ pub fn build_menus(recent_files: &[PathBuf], update_available: bool) -> Vec<Menu
 /// - `MenuItem`: The submenu with the toggle, fold all, unfold all and per-level commands
 fn folding_submenu() -> MenuItem {
     let mut items = vec![
-        MenuItem::action("Toggle Fold", ToggleFold),
-        MenuItem::action("Fold All", FoldAll),
-        MenuItem::action("Unfold All", UnfoldAll),
+        MenuItem::action(ts!("menu.folding.toggle"), ToggleFold),
+        MenuItem::action(ts!("menu.folding.fold_all"), FoldAll),
+        MenuItem::action(ts!("menu.folding.unfold_all"), UnfoldAll),
         MenuItem::separator(),
     ];
-    items.extend(
-        (1..=MAX_FOLD_LEVEL)
-            .map(|level| MenuItem::action(format!("Fold Level {level}"), FoldAtLevel(level))),
-    );
+    items.extend((1..=MAX_FOLD_LEVEL).map(|level| {
+        MenuItem::action(
+            ts!("menu.folding.fold_level", level = level),
+            FoldAtLevel(level),
+        )
+    }));
     MenuItem::Submenu(Menu {
-        name: "Folding".into(),
+        name: ts!("menu.folding.title"),
         disabled: false,
         items,
     })
@@ -154,6 +173,8 @@ struct AppMenuInputs {
     recent_files: Vec<PathBuf>,
     /// Whether an update check found a newer release
     update_available: bool,
+    /// Active user interface language, so a language switch relabels the menus
+    locale: String,
 }
 
 impl AppMenuInputs {
@@ -163,12 +184,13 @@ impl AppMenuInputs {
     /// - `cx`: The application context
     ///
     /// ### Returns
-    /// - `AppMenuInputs`: The current recent files and update state
+    /// - `AppMenuInputs`: The current recent files, update state and language
     fn current(cx: &App) -> Self {
         let shared = cx.global::<SharedAppState>();
         Self {
             recent_files: shared.settings.get_recent_files(),
             update_available: shared.available_update.is_some(),
+            locale: active_locale(),
         }
     }
 }
@@ -222,18 +244,20 @@ fn rebuild_app_menus(inputs: &AppMenuInputs, cx: &mut App) {
 mod tests {
     use super::build_menus;
     use crate::fulgur::editor_tab::MAX_FOLD_LEVEL;
+    use crate::fulgur::i18n::ts;
     use crate::fulgur::ui::menus::{
-        CloseWindow, FindAndReplace, FindInFile, FoldAll, FoldAtLevel, OpenConfigFolder,
-        ToggleFold, UnfoldAll, ViewLog,
+        AddNextOccurrence, CloseWindow, FindAndReplace, FindInFile, FoldAll, FoldAtLevel,
+        OpenConfigFolder, SelectAllOccurrences, SplitSelectionIntoLines, ToggleFold, UnfoldAll,
+        ViewLog,
     };
     use core::prelude::v1::test;
     use gpui_kit::base::input::{AddCursorAbove, AddCursorBelow};
-    use gpui_kit::{Action, MenuItem};
+    use gpui_kit::{Action, MenuItem, SharedString};
 
-    fn menu_exposes(menu_name: &str, action: &dyn Action) -> bool {
+    fn menu_exposes(menu_name: &SharedString, action: &dyn Action) -> bool {
         build_menus(&[], false)
             .iter()
-            .filter(|menu| menu.name == menu_name)
+            .filter(|menu| menu.name == *menu_name)
             .flat_map(|menu| menu.items.iter())
             .any(|item| match item {
                 MenuItem::Action { action: bound, .. } => bound.partial_eq(action),
@@ -243,8 +267,14 @@ mod tests {
 
     #[test]
     fn test_edit_menu_exposes_multi_cursor_actions() {
-        assert!(menu_exposes("Edit", &AddCursorAbove));
-        assert!(menu_exposes("Edit", &AddCursorBelow));
+        assert!(menu_exposes(&ts!("menu.edit.title"), &AddCursorAbove));
+        assert!(menu_exposes(&ts!("menu.edit.title"), &AddCursorBelow));
+        assert!(menu_exposes(&ts!("menu.edit.title"), &AddNextOccurrence));
+        assert!(menu_exposes(&ts!("menu.edit.title"), &SelectAllOccurrences));
+        assert!(menu_exposes(
+            &ts!("menu.edit.title"),
+            &SplitSelectionIntoLines
+        ));
     }
 
     #[test]
@@ -252,10 +282,12 @@ mod tests {
         let menus = build_menus(&[], false);
         let folding_items: Vec<&MenuItem> = menus
             .iter()
-            .filter(|menu| menu.name == "Edit")
+            .filter(|menu| menu.name == ts!("menu.edit.title"))
             .flat_map(|menu| menu.items.iter())
             .filter_map(|item| match item {
-                MenuItem::Submenu(submenu) if submenu.name == "Folding" => Some(&submenu.items),
+                MenuItem::Submenu(submenu) if submenu.name == ts!("menu.folding.title") => {
+                    Some(&submenu.items)
+                }
                 _ => None,
             })
             .flatten()
@@ -280,18 +312,18 @@ mod tests {
 
     #[test]
     fn test_edit_menu_exposes_find_and_find_and_replace_separately() {
-        assert!(menu_exposes("Edit", &FindInFile));
-        assert!(menu_exposes("Edit", &FindAndReplace));
+        assert!(menu_exposes(&ts!("menu.edit.title"), &FindInFile));
+        assert!(menu_exposes(&ts!("menu.edit.title"), &FindAndReplace));
     }
 
     #[test]
     fn test_view_menu_exposes_view_log() {
-        assert!(menu_exposes("View", &ViewLog));
+        assert!(menu_exposes(&ts!("menu.view.title"), &ViewLog));
     }
 
     #[test]
     fn test_view_menu_exposes_open_config_folder() {
-        assert!(menu_exposes("View", &OpenConfigFolder));
+        assert!(menu_exposes(&ts!("menu.view.title"), &OpenConfigFolder));
     }
 
     #[test]
@@ -299,7 +331,7 @@ mod tests {
         let menus = build_menus(&[], false);
         let view_menu = menus
             .iter()
-            .find(|menu| menu.name == "View")
+            .find(|menu| menu.name == ts!("menu.view.title"))
             .expect("View menu should exist");
         let ends_with_separator = matches!(view_menu.items.last(), Some(MenuItem::Separator));
         assert_eq!(ends_with_separator, cfg!(target_os = "macos"));
@@ -307,7 +339,7 @@ mod tests {
 
     #[test]
     fn test_close_window_lives_in_the_file_menu_only() {
-        assert!(menu_exposes("File", &CloseWindow));
-        assert!(!menu_exposes("Fulgur", &CloseWindow));
+        assert!(menu_exposes(&ts!("menu.file.title"), &CloseWindow));
+        assert!(!menu_exposes(&SharedString::from("Fulgur"), &CloseWindow));
     }
 }

@@ -1,4 +1,5 @@
 use crate::fulgur::files::csv_support::{CsvDialect, serialize_csv};
+use crate::fulgur::i18n::ts;
 use crate::fulgur::ui::copy_button::CopyButton;
 use crate::fulgur::ui::tabs::markdown_preview_source::MarkdownPreviewSource;
 use crate::fulgur::ui::tabs::tab::TabId;
@@ -170,14 +171,14 @@ impl Fulgur {
                 CopyButton::new("copy-table-markdown")
                     .compact()
                     .label("MD")
-                    .tooltip("Copy as Markdown")
+                    .tooltip(ts!("markdown_preview.copy_as_markdown"))
                     .value(table.markdown.clone()),
             )
             .children(csv.map(|csv| {
                 CopyButton::new("copy-table-csv")
                     .compact()
                     .label("CSV")
-                    .tooltip("Copy as CSV")
+                    .tooltip(ts!("markdown_preview.copy_as_csv"))
                     .value(csv)
             }))
     }

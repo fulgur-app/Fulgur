@@ -1,0 +1,928 @@
+# French translation of `en.yml`, the source of truth for every key.
+#
+# Plural keys hold `one` (0 and 1 in French) and `other`. French typography: a
+# non-breaking space goes before `:`, `?` and `!` and inside « » quotes.
+_version: 1
+
+search:
+  no_matches: "Aucun résultat"
+  match_position: "%{current} sur %{total}"
+  match_count:
+    one: "%{count} résultat"
+    other: "%{count} résultats"
+  search_placeholder: "Rechercher"
+  replace_placeholder: "Remplacer"
+  match_case: "Respecter la casse"
+  match_whole_word: "Mot entier"
+  previous: "Précédent"
+  next: "Suivant"
+  replace: "Remplacer"
+  replace_all: "Tout remplacer"
+
+settings:
+  tab_title: "Paramètres"
+  editor:
+    title: "Éditeur"
+    font:
+      title: "Police"
+      family:
+        title: "Famille de police"
+        description: "Choisir la famille de police de l'éditeur."
+      size:
+        title: "Taille de police"
+        description: "Régler la taille de police de l'éditeur (8-24)."
+    indentation:
+      title: "Indentation"
+      tab_size:
+        title: "Taille des tabulations"
+        description: "Nombre d'espaces par niveau d'indentation. S'applique aux nouveaux onglets."
+      use_spaces:
+        title: "Indenter avec des espaces"
+        description: "Insérer des espaces au lieu d'un caractère de tabulation quand on appuie sur Tab. S'applique aux nouveaux onglets."
+      indent_guides:
+        title: "Afficher les guides d'indentation"
+        description: "Afficher des lignes verticales qui indiquent les niveaux d'indentation."
+      smart_indent:
+        title: "Indentation intelligente"
+        description: "Conserver l'indentation courante sur une nouvelle ligne et ajouter un niveau après un délimiteur ouvrant."
+      auto_close_pairs:
+        title: "Fermeture automatique des paires"
+        description: "Insérer la parenthèse ou le guillemet fermant pendant la saisie, selon les règles du langage."
+    display:
+      title: "Affichage"
+      line_numbers:
+        title: "Afficher les numéros de ligne"
+        description: "Afficher les numéros de ligne dans la marge de l'éditeur."
+      soft_wrap:
+        title: "Retour à la ligne automatique"
+        description: "Renvoyer les longues lignes à la ligne suivante au lieu de faire défiler."
+      whitespaces:
+        title: "Afficher les espaces"
+        description: "Afficher les caractères d'espacement (espaces et tabulations) dans l'éditeur."
+      highlight_colors:
+        title: "Surligner les couleurs"
+        description: "Afficher un fond coloré derrière les codes couleur hexadécimaux (#RGB et #RRGGBB) dans l'éditeur."
+      cursor_blink:
+        title: "Curseur clignotant"
+        description: "Faire clignoter le curseur de texte. Il cesse de clignoter et reste visible après %{seconds} secondes sans saisie ni déplacement."
+    markdown:
+      title: "Markdown"
+      preview_mode:
+        title: "Mode d'aperçu"
+        description: "Manière d'afficher l'aperçu Markdown."
+        dedicated_tab: "Onglet d'aperçu"
+        panel: "Panneau d'aperçu"
+      show_preview:
+        title: "Afficher l'aperçu par défaut"
+        description: "Afficher l'aperçu à l'ouverture des fichiers Markdown."
+      remote_images:
+        title: "Charger les images distantes"
+        description: "Autoriser les aperçus à charger des images depuis Internet et le réseau local. Cela peut révéler votre adresse IP et le moment où vous ouvrez un document."
+      show_toolbar:
+        title: "Afficher la barre d'outils par défaut"
+        description: "Afficher la barre d'outils à l'ouverture des fichiers Markdown."
+      limit_width:
+        title: "Limiter la largeur de l'aperçu"
+        description: "Limiter l'aperçu à 800 px et le centrer dans son panneau."
+      frontmatter:
+        title: "Afficher le frontmatter"
+        description: "Afficher le frontmatter YAML sous forme de liste de métadonnées plutôt que de bloc de code."
+    file_monitoring:
+      title: "Surveillance des fichiers"
+      watch_files:
+        title: "Surveiller les fichiers"
+        description: "Détecter les modifications faites aux fichiers en dehors de Fulgur."
+  app:
+    title: "Application"
+    general:
+      title: "Général"
+      language:
+        title: "Langue"
+        description: "Langue de l'interface. Système suit le système d'exploitation."
+        system: "Système (%{name})"
+      confirm_exit:
+        title: "Confirmer la fermeture"
+        description: "Demander une confirmation avant de quitter l'application."
+      persist_unsaved:
+        title: "Conserver les modifications non enregistrées"
+        description: "Restaurer les modifications non enregistrées après un redémarrage. Si désactivé, seuls les chemins des fichiers sont conservés et les onglets sans titre sont abandonnés."
+      system_notifications:
+        title: "Notifications système"
+        description: "Afficher aussi les événements en arrière-plan, comme la synchronisation et les fichiers reçus, dans le centre de notifications du système."
+      debug_mode:
+        title: "Mode débogage"
+        description: "Active le mode débogage, qui ajoute plus de détails aux journaux."
+      tab_color_style:
+        title: "Style de couleur des onglets"
+        description: "Manière d'afficher l'étiquette de couleur d'un onglet : texte du titre ou pastille."
+        text_color: "Titre coloré"
+        dot: "Pastille colorée"
+      title_bar_style:
+        title: "Style de la barre de titre"
+        description: "Garder une barre de titre séparée au-dessus de la barre d'onglets, ou intégrer les onglets à la barre de titre."
+        classic: "Barre de titre séparée"
+        unified: "Onglets dans la barre de titre"
+      portable_mode:
+        title: "Mode portable"
+        description: "Les paramètres, la session et les secrets de synchronisation sont stockés dans ce dossier. Les secrets de synchronisation ne sont pas chiffrés (%{file}) : protégez le support, et révoquez cet appareil depuis un autre en cas de perte."
+    remote:
+      title: "Fichiers distants"
+      history:
+        title: "Historique des URL distantes"
+        description: "Les %{max} dernières URL ouvertes depuis la boîte de dialogue Ouvrir un fichier distant."
+        clear: "Effacer l'historique"
+    sync:
+      title: "Synchronisation"
+      master_switch:
+        title: "Activer le partage"
+        description: "Interrupteur général de la synchronisation. Si désactivé, toutes les connexions aux instances Fulgurant sont coupées."
+      add_instance: "Ajouter une instance Fulgurant"
+      profiles:
+        title: "Instances Fulgurant"
+        empty: "Aucun serveur configuré. Cliquez sur « Ajouter une instance Fulgurant » ci-dessous pour ajouter le premier."
+        edit: "Modifier"
+        column:
+          name: "Nom"
+          version: "Version"
+          url: "URL"
+          status: "État"
+          activate: "Activer"
+        warning:
+          update_fulgur: "Ce serveur nécessite Fulgur v%{required} ou plus récent (vous avez la v%{current}). Veuillez mettre Fulgur à jour."
+          update_fulgurant: "Ce serveur utilise Fulgurant v%{current}, mais Fulgur fonctionne mieux avec la v%{required} ou plus récente. Veuillez mettre Fulgurant à jour."
+          update_legacy_fulgurant: "Ce serveur utilise une ancienne version de Fulgurant (antérieure à 0.7.0). Fulgur fonctionne mieux avec la v%{required} ou plus récente. Veuillez mettre Fulgurant à jour."
+  themes:
+    title: "Thèmes"
+    user: "Thèmes de l'utilisateur"
+    default: "Thèmes par défaut"
+    user_theme: "%{name} par %{author}"
+    default_theme: "%{name} par %{author} (par défaut)"
+    delete: "Supprimer le thème %{name}"
+
+menu:
+  app:
+    about: "À propos de Fulgur"
+    check_updates: "Rechercher des mises à jour"
+    update_available: "Mise à jour disponible"
+    settings: "Paramètres"
+    select_theme: "Choisir un thème"
+    get_themes: "Obtenir d'autres thèmes..."
+    quit: "Quitter"
+  file:
+    title: "Fichier"
+    new: "Nouveau"
+    new_window: "Nouvelle fenêtre"
+    open: "Ouvrir..."
+    open_path: "Ouvrir depuis un chemin..."
+    open_remote: "Ouvrir un fichier distant..."
+    recent_files: "Fichiers récents"
+    no_recent_files: "Aucun fichier récent"
+    clear_recent_files: "Effacer les fichiers récents"
+    save: "Enregistrer"
+    save_as: "Enregistrer sous..."
+    print: "Imprimer..."
+    close_file: "Fermer le fichier"
+    close_all_files: "Fermer tous les fichiers"
+    close_window: "Fermer la fenêtre"
+  edit:
+    title: "Édition"
+    undo: "Annuler"
+    redo: "Rétablir"
+    cut: "Couper"
+    copy: "Copier"
+    paste: "Coller"
+    add_cursor_above: "Ajouter un curseur au-dessus"
+    add_cursor_below: "Ajouter un curseur en dessous"
+    add_next_occurrence: "Ajouter l'occurrence suivante"
+    select_all_occurrences: "Sélectionner toutes les occurrences"
+    split_selection_into_lines: "Diviser la sélection en lignes"
+    find: "Rechercher"
+    find_and_replace: "Rechercher et remplacer"
+  folding:
+    title: "Repliement"
+    toggle: "Replier ou déplier"
+    fold_all: "Tout replier"
+    unfold_all: "Tout déplier"
+    fold_level: "Replier au niveau %{level}"
+  view:
+    title: "Présentation"
+    command_palette: "Palette de commandes"
+    color_picker: "Sélecteur de couleur"
+    view_log: "Afficher le journal"
+    open_config_folder: "Ouvrir le dossier de configuration"
+  go:
+    title: "Aller"
+    next_tab: "Onglet suivant"
+    previous_tab: "Onglet précédent"
+    jump_to_line: "Aller à la ligne"
+  # Dock menu (macOS) and jump list (Windows)
+  system:
+    new_tab: "Nouvel onglet"
+    new_tab_description: "Ouvrir un nouvel onglet"
+    new_window_description: "Ouvrir une nouvelle fenêtre"
+    open_tabs: "Onglets ouverts"
+
+palette:
+  placeholder: "Saisissez une commande..."
+  footer:
+    navigate: "Haut/Bas pour naviguer"
+    run: "Entrée pour exécuter"
+    close: "Échap pour fermer"
+  group:
+    file: "Fichier"
+    edit: "Édition"
+    search: "Recherche"
+    view: "Présentation"
+    tabs: "Onglets"
+    application: "Application"
+  # `keywords` are comma-separated search synonyms, never displayed.
+  command:
+    new_file:
+      label: "Nouveau fichier"
+      keywords: "créer, vide, document, sans titre"
+    new_window:
+      label: "Nouvelle fenêtre"
+      keywords: "créer, séparer"
+    open_file:
+      label: "Ouvrir un fichier..."
+      keywords: "charger, parcourir, importer"
+    open_from_path:
+      label: "Ouvrir depuis un chemin..."
+      keywords: "charger, emplacement, répertoire, dossier"
+    open_remote_file:
+      label: "Ouvrir un fichier distant..."
+      keywords: "ssh, sftp, serveur, hôte"
+    save_file:
+      label: "Enregistrer"
+      keywords: "écrire, sauvegarder, stocker"
+    save_file_as:
+      label: "Enregistrer sous..."
+      keywords: "écrire, copier, dupliquer, renommer"
+    print_file:
+      label: "Imprimer..."
+      keywords: "papier, pdf, impression"
+    share_file:
+      label: "Partager le fichier..."
+      keywords: "envoyer, synchroniser, appareil, chiffrer"
+    close_file:
+      label: "Fermer le fichier"
+      keywords: "fermer l'onglet, quitter"
+    close_all_files:
+      label: "Fermer tous les fichiers"
+      keywords: "tout fermer, tout"
+    close_window:
+      label: "Fermer la fenêtre"
+      keywords: "quitter, fermer"
+    clear_recent_files:
+      label: "Effacer les fichiers récents"
+      keywords: "historique, oublier, vider"
+    clear_remote_history:
+      label: "Effacer l'historique des URL distantes"
+      keywords: "ssh, sftp, serveur, oublier, vider"
+    quit:
+      label: "Quitter Fulgur"
+      keywords: "sortir, fermer l'application"
+    add_cursor_above:
+      label: "Ajouter un curseur au-dessus"
+      keywords: "multicurseur, curseurs multiples, colonne, haut"
+    add_cursor_below:
+      label: "Ajouter un curseur en dessous"
+      keywords: "multicurseur, curseurs multiples, colonne, bas"
+    add_next_occurrence:
+      label: "Ajouter l'occurrence suivante"
+      keywords: "multicurseur, correspondance, rechercher, mot, dupliquer"
+    select_all_occurrences:
+      label: "Sélectionner toutes les occurrences"
+      keywords: "multicurseur, correspondance, rechercher, chaque, mot"
+    split_selection_into_lines:
+      label: "Diviser la sélection en lignes"
+      keywords: "multicurseur, fins de ligne, colonne, curseurs"
+    toggle_fold:
+      label: "Replier ou déplier"
+      keywords: "repliement de code, réduire, développer, bloc"
+    fold_all:
+      label: "Tout replier"
+      keywords: "repliement de code, réduire, plan"
+    unfold_all:
+      label: "Tout déplier"
+      keywords: "repliement de code, développer, afficher"
+    fold_at_level:
+      label: "Replier au niveau %{level}"
+      keywords: "repliement de code, réduire, profondeur, imbrication"
+    convert_line_endings_to_lf:
+      label: "Convertir les fins de ligne en LF"
+      keywords: "eol, saut de ligne, unix, linux, macos"
+    convert_line_endings_to_crlf:
+      label: "Convertir les fins de ligne en CRLF"
+      keywords: "eol, saut de ligne, windows, retour chariot"
+    find_in_file:
+      label: "Rechercher dans le fichier"
+      keywords: "chercher, trouver, localiser, grep"
+    find_and_replace:
+      label: "Rechercher et remplacer"
+      keywords: "chercher, substituer, échanger"
+    jump_to_line:
+      label: "Aller à la ligne..."
+      keywords: "atteindre, aller à, numéro de ligne, goto"
+    select_language:
+      label: "Choisir le langage..."
+      keywords: "syntaxe, coloration, grammaire, mode"
+    toggle_markdown_preview:
+      label: "Afficher ou masquer l'aperçu Markdown"
+      keywords: "md, rendu, html"
+    toggle_markdown_toolbar:
+      label: "Afficher ou masquer la barre d'outils Markdown"
+      keywords: "md, mise en forme, gras, italique"
+    toggle_csv_view:
+      label: "Afficher ou masquer la vue tableau CSV"
+      keywords: "tableur, tableau, colonnes, grille"
+    toggle_log_view:
+      label: "Afficher ou masquer la vue journal"
+      keywords: "suivre, défilement, trace, log"
+    toggle_color_picker:
+      label: "Afficher ou masquer le sélecteur de couleur"
+      keywords: "couleur, hex, rgb, nuancier"
+    view_log:
+      label: "Afficher le journal"
+      keywords: "journaux, logs, débogage, diagnostic, dépannage"
+    open_config_folder:
+      label: "Ouvrir le dossier de configuration"
+      keywords: "paramètres, données, état, répertoire, afficher, finder, explorateur"
+    select_theme:
+      label: "Choisir un thème..."
+      keywords: "jeu de couleurs, apparence, sombre, clair"
+    get_more_themes:
+      label: "Obtenir d'autres thèmes..."
+      keywords: "télécharger, dépôt, installer"
+    next_tab:
+      label: "Onglet suivant"
+      keywords: "avant, droite, parcourir"
+    previous_tab:
+      label: "Onglet précédent"
+      keywords: "arrière, gauche, parcourir"
+    rename_active_tab:
+      label: "Renommer l'onglet..."
+      keywords: "titre, nom"
+    duplicate_active_tab:
+      label: "Dupliquer l'onglet"
+      keywords: "cloner, copier"
+    copy_active_tab_path:
+      label: "Copier le chemin du fichier"
+      keywords: "presse-papiers, emplacement, nom de fichier"
+    show_active_tab_in_file_manager:
+      label: "Afficher dans le gestionnaire de fichiers"
+      keywords: "révéler, finder, explorateur, dossier"
+    close_tabs_to_left:
+      label: "Fermer les onglets à gauche"
+      keywords: "avant, fermer"
+    close_tabs_to_right:
+      label: "Fermer les onglets à droite"
+      keywords: "après, fermer"
+    close_other_tabs:
+      label: "Fermer les autres onglets"
+      keywords: "fermer, garder seulement"
+    open_settings:
+      label: "Ouvrir les paramètres"
+      keywords: "préférences, options, configuration, réglages"
+    check_for_updates:
+      label: "Rechercher des mises à jour"
+      keywords: "mettre à jour, version, publication"
+    about:
+      label: "À propos de Fulgur"
+      keywords: "version, crédits, licence"
+
+# Button labels shared by several dialogs and sheets
+common:
+  cancel: "Annuler"
+  ok: "OK"
+  open: "Ouvrir"
+  delete: "Supprimer"
+  save: "Enregistrer"
+  continue: "Continuer"
+  close: "Fermer"
+
+dialog:
+  about:
+    version: "Version %{version}"
+  external_link:
+    title: "Ouvrir le lien externe ?"
+    body: "Ce lien n'est pas une adresse web et sera transmis à une autre application de votre système. Ne l'ouvrez que si vous faites confiance au document."
+  delete_theme:
+    title: "Supprimer le thème"
+    question: "Supprimer le thème « %{name} » ?"
+    warning: "Son fichier est supprimé définitivement. Cette action est irréversible."
+  replace_theme:
+    title: "Remplacer le thème"
+    confirm: "Remplacer"
+    exists: "Un fichier de thème nommé « %{file} » existe déjà."
+    warning: "Le remplacer efface son contenu actuel, y compris vos modifications."
+  jump_to_line:
+    title: "Aller à la ligne..."
+    placeholder: "Ligne ou ligne:caractère"
+    confirm: "Aller"
+  rename_tab:
+    title: "Renommer l'onglet..."
+    placeholder: "Nom de l'onglet"
+    confirm: "Renommer"
+  unsaved_changes:
+    title: "Modifications non enregistrées"
+    body: "Voulez-vous vraiment fermer cet onglet ? Vos modifications seront perdues."
+  quit:
+    title: "Quitter Fulgur"
+    body: "Voulez-vous vraiment quitter Fulgur ?"
+  large_file_close:
+    title: "Gros fichier non enregistré"
+    too_large: "« %{file} » est trop volumineux pour être conservé en mémoire à la fermeture de Fulgur."
+    warning: "Ses modifications non enregistrées seront perdues si vous ne l'enregistrez pas maintenant."
+    discard: "Abandonner"
+  file_conflict:
+    title: "Fichier modifié à l'extérieur"
+    modified: "Le fichier « %{file} » a été modifié en dehors de Fulgur."
+    question: "Ce fichier contient des modifications non enregistrées. Voulez-vous charger les changements du fichier ?"
+    load_from_file: "Charger depuis le fichier"
+    keep_local: "Garder les modifications locales"
+  file_already_open:
+    title: "Fichier déjà ouvert"
+    body: "Le fichier « %{file} » est déjà ouvert avec des modifications locales non enregistrées."
+    question: "Choisissez la version à conserver."
+    reload: "Recharger depuis le disque"
+  save_conflict:
+    title:
+      local: "Fichier modifié sur le disque"
+      remote_changed: "Fichier modifié sur le serveur"
+      remote_unknown: "Le fichier existe sur le serveur"
+    explanation:
+      local: "Le fichier « %{file} » a été modifié par un autre programme depuis son dernier chargement ou enregistrement ; il n'a donc pas été enregistré."
+      remote_changed: "Le fichier « %{file} » a été modifié sur %{host} depuis son dernier chargement ou enregistrement ; il n'a donc pas été enregistré."
+      remote_unknown: "Vos modifications de « %{file} » ont été récupérées d'une session précédente, et le fichier a pu être modifié sur %{host} entre-temps ; il n'a donc pas été enregistré."
+    question:
+      local: "L'écraser avec votre version, ou charger la version du disque et abandonner vos modifications non enregistrées ?"
+      remote: "L'écraser avec votre version, ou charger la version du serveur et abandonner vos modifications non enregistrées ?"
+    load_from_server: "Charger depuis le serveur"
+    overwrite: "Écraser"
+  lossy_save:
+    title:
+      unrepresentable: "Enregistrement impossible dans cet encodage"
+      lossy_decode: "Enregistrer les caractères remplacés ?"
+    explanation:
+      unrepresentable: "Ce fichier contient des caractères qui ne peuvent pas être représentés en %{encoding}."
+      lossy_decode: "Certains octets de ce fichier n'ont pas pu être décodés et ont été remplacés par � à l'ouverture."
+    question:
+      unrepresentable: "L'enregistrer en UTF-8 à la place ? Cela change l'encodage du fichier."
+      lossy_decode: "L'enregistrer quand même en UTF-8 ? Le fichier enregistré garde les caractères de remplacement, pas les octets d'origine."
+    confirm: "Enregistrer en UTF-8"
+  open_path:
+    title: "Ouvrir un fichier depuis un chemin..."
+    placeholder: "Saisissez un chemin de fichier..."
+  open_remote:
+    title: "Ouvrir un fichier distant..."
+    placeholder: "ssh://utilisateur@hote/chemin/du/fichier"
+    history: "URL distantes récentes"
+    forget: "Retirer de l'historique"
+  remote_browser:
+    title: "Parcourir les fichiers distants..."
+    placeholder: "Saisissez un chemin distant..."
+  file_browser:
+    parent_folder: "Dossier parent"
+  ssh:
+    login_title: "Connexion SSH à %{target}"
+    username_placeholder: "Nom d'utilisateur"
+    password_placeholder: "Mot de passe"
+    key_file_placeholder: "Fichier de clé privée (facultatif)"
+    key_preferred_hint: "Si un fichier de clé est indiqué, il est utilisé à la place du mot de passe."
+    key_only_hint: "Ce serveur n'accepte que l'authentification par clé."
+    browse_key: "Parcourir..."
+    select_key: "Choisir une clé privée"
+    connect: "Se connecter"
+    submit: "Valider"
+    passphrase:
+      title: "Déverrouiller la clé SSH"
+      prompt: "Saisissez la phrase secrète de %{key} pour vous connecter en tant que %{target}."
+      placeholder: "Phrase secrète"
+      skip: "Ignorer la clé"
+      unlock: "Déverrouiller"
+    unknown_host:
+      title: "Hôte SSH inconnu"
+      host: "Hôte : %{endpoint}"
+      fingerprint: "Empreinte SHA-256 :"
+      reject: "Refuser"
+      trust: "Faire confiance et se connecter"
+  csv_edit:
+    header_title: "Modifier l'en-tête de colonne"
+    cell_title: "Modifier la cellule"
+
+sheet:
+  select_language:
+    title: "Choisir le langage"
+  select_theme:
+    title: "Choisir un thème"
+    dark: "Thèmes sombres"
+    light: "Thèmes clairs"
+    add: "Ajouter un thème..."
+    file_prompt: "Choisir un thème"
+  share:
+    title: "Partager avec..."
+    confirm: "Partager"
+    loading: "Chargement des appareils..."
+    unreachable: "Impossible de joindre ce profil : %{error}"
+    no_devices: "Aucun appareil disponible."
+    no_url: "(aucune URL)"
+    expires: "Expire le : %{date}"
+    trust_key: "Faire confiance à la nouvelle clé"
+    key:
+      upgraded: "Clé passée en post-quantique : clé de confiance %{trusted}, le serveur indique maintenant %{reported}. Comparez avec l'empreinte affichée sur cet appareil avant de lui faire confiance."
+      changed: "Clé modifiée : clé de confiance %{trusted}, le serveur indique maintenant %{reported}. Comparez avec l'empreinte affichée sur cet appareil avant de lui faire confiance."
+      fingerprint: "Empreinte de la clé : %{fingerprint}"
+      missing: "Aucune clé publique pour cet appareil"
+  edit_profile:
+    add_title: "Ajouter une instance Fulgurant"
+    edit_title: "Modifier l'instance Fulgurant"
+    test_connection: "Tester la connexion"
+    field:
+      name: "Nom"
+      activate: "Activer ce serveur"
+      server_url: "URL du serveur"
+      email: "E-mail"
+      device_key: "Clé de l'appareil"
+      remove_key: "Supprimer la clé enregistrée"
+      fingerprint: "Empreinte de la clé de chiffrement"
+      deduplication: "Déduplication"
+    placeholder:
+      name: "Nom du serveur"
+      server_url: "https://example.com"
+      email: "vous@example.com"
+      device_key: "Clé de l'appareil"
+      keep_key: "Laisser vide pour garder la clé enregistrée"
+    device_key_hint: "La clé de l'appareil est stockée dans le trousseau du système. Saisissez une nouvelle clé pour la remplacer."
+    fingerprint_hint: "Les autres appareils affichent cette empreinte pour cet appareil lors d'un partage. Si la leur diffère, ne faites pas confiance à la nouvelle clé."
+    insecure_http:
+      title: "Connexion HTTP non sécurisée"
+      warning: "L'URL du serveur « %{url} » utilise HTTP et peut exposer vos identifiants pendant leur transmission."
+      test_question: "Voulez-vous vraiment tester la connexion à ce serveur ?"
+      save_question: "Voulez-vous vraiment enregistrer ce serveur ?"
+    delete:
+      title: "Supprimer le serveur"
+      named: "Supprimer « %{name} » ?"
+      unnamed: "Supprimer ce serveur ?"
+      warning: "Cette action est irréversible."
+
+title_bar:
+  menu: "Menu"
+  minimize: "Réduire"
+  maximize: "Agrandir"
+  restore: "Restaurer"
+  close_window: "Fermer la fenêtre"
+
+tab:
+  untitled: "Sans titre"
+  untitled_numbered: "Sans titre %{number}"
+  preview: "Aperçu"
+  preview_of: "Aperçu - %{title}"
+
+tab_bar:
+  new_tab: "Nouvel onglet"
+  open_file: "Ouvrir un fichier (+Maj : ouvrir un chemin)"
+  save_file: "Enregistrer (+Maj : enregistrer sous)"
+  close_named: "Fermer %{title}"
+  remote_badge: "D"
+  tooltip:
+    size: "Taille : %{size}"
+    shared_by: "Partagé par : %{device}"
+    shared_on: "Partagé le : %{date}"
+    last_modified: "Dernière modification : %{date}"
+    unknown_device: "Appareil inconnu"
+  menu:
+    copy_path: "Copier le chemin"
+    duplicate: "Dupliquer l'onglet"
+    rename: "Renommer l'onglet..."
+    send_to: "Envoyer vers..."
+    send_to_window: "Fenêtre %{name}"
+    color_tag: "Étiquette de couleur"
+    no_color: "Aucune"
+    close: "Fermer l'onglet"
+    close_left: "Fermer les onglets à gauche"
+    close_right: "Fermer les onglets à droite"
+    close_all: "Fermer tous les onglets"
+    close_others: "Fermer les autres onglets"
+
+# Shared by the tab and editor context menus
+context_menu:
+  reveal_in_finder: "Afficher dans le Finder"
+  reveal_in_explorer: "Afficher dans l'Explorateur"
+  reveal_in_file_manager: "Afficher dans le gestionnaire de fichiers"
+  select_all: "Tout sélectionner"
+
+color_tag:
+  red: "Rouge"
+  red_light: "Rouge clair"
+  green: "Vert"
+  green_light: "Vert clair"
+  blue: "Bleu"
+  blue_light: "Bleu clair"
+  yellow: "Jaune"
+  yellow_light: "Jaune clair"
+  magenta: "Magenta"
+  magenta_light: "Magenta clair"
+  cyan: "Cyan"
+  cyan_light: "Cyan clair"
+  accent: "Accentuation"
+  primary: "Principale"
+
+status_bar:
+  position: "Ln %{line}, col %{column}"
+  position_cursors:
+    one: "Ln %{line}, col %{column} (%{count} curseur)"
+    other: "Ln %{line}, col %{column} (%{count} curseurs)"
+  position_selections:
+    one: "Ln %{line}, col %{column} (%{count} sélection)"
+    other: "Ln %{line}, col %{column} (%{count} sélections)"
+  not_loaded: "Non chargé"
+  read_only: "Lecture seule"
+  select_language: "Choisir le langage"
+  preview: "Aperçu"
+  toolbar: "Barre d'outils"
+  table: "Tableau"
+  log: "Journal"
+  follow: "Suivre"
+  color: "Couleur"
+  convert_line_endings: "Convertir les fins de ligne en %{style}"
+  sync:
+    connected: "Synchronisation connectée, ouvrir le partage"
+    connecting: "Synchronisation en cours de connexion, ouvrir le partage"
+    disconnected: "Synchronisation déconnectée, ouvrir le partage"
+    profile_row: "%{name} :"
+
+markdown_toolbar:
+  bold: "Gras"
+  italic: "Italique"
+  strikethrough: "Barré"
+  link: "Lien"
+  heading: "Titre %{level}"
+  list: "Liste"
+  numbered_list: "Liste numérotée"
+  task_list: "Liste de tâches"
+  quote: "Citation"
+  separator: "Séparateur"
+  code: "Code"
+  code_block: "Bloc de code"
+  image_or_file: "Image ou fichier"
+  table: "Tableau"
+
+csv_toolbar:
+  add_row_above: "Ajouter une ligne au-dessus"
+  add_row_below: "Ajouter une ligne en dessous"
+  delete_row: "Supprimer la ligne"
+  add_column_before: "Ajouter une colonne avant"
+  add_column_after: "Ajouter une colonne après"
+  delete_column: "Supprimer la colonne"
+
+color_picker:
+  toggle_highlighting: "Activer ou désactiver le surlignage des couleurs"
+
+notification:
+  config_folder_failed: "Le dossier de configuration n'a pas pu être ouvert."
+  multi_selection_capped: "Les %{max} premières occurrences sur %{total} ont été sélectionnées"
+  save_named_failed: "Échec de l'enregistrement de « %{name} » : %{error}"
+  file:
+    fallback_name: "fichier"
+    already_open_editable: "Ce fichier est déjà ouvert et reste modifiable"
+    already_open_elsewhere: "Le fichier « %{name} » est déjà ouvert dans une autre fenêtre"
+    large: "Ouverture du gros fichier « %{name} », cela peut prendre un moment..."
+    binary:
+      open: "Impossible d'ouvrir « %{name} » : il semble s'agir d'un fichier binaire"
+      reload: "Impossible de recharger « %{name} » : il semble s'agir d'un fichier binaire"
+      restore: "Impossible de restaurer « %{name} » : il semble s'agir d'un fichier binaire"
+    read_failed:
+      open: "Impossible d'ouvrir « %{name} » : %{error}"
+      reload: "Impossible de recharger « %{name} » : %{error}"
+      restore: "Impossible de restaurer « %{name} » : %{error}"
+    dropped_no_files: "Les éléments déposés ne contiennent aucun fichier à ouvrir"
+    dropped_skipped:
+      one: "%{count} élément déposé ignoré, car ce n'est pas un fichier"
+      other: "%{count} éléments déposés ignorés, car ce ne sont pas des fichiers"
+    updated_externally: "Le fichier %{name} a été modifié en dehors de Fulgur"
+    deleted_externally: "Le fichier « %{name} » a été supprimé en dehors de Fulgur"
+    renamed: "Fichier renommé : %{from} → %{to}"
+    read_only_save: "Ce fichier est en lecture seule. Utilisez Enregistrer sous pour en écrire une copie."
+    save_as_over_unsaved: "Impossible d'enregistrer sous « %{name} » : ce fichier est ouvert avec des modifications non enregistrées dans un autre onglet. Enregistrez ou fermez d'abord cet onglet."
+    print_prepare_failed: "Échec de la préparation de l'impression : %{error}"
+    print_dialog_failed: "Échec de l'ouverture de la boîte de dialogue d'impression : %{error}"
+  remote:
+    connecting: "Connexion à %{endpoint}"
+    saving: "Enregistrement sur %{endpoint}"
+    connection_timed_out: "Délai de connexion SSH dépassé (%{seconds} s)"
+    save_timed_out: "Délai d'enregistrement SSH dépassé (%{seconds} s)"
+    worker_stopped: "Le processus SSH s'est arrêté de manière inattendue"
+    open_recent_failed: "Échec de l'ouverture du fichier distant récent : %{error}"
+    not_loaded_yet: "Ce fichier n'est pas encore chargé, il n'a donc pas été enregistré. Chargement en cours."
+    no_longer_a_file: "Le chemin de l'onglet distant restauré n'est plus un fichier"
+    reload_skipped: "Rechargement distant ignoré, car l'onglet a changé pendant le chargement ; les modifications locales ont été conservées"
+    missing_path: "Le chemin distant « %{path} » est introuvable. Affichage du dossier existant le plus proche, « %{directory} »."
+    save_failed: "Échec de l'enregistrement : %{error}"
+  close_save_failed:
+    quit: "Échec de l'enregistrement de l'état de l'application : %{error}. Quittez à nouveau pour forcer la fermeture."
+    window: "Échec de l'enregistrement de l'état de l'application : %{error}. Fermez à nouveau pour forcer la fermeture."
+  markdown_link:
+    network_share: "Les liens vers des partages réseau ne sont pas ouverts depuis l'aperçu : %{path}"
+    missing_file: "Impossible d'ouvrir « %{path} » : le fichier n'existe pas"
+  csv:
+    malformed_rows:
+      one: "%{count} ligne CSV mal formée n'a pas pu être lue. Le texte brut est affiché pour éviter toute perte de données."
+      other: "%{count} lignes CSV mal formées n'ont pas pu être lues. Le texte brut est affiché pour éviter toute perte de données."
+  log_view:
+    log_file_missing: "Le fichier journal de l'application est introuvable."
+    unsupported_encoding: "La vue journal n'est pas disponible pour les fichiers en %{encoding}."
+    unsaved_changes: "Enregistrez ou abandonnez vos modifications avant de passer à la vue journal."
+  update:
+    none_found: "Aucune mise à jour trouvée"
+    check_failed: "Impossible de rechercher des mises à jour : %{error}"
+    available: "Une nouvelle version de Fulgur est disponible : %{version}"
+    download: "Télécharger"
+  open_path:
+    empty: "Veuillez saisir un chemin de fichier"
+    missing: "Le chemin n'existe pas : %{path}"
+    not_a_file: "Le chemin n'est pas un fichier : %{path}"
+  ssh:
+    username_required: "Le nom d'utilisateur est obligatoire"
+    passphrase_required: "La phrase secrète est obligatoire"
+    password_or_key_required: "Saisissez un mot de passe ou choisissez un fichier de clé"
+    key_required: "Choisissez un fichier de clé"
+  remote_browser:
+    missing_user: "Impossible de parcourir le chemin distant : utilisateur SSH manquant"
+    choose_path: "Veuillez choisir un chemin distant"
+    worker_stopped: "Le processus du navigateur distant s'est arrêté. Rouvrez la boîte de dialogue."
+  theme:
+    delete_failed: "Échec de la suppression du thème « %{name} » : %{error}"
+    invalid_file_type: "Type de fichier non valide. Veuillez choisir un fichier de thème JSON."
+    invalid_path: "Chemin de fichier de thème non valide."
+    read_failed: "Échec de la lecture du thème « %{name} » : %{error}"
+    invalid_theme: "« %{name} » n'est pas un fichier de thème valide : %{error}"
+    already_installed: "Le thème « %{name} » est déjà installé."
+    added: "Thème « %{name} » ajouté !"
+    add_failed: "Échec de l'ajout du thème : %{error}"
+    directory_failed: "Impossible d'accéder au dossier des thèmes : %{error}"
+  profile:
+    url_required_for_test: "Saisissez l'URL d'un serveur pour tester la connexion."
+    url_malformed: "L'URL du serveur n'est pas valide."
+    url_unsupported_scheme: "L'URL du serveur doit commencer par http:// ou https://."
+    url_missing_host: "L'URL du serveur doit contenir un nom d'hôte."
+    url_query_or_fragment: "L'URL du serveur ne peut pas contenir de requête (?) ni de fragment (#)."
+    invalid_email: "L'adresse e-mail n'est pas valide."
+    empty_name: "Le nom du serveur ne peut pas être vide."
+    duplicate_name: "Un autre serveur utilise déjà ce nom."
+    save_device_key_failed: "Échec de l'enregistrement de la clé de l'appareil : %{error}"
+    save_failed: "Échec de l'enregistrement du profil : %{error}"
+    delete_failed: "Échec de la suppression du serveur : %{error}"
+    limit_reached: "Nombre maximal de %{max} instances Fulgurant atteint."
+    disconnected: "%{name} : déconnecté"
+    key_init_failed: "Échec de l'initialisation des clés de chiffrement. Les serveurs concernés restent déconnectés jusqu'à ce que vous les reconnectiez ou redémarriez Fulgur. Erreur : %{details}"
+  share:
+    no_active_profile: "Aucun profil de synchronisation actif. Activez un profil dans Paramètres, Synchronisation."
+    no_device_selected: "Veuillez sélectionner au moins un appareil avec lequel partager."
+    untrusted_keys: "Non partagé avec %{names} : la clé a changé depuis que vous lui avez fait confiance. Vérifiez la nouvelle clé et faites-lui d'abord confiance."
+    no_devices: "Aucun appareil disponible pour le partage. Attendez le chargement de la liste des appareils et réessayez."
+    in_progress: "Partage de %{name}..."
+    rejected: "%{name} : impossible de télécharger un fichier partagé (%{error}). Il ne sera pas retenté."
+    received:
+      from_on: "Nouveau fichier reçu : %{name} de %{source}, partagé le %{date}"
+      from: "Nouveau fichier reçu : %{name} de %{source}"
+      unknown_source_on: "Nouveau fichier reçu : %{name} d'un appareil inconnu, partagé le %{date}"
+      unknown_source: "Nouveau fichier reçu : %{name} d'un appareil inconnu"
+    key_unavailable: "%{name} : impossible de recevoir les fichiers partagés, car la clé de chiffrement n'est pas disponible dans le trousseau. Fulgur réessaiera automatiquement."
+    key_load_failed: "%{name} : impossible de recevoir les fichiers partagés, car la clé de chiffrement n'a pas pu être chargée depuis le trousseau. Fulgur réessaiera automatiquement."
+    quarantined:
+      one: "%{name} : impossible de déchiffrer %{count} fichier partagé après %{attempts} tentatives. Il a peut-être été chiffré pour un autre appareil et ne sera pas retenté."
+      other: "%{name} : impossible de déchiffrer %{count} fichiers partagés après %{attempts} tentatives. Ils ont peut-être été chiffrés pour un autre appareil et ne seront pas retentés."
+    content_rejected:
+      one: "%{name} : impossible d'ouvrir %{count} fichier partagé, car son contenu est corrompu, n'est pas du texte valide ou dépasse la taille acceptée par cet appareil. Il ne sera pas retenté."
+      other: "%{name} : impossible d'ouvrir %{count} fichiers partagés, car leur contenu est corrompu, n'est pas du texte valide ou dépasse la taille acceptée par cet appareil. Ils ne seront pas retentés."
+    decrypt_failed:
+      one: "%{name} : échec du déchiffrement de %{count} fichier partagé. Fulgur réessaiera automatiquement."
+      other: "%{name} : échec du déchiffrement de %{count} fichiers partagés. Fulgur réessaiera automatiquement."
+    summary:
+      shared: "Fichier partagé :"
+      failed: "Échec du partage du fichier :"
+      profile_line: "%{name} : %{summary}"
+      no_devices: "aucun appareil sélectionné"
+      all_succeeded_until: "%{total}/%{total} réussis, jusqu'au %{expiration}"
+      all_failed: "0/%{total} en échec (%{error})"
+      partial: "%{succeeded}/%{total} réussis, %{failed} en échec (%{error})"
+      aborted: "interrompu (%{error})"
+      unknown_profile: "(inconnu)"
+      internal_error: "Problème interne"
+  window:
+    restore_failed: "La fenêtre %{number} n'a pas pu être restaurée, ses onglets sont perdus : %{error}"
+    open_failed: "La fenêtre n'a pas pu être ouverte : %{error}"
+    new_failed: "La nouvelle fenêtre n'a pas pu être ouverte : %{error}"
+  settings:
+    save_failed: "Échec de l'enregistrement des paramètres : %{error}"
+    unlocatable: "Les paramètres sont introuvables : %{error}. Les paramètres par défaut sont utilisés."
+    load_failed: "Les paramètres n'ont pas pu être chargés : %{error}."
+    restored_backup: "La dernière sauvegarde a été restaurée."
+    using_defaults: "Les paramètres par défaut sont utilisés."
+    kept_as: "Le fichier inutilisable a été conservé sous « %{path} »."
+    kept_as_restore_unsaved: "Le fichier inutilisable a été conservé sous « %{path} ». Les paramètres restaurés n'ont pas pu être enregistrés (%{error}) : modifiez un paramètre avant de quitter pour les conserver."
+    not_set_aside: "Il n'a pas pu être mis de côté (%{error}) : la prochaine modification des paramètres le remplacera."
+  state:
+    session_save_failed: "L'état de la session n'a pas pu être enregistré : les documents non enregistrés modifiés depuis le dernier enregistrement réussi seront perdus si Fulgur plante. %{error}"
+    remote_history_save_failed: "L'historique des fichiers distants n'a pas pu être enregistré. %{error}"
+    device_keys_save_failed: "Les clés de confiance des appareils de partage n'ont pas pu être enregistrées : elles seront de nouveau approuvées à la première vue après un redémarrage. %{error}"
+    recovered: "Fulgur peut de nouveau enregistrer l'état de sa session."
+    recovery_unavailable: "La récupération de session n'est pas disponible. Les onglets ouverts et les documents non enregistrés seront perdus à la fermeture de Fulgur. %{error}"
+  sync:
+    testing: "Test de la connexion à %{name}..."
+    reachable: "%{name} : le serveur est joignable"
+    ping_failed: "%{name} : échec du ping : %{error}"
+    connecting: "Connexion à %{name}..."
+    connected: "%{name} : connecté en tant que %{device}"
+    connection_failed: "%{name} : échec de la connexion : %{error}."
+    connection_failed_retrying: "%{name} : échec de la connexion : %{error}. Nouvelle tentative en arrière-plan."
+    fulgur_too_old: "%{name} : ce serveur nécessite Fulgur v%{required} ou plus récent (vous avez la v%{current}). Veuillez mettre Fulgur à jour."
+    fulgurant_too_old: "%{name} : Fulgur fonctionne mieux avec Fulgurant v%{recommended} ou plus récent (ce serveur utilise la v%{current}). Veuillez mettre Fulgurant à jour."
+    key_save_failed: "Échec de l'enregistrement des clés de chiffrement générées : %{error}"
+
+markdown_preview:
+  copy_as_markdown: "Copier en Markdown"
+  copy_as_csv: "Copier en CSV"
+
+insert_button:
+  insert_at_cursor: "Insérer au curseur"
+
+content_area:
+  editor: "Éditeur"
+  drop_files_to_open: "Déposez des fichiers pour les ouvrir"
+
+sync_status:
+  connected: "Connecté"
+  connecting: "Connexion"
+  disconnected: "Déconnecté"
+  inactive: "Inactif"
+  error: "Erreur"
+
+error:
+  sync:
+    authentication_failed: "Échec de l'authentification"
+    bad_request: "Requête incorrecte"
+    compression_failed: "Échec de la compression"
+    connection_failed: "Impossible de se connecter au serveur de synchronisation"
+    content_missing: "Le contenu est manquant"
+    content_too_large_server: "Fichier trop volumineux pour être partagé (refusé par le serveur)"
+    content_too_large: "Fichier trop volumineux pour être partagé (%{size} Ko, maximum %{max} Ko)"
+    content_too_compressible: "Fichier trop répétitif pour être partagé (%{size} Ko) : il se compresse si bien que les destinataires n'en acceptent que %{max} Ko"
+    device_ids_missing: "Les identifiants des appareils sont manquants"
+    device_key_missing: "La clé est manquante"
+    email_missing: "L'e-mail est manquant"
+    encryption_failed: "Échec du chiffrement"
+    file_name_missing: "Le nom du fichier est manquant"
+    host_not_found: "Hôte introuvable"
+    invalid_public_key: "Clé publique non valide pour l'appareil : %{device}"
+    keychain_unavailable: "Impossible de lire la clé de l'appareil dans le trousseau : %{error}"
+    missing_encryption_key: "Clé de chiffrement manquante"
+    missing_expiration_date: "Date d'expiration manquante"
+    missing_public_key: "Clé publique manquante pour l'appareil : %{device}"
+    server_error: "Erreur du serveur (HTTP %{code})"
+    server_too_old: "Le serveur est trop ancien : Fulgurant %{required} ou plus récent est requis"
+    server_url_missing: "L'URL du serveur est manquante"
+    share_too_large: "Le fichier partagé dépasse la limite de téléchargement de %{limit} Ko"
+    timeout: "Délai dépassé : %{error}"
+  ssh:
+    invalid_url: "URL distante non valide : %{error}"
+    connection_failed: "Échec de la connexion : %{error}"
+    host_key_mismatch: "La clé d'hôte de %{endpoint} ne correspond pas, attaque de l'homme du milieu possible. Vérifiez ou mettez à jour ~/.ssh/known_hosts."
+    authentication_failed: "Échec de l'authentification : aucune identité de l'agent SSH, clé ou mot de passe n'a été accepté."
+    login_cancelled: "Connexion SSH annulée."
+    cancelled: "Opération distante annulée."
+    sftp: "Erreur SFTP : %{error}"
+    ssh_dir_creation_failed: "Erreur d'E/S : impossible de créer ~/.ssh : %{error}"
+    url_problem:
+      empty: "L'URL ne doit pas être vide"
+      empty_host: "L'hôte ne doit pas être vide"
+      empty_port: "Le port ne doit pas être vide"
+      unclosed_ipv6_bracket: "« [ » non fermé dans l'adresse IPv6"
+      invalid_port: "Port non valide : %{port}"
+      invalid_ipv6_suffix: "Suffixe d'hôte IPv6 non valide : %{suffix}"
+    connection_problem:
+      resolve: "Impossible de résoudre %{endpoint} : %{error}"
+      no_addresses: "Aucune adresse trouvée pour %{endpoint}"
+      no_host_key: "Le serveur n'a fourni aucune clé d'hôte"
+      host_key_rejected: "Clé d'hôte refusée pour %{endpoint}"
+      unrecognized_host_key: "La clé d'hôte du serveur n'est pas dans un format SSH reconnaissable"
+      known_hosts_open: "Échec de l'ouverture de known_hosts : %{error}"
+      known_hosts_read: "Échec de la lecture de known_hosts : %{error}"
+      known_hosts_write: "Échec de l'écriture dans known_hosts : %{error}"
+      auth_request: "Échec de la demande d'authentification SSH : %{error}"
+      home_unresolved: "Impossible de déterminer le dossier personnel pour stocker les clés SSH de confiance. Définissez HOME et réessayez."
+      home_unresolved_windows: "Impossible de déterminer le dossier personnel pour stocker les clés SSH de confiance. Définissez USERPROFILE ou HOMEDRIVE/HOMEPATH et réessayez."
+      home_not_absolute: "Le dossier personnel trouvé n'est pas un chemin absolu ; il ne peut pas servir à stocker les clés SSH de confiance."
+    sftp_problem:
+      resolve_home: "Impossible de déterminer le dossier personnel distant : %{error}"
+      home_not_utf8: "Le dossier personnel distant %{path} n'est pas en UTF-8 valide"
+      inspect: "Impossible d'examiner %{path} : %{error}"
+      list_directory: "Impossible de lister le dossier %{path} : %{error}"
+      open: "Impossible d'ouvrir %{path} : %{error}"
+      read: "Erreur de lecture sur %{path} : %{error}"
+      not_regular_file: "Impossible d'ouvrir %{path} : ce n'est pas un fichier ordinaire (périphérique, FIFO ou socket)"
+      too_large: "Impossible d'ouvrir %{path} : dépasse la limite de %{limit} Mio pour les fichiers distants"
+      write: "Erreur d'écriture sur %{path} : %{error}"
+      temp_and_direct_write: "Impossible de créer le fichier temporaire %{temp_path} : %{temp_error} ; l'écriture directe dans %{path} a aussi échoué : %{error}"
+      replace: "Impossible de remplacer %{path} : %{error}"

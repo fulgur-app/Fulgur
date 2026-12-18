@@ -1,9 +1,11 @@
+use crate::fulgur::i18n::ts;
 use crate::fulgur::ui::icons::CustomIcon;
 use gpui_kit::base::ObservedElement;
 use gpui_kit::component::Icon;
 use gpui_kit::{
     Animation, AnimationExt, Div, Hsla, InteractiveElement, IntoElement, ParentElement, Role,
-    Stateful, StatefulInteractiveElement, Styled, TestSupportExt, accesskit::Toggled, div,
+    SharedString, Stateful, StatefulInteractiveElement, Styled, TestSupportExt, accesskit::Toggled,
+    div,
 };
 use std::f32::consts::PI;
 use std::time::Duration;
@@ -57,7 +59,10 @@ pub fn status_bar_button_factory(
 ///
 /// ### Returns
 /// - `impl IntoElement`: A status bar right item
-pub fn status_bar_right_item_factory(content: String, border_color: Hsla) -> impl IntoElement {
+pub fn status_bar_right_item_factory(
+    content: impl IntoElement,
+    border_color: Hsla,
+) -> impl IntoElement {
     status_bar_item_factory(content, border_color) //.border_l_1()
 }
 
@@ -114,12 +119,12 @@ impl SyncButtonState {
     /// The name a screen reader announces for the sync button in this state
     ///
     /// ### Returns
-    /// - `&'static str`: The accessible name of the sync button
-    pub fn accessibility_label(self) -> &'static str {
+    /// - `SharedString`: The accessible name of the sync button, in the active language
+    pub fn accessibility_label(self) -> SharedString {
         match self {
-            Self::Connected => "Synchronization connected, open sharing",
-            Self::Connecting => "Synchronization connecting, open sharing",
-            Self::Disconnected => "Synchronization disconnected, open sharing",
+            Self::Connected => ts!("status_bar.sync.connected"),
+            Self::Connecting => ts!("status_bar.sync.connecting"),
+            Self::Disconnected => ts!("status_bar.sync.disconnected"),
         }
     }
 }

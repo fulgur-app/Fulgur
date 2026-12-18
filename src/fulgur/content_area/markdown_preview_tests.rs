@@ -1,5 +1,7 @@
+use crate::fulgur::content_area::context_menu::MARKDOWN_PREVIEW_CONTEXT_SELECTOR;
 use crate::fulgur::editor_tab::replace_editor_text;
 use crate::fulgur::languages::supported_languages::SupportedLanguage;
+use crate::fulgur::render::EDITOR_CONTEXT_MENU_SELECTOR;
 use crate::fulgur::settings::MarkdownPreviewMode;
 use crate::fulgur::shared_state::SharedAppState;
 use crate::test_support::{open_rendered_window, open_test_window_with, setup_test_globals_with};
@@ -11,7 +13,7 @@ use gpui_kit::prelude::FluentBuilder;
 use gpui_kit::{
     AppContext, BorrowAppContext, Render, TestAppContext, VisualTestContext, WindowOptions,
 };
-use gpui_kit::{Context, Entity, IntoElement, Window};
+use gpui_kit::{Context, Entity, IntoElement, Modifiers, MouseButton, Window, point, px};
 use std::sync::{Arc, Mutex};
 
 /// Verify the real preview renderer blocks network requests until opted in.
@@ -168,6 +170,62 @@ fn check_select_all_copies_the_source(mode: &MarkdownPreviewMode, cx: &mut TestA
         })
     });
     assert_eq!(copied, source, "copy flattened the Markdown");
+}
+
+/// Verify that the preview context menu's Copy item copies the live selection.
+///
+/// ### Arguments
+/// - `cx`: The test application context.
+#[gpui_kit::test]
+fn preview_context_menu_copy_writes_the_selection(cx: &mut TestAppContext) {
+    setup_test_globals_with(cx, |settings| {
+        settings.editor_settings.markdown_settings.preview_mode = MarkdownPreviewMode::Panel;
+    });
+    let (fulgur, _, mut visual_cx) = open_rendered_window(cx);
+    let source = "# Title\n\nSome text.\n";
+    visual_cx.update(|window, cx| {
+        fulgur.update(cx, |this, cx| {
+            this.update_active_editor_tab(cx, |editor, cx| {
+                editor.language = SupportedLanguage::Markdown;
+                editor.show_markdown_preview = true;
+                editor.content.update(cx, |content, cx| {
+                    replace_editor_text(content, source, window, cx);
+                });
+            });
+            cx.notify();
+        });
+    });
+    visual_cx.run_until_parked();
+    let state = visual_cx.update(|_window, cx| {
+        fulgur
+            .read(cx)
+            .active_markdown_preview_state(cx)
+            .expect("expected a visible preview")
+    });
+    visual_cx.update(|_window, cx| state.update(cx, TextViewState::select_all));
+    visual_cx.update(|window, cx| window.draw(cx).clear(cx));
+
+    let preview = visual_cx
+        .debug_bounds(MARKDOWN_PREVIEW_CONTEXT_SELECTOR)
+        .expect("the preview should be rendered");
+    visual_cx.simulate_mouse_down(preview.center(), MouseButton::Right, Modifiers::none());
+    visual_cx.simulate_mouse_up(preview.center(), MouseButton::Right, Modifiers::none());
+    visual_cx.run_until_parked();
+    visual_cx.update(|window, cx| window.draw(cx).clear(cx));
+
+    let menu = visual_cx
+        .debug_bounds(EDITOR_CONTEXT_MENU_SELECTOR)
+        .expect("the context menu should be open");
+    let copy_item = point(menu.center().x, menu.top() + px(16.));
+    visual_cx.simulate_click(copy_item, Modifiers::none());
+    visual_cx.run_until_parked();
+
+    let clipboard = visual_cx.update(|_window, cx| cx.read_from_clipboard());
+    assert_eq!(
+        clipboard.and_then(|item| item.text()).as_deref(),
+        Some(source.trim()),
+        "Copy lost the preview selection"
+    );
 }
 
 #[gpui_kit::test]

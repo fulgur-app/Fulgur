@@ -1,3 +1,4 @@
+use crate::fulgur::i18n::ts;
 use crate::fulgur::ui::menus::{NoneAction, folding_popup_menu};
 use crate::fulgur::ui::tabs::tab_bar::{
     CloseAllOtherTabs, CloseAllTabsAction, CloseTabAction, CloseTabsToLeft, CloseTabsToRight,
@@ -211,7 +212,7 @@ impl TabBar {
             .child(
                 Button::new(("close-tab", tab_id.0))
                     .icon(CustomIcon::Close)
-                    .accessibility_label(format!("Close {title}"))
+                    .accessibility_label(ts!("tab_bar.close_named", title = title))
                     .ghost()
                     .xsmall()
                     .cursor_pointer()
@@ -282,85 +283,113 @@ impl TabBar {
                     Box::new(ShowInFileManager(tab_id)),
                     !has_file_path,
                 )
-                .menu_with_disabled("Copy path", Box::new(CopyPath(tab_id)), !has_file_path)
                 .menu_with_disabled(
-                    "Duplicate Tab",
+                    ts!("tab_bar.menu.copy_path"),
+                    Box::new(CopyPath(tab_id)),
+                    !has_file_path,
+                )
+                .menu_with_disabled(
+                    ts!("tab_bar.menu.duplicate"),
                     Box::new(DuplicateTab(tab_id)),
                     !is_editor_tab,
                 )
-                .menu_with_disabled("Rename Tab...", Box::new(RenameTab(tab_id)), !is_renameable);
+                .menu_with_disabled(
+                    ts!("tab_bar.menu.rename"),
+                    Box::new(RenameTab(tab_id)),
+                    !is_renameable,
+                );
             let this = if is_editor_tab {
-                this.submenu("Send to...", window, cx, move |sub, _window, cx| {
-                    let other_windows = Self::other_windows(current_window_id, cx);
-                    let mut sub = sub;
-                    for (name, weak_tgt) in &other_windows {
-                        let label = format!("Window {name}");
+                this.submenu(
+                    ts!("tab_bar.menu.send_to"),
+                    window,
+                    cx,
+                    move |sub, _window, cx| {
+                        let other_windows = Self::other_windows(current_window_id, cx);
+                        let mut sub = sub;
+                        for (name, weak_tgt) in &other_windows {
+                            let label = ts!("tab_bar.menu.send_to_window", name = name);
+                            let src = source_entity_clone.clone();
+                            let tgt = weak_tgt.clone();
+                            sub = sub.item(PopupMenuItem::new(label).on_click(move |_, _, cx| {
+                                let Some(src_entity) = src.upgrade() else {
+                                    return;
+                                };
+                                let Some(tgt_entity) = tgt.upgrade() else {
+                                    return;
+                                };
+                                let data = src_entity.update(cx, |fulgur, cx| {
+                                    fulgur.extract_tab_transfer_data(tab_id, cx)
+                                });
+                                let Some(data) = data else { return };
+                                tgt_entity.update(cx, |fulgur, cx| {
+                                    fulgur.pending_tab_transfer = Some(data);
+                                    cx.notify();
+                                });
+                                src_entity.update(cx, |fulgur, cx| {
+                                    fulgur.pending_tab_removal = Some(tab_id);
+                                    cx.notify();
+                                });
+                            }));
+                        }
+                        if !other_windows.is_empty() {
+                            sub = sub.separator();
+                        }
                         let src = source_entity_clone.clone();
-                        let tgt = weak_tgt.clone();
-                        sub = sub.item(PopupMenuItem::new(label).on_click(move |_, _, cx| {
-                            let Some(src_entity) = src.upgrade() else {
-                                return;
-                            };
-                            let Some(tgt_entity) = tgt.upgrade() else {
-                                return;
-                            };
-                            let data = src_entity.update(cx, |fulgur, cx| {
-                                fulgur.extract_tab_transfer_data(tab_id, cx)
-                            });
-                            let Some(data) = data else { return };
-                            tgt_entity.update(cx, |fulgur, cx| {
-                                fulgur.pending_tab_transfer = Some(data);
-                                cx.notify();
-                            });
-                            src_entity.update(cx, |fulgur, cx| {
-                                fulgur.pending_tab_removal = Some(tab_id);
-                                cx.notify();
-                            });
-                        }));
-                    }
-                    if !other_windows.is_empty() {
-                        sub = sub.separator();
-                    }
-                    let src = source_entity_clone.clone();
-                    sub = sub.item(PopupMenuItem::new("New Window").on_click(move |_, _, cx| {
-                        let Some(src_entity) = src.upgrade() else {
-                            return;
-                        };
-                        src_entity.update(cx, |fulgur, cx| {
-                            fulgur.move_tab_to_new_window(tab_id, cx);
-                        });
-                    }));
-                    sub
-                })
+                        sub = sub.item(PopupMenuItem::new(ts!("menu.file.new_window")).on_click(
+                            move |_, _, cx| {
+                                let Some(src_entity) = src.upgrade() else {
+                                    return;
+                                };
+                                src_entity.update(cx, |fulgur, cx| {
+                                    fulgur.move_tab_to_new_window(tab_id, cx);
+                                });
+                            },
+                        ));
+                        sub
+                    },
+                )
             } else {
-                this.menu_with_disabled("Send to...", Box::new(SendTabToWindowNoOp), true)
+                this.menu_with_disabled(
+                    ts!("tab_bar.menu.send_to"),
+                    Box::new(SendTabToWindowNoOp),
+                    true,
+                )
             };
             let this = if is_editor_tab {
                 let current = color_tag;
-                this.submenu("Color Tag", window, cx, move |sub, _window, _cx| {
-                    let mut sub = sub;
-                    for color in ColorTag::all() {
-                        let checked = current == Some(color);
-                        sub = sub.menu_element_with_check(
-                            checked,
-                            Box::new(SetTabColor(tab_id, Some(color))),
-                            move |_window, cx| {
-                                h_flex()
-                                    .gap_2()
-                                    .items_center()
-                                    .child(div().size_3().rounded_full().bg(color.to_hsla(cx)))
-                                    .child(color.label())
-                            },
-                        );
-                    }
-                    sub.separator().menu_with_check(
-                        "None",
-                        current.is_none(),
-                        Box::new(SetTabColor(tab_id, None)),
-                    )
-                })
+                this.submenu(
+                    ts!("tab_bar.menu.color_tag"),
+                    window,
+                    cx,
+                    move |sub, _window, _cx| {
+                        let mut sub = sub;
+                        for color in ColorTag::all() {
+                            let checked = current == Some(color);
+                            sub = sub.menu_element_with_check(
+                                checked,
+                                Box::new(SetTabColor(tab_id, Some(color))),
+                                move |_window, cx| {
+                                    h_flex()
+                                        .gap_2()
+                                        .items_center()
+                                        .child(div().size_3().rounded_full().bg(color.to_hsla(cx)))
+                                        .child(color.label())
+                                },
+                            );
+                        }
+                        sub.separator().menu_with_check(
+                            ts!("tab_bar.menu.no_color"),
+                            current.is_none(),
+                            Box::new(SetTabColor(tab_id, None)),
+                        )
+                    },
+                )
             } else {
-                this.menu_with_disabled("Color Tag", Box::new(SetTabColor(tab_id, None)), true)
+                this.menu_with_disabled(
+                    ts!("tab_bar.menu.color_tag"),
+                    Box::new(SetTabColor(tab_id, None)),
+                    true,
+                )
             };
             let fold_depth = source_entity
                 .upgrade()
@@ -372,34 +401,39 @@ impl TabBar {
                 })
                 .unwrap_or(0);
             let this = if fold_depth == 0 {
-                this.menu_with_disabled("Folding", Box::new(NoneAction), true)
+                this.menu_with_disabled(ts!("menu.folding.title"), Box::new(NoneAction), true)
             } else {
-                this.submenu("Folding", window, cx, move |sub, _window, _cx| {
-                    folding_popup_menu(sub, fold_depth, false, |command| {
-                        Box::new(FoldTab(tab_id, command))
-                    })
-                })
+                this.submenu(
+                    ts!("menu.folding.title"),
+                    window,
+                    cx,
+                    move |sub, _window, _cx| {
+                        folding_popup_menu(sub, fold_depth, false, |command| {
+                            Box::new(FoldTab(tab_id, command))
+                        })
+                    },
+                )
             };
             this.separator()
-                .menu("Close Tab", Box::new(CloseTabAction(tab_id)))
+                .menu(ts!("tab_bar.menu.close"), Box::new(CloseTabAction(tab_id)))
                 .menu_with_disabled(
-                    "Close Tabs to the Left",
+                    ts!("tab_bar.menu.close_left"),
                     Box::new(CloseTabsToLeft(tab_id)),
                     !has_tabs_on_left,
                 )
                 .menu_with_disabled(
-                    "Close Tabs to the Right",
+                    ts!("tab_bar.menu.close_right"),
                     Box::new(CloseTabsToRight(tab_id)),
                     !has_tabs_on_right,
                 )
                 .separator()
                 .menu_with_disabled(
-                    "Close All Tabs",
+                    ts!("tab_bar.menu.close_all"),
                     Box::new(CloseAllTabsAction),
                     total_tabs == 0,
                 )
                 .menu_with_disabled(
-                    "Close All Other Tabs",
+                    ts!("tab_bar.menu.close_others"),
                     Box::new(CloseAllOtherTabs(tab_id)),
                     total_tabs <= 1,
                 )

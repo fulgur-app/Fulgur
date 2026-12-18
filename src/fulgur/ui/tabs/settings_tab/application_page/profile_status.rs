@@ -1,4 +1,5 @@
 use crate::fulgur::{
+    i18n::ts,
     settings::ServerProfile,
     sync::synchronization::{
         FULGURANT_VERSION_WITHOUT_HEADER, RECOMMENDED_FULGURANT_VERSION, SynchronizationStatus,
@@ -97,11 +98,14 @@ fn get_profile_fulgur_update_warning(
     let current = env!("CARGO_PKG_VERSION");
     match compare_required_version(current, &required) {
         VersionCompatibility::Compatible => None,
-        VersionCompatibility::UpdateRecommended | VersionCompatibility::UpdateRequired => {
-            Some(format!(
-                "This server needs Fulgur v{required} or newer (you have v{current}). Please update Fulgur."
-            ))
-        }
+        VersionCompatibility::UpdateRecommended | VersionCompatibility::UpdateRequired => Some(
+            ts!(
+                "settings.app.sync.profiles.warning.update_fulgur",
+                required = required,
+                current = current
+            )
+            .to_string(),
+        ),
     }
 }
 
@@ -138,14 +142,18 @@ fn get_profile_fulgurant_update_warning(
     match compare_required_version(&current, required) {
         VersionCompatibility::Compatible => None,
         VersionCompatibility::UpdateRecommended | VersionCompatibility::UpdateRequired => {
-            Some(match reported {
-                Some(_) => format!(
-                    "This server runs Fulgurant v{current}, but Fulgur works best with v{required} or newer. Please update Fulgurant."
+            let warning = match reported {
+                Some(_) => ts!(
+                    "settings.app.sync.profiles.warning.update_fulgurant",
+                    current = current,
+                    required = required
                 ),
-                None => format!(
-                    "This server runs an old Fulgurant (pre-0.7.0). Fulgur works best with v{required} or newer. Please update Fulgurant."
+                None => ts!(
+                    "settings.app.sync.profiles.warning.update_legacy_fulgurant",
+                    required = required
                 ),
-            })
+            };
+            Some(warning.to_string())
         }
     }
 }
@@ -180,6 +188,7 @@ pub(super) fn get_profile_version_warning(
 mod gpui_tests {
     use super::{get_profile_status, get_profile_version_display, get_profile_version_warning};
     use crate::fulgur::{
+        i18n::ts,
         settings::ServerProfile,
         shared_state::SharedAppState,
         sync::synchronization::{
@@ -286,10 +295,12 @@ mod gpui_tests {
     /// ### Returns
     /// - `String`: The tooltip text.
     fn fulgur_update_warning(required: &str) -> String {
-        format!(
-            "This server needs Fulgur v{required} or newer (you have v{}). Please update Fulgur.",
-            env!("CARGO_PKG_VERSION")
+        ts!(
+            "settings.app.sync.profiles.warning.update_fulgur",
+            required = required,
+            current = env!("CARGO_PKG_VERSION")
         )
+        .to_string()
     }
 
     /// Build the "update Fulgurant" warning expected for a pre-0.7.0 server.
@@ -297,9 +308,11 @@ mod gpui_tests {
     /// ### Returns
     /// - `String`: The tooltip text.
     fn legacy_fulgurant_warning() -> String {
-        format!(
-            "This server runs an old Fulgurant (pre-0.7.0). Fulgur works best with v{RECOMMENDED_FULGURANT_VERSION} or newer. Please update Fulgurant."
+        ts!(
+            "settings.app.sync.profiles.warning.update_legacy_fulgurant",
+            required = RECOMMENDED_FULGURANT_VERSION
         )
+        .to_string()
     }
 
     #[test]
@@ -404,9 +417,14 @@ mod gpui_tests {
             ProfileView {
                 status: SynchronizationStatus::Connected,
                 version: header,
-                warning: Some(format!(
-                    "This server runs Fulgurant v{OUTDATED_FULGURANT_VERSION}, but Fulgur works best with v{RECOMMENDED_FULGURANT_VERSION} or newer. Please update Fulgurant."
-                )),
+                warning: Some(
+                    ts!(
+                        "settings.app.sync.profiles.warning.update_fulgurant",
+                        current = OUTDATED_FULGURANT_VERSION,
+                        required = RECOMMENDED_FULGURANT_VERSION
+                    )
+                    .to_string()
+                ),
             }
         );
     }

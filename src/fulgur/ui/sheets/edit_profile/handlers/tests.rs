@@ -3,6 +3,8 @@ use super::{
 };
 use crate::fulgur::Fulgur;
 use crate::fulgur::settings::ServerProfile;
+use crate::fulgur::shared_state::SharedAppState;
+use crate::fulgur::sync::access_token::get_valid_token;
 use crate::fulgur::ui::sheets::edit_profile::form_state::{
     ProfileFormState, apply_device_key_edit, gpui_tests::make_form_state,
 };
@@ -17,9 +19,13 @@ use gpui_kit::component::WindowExt;
 use gpui_kit::test::TestWindowExt;
 use gpui_kit::{App, Entity, TestAppContext, VisualTestContext, Window};
 use std::sync::Arc;
+use std::time::Duration;
 
 const TYPED_KEY: &str = "typed-key";
 const ORIGINAL_KEY: &str = "original-key";
+const LIVE_TOKEN: &str = "live-token";
+/// An HTTPS URL nothing listens on, so a ping started by a test fails fast offline.
+const UNREACHABLE_URL: &str = "https://127.0.0.1:9";
 
 /// Seed settings with an optional profile, then open a rendered `Fulgur` window.
 ///
@@ -83,14 +89,14 @@ fn open_form(
     })
 }
 
-/// Write the typed device key the way the Test connection button does.
+/// Write the typed device key the way a Save does before its settings update fails.
 ///
 /// ### Arguments
 /// - `visual_cx`: The visual test context of the window hosting the form.
 /// - `state`: The form state whose device key is written.
-fn write_key_as_test_connection(visual_cx: &mut VisualTestContext, state: &ProfileFormState) {
+fn write_key_as_failed_save(visual_cx: &mut VisualTestContext, state: &ProfileFormState) {
     visual_cx.update(|_window, cx| {
-        apply_device_key_edit(state, cx).expect("test-connection write");
+        apply_device_key_edit(state, cx).expect("failed-save write");
     });
 }
 
@@ -135,13 +141,13 @@ fn find_profile(
 }
 
 #[gpui_kit::test]
-fn cancel_restores_the_key_replaced_by_test_connection(cx: &mut TestAppContext) {
+fn cancel_restores_the_key_replaced_by_a_failed_save(cx: &mut TestAppContext) {
     let id = "handlers-cancel-existing";
     let (fulgur, mut visual_cx) =
         open_window_with_profile(Some(inactive_profile(id, "Server")), cx);
     save_device_api_key_to_keychain(id, Some(ORIGINAL_KEY)).expect("seed keychain");
     let state = open_form(&mut visual_cx, id, false, "Server", "");
-    write_key_as_test_connection(&mut visual_cx, &state);
+    write_key_as_failed_save(&mut visual_cx, &state);
     assert_eq!(stored_key(id).as_deref(), Some(TYPED_KEY));
 
     visual_cx.update(|window, cx| handle_cancel(&fulgur, &state, window, cx));
@@ -155,7 +161,7 @@ fn cancel_on_a_new_profile_leaves_no_key_behind(cx: &mut TestAppContext) {
     let id = "handlers-cancel-new";
     let (fulgur, mut visual_cx) = open_window_with_profile(None, cx);
     let state = open_form(&mut visual_cx, id, true, "Fresh", "");
-    write_key_as_test_connection(&mut visual_cx, &state);
+    write_key_as_failed_save(&mut visual_cx, &state);
 
     visual_cx.update(|window, cx| handle_cancel(&fulgur, &state, window, cx));
 
@@ -168,7 +174,7 @@ fn save_commits_the_profile_and_a_later_dismissal_keeps_the_key(cx: &mut TestApp
     let id = "handlers-save-new";
     let (fulgur, mut visual_cx) = open_window_with_profile(None, cx);
     let state = open_form(&mut visual_cx, id, true, "Saved", "https://example.com");
-    write_key_as_test_connection(&mut visual_cx, &state);
+    write_key_as_failed_save(&mut visual_cx, &state);
 
     visual_cx.update(|window, cx| handle_save(&fulgur, &state, window, cx));
     handle_dismiss(&state);
@@ -248,6 +254,31 @@ fn http_test_connection_writes_no_key_until_confirmed(cx: &mut TestAppContext) {
 }
 
 #[gpui_kit::test]
+fn test_connection_leaves_the_keychain_and_the_live_token_untouched(cx: &mut TestAppContext) {
+    let id = "handlers-test-untouched";
+    let profile = inactive_profile(id, "Server");
+    let (fulgur, mut visual_cx) = open_window_with_profile(Some(profile.clone()), cx);
+    save_device_api_key_to_keychain(id, Some(ORIGINAL_KEY)).expect("seed keychain");
+    let (token_state, http_agent) = visual_cx.update(|_window, cx| {
+        let shared = cx.global::<SharedAppState>();
+        (
+            shared.sync_state_for(id).token_state.clone(),
+            Arc::clone(&shared.http_agent),
+        )
+    });
+    token_state.inject_token_for_test(LIVE_TOKEN.to_string(), Duration::from_hours(1));
+    let state = open_form(&mut visual_cx, id, false, "Server", UNREACHABLE_URL);
+
+    visual_cx.update(|window, cx| handle_test_connection(&fulgur, &state, window, cx));
+
+    assert!(!has_active_dialog(&mut visual_cx));
+    assert_eq!(stored_key(id).as_deref(), Some(ORIGINAL_KEY));
+    let live_token = get_valid_token(&profile, &token_state, &http_agent).expect("cached token");
+    assert_eq!(live_token, LIVE_TOKEN);
+    save_device_api_key_to_keychain(id, None).expect("clean keychain");
+}
+
+#[gpui_kit::test]
 fn cancelled_delete_keeps_the_profile(cx: &mut TestAppContext) {
     let id = "handlers-delete-cancel";
     let (fulgur, mut visual_cx) =
@@ -268,7 +299,7 @@ fn confirmed_delete_removes_the_profile_without_restoring_its_key(cx: &mut TestA
         open_window_with_profile(Some(inactive_profile(id, "Server")), cx);
     save_device_api_key_to_keychain(id, Some(ORIGINAL_KEY)).expect("seed keychain");
     let state = open_form(&mut visual_cx, id, false, "Server", "");
-    write_key_as_test_connection(&mut visual_cx, &state);
+    write_key_as_failed_save(&mut visual_cx, &state);
 
     visual_cx.update(|window, cx| confirm_delete_profile(&fulgur, &state, window, cx));
     dispatch_dialog_action(&mut visual_cx, Confirm { secondary: false });
@@ -364,13 +395,13 @@ fn remove_switch_deletes_the_saved_key(cx: &mut TestAppContext) {
 }
 
 #[gpui_kit::test]
-fn emptying_the_field_after_a_test_connection_saves_the_original_key(cx: &mut TestAppContext) {
+fn emptying_the_field_after_a_failed_save_saves_the_original_key(cx: &mut TestAppContext) {
     let id = "handlers-save-emptied";
     let (fulgur, mut visual_cx) =
         open_window_with_profile(Some(inactive_profile(id, "Server")), cx);
     save_device_api_key_to_keychain(id, Some(ORIGINAL_KEY)).expect("seed keychain");
     let state = open_form(&mut visual_cx, id, false, "Server", "");
-    write_key_as_test_connection(&mut visual_cx, &state);
+    write_key_as_failed_save(&mut visual_cx, &state);
     assert_eq!(stored_key(id).as_deref(), Some(TYPED_KEY));
 
     visual_cx.update(|window, cx| {

@@ -10,7 +10,7 @@ use gpui_kit::{
     StatefulInteractiveElement, Styled, Window, div, prelude::FluentBuilder, px,
 };
 
-use crate::fulgur::{Fulgur, ui::tabs::tab::TabId};
+use crate::fulgur::{Fulgur, i18n::ts, ui::tabs::tab::TabId};
 
 mod application_page;
 mod editor_page;
@@ -21,7 +21,6 @@ mod themes_page;
 #[derive(Clone)]
 pub struct SettingsTab {
     pub id: TabId,
-    pub title: SharedString,
     pub font_family_select: Entity<SelectState<SearchableVec<SharedString>>>,
     /// Selected page, marked group and search of the settings, kept for the tab's lifetime so
     /// they survive the settings element unmounting while another tab is active
@@ -44,10 +43,18 @@ impl SettingsTab {
         let state = cx.new(|cx| SettingsState::new(window, cx));
         Self {
             id,
-            title: SharedString::from("Settings"),
             font_family_select,
             state,
         }
+    }
+
+    /// Get the settings tab title, in the active user interface language
+    ///
+    /// ### Returns
+    /// - `SharedString`: The title shown in the tab bar and the window title
+    #[must_use]
+    pub fn title() -> SharedString {
+        ts!("settings.tab_title")
     }
 
     /// Scroll the page on display back to the group the sidebar marks

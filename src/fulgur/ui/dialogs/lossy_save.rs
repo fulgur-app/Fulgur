@@ -7,7 +7,7 @@ use gpui_kit::component::{
 use gpui_kit::{Context, ParentElement, SharedString, Styled, Window, div, px};
 
 use crate::fulgur::files::file_operations::{DiskChangePolicy, EncodedSave, SnapshotFingerprint};
-use crate::fulgur::{Fulgur, ui::components_utils::UTF_8};
+use crate::fulgur::{Fulgur, i18n::ts, ui::components_utils::UTF_8};
 
 /// Why a save cannot write the buffer faithfully in the tab's encoding.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -22,11 +22,11 @@ impl LossySaveReason {
     /// The dialog title for this reason.
     ///
     /// ### Returns
-    /// - `&'static str`: The title text
-    fn title(&self) -> &'static str {
+    /// - `SharedString`: The title text, in the active user interface language
+    fn title(&self) -> SharedString {
         match self {
-            Self::Unrepresentable(_) => "Cannot Save in Encoding",
-            Self::LossyDecode => "Save Replaced Characters?",
+            Self::Unrepresentable(_) => ts!("dialog.lossy_save.title.unrepresentable"),
+            Self::LossyDecode => ts!("dialog.lossy_save.title.lossy_decode"),
         }
     }
 
@@ -36,29 +36,22 @@ impl LossySaveReason {
     /// - `SharedString`: The explanation shown first in the dialog body
     fn explanation(&self) -> SharedString {
         match self {
-            Self::Unrepresentable(encoding) => {
-                format!("This file contains characters that cannot be represented in {encoding}.")
-                    .into()
-            }
-            Self::LossyDecode => "Some bytes of this file could not be decoded and were \
-                replaced with \u{FFFD} when it was opened."
-                .into(),
+            Self::Unrepresentable(encoding) => ts!(
+                "dialog.lossy_save.explanation.unrepresentable",
+                encoding = encoding
+            ),
+            Self::LossyDecode => ts!("dialog.lossy_save.explanation.lossy_decode"),
         }
     }
 
     /// The question asking the user to confirm the UTF-8 write.
     ///
     /// ### Returns
-    /// - `&'static str`: The confirmation question shown under the explanation
-    fn question(&self) -> &'static str {
+    /// - `SharedString`: The confirmation question shown under the explanation
+    fn question(&self) -> SharedString {
         match self {
-            Self::Unrepresentable(_) => {
-                "Save it as UTF-8 instead? This changes the file's encoding."
-            }
-            Self::LossyDecode => {
-                "Save it as UTF-8 anyway? The saved file keeps the replacement characters, \
-                 not the original bytes."
-            }
+            Self::Unrepresentable(_) => ts!("dialog.lossy_save.question.unrepresentable"),
+            Self::LossyDecode => ts!("dialog.lossy_save.question.lossy_decode"),
         }
     }
 }
@@ -78,9 +71,9 @@ fn lossy_save_alert(modal: AlertDialog, reason: &LossySaveReason) -> AlertDialog
         .button_props(
             DialogButtonProps::default()
                 .show_cancel(true)
-                .cancel_text("Cancel")
+                .cancel_text(ts!("common.cancel"))
                 .cancel_variant(ButtonVariant::Secondary)
-                .ok_text("Save as UTF-8")
+                .ok_text(ts!("dialog.lossy_save.confirm"))
                 .ok_variant(ButtonVariant::Primary),
         )
         .close_button(false)

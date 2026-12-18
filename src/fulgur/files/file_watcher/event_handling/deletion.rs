@@ -83,7 +83,9 @@ mod tests {
                                 input_state.set_value("current-content", window, cx);
                             });
                             editor_tab.set_original_content_from_str("current-content");
-                            editor_tab.title = "deleted_branch.txt".into();
+                            editor_tab.title = crate::fulgur::ui::tabs::editor_tab::TabTitle::named(
+                                "deleted_branch.txt",
+                            );
                         }
                     });
             });
@@ -103,7 +105,7 @@ mod tests {
                 .map(|editor_tab| {
                     (
                         editor_tab.file_path().cloned(),
-                        editor_tab.title.to_string(),
+                        editor_tab.title.display().to_string(),
                         editor_tab.content.read(cx).text().to_string(),
                         editor_tab.modified,
                     )

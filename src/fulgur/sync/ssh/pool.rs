@@ -1,7 +1,7 @@
 use super::auth::{CredentialPrompter, SshAuth};
 use super::error::SshError;
 use super::session::{HostKeyDecision, SshSession, connect};
-use super::url::{RemoteSpec, format_host_for_url};
+use super::url::{EndpointPort, RemoteSpec, format_ssh_endpoint};
 use parking_lot::Mutex;
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -199,16 +199,14 @@ impl SshSessionPool {
             match self.take(&key) {
                 Some(session) if session.is_authenticated() => {
                     log::debug!(
-                        "Reusing the pooled SSH session of {user}@{}:{}",
-                        format_host_for_url(&spec.host),
-                        spec.port
+                        "Reusing the pooled SSH session of {}",
+                        format_ssh_endpoint(user, &spec.host, spec.port, EndpointPort::Always)
                     );
                     return Ok((self.guard(key, session, true), auth.clone()));
                 }
                 Some(_) => log::debug!(
-                    "Discarding the pooled SSH session of {user}@{}:{}, no longer authenticated",
-                    format_host_for_url(&spec.host),
-                    spec.port
+                    "Discarding the pooled SSH session of {}, no longer authenticated",
+                    format_ssh_endpoint(user, &spec.host, spec.port, EndpointPort::Always)
                 ),
                 None => {}
             }

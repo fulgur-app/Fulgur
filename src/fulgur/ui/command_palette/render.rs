@@ -2,6 +2,7 @@
 
 use super::commands::KeybindingHint;
 use super::{CommandPalette, PaletteCommand, PaletteGroup};
+use crate::fulgur::i18n::ts;
 use crate::fulgur::ui::components_utils::action_chord;
 use gpui_kit::component::{
     ActiveTheme, Icon, WindowExt,
@@ -76,7 +77,7 @@ fn build_command(palette: &gpui_kit::Entity<CommandPalette>, cx: &mut App) -> Co
     layout.into_iter().fold(
         Command::new(&state)
             .bordered(false)
-            .placeholder("Type a command...")
+            .placeholder(ts!("palette.placeholder"))
             .max_h(px(PALETTE_MAX_LIST_HEIGHT))
             .on_confirm(move |index, window, cx| {
                 confirm_palette.update(cx, |this, cx| {
@@ -114,7 +115,7 @@ fn build_item(command: PaletteCommand) -> CommandItem {
     let hint = command.keybinding_hint();
     CommandItem::new()
         .label(command.label())
-        .keywords(command.keywords().iter().copied())
+        .keywords(command.keywords())
         .child(move |window: &mut Window, cx: &mut App| {
             render_row(command, hint.as_ref(), window, cx)
         })
@@ -187,7 +188,7 @@ fn render_footer(
         .border_color(cx.theme().border)
         .text_xs()
         .text_color(cx.theme().muted_foreground)
-        .child("Up/Down to navigate")
-        .child("Enter to run")
-        .child("Escape to close")
+        .child(ts!("palette.footer.navigate"))
+        .child(ts!("palette.footer.run"))
+        .child(ts!("palette.footer.close"))
 }

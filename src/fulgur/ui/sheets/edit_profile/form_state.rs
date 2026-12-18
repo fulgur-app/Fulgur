@@ -1,4 +1,5 @@
 use crate::fulgur::settings::{ProfileId, ServerProfile, normalize_server_url};
+use crate::fulgur::sync::access_token::DeviceKeySource;
 use crate::fulgur::utils::crypto_helper::{
     load_device_api_key_from_keychain, save_device_api_key_to_keychain,
 };
@@ -8,7 +9,7 @@ use parking_lot::Mutex;
 use std::sync::Arc;
 use zeroize::Zeroizing;
 
-/// Rollback state for a Test-connection keychain write.
+/// Rollback state for a keychain write made by a Save that did not complete.
 pub(super) enum KeyRollback {
     NoWrite,
     Written(Option<Zeroizing<String>>),
@@ -25,7 +26,7 @@ pub(super) struct ProfileFormState {
     pub(super) is_active: Arc<Mutex<bool>>, //Per-profile activation flag held in a shared mutex
     pub(super) is_deduplication: Arc<Mutex<bool>>,
     pub(super) remove_device_key: Arc<Mutex<bool>>, //Whether saving should delete the stored device key when no new one is typed
-    pub(super) device_key_rollback: Arc<Mutex<KeyRollback>>, //Snapshot of the pre-test device key so Cancel can restore the keychain
+    pub(super) device_key_rollback: Arc<Mutex<KeyRollback>>, //Snapshot of the device key replaced by a failed Save so Cancel can restore the keychain
     pub(super) own_key_fingerprint: Option<String>, //Fingerprint of this device's encryption public key, shown so other devices can verify it
 }
 
@@ -103,6 +104,24 @@ pub(super) fn read_device_key_edit(state: &ProfileFormState, cx: &App) -> Device
     }
 }
 
+/// Read the device key a connection test authenticates with, without saving it.
+///
+/// ### Arguments
+/// - `state`: The shared form state.
+/// - `cx`: The application context.
+///
+/// ### Returns
+/// - `DeviceKeySource::Unsaved(key)`: The user typed a key, tested as typed.
+/// - `DeviceKeySource::Removed`: The user asked to remove the stored key.
+/// - `DeviceKeySource::Stored`: The stored key stays in use.
+pub(super) fn read_device_key_source(state: &ProfileFormState, cx: &App) -> DeviceKeySource {
+    match read_device_key_edit(state, cx) {
+        DeviceKeyEdit::Keep => DeviceKeySource::Stored,
+        DeviceKeyEdit::Remove => DeviceKeySource::Removed,
+        DeviceKeyEdit::Set(key) => DeviceKeySource::Unsaved(Zeroizing::new(key)),
+    }
+}
+
 /// Apply the form's device key choice to the keychain.
 ///
 /// ### Arguments
@@ -146,7 +165,7 @@ fn snapshot_device_key_for_rollback(state: &ProfileFormState) {
     }
 }
 
-/// Restore the keychain device key to its pre-test snapshot, then clear the snapshot so a
+/// Restore the keychain device key to its pre-Save snapshot, then clear the snapshot so a
 /// second dismissal path cannot replay it.
 ///
 /// ### Arguments
@@ -170,7 +189,7 @@ pub(super) fn rollback_device_key(state: &ProfileFormState) -> anyhow::Result<()
     Ok(())
 }
 
-/// Drop the pre-test snapshot once the keychain state has been committed (Save) or
+/// Drop the pre-Save snapshot once the keychain state has been committed (Save) or
 /// removed (Delete), so a later sheet dismissal leaves the keychain untouched.
 ///
 /// ### Arguments
@@ -351,7 +370,7 @@ pub(super) mod gpui_tests {
         });
     }
 
-    /// Seed the keychain, simulate a Test-connection write, then run `finish` and return
+    /// Seed the keychain, simulate the write of a Save that failed, then run `finish` and return
     /// what the keychain holds afterwards.
     fn device_key_after_test_write(
         profile_id: &str,
@@ -380,7 +399,7 @@ pub(super) mod gpui_tests {
                 window,
                 cx,
             );
-            apply_device_key_edit(&state, cx).expect("test-connection write");
+            apply_device_key_edit(&state, cx).expect("failed-save write");
             finish(&state);
             *result_out.lock() = load_device_api_key_from_keychain(&profile_id)
                 .expect("read keychain")

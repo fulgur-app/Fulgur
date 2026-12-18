@@ -1246,6 +1246,41 @@ fn title_bar_style_survives_a_serde_round_trip() {
 }
 
 #[test]
+fn ui_language_follows_the_system_when_absent_and_is_not_written() {
+    let settings = Settings::new();
+    assert_eq!(settings.app_settings.ui_language, None);
+    let json = serde_json::to_string(&settings.app_settings).unwrap();
+    assert!(!json.contains("ui_language"));
+    let restored: AppSettings = serde_json::from_str("{}").unwrap();
+    assert_eq!(restored.ui_language, None);
+}
+
+#[test]
+fn ui_language_survives_a_serde_round_trip() {
+    let mut settings = Settings::new();
+    settings.app_settings.ui_language = Some("en".to_string());
+    let json = serde_json::to_string(&settings).unwrap();
+    let restored: Settings = serde_json::from_str(&json).unwrap();
+    assert_eq!(restored.app_settings.ui_language.as_deref(), Some("en"));
+}
+
+#[test]
+fn validate_keeps_an_unsupported_ui_language() {
+    let mut settings = Settings::new();
+    settings.app_settings.ui_language = Some("xx".to_string());
+    settings.validate();
+    assert_eq!(settings.app_settings.ui_language.as_deref(), Some("xx"));
+}
+
+#[test]
+fn validate_clears_an_empty_ui_language() {
+    let mut settings = Settings::new();
+    settings.app_settings.ui_language = Some("  ".to_string());
+    settings.validate();
+    assert_eq!(settings.app_settings.ui_language, None);
+}
+
+#[test]
 fn portable_recent_files_are_stored_relative_and_follow_a_moved_drive() {
     let base = std::env::temp_dir();
     let stick = PortableLayout::new(base.join("STICK").join("Fulgur"), base.join("STICK"));

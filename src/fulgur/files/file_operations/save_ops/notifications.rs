@@ -1,6 +1,8 @@
+use super::super::notices::notice_file_name;
 use crate::fulgur::Fulgur;
+use crate::fulgur::i18n::ts;
 use gpui_kit::component::{WindowExt, notification::NotificationType};
-use gpui_kit::{Context, SharedString, Window};
+use gpui_kit::{Context, Window};
 use std::path::Path;
 
 impl Fulgur {
@@ -15,8 +17,10 @@ impl Fulgur {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let filename = path.file_name().and_then(|n| n.to_str()).unwrap_or("file");
-        let message = SharedString::from(format!("File {filename} has been updated externally"));
+        let message = ts!(
+            "notification.file.updated_externally",
+            name = notice_file_name(path)
+        );
         window.push_notification((NotificationType::Info, message), cx);
     }
 
@@ -31,8 +35,10 @@ impl Fulgur {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let filename = path.file_name().and_then(|n| n.to_str()).unwrap_or("file");
-        let message = SharedString::from(format!("File '{filename}' deleted externally"));
+        let message = ts!(
+            "notification.file.deleted_externally",
+            name = notice_file_name(path)
+        );
         window.push_notification((NotificationType::Warning, message), cx);
     }
 
@@ -49,9 +55,11 @@ impl Fulgur {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let old_name = from.file_name().and_then(|n| n.to_str()).unwrap_or("file");
-        let new_name = to.file_name().and_then(|n| n.to_str()).unwrap_or("file");
-        let message = SharedString::from(format!("File renamed: {old_name} → {new_name}"));
+        let message = ts!(
+            "notification.file.renamed",
+            from = notice_file_name(from),
+            to = notice_file_name(to)
+        );
         window.push_notification((NotificationType::Info, message), cx);
     }
 }

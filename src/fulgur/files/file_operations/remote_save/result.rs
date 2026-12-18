@@ -1,4 +1,5 @@
 use super::super::remote_types::RemoteSavedContent;
+use crate::fulgur::i18n::ts;
 use crate::fulgur::ui::tabs::tab::TabId;
 use crate::fulgur::{
     Fulgur,
@@ -65,7 +66,7 @@ impl Fulgur {
                 window.push_notification(
                     (
                         NotificationType::Error,
-                        gpui_kit::SharedString::from(format!("Failed to save: {msg}")),
+                        ts!("notification.remote.save_failed", error = msg),
                     ),
                     cx,
                 );

@@ -2,21 +2,80 @@ use super::widgets::SyncButtonState;
 use crate::fulgur::{
     Fulgur,
     files::line_ending::LineEnding,
+    i18n::{tp, ts},
     languages::supported_languages::{SupportedLanguage, pretty_name},
     settings::{MarkdownPreviewMode, ServerProfile},
     sync::synchronization::SynchronizationStatus,
     tab::Tab,
     ui::components_utils::{EMPTY, UTF_8},
 };
-use gpui_kit::component::input::Position;
+use gpui_kit::component::input::{EditorState, Position};
 use gpui_kit::{App, Context, EventEmitter, SharedString, WeakEntity, Window};
 use std::time::{Duration, Instant};
 
 /// Delay before showing the connecting spinner (to avoid flickering on fast connections)
 const CONNECTING_SPINNER_DELAY: Duration = Duration::from_millis(500);
 
-/// Status bar text of a tab still waiting for its remote file's content
-const NOT_LOADED_LABEL: &str = "Not loaded";
+/// The selections of a buffer holding more than one, with their count
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum SelectionSummary {
+    /// Every selection is empty
+    Cursors(usize),
+    /// At least one selection covers text
+    Selections(usize),
+}
+
+/// Describe the selections of a buffer holding more than one.
+///
+/// ### Arguments
+/// - `content`: The buffer to describe
+///
+/// ### Returns
+/// - `Some(SelectionSummary)`: `Cursors` when every selection is empty,
+///   `Selections` otherwise
+/// - `None`: The buffer has a single selection
+fn selection_summary(content: &EditorState) -> Option<SelectionSummary> {
+    let selections = content.selections();
+    let count = selections.len();
+    if count < 2 {
+        return None;
+    }
+    if selections.iter().all(|(range, _)| range.is_empty()) {
+        Some(SelectionSummary::Cursors(count))
+    } else {
+        Some(SelectionSummary::Selections(count))
+    }
+}
+
+/// Build the line and column label of the status bar.
+///
+/// ### Arguments
+/// - `position`: The zero-based cursor position
+/// - `summary`: The selections to mention, `None` for a single selection
+///
+/// ### Returns
+/// - `String`: The one-based position, as "Ln 2, Col 5", followed by the
+///   cursor or selection count when there are several
+fn position_label(position: Position, summary: Option<SelectionSummary>) -> String {
+    let line = position.line + 1;
+    let column = position.character + 1;
+    let label = match summary {
+        None => ts!("status_bar.position", line = line, column = column),
+        Some(SelectionSummary::Cursors(count)) => tp!(
+            "status_bar.position_cursors",
+            count,
+            line = line,
+            column = column
+        ),
+        Some(SelectionSummary::Selections(count)) => tp!(
+            "status_bar.position_selections",
+            count,
+            line = line,
+            column = column
+        ),
+    };
+    label.to_string()
+}
 
 /// The status bar at the bottom of the window, rendered as its own entity
 pub(crate) struct StatusBar {
@@ -73,21 +132,27 @@ impl StatusBar {
     /// - `StatusBarLabels`: The line/column, language, encoding, line-ending, and
     ///   remote loading labels
     pub(super) fn compute_labels(active_tab: Option<&Tab>, cx: &App) -> StatusBarLabels {
-        let (cursor_pos, language, encoding) = match active_tab {
+        let (cursor_pos, selection_summary, language, encoding) = match active_tab {
             Some(tab) => {
                 if let Some(editor_tab) = tab.as_editor() {
-                    let cursor = editor_tab.content.read(cx).cursor_position();
+                    let content = editor_tab.content.read(cx);
                     let enc = editor_tab.encoding.clone();
-                    (cursor, Some(editor_tab.language), enc)
+                    (
+                        content.cursor_position(),
+                        selection_summary(content),
+                        Some(editor_tab.language),
+                        enc,
+                    )
                 } else {
                     (
                         Position::default(),
+                        None,
                         Some(SupportedLanguage::Plain),
                         EMPTY.to_string(),
                     )
                 }
             }
-            None => (Position::default(), None, String::new()),
+            None => (Position::default(), None, None, String::new()),
         };
 
         let language_label = match &language {
@@ -101,17 +166,13 @@ impl StatusBar {
         let not_loaded_label = active_tab
             .and_then(Tab::as_editor)
             .filter(|editor_tab| editor_tab.awaiting_content)
-            .map(|_| NOT_LOADED_LABEL.to_string());
+            .map(|_| ts!("status_bar.not_loaded").to_string());
         let line_ending = active_tab
             .and_then(Tab::as_editor)
             .map(|editor_tab| editor_tab.line_ending);
 
         StatusBarLabels {
-            line_col: format!(
-                "Ln {}, Col {}",
-                cursor_pos.line + 1,
-                cursor_pos.character + 1
-            ),
+            line_col: position_label(cursor_pos, selection_summary),
             language_label,
             encoding_label,
             line_ending,
@@ -180,11 +241,12 @@ impl StatusBar {
     /// - `cx`: The application context
     ///
     /// ### Returns
-    /// - `Vec<(String, String)>`: Profile name and its human-readable status label.
+    /// - `Vec<(String, SharedString)>`: Profile name and its status label, in the
+    ///   active language
     pub(super) fn sync_profiles_tooltip_data(
         profiles: &[ServerProfile],
         cx: &App,
-    ) -> Vec<(String, String)> {
+    ) -> Vec<(String, SharedString)> {
         let shared = Fulgur::shared_state(cx);
         let sync_states = shared.sync_states.borrow();
 
@@ -193,7 +255,10 @@ impl StatusBar {
             .filter(|p| p.is_active)
             .map(|profile| {
                 let state = sync_states.get(&profile.id);
-                let label = state.map_or("Inactive", |s| s.connection_status.lock().label());
+                let label = state.map_or_else(
+                    || SynchronizationStatus::NotActivated.label(),
+                    |s| s.connection_status.lock().label(),
+                );
                 let device_name = state.and_then(|s| s.device_name.lock().clone());
                 let name = match device_name {
                     Some(device) if !device.is_empty() => {
@@ -201,7 +266,7 @@ impl StatusBar {
                     }
                     _ => profile.name.clone(),
                 };
-                (name, label.to_string())
+                (name, label)
             })
             .collect()
     }
@@ -388,6 +453,44 @@ mod tests {
     }
 
     #[gpui_kit::test]
+    fn test_status_bar_counts_cursors_and_selections_only_when_several(cx: &mut TestAppContext) {
+        let (fulgur, mut visual_cx) = setup_fulgur(cx);
+
+        visual_cx.update(|window, cx| {
+            fulgur.update(cx, |this, cx| {
+                let select = |this: &mut Fulgur,
+                              selections: Vec<(std::ops::Range<usize>, bool)>,
+                              cx: &mut Context<Fulgur>| {
+                    this.update_active_editor_tab(cx, |editor, cx| {
+                        editor.content.update(cx, |content, cx| {
+                            content.set_selections(selections, cx);
+                        });
+                    })
+                    .expect("expected active editor tab");
+                };
+                this.update_active_editor_tab(cx, |editor, cx| {
+                    editor.content.update(cx, |content, cx| {
+                        content.set_value("aaa\nbbb\nccc", window, cx);
+                    });
+                })
+                .expect("expected active editor tab");
+
+                select(this, vec![(0..0, false)], cx);
+                let labels = StatusBar::compute_labels(this.active_tab(cx), cx);
+                assert_eq!(labels.line_col, "Ln 1, Col 1");
+
+                select(this, vec![(0..0, false), (4..4, false), (8..8, false)], cx);
+                let labels = StatusBar::compute_labels(this.active_tab(cx), cx);
+                assert_eq!(labels.line_col, "Ln 1, Col 1 (3 cursors)");
+
+                select(this, vec![(4..7, false), (8..8, false)], cx);
+                let labels = StatusBar::compute_labels(this.active_tab(cx), cx);
+                assert_eq!(labels.line_col, "Ln 2, Col 4 (2 selections)");
+            });
+        });
+    }
+
+    #[gpui_kit::test]
     fn test_jump_to_status_bar_position_round_trips(cx: &mut TestAppContext) {
         let (fulgur, mut visual_cx) = setup_fulgur(cx);
 
@@ -441,10 +544,7 @@ mod tests {
                     editor_tab.mark_awaiting_content(cx);
                 })
                 .expect("expected active editor tab");
-                assert_eq!(
-                    label_of_active_tab(this, cx).as_deref(),
-                    Some(super::NOT_LOADED_LABEL)
-                );
+                assert_eq!(label_of_active_tab(this, cx).as_deref(), Some("Not loaded"));
 
                 this.update_active_editor_tab(cx, |editor_tab, cx| {
                     editor_tab.finish_awaiting_content(cx);

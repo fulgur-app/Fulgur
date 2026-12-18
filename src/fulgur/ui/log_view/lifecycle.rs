@@ -1,10 +1,11 @@
 //! `Fulgur` user actions and the log-view activation lifecycle.
 
 use crate::fulgur::files::line_ending::LineEnding;
+use crate::fulgur::i18n::ts;
 use crate::fulgur::ui::tabs::tab::TabId;
 use gpui_kit::component::input::RopeExt;
 use gpui_kit::component::{WindowExt, notification::NotificationType};
-use gpui_kit::{Context, SharedString, Window};
+use gpui_kit::{Context, Window};
 
 use super::LogTailState;
 use super::polling::snap_to_last_line;
@@ -24,7 +25,7 @@ impl Fulgur {
             None => window.push_notification(
                 (
                     NotificationType::Error,
-                    SharedString::from("The application log file could not be found."),
+                    ts!("notification.log_view.log_file_missing"),
                 ),
                 cx,
             ),
@@ -50,15 +51,16 @@ impl Fulgur {
         if editor.log_view {
             self.deactivate_log_view(tab_id, cx);
         } else if tail_encoding(&editor.encoding).is_none() {
-            let notice = format!("Log view is not available for {} files.", editor.encoding);
-            window.push_notification((NotificationType::Warning, SharedString::from(notice)), cx);
+            let notice = ts!(
+                "notification.log_view.unsupported_encoding",
+                encoding = editor.encoding
+            );
+            window.push_notification((NotificationType::Warning, notice), cx);
         } else if editor.modified {
             window.push_notification(
                 (
                     NotificationType::Warning,
-                    SharedString::from(
-                        "Save or discard your changes before switching to log view.",
-                    ),
+                    ts!("notification.log_view.unsaved_changes"),
                 ),
                 cx,
             );

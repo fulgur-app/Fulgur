@@ -1,9 +1,14 @@
+use crate::fulgur::i18n::ts;
 use crate::fulgur::{
     Fulgur,
     tab::Tab,
     ui::{self, dialogs::about::about},
 };
 use crate::register_action;
+use gpui_kit::base::ElementExt;
+
+/// Element id and debug selector of the container hosting the editor and preview context menu
+pub(crate) const EDITOR_CONTEXT_MENU_SELECTOR: &str = "editor-context-menu";
 use gpui_kit::component::{ActiveTheme, StyledExt, v_flex};
 use gpui_kit::{
     Anchor, App, Context, Empty, ExternalPaths, FocusHandle, Focusable, InteractiveElement,
@@ -113,6 +118,9 @@ impl Fulgur {
         register_action!(app_content, cx, ui::menus::UnfoldAll => on_unfold_all(&action));
         register_action!(app_content, cx, ui::menus::ToggleFold => on_toggle_fold(&action));
         register_action!(app_content, cx, ui::menus::FoldAtLevel => on_fold_at_level(&action));
+        register_action!(app_content, cx, ui::menus::AddNextOccurrence => on_add_next_occurrence(&action));
+        register_action!(app_content, cx, ui::menus::SelectAllOccurrences => on_select_all_occurrences(&action));
+        register_action!(app_content, cx, ui::menus::SplitSelectionIntoLines => on_split_selection_into_lines(&action));
         register_action!(app_content, cx, ui::menus::OpenRecentFile => do_open_recent_file(.0));
         register_action!(app_content, cx, ui::menus::CheckForUpdates => check_for_updates);
         register_action!(app_content, cx, ui::menus::GetTheme => call_no_args ui::tabs::tab_bar::open_theme_repository);
@@ -191,9 +199,9 @@ impl Fulgur {
     fn render_session_persistence_warning(cx: &App) -> Option<impl IntoElement + use<>> {
         let state_writer = &Self::shared_state(cx).state_writer;
         let message = match state_writer.persistence_error() {
-            Some(error) => format!(
-                "Session recovery is unavailable. Open tabs and unsaved buffers will be lost when Fulgur closes. {error}"
-            ),
+            Some(error) => {
+                ts!("notification.state.recovery_unavailable", error = error).to_string()
+            }
             None => state_writer.write_failure()?,
         };
         Some(
@@ -252,9 +260,11 @@ impl Fulgur {
                         .anchor(Anchor::TopLeft)
                         .child(
                             div()
+                                .debug_selector(|| EDITOR_CONTEXT_MENU_SELECTOR.into())
                                 .font_family(cx.theme().font_family.clone())
                                 .cursor_default()
-                                .child(menu),
+                                .child(menu)
+                                .keep_text_selection(EDITOR_CONTEXT_MENU_SELECTOR),
                         ),
                 )
                 .with_priority(1),
@@ -352,7 +362,7 @@ impl Fulgur {
                     .rounded_sm()
                     .text_color(cx.theme().primary)
                     .font_bold()
-                    .child("Drop files to open"),
+                    .child(ts!("content_area.drop_files_to_open")),
             )
     }
 }

@@ -4,7 +4,7 @@ mod mount;
 mod render;
 pub mod system_menus;
 
-pub use lifecycle::open_registered_window;
+pub use lifecycle::{open_registered_window, startup_window_failure_message};
 pub use mount::{fulgur_window_options, mount_fulgur_window};
 
 use crate::fulgur::{Fulgur, sync::ssh::url::RemoteSpec};

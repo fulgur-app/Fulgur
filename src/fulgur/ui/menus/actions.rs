@@ -40,6 +40,9 @@ actions!(
         FoldAll,
         UnfoldAll,
         ToggleFold,
+        AddNextOccurrence,
+        SelectAllOccurrences,
+        SplitSelectionIntoLines,
     ]
 );
 

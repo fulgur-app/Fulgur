@@ -1,6 +1,7 @@
 use super::form_state::ProfileFormState;
 use crate::fulgur::Fulgur;
-use crate::fulgur::settings::normalize_server_url;
+use crate::fulgur::i18n::ts;
+use crate::fulgur::settings::{InvalidServerUrl, normalize_server_url};
 use gpui_kit::{App, Entity, SharedString};
 
 /// Validate a server URL string from the form.
@@ -17,7 +18,23 @@ pub(super) fn validate_url(value: &str) -> Result<(), SharedString> {
     }
     normalize_server_url(value)
         .map(|_| ())
-        .map_err(|e| SharedString::from(e.to_string()))
+        .map_err(|e| invalid_server_url_message(&e))
+}
+
+/// Describe why a server URL was rejected, in the active language.
+///
+/// ### Arguments
+/// - `error`: The reason the URL cannot be used
+///
+/// ### Returns
+/// - `SharedString`: The user-facing message for that reason
+fn invalid_server_url_message(error: &InvalidServerUrl) -> SharedString {
+    match error {
+        InvalidServerUrl::Malformed => ts!("notification.profile.url_malformed"),
+        InvalidServerUrl::UnsupportedScheme => ts!("notification.profile.url_unsupported_scheme"),
+        InvalidServerUrl::MissingHost => ts!("notification.profile.url_missing_host"),
+        InvalidServerUrl::QueryOrFragment => ts!("notification.profile.url_query_or_fragment"),
+    }
 }
 
 /// Validate an email string from the form using the same heuristic the
@@ -39,7 +56,7 @@ fn validate_email(value: &str) -> Result<(), SharedString> {
     if is_valid {
         Ok(())
     } else {
-        Err(SharedString::from("Email address is not valid."))
+        Err(ts!("notification.profile.invalid_email"))
     }
 }
 
@@ -76,7 +93,7 @@ pub(super) fn validate_form(
 ) -> Result<(), SharedString> {
     let name = state.name_input.read(cx).value().trim().to_string();
     if name.is_empty() {
-        return Err(SharedString::from("Server name cannot be empty."));
+        return Err(ts!("notification.profile.empty_name"));
     }
     let collides = entity
         .read(cx)
@@ -85,7 +102,7 @@ pub(super) fn validate_form(
         .synchronization_settings
         .name_collides(&name, Some(&state.profile_id));
     if collides {
-        return Err(SharedString::from("Another server already uses this name."));
+        return Err(ts!("notification.profile.duplicate_name"));
     }
     let url_value = state.server_url_input.read(cx).value().trim().to_string();
     validate_url(&url_value)?;

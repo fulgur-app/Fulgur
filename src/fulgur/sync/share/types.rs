@@ -1,3 +1,4 @@
+use crate::fulgur::i18n::ts;
 use crate::fulgur::sync::synchronization::SynchronizationError;
 use fulgur_common::api::shares::SharedFileResponse;
 use serde::{Deserialize, Serialize};
@@ -71,31 +72,27 @@ impl ShareResult {
     #[must_use]
     pub fn profile_scoped_summary(&self) -> String {
         let total = self.successes.len() + self.failures.len();
-        if total == 0 {
-            return "no devices selected".to_string();
-        }
-        if self.failures.is_empty() {
-            if let Some((_, expiration)) = self.successes.first() {
-                return format!("{total}/{total} succeeded until {expiration}");
-            }
-            return format!("{total}/{total} succeeded");
-        }
-        if self.successes.is_empty() {
-            let reason = self
-                .failures
-                .first()
-                .map_or_else(|| "unknown error".to_string(), |(_, err)| err.to_string());
-            return format!("0/{total} failed ({reason})");
-        }
-        let reason = self
-            .failures
-            .first()
-            .map_or_else(|| "unknown error".to_string(), |(_, err)| err.to_string());
-        format!(
-            "{}/{total} succeeded, {} failed ({reason})",
-            self.successes.len(),
-            self.failures.len()
-        )
+        let summary = match (self.successes.first(), self.failures.first()) {
+            (None, None) => ts!("notification.share.summary.no_devices"),
+            (Some((_, expiration)), None) => ts!(
+                "notification.share.summary.all_succeeded_until",
+                total = total,
+                expiration = expiration
+            ),
+            (None, Some((_, error))) => ts!(
+                "notification.share.summary.all_failed",
+                total = total,
+                error = error.user_message()
+            ),
+            (Some(_), Some((_, error))) => ts!(
+                "notification.share.summary.partial",
+                succeeded = self.successes.len(),
+                failed = self.failures.len(),
+                total = total,
+                error = error.user_message()
+            ),
+        };
+        summary.to_string()
     }
 }
 
@@ -118,7 +115,11 @@ impl ProfileShareOutcome {
     pub fn summary(&self) -> String {
         match self {
             ProfileShareOutcome::Completed(result) => result.profile_scoped_summary(),
-            ProfileShareOutcome::Aborted(err) => format!("aborted ({err})"),
+            ProfileShareOutcome::Aborted(err) => ts!(
+                "notification.share.summary.aborted",
+                error = err.user_message()
+            )
+            .to_string(),
         }
     }
 
@@ -160,17 +161,19 @@ impl ProfileShareOutcome {
 pub fn format_multi_profile_summary(outcomes: &[(String, ProfileShareOutcome)]) -> String {
     let any_success = outcomes.iter().any(|(_, o)| o.has_success());
     let header = if any_success {
-        "File shared:"
+        ts!("notification.share.summary.shared")
     } else {
-        "Failed to share file:"
+        ts!("notification.share.summary.failed")
     };
-    let mut lines = String::from(header);
+    let mut lines = header.to_string();
     for (profile_name, outcome) in outcomes {
         lines.push('\n');
         lines.push_str("  ");
-        lines.push_str(profile_name);
-        lines.push_str(": ");
-        lines.push_str(&outcome.summary());
+        lines.push_str(&ts!(
+            "notification.share.summary.profile_line",
+            name = profile_name,
+            summary = outcome.summary()
+        ));
     }
     lines
 }

@@ -3,7 +3,9 @@ use crate::fulgur::{
     settings::EditorSettings,
     state::schedule_session_autosave,
     ui::tabs::{
-        editor_tab::EditorTab, markdown_preview_tab::MarkdownPreviewTab, settings_tab::SettingsTab,
+        editor_tab::{EditorTab, TabTitle},
+        markdown_preview_tab::MarkdownPreviewTab,
+        settings_tab::SettingsTab,
     },
 };
 use gpui_kit::component::input::{EditorState, InputEvent};
@@ -62,8 +64,8 @@ impl Tab {
     /// - `SharedString`: The title of the tab
     pub fn title(&self, cx: &App) -> SharedString {
         match self {
-            Tab::Editor(tab) => tab.title.clone(),
-            Tab::Settings(tab) => tab.title.clone(),
+            Tab::Editor(tab) => tab.title.display(),
+            Tab::Settings(_) => SettingsTab::title(),
             Tab::MarkdownPreview(tab) => tab.title(cx),
         }
     }
@@ -231,7 +233,7 @@ impl Tab {
         if !editor_tab.is_renameable() {
             return false;
         }
-        editor_tab.title = SharedString::from(name.to_owned());
+        editor_tab.title = TabTitle::named(name.to_owned());
         let language = editor_tab.detect_language(name, cx);
         self.force_language(cx, language);
         cx.notify();

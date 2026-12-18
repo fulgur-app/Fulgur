@@ -12,7 +12,7 @@ use gpui_kit::{
     App, ElementId, IntoElement, ParentElement, SharedString, Styled, WeakEntity, Window, div,
 };
 
-use crate::fulgur::ui::icons::CustomIcon;
+use crate::fulgur::{i18n::ts, ui::icons::CustomIcon};
 
 /// Grace period before a long-running operation indicator becomes visible.
 const PROGRESS_NOTIFICATION_SHOW_AFTER: Duration = Duration::from_millis(300);
@@ -127,7 +127,7 @@ pub fn start_progress(
                         let completed = Arc::clone(&completed);
                         let cancel_slot = Rc::clone(&cancel_slot);
                         Button::new("progress-cancel")
-                            .label("Cancel")
+                            .label(ts!("common.cancel"))
                             .on_click(cx.listener(move |this, _, window, cx| {
                                 cancelled.store(true, Ordering::Release);
                                 completed.store(true, Ordering::Release);

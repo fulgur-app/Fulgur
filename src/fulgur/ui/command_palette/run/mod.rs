@@ -12,7 +12,7 @@ use crate::fulgur::{
         dialogs::about::about,
         log_view::log_toggle_available,
         tabs::{
-            editor_tab::{EditorTab, FoldCommand},
+            editor_tab::{EditorTab, FoldCommand, SelectionCommand},
             tab_bar::{
                 CloseAllOtherTabs, CloseTabsToLeft, CloseTabsToRight, CopyPath, DuplicateTab,
                 RenameTab, ShowInFileManager, open_theme_repository,
@@ -127,6 +127,15 @@ impl Fulgur {
             PaletteCommand::AddCursorBelow => {
                 self.dispatch_to_active_editor(Box::new(AddCursorBelow), window, cx);
             }
+            PaletteCommand::AddNextOccurrence => {
+                self.select_from_palette(SelectionCommand::AddNextOccurrence, window, cx);
+            }
+            PaletteCommand::SelectAllOccurrences => {
+                self.select_from_palette(SelectionCommand::SelectAllOccurrences, window, cx);
+            }
+            PaletteCommand::SplitSelectionIntoLines => {
+                self.select_from_palette(SelectionCommand::SplitIntoLines, window, cx);
+            }
             PaletteCommand::ToggleFold => {
                 self.fold_active_tab_from_palette(FoldCommand::ToggleAtCursor, window, cx);
             }
@@ -194,6 +203,22 @@ impl Fulgur {
         cx: &mut Context<Self>,
     ) {
         self.fold_active_tab(command, window, cx);
+        self.focus_active_tab(window, cx);
+    }
+
+    /// Apply a selection command to the active tab's editor, then hand it the focus back.
+    ///
+    /// ### Arguments
+    /// - `command`: The selection command to apply
+    /// - `window`: The window to run the command in
+    /// - `cx`: The application context
+    fn select_from_palette(
+        &mut self,
+        command: SelectionCommand,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.select_in_active_tab(command, window, cx);
         self.focus_active_tab(window, cx);
     }
 

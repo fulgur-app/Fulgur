@@ -1,0 +1,919 @@
+# Simplified Chinese translation of `en.yml`, the source of truth for every key.
+#
+# Chinese has no plural forms: plural keys hold `other` only. Quotes use “...”.
+_version: 1
+
+search:
+  no_matches: "无匹配项"
+  match_position: "第 %{current} 项，共 %{total} 项"
+  match_count:
+    other: "%{count} 个匹配项"
+  search_placeholder: "搜索"
+  replace_placeholder: "替换"
+  match_case: "区分大小写"
+  match_whole_word: "全字匹配"
+  previous: "上一个"
+  next: "下一个"
+  replace: "替换"
+  replace_all: "全部替换"
+
+settings:
+  tab_title: "设置"
+  editor:
+    title: "编辑器"
+    font:
+      title: "字体"
+      family:
+        title: "字体系列"
+        description: "选择编辑器的字体系列。"
+      size:
+        title: "字号"
+        description: "调整编辑器的字号 (8-24)。"
+    indentation:
+      title: "缩进"
+      tab_size:
+        title: "制表符宽度"
+        description: "每级缩进的空格数。对新标签页生效。"
+      use_spaces:
+        title: "用空格代替制表符"
+        description: "按 Tab 键时插入空格而不是制表符。对新标签页生效。"
+      indent_guides:
+        title: "显示缩进参考线"
+        description: "显示表示缩进层级的竖线。"
+      smart_indent:
+        title: "智能缩进"
+        description: "在新行中保持当前缩进，并在左分隔符之后增加一级缩进。"
+      auto_close_pairs:
+        title: "自动闭合括号"
+        description: "输入时按各语言的规则自动插入配对的括号或引号。"
+    display:
+      title: "显示"
+      line_numbers:
+        title: "显示行号"
+        description: "在编辑器左侧显示行号。"
+      soft_wrap:
+        title: "自动换行"
+        description: "将长行折到下一行显示，而不是横向滚动。"
+      whitespaces:
+        title: "显示空白字符"
+        description: "在编辑器中显示空白字符 (空格和制表符)。"
+      highlight_colors:
+        title: "高亮颜色值"
+        description: "在编辑器中为十六进制颜色代码 (#RGB 和 #RRGGBB) 显示对应的背景色。"
+      cursor_blink:
+        title: "光标闪烁"
+        description: "让文本光标闪烁。%{seconds} 秒内没有输入或移动光标时，光标停止闪烁并保持可见。"
+    markdown:
+      title: "Markdown"
+      preview_mode:
+        title: "预览模式"
+        description: "Markdown 预览的显示方式。"
+        dedicated_tab: "预览标签页"
+        panel: "预览面板"
+      show_preview:
+        title: "默认显示预览"
+        description: "打开 Markdown 文件时显示预览。"
+      remote_images:
+        title: "加载远程图片"
+        description: "允许预览加载来自互联网和局域网的图片。这可能会暴露你的 IP 地址以及你打开文档的时间。"
+      show_toolbar:
+        title: "默认显示工具栏"
+        description: "打开 Markdown 文件时显示工具栏。"
+      limit_width:
+        title: "限制预览宽度"
+        description: "将预览宽度限制为 800px，并在面板中居中。"
+      frontmatter:
+        title: "渲染前言 (Frontmatter)"
+        description: "将 YAML 前言显示为元数据列表，而不是代码块。"
+    file_monitoring:
+      title: "文件监视"
+      watch_files:
+        title: "监视文件"
+        description: "检测文件在外部发生的更改。"
+  app:
+    title: "应用程序"
+    general:
+      title: "通用"
+      language:
+        title: "语言"
+        description: "用户界面的语言。“系统”表示跟随操作系统。"
+        system: "系统 (%{name})"
+      confirm_exit:
+        title: "退出前确认"
+        description: "退出应用程序前显示确认对话框。"
+      persist_unsaved:
+        title: "保留未保存的更改"
+        description: "重新启动后恢复未保存的编辑。关闭时仅保留文件路径，未命名的标签页将被丢弃。"
+      system_notifications:
+        title: "系统通知"
+        description: "同时在系统通知中心显示后台事件，例如同步和收到的文件。"
+      debug_mode:
+        title: "调试模式"
+        description: "启用调试模式，在日志中输出更多信息。"
+      tab_color_style:
+        title: "标签页颜色样式"
+        description: "标签页颜色标记的显示方式：标题文字或圆点。"
+        text_color: "彩色标题"
+        dot: "彩色圆点"
+      title_bar_style:
+        title: "标题栏样式"
+        description: "在标签栏上方保留独立的标题栏，或将标签页合并到标题栏中。"
+        classic: "独立标题栏"
+        unified: "标签页位于标题栏"
+      portable_mode:
+        title: "便携模式"
+        description: "设置、会话和同步密钥都保存在此文件夹中。同步密钥未加密 (%{file})：请妥善保管该驱动器，如果丢失，请在另一台设备上吊销此设备。"
+    remote:
+      title: "远程"
+      history:
+        title: "远程 URL 历史记录"
+        description: "通过“打开远程文件”对话框打开的最近 %{max} 个 URL。"
+        clear: "清除历史记录"
+    sync:
+      title: "同步"
+      master_switch:
+        title: "启用共享"
+        description: "同步的总开关。关闭时，所有与 Fulgurant 实例的连接都会被禁用。"
+      add_instance: "添加 Fulgurant 实例"
+      profiles:
+        title: "Fulgurant 实例"
+        empty: "尚未配置服务器。点击下方的“添加 Fulgurant 实例”添加第一个服务器。"
+        edit: "编辑"
+        column:
+          name: "名称"
+          version: "版本"
+          url: "URL"
+          status: "状态"
+          activate: "启用"
+        warning:
+          update_fulgur: "此服务器需要 Fulgur v%{required} 或更高版本 (当前为 v%{current})。请更新 Fulgur。"
+          update_fulgurant: "此服务器运行的是 Fulgurant v%{current}，但 Fulgur 在 v%{required} 或更高版本上运行最佳。请更新 Fulgurant。"
+          update_legacy_fulgurant: "此服务器运行的是旧版 Fulgurant (0.7.0 之前)。Fulgur 在 v%{required} 或更高版本上运行最佳。请更新 Fulgurant。"
+  themes:
+    title: "主题"
+    user: "用户主题"
+    default: "默认主题"
+    user_theme: "%{name}，作者 %{author}"
+    default_theme: "%{name}，作者 %{author} (默认)"
+    delete: "删除主题 %{name}"
+
+menu:
+  app:
+    about: "关于 Fulgur"
+    check_updates: "检查更新"
+    update_available: "有可用更新"
+    settings: "设置"
+    select_theme: "选择主题"
+    get_themes: "获取更多主题..."
+    quit: "退出"
+  file:
+    title: "文件"
+    new: "新建"
+    new_window: "新建窗口"
+    open: "打开..."
+    open_path: "从路径打开..."
+    open_remote: "打开远程文件..."
+    recent_files: "最近使用的文件"
+    no_recent_files: "没有最近使用的文件"
+    clear_recent_files: "清除最近使用的文件"
+    save: "保存"
+    save_as: "另存为..."
+    print: "打印..."
+    close_file: "关闭文件"
+    close_all_files: "关闭所有文件"
+    close_window: "关闭窗口"
+  edit:
+    title: "编辑"
+    undo: "撤销"
+    redo: "重做"
+    cut: "剪切"
+    copy: "复制"
+    paste: "粘贴"
+    add_cursor_above: "在上方添加光标"
+    add_cursor_below: "在下方添加光标"
+    add_next_occurrence: "添加下一个匹配项"
+    select_all_occurrences: "选择所有匹配项"
+    split_selection_into_lines: "将选区拆分为多行"
+    find: "查找"
+    find_and_replace: "查找和替换"
+  folding:
+    title: "折叠"
+    toggle: "切换折叠"
+    fold_all: "全部折叠"
+    unfold_all: "全部展开"
+    fold_level: "折叠第 %{level} 级"
+  view:
+    title: "视图"
+    command_palette: "命令面板"
+    color_picker: "颜色选择器"
+    view_log: "查看日志"
+    open_config_folder: "打开配置文件夹"
+  go:
+    title: "转到"
+    next_tab: "下一个标签页"
+    previous_tab: "上一个标签页"
+    jump_to_line: "转到行"
+  # Dock menu (macOS) and jump list (Windows)
+  system:
+    new_tab: "新建标签页"
+    new_tab_description: "打开新标签页"
+    new_window_description: "打开新窗口"
+    open_tabs: "已打开的标签页"
+
+palette:
+  placeholder: "输入命令..."
+  footer:
+    navigate: "上/下键导航"
+    run: "Enter 键执行"
+    close: "Esc 键关闭"
+  group:
+    file: "文件"
+    edit: "编辑"
+    search: "搜索"
+    view: "视图"
+    tabs: "标签页"
+    application: "应用程序"
+  # `keywords` are comma-separated search synonyms, never displayed.
+  command:
+    new_file:
+      label: "新建文件"
+      keywords: "创建, 空白, 文档, 未命名"
+    new_window:
+      label: "新建窗口"
+      keywords: "创建, 拆分"
+    open_file:
+      label: "打开文件..."
+      keywords: "加载, 浏览, 导入"
+    open_from_path:
+      label: "从路径打开..."
+      keywords: "加载, 位置, 目录, 文件夹"
+    open_remote_file:
+      label: "打开远程文件..."
+      keywords: "ssh, sftp, 服务器, 主机"
+    save_file:
+      label: "保存"
+      keywords: "写入, 存储, 保留"
+    save_file_as:
+      label: "另存为..."
+      keywords: "写入, 副本, 复制, 重命名"
+    print_file:
+      label: "打印..."
+      keywords: "纸张, pdf"
+    share_file:
+      label: "共享文件..."
+      keywords: "发送, 同步, 设备, 加密"
+    close_file:
+      label: "关闭文件"
+      keywords: "关闭标签页, 关掉"
+    close_all_files:
+      label: "关闭所有文件"
+      keywords: "关掉, 全部"
+    close_window:
+      label: "关闭窗口"
+      keywords: "关掉, 关闭"
+    clear_recent_files:
+      label: "清除最近使用的文件"
+      keywords: "历史记录, 忘记, 清空"
+    clear_remote_history:
+      label: "清除远程 URL 历史记录"
+      keywords: "ssh, sftp, 服务器, 忘记, 清空"
+    quit:
+      label: "退出 Fulgur"
+      keywords: "退出, 关闭应用程序"
+    add_cursor_above:
+      label: "在上方添加光标"
+      keywords: "多光标, 多个光标, 列, 上"
+    add_cursor_below:
+      label: "在下方添加光标"
+      keywords: "多光标, 多个光标, 列, 下"
+    add_next_occurrence:
+      label: "添加下一个匹配项"
+      keywords: "多光标, 匹配, 查找, 单词, 复制"
+    select_all_occurrences:
+      label: "选择所有匹配项"
+      keywords: "多光标, 匹配, 查找, 每个, 单词"
+    split_selection_into_lines:
+      label: "将选区拆分为多行"
+      keywords: "多光标, 行尾, 列, 光标"
+    toggle_fold:
+      label: "切换折叠"
+      keywords: "代码折叠, 收起, 展开, 代码块"
+    fold_all:
+      label: "全部折叠"
+      keywords: "代码折叠, 收起, 大纲"
+    unfold_all:
+      label: "全部展开"
+      keywords: "代码折叠, 展开, 显示"
+    fold_at_level:
+      label: "折叠第 %{level} 级"
+      keywords: "代码折叠, 收起, 深度, 嵌套"
+    convert_line_endings_to_lf:
+      label: "将换行符转换为 LF"
+      keywords: "eol, 换行, unix, linux, macos"
+    convert_line_endings_to_crlf:
+      label: "将换行符转换为 CRLF"
+      keywords: "eol, 换行, windows, 回车"
+    find_in_file:
+      label: "在文件中查找"
+      keywords: "搜索, 定位, grep"
+    find_and_replace:
+      label: "查找和替换"
+      keywords: "搜索, 替换, 交换"
+    jump_to_line:
+      label: "转到行..."
+      keywords: "goto, 转到, 行号"
+    select_language:
+      label: "选择语言模式..."
+      keywords: "语法, 高亮, 文法, 模式"
+    toggle_markdown_preview:
+      label: "切换 Markdown 预览"
+      keywords: "md, 渲染, html"
+    toggle_markdown_toolbar:
+      label: "切换 Markdown 工具栏"
+      keywords: "md, 格式, 粗体, 斜体"
+    toggle_csv_view:
+      label: "切换 CSV 表格视图"
+      keywords: "电子表格, 表格, 列, 网格"
+    toggle_log_view:
+      label: "切换日志视图"
+      keywords: "tail, 跟随, 跟踪"
+    toggle_color_picker:
+      label: "切换颜色选择器"
+      keywords: "颜色, hex, rgb, 色板"
+    view_log:
+      label: "查看日志"
+      keywords: "日志, 记录器, 调试, 诊断, 故障排除"
+    open_config_folder:
+      label: "打开配置文件夹"
+      keywords: "设置, 数据, 状态, 目录, 显示, finder, explorer"
+    select_theme:
+      label: "选择主题..."
+      keywords: "配色方案, 外观, 深色, 浅色"
+    get_more_themes:
+      label: "获取更多主题..."
+      keywords: "下载, 仓库, 安装"
+    next_tab:
+      label: "下一个标签页"
+      keywords: "前进, 右, 循环"
+    previous_tab:
+      label: "上一个标签页"
+      keywords: "后退, 左, 循环"
+    rename_active_tab:
+      label: "重命名标签页..."
+      keywords: "标题, 标签"
+    duplicate_active_tab:
+      label: "复制标签页"
+      keywords: "克隆, 复制"
+    copy_active_tab_path:
+      label: "复制文件路径"
+      keywords: "剪贴板, 位置, 文件名"
+    show_active_tab_in_file_manager:
+      label: "在文件管理器中显示"
+      keywords: "显示, finder, explorer, 文件夹"
+    close_tabs_to_left:
+      label: "关闭左侧标签页"
+      keywords: "之前, 关掉"
+    close_tabs_to_right:
+      label: "关闭右侧标签页"
+      keywords: "之后, 关掉"
+    close_other_tabs:
+      label: "关闭其他标签页"
+      keywords: "关掉, 只保留"
+    open_settings:
+      label: "打开设置"
+      keywords: "偏好设置, 选项, 配置"
+    check_for_updates:
+      label: "检查更新"
+      keywords: "升级, 版本, 发布"
+    about:
+      label: "关于 Fulgur"
+      keywords: "版本, 致谢, 许可证"
+
+# Button labels shared by several dialogs and sheets
+common:
+  cancel: "取消"
+  ok: "确定"
+  open: "打开"
+  delete: "删除"
+  save: "保存"
+  continue: "继续"
+  close: "关闭"
+
+dialog:
+  about:
+    version: "版本 %{version}"
+  external_link:
+    title: "打开外部链接？"
+    body: "此链接不是网址，将交由系统中的其他应用程序处理。请仅在信任此文档时打开。"
+  delete_theme:
+    title: "删除主题"
+    question: "删除主题“%{name}”？"
+    warning: "其文件将被永久删除。此操作无法撤销。"
+  replace_theme:
+    title: "替换主题"
+    confirm: "替换"
+    exists: "名为“%{file}”的主题文件已存在。"
+    warning: "替换后，其当前内容 (包括你的修改) 将被丢弃。"
+  jump_to_line:
+    title: "转到行..."
+    placeholder: "行号或 行号:字符"
+    confirm: "转到"
+  rename_tab:
+    title: "重命名标签页..."
+    placeholder: "标签页名称"
+    confirm: "重命名"
+  unsaved_changes:
+    title: "未保存的更改"
+    body: "确定要关闭此标签页吗？你的更改将会丢失。"
+  quit:
+    title: "退出 Fulgur"
+    body: "确定要退出 Fulgur 吗？"
+  large_file_close:
+    title: "未保存的大文件"
+    too_large: "“%{file}”太大，Fulgur 关闭时无法将其保留在内存中。"
+    warning: "除非现在将其保存到磁盘，否则未保存的更改将被丢弃。"
+    discard: "丢弃"
+  file_conflict:
+    title: "文件已在外部修改"
+    modified: "文件“%{file}”已在外部被修改。"
+    question: "此文件有未保存的更改。是否从文件加载更改？"
+    load_from_file: "从文件加载"
+    keep_local: "保留本地更改"
+  file_already_open:
+    title: "文件已打开"
+    body: "文件“%{file}”已打开，且有未保存的本地更改。"
+    question: "请选择要保留的版本。"
+    reload: "从磁盘重新加载"
+  save_conflict:
+    title:
+      local: "磁盘上的文件已更改"
+      remote_changed: "服务器上的文件已更改"
+      remote_unknown: "服务器上已存在该文件"
+    explanation:
+      local: "文件“%{file}”在上次加载或保存后被其他程序修改，因此未保存。"
+      remote_changed: "文件“%{file}”在上次加载或保存后在 %{host} 上被修改，因此未保存。"
+      remote_unknown: "你对“%{file}”的更改是从上一个会话中恢复的，此后该文件可能已在 %{host} 上被修改，因此未保存。"
+    question:
+      local: "用你的版本覆盖它，还是加载磁盘上的版本并丢弃未保存的更改？"
+      remote: "用你的版本覆盖它，还是加载服务器上的版本并丢弃未保存的更改？"
+    load_from_server: "从服务器加载"
+    overwrite: "覆盖"
+  lossy_save:
+    title:
+      unrepresentable: "无法以此编码保存"
+      lossy_decode: "保存被替换的字符？"
+    explanation:
+      unrepresentable: "此文件包含无法用 %{encoding} 表示的字符。"
+      lossy_decode: "打开此文件时，部分字节无法解码，已被替换为 �。"
+    question:
+      unrepresentable: "改为以 UTF-8 保存？这会改变文件的编码。"
+      lossy_decode: "仍然以 UTF-8 保存？保存的文件将保留替换字符，而不是原始字节。"
+    confirm: "以 UTF-8 保存"
+  open_path:
+    title: "从路径打开文件..."
+    placeholder: "输入文件路径..."
+  open_remote:
+    title: "打开远程文件..."
+    placeholder: "ssh://user@host/path/to/file"
+    history: "最近使用的远程 URL"
+    forget: "从历史记录中移除"
+  remote_browser:
+    title: "浏览远程文件..."
+    placeholder: "输入远程路径..."
+  file_browser:
+    parent_folder: "上级文件夹"
+  ssh:
+    login_title: "SSH 登录 %{target}"
+    username_placeholder: "用户名"
+    password_placeholder: "密码"
+    key_file_placeholder: "私钥文件 (可选)"
+    key_preferred_hint: "设置了密钥文件时，将使用它代替密码。"
+    key_only_hint: "此服务器仅接受密钥认证。"
+    browse_key: "浏览..."
+    select_key: "选择私钥"
+    connect: "连接"
+    submit: "提交"
+    passphrase:
+      title: "解锁 SSH 密钥"
+      prompt: "请输入 %{key} 的密码短语，以 %{target} 身份登录。"
+      placeholder: "密码短语"
+      skip: "跳过密钥"
+      unlock: "解锁"
+    unknown_host:
+      title: "未知的 SSH 主机"
+      host: "主机：%{endpoint}"
+      fingerprint: "SHA-256 指纹："
+      reject: "拒绝"
+      trust: "信任并连接"
+  csv_edit:
+    header_title: "编辑列标题"
+    cell_title: "编辑单元格"
+
+sheet:
+  select_language:
+    title: "选择语言模式"
+  select_theme:
+    title: "选择主题"
+    dark: "深色主题"
+    light: "浅色主题"
+    add: "添加新主题..."
+    file_prompt: "选择主题"
+  share:
+    title: "共享给..."
+    confirm: "共享"
+    loading: "正在加载设备..."
+    unreachable: "无法连接此配置：%{error}"
+    no_devices: "没有可用的设备。"
+    no_url: "(无 URL)"
+    expires: "过期时间：%{date}"
+    trust_key: "信任新密钥"
+    key:
+      upgraded: "密钥已升级为后量子密钥：已信任 %{trusted}，服务器现在报告 %{reported}。信任之前，请与该设备上显示的指纹进行比对。"
+      changed: "密钥已更改：已信任 %{trusted}，服务器现在报告 %{reported}。信任之前，请与该设备上显示的指纹进行比对。"
+      fingerprint: "密钥指纹：%{fingerprint}"
+      missing: "此设备没有公钥"
+  edit_profile:
+    add_title: "添加 Fulgurant 实例"
+    edit_title: "编辑 Fulgurant 实例"
+    test_connection: "测试连接"
+    field:
+      name: "名称"
+      activate: "启用此服务器"
+      server_url: "服务器 URL"
+      email: "电子邮件"
+      device_key: "设备密钥"
+      remove_key: "移除已保存的密钥"
+      fingerprint: "加密密钥指纹"
+      deduplication: "去重"
+    placeholder:
+      name: "服务器名称"
+      server_url: "https://example.com"
+      email: "you@example.com"
+      device_key: "设备密钥"
+      keep_key: "留空以保留已保存的密钥"
+    device_key_hint: "设备密钥保存在系统钥匙串中。输入新密钥即可替换。"
+    fingerprint_hint: "共享时，其他设备会显示此设备的这个指纹。如果对方显示的不同，请不要信任新密钥。"
+    insecure_http:
+      title: "不安全的 HTTP 连接"
+      warning: "服务器 URL“%{url}”使用 HTTP，传输过程中可能泄露凭据。"
+      test_question: "确定要测试与此服务器的连接吗？"
+      save_question: "确定要继续保存此服务器吗？"
+    delete:
+      title: "删除服务器"
+      named: "删除“%{name}”？"
+      unnamed: "删除此服务器？"
+      warning: "此操作无法撤销。"
+
+title_bar:
+  menu: "菜单"
+  minimize: "最小化"
+  maximize: "最大化"
+  restore: "还原"
+  close_window: "关闭窗口"
+
+tab:
+  untitled: "未命名"
+  untitled_numbered: "未命名 %{number}"
+  preview: "预览"
+  preview_of: "预览 - %{title}"
+
+tab_bar:
+  new_tab: "新建标签页"
+  open_file: "打开文件 (+Shift：从路径打开)"
+  save_file: "保存文件 (+Shift：另存为)"
+  close_named: "关闭 %{title}"
+  remote_badge: "远"
+  tooltip:
+    size: "大小：%{size}"
+    shared_by: "共享者：%{device}"
+    shared_on: "共享时间：%{date}"
+    last_modified: "上次修改：%{date}"
+    unknown_device: "未知设备"
+  menu:
+    copy_path: "复制路径"
+    duplicate: "复制标签页"
+    rename: "重命名标签页..."
+    send_to: "发送到..."
+    send_to_window: "窗口 %{name}"
+    color_tag: "颜色标记"
+    no_color: "无"
+    close: "关闭标签页"
+    close_left: "关闭左侧标签页"
+    close_right: "关闭右侧标签页"
+    close_all: "关闭所有标签页"
+    close_others: "关闭其他所有标签页"
+
+# Shared by the tab and editor context menus
+context_menu:
+  reveal_in_finder: "在访达中显示"
+  reveal_in_explorer: "在资源管理器中显示"
+  reveal_in_file_manager: "在文件管理器中显示"
+  select_all: "全选"
+
+color_tag:
+  red: "红色"
+  red_light: "浅红色"
+  green: "绿色"
+  green_light: "浅绿色"
+  blue: "蓝色"
+  blue_light: "浅蓝色"
+  yellow: "黄色"
+  yellow_light: "浅黄色"
+  magenta: "洋红色"
+  magenta_light: "浅洋红色"
+  cyan: "青色"
+  cyan_light: "浅青色"
+  accent: "强调色"
+  primary: "主色"
+
+status_bar:
+  position: "行 %{line}，列 %{column}"
+  position_cursors:
+    other: "行 %{line}，列 %{column} (%{count} 个光标)"
+  position_selections:
+    other: "行 %{line}，列 %{column} (%{count} 个选区)"
+  not_loaded: "未加载"
+  read_only: "只读"
+  select_language: "选择语言模式"
+  preview: "预览"
+  toolbar: "工具栏"
+  table: "表格"
+  log: "日志"
+  follow: "跟随"
+  color: "颜色"
+  convert_line_endings: "将换行符转换为 %{style}"
+  sync:
+    connected: "同步已连接，打开共享"
+    connecting: "同步正在连接，打开共享"
+    disconnected: "同步已断开，打开共享"
+    profile_row: "%{name}："
+
+markdown_toolbar:
+  bold: "粗体"
+  italic: "斜体"
+  strikethrough: "删除线"
+  link: "链接"
+  heading: "标题 %{level}"
+  list: "列表"
+  numbered_list: "编号列表"
+  task_list: "任务列表"
+  quote: "引用"
+  separator: "分隔线"
+  code: "代码"
+  code_block: "代码块"
+  image_or_file: "图片或文件"
+  table: "表格"
+
+csv_toolbar:
+  add_row_above: "在上方添加行"
+  add_row_below: "在下方添加行"
+  delete_row: "删除行"
+  add_column_before: "在前面添加列"
+  add_column_after: "在后面添加列"
+  delete_column: "删除列"
+
+color_picker:
+  toggle_highlighting: "切换颜色高亮"
+
+notification:
+  config_folder_failed: "无法打开配置文件夹。"
+  multi_selection_capped: "已选择 %{total} 个匹配项中的前 %{max} 个"
+  save_named_failed: "无法保存“%{name}”：%{error}"
+  file:
+    fallback_name: "文件"
+    already_open_editable: "此文件已打开，且仍可编辑"
+    already_open_elsewhere: "文件“%{name}”已在另一个窗口中打开"
+    large: "正在打开大文件“%{name}”，可能需要一些时间..."
+    binary:
+      open: "无法打开“%{name}”：似乎是二进制文件"
+      reload: "无法重新加载“%{name}”：似乎是二进制文件"
+      restore: "无法恢复“%{name}”：似乎是二进制文件"
+    read_failed:
+      open: "无法打开“%{name}”：%{error}"
+      reload: "无法重新加载“%{name}”：%{error}"
+      restore: "无法恢复“%{name}”：%{error}"
+    dropped_no_files: "拖放的项目中没有可打开的文件"
+    dropped_skipped:
+      other: "已忽略 %{count} 个不是文件的拖放项目"
+    updated_externally: "文件 %{name} 已在外部更新"
+    deleted_externally: "文件“%{name}”已在外部删除"
+    renamed: "文件已重命名：%{from} → %{to}"
+    read_only_save: "此文件为只读。请使用“另存为”写入副本。"
+    save_as_over_unsaved: "无法另存为“%{name}”：该文件已在另一个标签页中打开且有未保存的更改。请先保存或关闭该标签页。"
+    print_prepare_failed: "准备打印失败：%{error}"
+    print_dialog_failed: "打开打印对话框失败：%{error}"
+  remote:
+    connecting: "正在连接到 %{endpoint}"
+    saving: "正在保存到 %{endpoint}"
+    connection_timed_out: "SSH 连接超时 (%{seconds} 秒)"
+    save_timed_out: "SSH 保存超时 (%{seconds} 秒)"
+    worker_stopped: "SSH 工作进程意外停止"
+    open_recent_failed: "无法打开最近使用的远程文件：%{error}"
+    not_loaded_yet: "此文件尚未加载，因此未保存。正在加载。"
+    no_longer_a_file: "恢复的远程标签页路径已不再是文件"
+    reload_skipped: "加载期间标签页发生了变化，已跳过远程重新加载；本地编辑已保留"
+    missing_path: "未找到远程路径“%{path}”。正在显示最近的现有目录“%{directory}”。"
+    save_failed: "保存失败：%{error}"
+  close_save_failed:
+    quit: "无法保存应用程序状态：%{error}。再次退出可强制退出。"
+    window: "无法保存应用程序状态：%{error}。再次关闭可强制关闭。"
+  markdown_link:
+    network_share: "预览中不会打开指向网络共享的链接：%{path}"
+    missing_file: "无法打开“%{path}”：文件不存在"
+  csv:
+    malformed_rows:
+      other: "无法解析 %{count} 行格式错误的 CSV。为避免数据丢失，正在显示原始文本。"
+  log_view:
+    log_file_missing: "找不到应用程序日志文件。"
+    unsupported_encoding: "日志视图不支持 %{encoding} 编码的文件。"
+    unsaved_changes: "切换到日志视图前，请保存或丢弃你的更改。"
+  update:
+    none_found: "没有可用更新"
+    check_failed: "无法检查更新：%{error}"
+    available: "Fulgur 有新版本可用：%{version}"
+    download: "下载"
+  open_path:
+    empty: "请输入文件路径"
+    missing: "路径不存在：%{path}"
+    not_a_file: "路径不是文件：%{path}"
+  ssh:
+    username_required: "必须填写用户名"
+    passphrase_required: "必须填写密码短语"
+    password_or_key_required: "请输入密码或选择密钥文件"
+    key_required: "请选择密钥文件"
+  remote_browser:
+    missing_user: "无法浏览远程路径：缺少 SSH 用户"
+    choose_path: "请选择远程路径"
+    worker_stopped: "远程浏览器的工作进程已停止。请重新打开浏览对话框。"
+  theme:
+    delete_failed: "无法删除主题“%{name}”：%{error}"
+    invalid_file_type: "文件类型无效。请选择 JSON 主题文件。"
+    invalid_path: "主题文件路径无效。"
+    read_failed: "无法读取主题“%{name}”：%{error}"
+    invalid_theme: "“%{name}”不是有效的主题文件：%{error}"
+    already_installed: "主题“%{name}”已安装。"
+    added: "已成功添加主题“%{name}”！"
+    add_failed: "无法添加主题：%{error}"
+    directory_failed: "无法访问主题文件夹：%{error}"
+  profile:
+    url_required_for_test: "请输入服务器 URL 以测试连接。"
+    url_malformed: "服务器 URL 无效。"
+    url_unsupported_scheme: "服务器 URL 必须以 http:// 或 https:// 开头。"
+    url_missing_host: "服务器 URL 必须包含主机名。"
+    url_query_or_fragment: "服务器 URL 不能包含查询 (?) 或片段 (#)。"
+    invalid_email: "电子邮件地址无效。"
+    empty_name: "服务器名称不能为空。"
+    duplicate_name: "另一个服务器已在使用此名称。"
+    save_device_key_failed: "无法保存设备密钥：%{error}"
+    save_failed: "无法保存配置：%{error}"
+    delete_failed: "无法删除服务器：%{error}"
+    limit_reached: "已达到 Fulgurant 实例的上限 (%{max} 个)。"
+    disconnected: "%{name}：已断开连接"
+    key_init_failed: "无法初始化加密密钥。受影响的服务器将保持断开，直到你重新连接它们或重新启动 Fulgur。错误：%{details}"
+  share:
+    no_active_profile: "没有已启用的同步配置。请在“设置”的“同步”中启用一个配置。"
+    no_device_selected: "请至少选择一个要共享的设备。"
+    untrusted_keys: "未与 %{names} 共享：自你信任该密钥以来，密钥已更改。请先验证并信任新密钥。"
+    no_devices: "没有可共享的设备。请等待设备列表加载完成后重试。"
+    in_progress: "正在共享 %{name}..."
+    rejected: "%{name}：无法下载共享文件 (%{error})。不会重试。"
+    received:
+      from_on: "收到新文件：来自 %{source} 的 %{name}，共享于 %{date}"
+      from: "收到新文件：来自 %{source} 的 %{name}"
+      unknown_source_on: "收到新文件：来自未知设备的 %{name}，共享于 %{date}"
+      unknown_source: "收到新文件：来自未知设备的 %{name}"
+    key_unavailable: "%{name}：钥匙串中没有可用的加密密钥，无法接收共享文件。Fulgur 将自动重试。"
+    key_load_failed: "%{name}：无法从钥匙串加载加密密钥，无法接收共享文件。Fulgur 将自动重试。"
+    quarantined:
+      other: "%{name}：尝试 %{attempts} 次后仍无法解密 %{count} 个共享文件。它们可能是为其他设备加密的，不会再重试。"
+    content_rejected:
+      other: "%{name}：无法打开 %{count} 个共享文件，因为其内容已损坏、不是有效文本，或超出了此设备可接受的大小。不会再重试。"
+    decrypt_failed:
+      other: "%{name}：解密 %{count} 个共享文件失败。Fulgur 将自动重试。"
+    summary:
+      shared: "文件已共享："
+      failed: "共享文件失败："
+      profile_line: "%{name}：%{summary}"
+      no_devices: "未选择设备"
+      all_succeeded_until: "%{total}/%{total} 成功，有效期至 %{expiration}"
+      all_failed: "0/%{total} 失败 (%{error})"
+      partial: "%{succeeded}/%{total} 成功，%{failed} 失败 (%{error})"
+      aborted: "已中止 (%{error})"
+      unknown_profile: "(未知)"
+      internal_error: "内部错误"
+  window:
+    restore_failed: "无法恢复窗口 %{number}，其标签页已丢失：%{error}"
+    open_failed: "无法打开窗口：%{error}"
+    new_failed: "无法打开新窗口：%{error}"
+  settings:
+    save_failed: "无法保存设置：%{error}"
+    unlocatable: "无法找到设置：%{error}。正在使用默认设置。"
+    load_failed: "无法加载设置：%{error}。"
+    restored_backup: "已恢复最近的备份。"
+    using_defaults: "正在使用默认设置。"
+    kept_as: "无法使用的文件已保留为“%{path}”。"
+    kept_as_restore_unsaved: "无法使用的文件已保留为“%{path}”。恢复的设置无法保存 (%{error})，请在退出前更改任意一项设置以保留它们。"
+    not_set_aside: "无法将其移到一旁 (%{error})，下次更改设置时它将被替换。"
+  state:
+    session_save_failed: "无法保存会话状态：如果 Fulgur 崩溃，自上次成功保存以来更改的未保存缓冲区将会丢失。%{error}"
+    remote_history_save_failed: "无法保存远程文件历史记录。%{error}"
+    device_keys_save_failed: "无法保存已信任的共享设备密钥：重新启动后，它们将在首次出现时再次被信任。%{error}"
+    recovered: "Fulgur 已恢复保存会话状态的能力。"
+    recovery_unavailable: "会话恢复不可用。关闭 Fulgur 时，打开的标签页和未保存的缓冲区将会丢失。%{error}"
+  sync:
+    testing: "正在测试与 %{name} 的连接..."
+    reachable: "%{name}：服务器可访问"
+    ping_failed: "%{name}：Ping 失败：%{error}"
+    connecting: "正在连接到 %{name}..."
+    connected: "%{name}：已以 %{device} 身份连接"
+    connection_failed: "%{name}：连接失败：%{error}。"
+    connection_failed_retrying: "%{name}：连接失败：%{error}。正在后台重试。"
+    fulgur_too_old: "%{name}：此服务器需要 Fulgur v%{required} 或更高版本 (当前为 v%{current})。请更新 Fulgur。"
+    fulgurant_too_old: "%{name}：Fulgur 在 Fulgurant v%{recommended} 或更高版本上运行最佳 (此服务器运行的是 v%{current})。请更新 Fulgurant。"
+    key_save_failed: "无法保存生成的加密密钥：%{error}"
+
+markdown_preview:
+  copy_as_markdown: "复制为 Markdown"
+  copy_as_csv: "复制为 CSV"
+
+insert_button:
+  insert_at_cursor: "在光标处插入"
+
+content_area:
+  editor: "编辑器"
+  drop_files_to_open: "拖放文件以打开"
+
+sync_status:
+  connected: "已连接"
+  connecting: "正在连接"
+  disconnected: "已断开"
+  inactive: "未启用"
+  error: "错误"
+
+error:
+  sync:
+    authentication_failed: "认证失败"
+    bad_request: "请求无效"
+    compression_failed: "压缩失败"
+    connection_failed: "无法连接到同步服务器"
+    content_missing: "缺少内容"
+    content_too_large_server: "文件太大，无法共享 (被服务器拒绝)"
+    content_too_large: "文件太大，无法共享 (%{size} KB，上限 %{max} KB)"
+    content_too_compressible: "文件重复内容过多，无法共享 (%{size} KB)：压缩率过高，接收方最多只接受其中 %{max} KB"
+    device_ids_missing: "缺少设备 ID"
+    device_key_missing: "缺少密钥"
+    email_missing: "缺少电子邮件"
+    encryption_failed: "加密失败"
+    file_name_missing: "缺少文件名"
+    host_not_found: "找不到主机"
+    invalid_public_key: "设备的公钥无效：%{device}"
+    keychain_unavailable: "无法从钥匙串读取设备密钥：%{error}"
+    missing_encryption_key: "缺少加密密钥"
+    missing_expiration_date: "缺少过期日期"
+    missing_public_key: "设备缺少公钥：%{device}"
+    server_error: "服务器错误 (HTTP %{code})"
+    server_too_old: "服务器版本过旧：需要 Fulgurant %{required} 或更高版本"
+    server_url_missing: "缺少服务器 URL"
+    share_too_large: "共享文件超过了 %{limit} KB 的下载上限"
+    timeout: "超时：%{error}"
+  ssh:
+    invalid_url: "远程 URL 无效：%{error}"
+    connection_failed: "连接失败：%{error}"
+    host_key_mismatch: "%{endpoint} 的主机密钥不匹配，可能存在中间人攻击。请检查或更新 ~/.ssh/known_hosts。"
+    authentication_failed: "认证失败：SSH 代理身份、密钥和密码均未被接受。"
+    login_cancelled: "已取消 SSH 登录。"
+    cancelled: "已取消远程操作。"
+    sftp: "SFTP 错误：%{error}"
+    ssh_dir_creation_failed: "I/O 错误：无法创建 ~/.ssh：%{error}"
+    url_problem:
+      empty: "URL 不能为空"
+      empty_host: "主机不能为空"
+      empty_port: "端口不能为空"
+      unclosed_ipv6_bracket: "IPv6 地址中的“[”未闭合"
+      invalid_port: "端口无效：%{port}"
+      invalid_ipv6_suffix: "IPv6 主机后的后缀无效：%{suffix}"
+    connection_problem:
+      resolve: "无法解析 %{endpoint}：%{error}"
+      no_addresses: "找不到 %{endpoint} 的地址"
+      no_host_key: "服务器未提供主机密钥"
+      host_key_rejected: "已拒绝 %{endpoint} 的主机密钥"
+      unrecognized_host_key: "服务器的主机密钥不是可识别的 SSH 格式"
+      known_hosts_open: "无法打开 known_hosts：%{error}"
+      known_hosts_read: "无法读取 known_hosts：%{error}"
+      known_hosts_write: "无法写入 known_hosts：%{error}"
+      auth_request: "SSH 认证请求失败：%{error}"
+      home_unresolved: "无法确定用于保存 SSH 信任数据的主目录。请设置 HOME 后重试。"
+      home_unresolved_windows: "无法确定用于保存 SSH 信任数据的主目录。请设置 USERPROFILE 或 HOMEDRIVE/HOMEPATH 后重试。"
+      home_not_absolute: "确定的主目录不是绝对路径，无法用于保存 SSH 信任数据。"
+    sftp_problem:
+      resolve_home: "无法确定远程主目录：%{error}"
+      home_not_utf8: "远程主目录 %{path} 不是有效的 UTF-8"
+      inspect: "无法检查 %{path}：%{error}"
+      list_directory: "无法列出目录 %{path}：%{error}"
+      open: "无法打开 %{path}：%{error}"
+      read: "读取 %{path} 时出错：%{error}"
+      not_regular_file: "无法打开 %{path}：不是普通文件 (设备、FIFO 或套接字)"
+      too_large: "无法打开 %{path}：超过了远程文件 %{limit} MiB 的上限"
+      write: "写入 %{path} 时出错：%{error}"
+      temp_and_direct_write: "无法创建临时文件 %{temp_path}：%{temp_error}；直接写入 %{path} 也失败：%{error}"
+      replace: "无法替换 %{path}：%{error}"

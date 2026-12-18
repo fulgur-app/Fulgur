@@ -1,6 +1,7 @@
 use super::actions::MatchStep;
 use super::field::render_field;
 use super::{SearchBar, search_bar_button_factory, search_bar_toggle_button_factory};
+use crate::fulgur::i18n::{tp, ts};
 use crate::fulgur::ui::{
     components_utils::{LINE_HEIGHT, SEARCH_BAR_HEIGHT, bar_close_section},
     icons::CustomIcon,
@@ -91,7 +92,7 @@ impl SearchBar {
                     .child(
                         search_bar_toggle_button_factory(
                             "match-case-button",
-                            "Match case",
+                            ts!("search.match_case"),
                             CustomIcon::CaseSensitive,
                             cx.theme().border,
                             cx.theme().tab_bar,
@@ -107,7 +108,7 @@ impl SearchBar {
                     .child(
                         search_bar_toggle_button_factory(
                             "match-whole-word-button",
-                            "Match whole word",
+                            ts!("search.match_whole_word"),
                             CustomIcon::WholeWord,
                             cx.theme().border,
                             cx.theme().tab_bar,
@@ -142,17 +143,21 @@ impl SearchBar {
                     .px_2()
                     .text_color(cx.theme().muted_foreground)
                     .child(if self.search_matches.is_empty() {
-                        "No matches".to_string()
+                        ts!("search.no_matches")
                     } else if let Some(current) = self.current_match_index {
-                        format!("{} of {}", current + 1, self.search_matches.len())
+                        ts!(
+                            "search.match_position",
+                            current = current + 1,
+                            total = self.search_matches.len()
+                        )
                     } else {
-                        format!("{} matches", self.search_matches.len())
+                        tp!("search.match_count", self.search_matches.len())
                     }),
             )
             .child(
                 search_bar_button_factory(
                     "search-previous-button",
-                    "Previous",
+                    ts!("search.previous"),
                     CustomIcon::ChevronUp,
                     cx.theme().border,
                 )
@@ -163,7 +168,7 @@ impl SearchBar {
             .child(
                 search_bar_button_factory(
                     "search-next-button",
-                    "Next",
+                    ts!("search.next"),
                     CustomIcon::ChevronDown,
                     cx.theme().tab_bar,
                 )
@@ -210,7 +215,7 @@ impl SearchBar {
                     .child(
                         search_bar_button_factory(
                             "replace-button",
-                            "Replace",
+                            ts!("search.replace"),
                             CustomIcon::Replace,
                             cx.theme().border,
                         )
@@ -221,7 +226,7 @@ impl SearchBar {
                     .child(
                         search_bar_button_factory(
                             "replace-all-button",
-                            "Replace all",
+                            ts!("search.replace_all"),
                             CustomIcon::ReplaceAll,
                             cx.theme().border,
                         )
@@ -242,10 +247,15 @@ impl SearchBar {
     fn render_search_close_button(cx: &mut Context<Self>) -> Div {
         let border = cx.theme().border;
         bar_close_section(
-            search_bar_button_factory("close-search-button", "Close", CustomIcon::Close, border)
-                .on_click(cx.listener(|this, _, _window, cx| {
-                    this.close(cx);
-                })),
+            search_bar_button_factory(
+                "close-search-button",
+                ts!("common.close"),
+                CustomIcon::Close,
+                border,
+            )
+            .on_click(cx.listener(|this, _, _window, cx| {
+                this.close(cx);
+            })),
             border,
         )
     }

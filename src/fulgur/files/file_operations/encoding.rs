@@ -270,31 +270,6 @@ pub fn decode_text_file(bytes: Vec<u8>) -> Option<DecodedContents> {
     }
 }
 
-/// Build the user-facing message shown when a file is refused as binary.
-///
-/// ### Arguments
-/// - `verb`: The refused operation, such as `open` or `reload`
-/// - `file_name`: The display name of the refused file
-///
-/// ### Returns
-/// - `String`: The notification text
-#[must_use]
-pub fn binary_file_notice(verb: &str, file_name: &str) -> String {
-    format!("Cannot {verb} '{file_name}': appears to be a binary file")
-}
-
-/// Build the user-facing message shown before a large file is read.
-///
-/// ### Arguments
-/// - `file_name`: The display name of the file being opened
-///
-/// ### Returns
-/// - `String`: The notification text
-#[must_use]
-pub fn large_file_notice(file_name: &str) -> String {
-    format!("Opening large file '{file_name}', this may take a moment...")
-}
-
 #[cfg(test)]
 mod tests {
     use super::{

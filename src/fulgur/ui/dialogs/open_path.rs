@@ -1,5 +1,6 @@
 use std::path::PathBuf;
 
+use crate::fulgur::i18n::ts;
 use crate::fulgur::ui::dialogs::initial_focus::OpenAlertDialogWithFocus;
 use gpui_kit::component::{
     WindowExt, button::ButtonVariant, dialog::DialogButtonProps, notification::NotificationType,
@@ -23,16 +24,14 @@ use crate::fulgur::Fulgur;
 fn validate_open_path(path_str: &str) -> Result<PathBuf, SharedString> {
     let trimmed = path_str.trim();
     if trimmed.is_empty() {
-        return Err(SharedString::from("Please enter a file path"));
+        return Err(ts!("notification.open_path.empty"));
     }
     let path = expand_home(trimmed);
     if !path.exists() {
-        return Err(SharedString::from(format!(
-            "Path does not exist: {trimmed}"
-        )));
+        return Err(ts!("notification.open_path.missing", path = trimmed));
     }
     if !path.is_file() {
-        return Err(SharedString::from(format!("Path is not a file: {trimmed}")));
+        return Err(ts!("notification.open_path.not_a_file", path = trimmed));
     }
     Ok(path)
 }
@@ -49,14 +48,18 @@ impl Fulgur {
             let input_ok = input_clone.clone();
             let path_browser = path_browser.clone();
             modal
-                .title(div().text_size(px(16.)).child("Open file from path..."))
+                .title(
+                    div()
+                        .text_size(px(16.))
+                        .child(ts!("dialog.open_path.title")),
+                )
                 .keyboard(true)
                 .button_props(
                     DialogButtonProps::default()
                         .show_cancel(true)
-                        .cancel_text("Cancel")
+                        .cancel_text(ts!("common.cancel"))
                         .cancel_variant(ButtonVariant::Secondary)
-                        .ok_text("Open")
+                        .ok_text(ts!("common.open"))
                         .ok_variant(ButtonVariant::Primary),
                 )
                 .close_button(false)
