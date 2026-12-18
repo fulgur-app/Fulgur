@@ -1,4 +1,4 @@
-use crate::fulgur::utils::http::is_network_or_verbatim_path;
+use crate::fulgur::utils::http::{is_network_or_verbatim_path, loadable_file_url};
 use crate::fulgur::utils::markdown_links::resolve_local_path;
 use data_url::DataUrl;
 use gpui_kit::http_client::Url;
@@ -44,16 +44,18 @@ pub fn preview_image_source(
     {
         return ImageSource::Image(Arc::new(Image::from_bytes(format, bytes)));
     }
-    if let Ok(url) = Url::parse(uri)
-        && (url.scheme() == "file"
-            || (load_remote_images && matches!(url.scheme(), "http" | "https")))
-    {
-        return uri.clone().into();
+    if let Ok(url) = Url::parse(uri) {
+        if url.scheme() == "file" {
+            return SharedUri::from(loadable_file_url(url)).into();
+        }
+        if load_remote_images && matches!(url.scheme(), "http" | "https") {
+            return uri.clone().into();
+        }
     }
     ImageSource::Image(Arc::clone(&BLOCKED_IMAGE))
 }
 
-/// Convert a local image path to an absolute `file://` URL.
+/// Convert a local image path to an absolute `file://localhost/` URL.
 ///
 /// ### Arguments
 /// - `url`: The raw image URL from the document, possibly percent-encoded and
@@ -61,7 +63,7 @@ pub fn preview_image_source(
 /// - `base_dir`: The directory used to resolve a relative path.
 ///
 /// ### Returns
-/// - `Some(String)`: A `file://` URL for a resolvable local path.
+/// - `Some(String)`: A `file://localhost/` URL for a resolvable local path.
 /// - `None`: The URL is remote, already a URL, a network or verbatim path, or a
 ///   relative path that cannot be resolved without a base directory.
 fn local_path_to_file_url(url: &str, base_dir: Option<&Path>) -> Option<String> {
@@ -75,9 +77,7 @@ fn local_path_to_file_url(url: &str, base_dir: Option<&Path>) -> Option<String> 
         return None;
     }
 
-    Url::from_file_path(&absolute)
-        .ok()
-        .map(|url| url.to_string())
+    Url::from_file_path(&absolute).ok().map(loadable_file_url)
 }
 
 /// Return whether a reference should be left untouched (not a local path).
@@ -184,7 +184,7 @@ mod tests {
         let canonical = std::fs::canonicalize(dir.path()).expect("canonicalize temp dir");
         assert!(canonical.to_string_lossy().starts_with(r"\\?\"));
         let loaded = loaded_uri("img/logo.png", Some(&canonical)).expect("relative image loads");
-        assert!(loaded.starts_with("file:///"), "{loaded}");
+        assert!(loaded.starts_with("file://localhost/"), "{loaded}");
         assert!(loaded.ends_with("/img/logo.png"), "{loaded}");
     }
 
