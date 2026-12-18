@@ -1,4 +1,5 @@
 use super::state::{ColorPickerBar, ColorPickerBarEvent};
+use crate::fulgur::i18n::ts;
 use crate::fulgur::ui::{
     components_utils::{SEARCH_BAR_HEIGHT, bar_close_section},
     copy_button::CopyButton,
@@ -159,7 +160,7 @@ impl ColorPickerBar {
             .child(
                 search_bar_toggle_button_factory(
                     "highlight-colors-toggle",
-                    "Toggle color highlighting",
+                    ts!("color_picker.toggle_highlighting"),
                     CustomIcon::Highlighter,
                     cx.theme().border,
                     cx.theme().tab_bar,
@@ -184,7 +185,7 @@ impl ColorPickerBar {
         bar_close_section(
             search_bar_button_factory(
                 "close-color-picker-button",
-                "Close",
+                ts!("common.close"),
                 CustomIcon::Close,
                 border,
             )

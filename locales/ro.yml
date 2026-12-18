@@ -1,0 +1,936 @@
+# Romanian translation of `en.yml`, the source of truth for every key.
+#
+# Plural keys hold `one` (1), `few` (0, and 2 to 19 in the last two digits) and
+# `other` (20 and up, which takes "de": „20 de fișiere”). Quotes use „...”.
+_version: 1
+
+search:
+  no_matches: "Niciun rezultat"
+  match_position: "%{current} din %{total}"
+  match_count:
+    one: "%{count} rezultat"
+    few: "%{count} rezultate"
+    other: "%{count} de rezultate"
+  search_placeholder: "Căutare"
+  replace_placeholder: "Înlocuire"
+  match_case: "Potrivire majuscule/minuscule"
+  match_whole_word: "Doar cuvinte întregi"
+  previous: "Anterior"
+  next: "Următor"
+  replace: "Înlocuiește"
+  replace_all: "Înlocuiește tot"
+
+settings:
+  tab_title: "Setări"
+  editor:
+    title: "Editor"
+    font:
+      title: "Font"
+      family:
+        title: "Familie de fonturi"
+        description: "Selectați familia de fonturi a editorului."
+      size:
+        title: "Dimensiune font"
+        description: "Ajustați dimensiunea fontului editorului (8-24)."
+    indentation:
+      title: "Indentare"
+      tab_size:
+        title: "Dimensiune tabulator"
+        description: "Numărul de spații pentru un nivel de indentare. Se aplică filelor noi."
+      use_spaces:
+        title: "Spații în loc de tabulatoare"
+        description: "Inserează spații la apăsarea tastei Tab în loc de un caracter tabulator. Se aplică filelor noi."
+      indent_guides:
+        title: "Afișează ghidaje de indentare"
+        description: "Afișează linii verticale care indică nivelurile de indentare."
+      smart_indent:
+        title: "Indentare inteligentă"
+        description: "Păstrează indentarea curentă pe un rând nou și adaugă un nivel după un delimitator de deschidere."
+      auto_close_pairs:
+        title: "Închidere automată a perechilor"
+        description: "Inserează paranteza sau ghilimeaua de închidere în timpul tastării, după regulile limbajului."
+    display:
+      title: "Afișare"
+      line_numbers:
+        title: "Afișează numerele rândurilor"
+        description: "Afișează numerele rândurilor în marginea editorului."
+      soft_wrap:
+        title: "Încadrare rânduri"
+        description: "Trece rândurile lungi pe rândul următor în loc de derulare orizontală."
+      whitespaces:
+        title: "Afișează spațiile albe"
+        description: "Afișează caracterele de spațiere (spații și tabulatoare) în editor."
+      highlight_colors:
+        title: "Evidențiază culorile"
+        description: "Afișează un fundal colorat pentru codurile de culoare hexazecimale (#RGB și #RRGGBB) în editor."
+      cursor_blink:
+        title: "Cursor intermitent"
+        description: "Cursorul de text clipește. Se oprește din clipit și rămâne vizibil după %{seconds} secunde fără tastare sau mutare."
+    markdown:
+      title: "Markdown"
+      preview_mode:
+        title: "Mod de previzualizare"
+        description: "Cum este afișată previzualizarea Markdown."
+        dedicated_tab: "Filă de previzualizare"
+        panel: "Panou de previzualizare"
+      show_preview:
+        title: "Afișează implicit previzualizarea"
+        description: "Afișează previzualizarea la deschiderea fișierelor Markdown."
+      remote_images:
+        title: "Încarcă imagini la distanță"
+        description: "Permite previzualizărilor să încarce imagini de pe internet și din rețeaua locală. Astfel se pot dezvălui adresa dvs. IP și momentul în care deschideți un document."
+      show_toolbar:
+        title: "Afișează implicit bara de instrumente"
+        description: "Afișează bara de instrumente la deschiderea fișierelor Markdown."
+      limit_width:
+        title: "Limitează lățimea previzualizării"
+        description: "Limitează previzualizarea la 800px și o centrează în panou."
+      frontmatter:
+        title: "Afișează frontmatter-ul"
+        description: "Afișează frontmatter-ul YAML ca listă de metadate în loc de bloc de cod."
+    file_monitoring:
+      title: "Monitorizarea fișierelor"
+      watch_files:
+        title: "Urmărește fișierele"
+        description: "Detectează modificările externe ale fișierelor."
+  app:
+    title: "Aplicație"
+    general:
+      title: "General"
+      language:
+        title: "Limbă"
+        description: "Limba interfeței. „Sistem” urmează sistemul de operare."
+        system: "Sistem (%{name})"
+      confirm_exit:
+        title: "Confirmă ieșirea"
+        description: "Afișează o fereastră de confirmare înainte de închiderea aplicației."
+      persist_unsaved:
+        title: "Păstrează modificările nesalvate"
+        description: "Restaurează editările nesalvate după o repornire. Când este dezactivat, se păstrează doar căile fișierelor, iar filele fără titlu sunt eliminate."
+      system_notifications:
+        title: "Notificări de sistem"
+        description: "Afișează și evenimentele din fundal, cum ar fi sincronizarea și fișierele primite, în centrul de notificări al sistemului."
+      debug_mode:
+        title: "Mod de depanare"
+        description: "Activează modul de depanare, cu mai multe informații în jurnale."
+      tab_color_style:
+        title: "Stilul culorii filei"
+        description: "Cum este afișată eticheta de culoare a unei file: textul titlului sau un punct."
+        text_color: "Titlu colorat"
+        dot: "Punct colorat"
+      title_bar_style:
+        title: "Stilul barei de titlu"
+        description: "Păstrează o bară de titlu separată deasupra barei de file sau integrează filele în bara de titlu."
+        classic: "Bară de titlu separată"
+        unified: "File în bara de titlu"
+      portable_mode:
+        title: "Mod portabil"
+        description: "Setările, sesiunea și secretele de sincronizare sunt stocate în acest dosar. Secretele de sincronizare nu sunt criptate (%{file}): păstrați unitatea în siguranță și revocați acest dispozitiv de pe altul dacă pierdeți unitatea."
+    remote:
+      title: "La distanță"
+      history:
+        title: "Istoric URL-uri la distanță"
+        description: "Ultimele %{max} URL-uri deschise din fereastra „Deschide fișier la distanță”."
+        clear: "Șterge istoricul"
+    sync:
+      title: "Sincronizare"
+      master_switch:
+        title: "Activează partajarea"
+        description: "Comutator general pentru sincronizare. Când este dezactivat, toate conexiunile la instanțele Fulgurant sunt dezactivate."
+      add_instance: "Adaugă o instanță Fulgurant"
+      profiles:
+        title: "Instanțe Fulgurant"
+        empty: "Niciun server configurat. Faceți clic pe „Adaugă o instanță Fulgurant” mai jos pentru a-l adăuga pe primul."
+        edit: "Editează"
+        column:
+          name: "Nume"
+          version: "Versiune"
+          url: "URL"
+          status: "Stare"
+          activate: "Activează"
+        warning:
+          update_fulgur: "Acest server necesită Fulgur v%{required} sau mai nou (aveți v%{current}). Actualizați Fulgur."
+          update_fulgurant: "Acest server rulează Fulgurant v%{current}, dar Fulgur funcționează cel mai bine cu v%{required} sau mai nou. Actualizați Fulgurant."
+          update_legacy_fulgurant: "Acest server rulează o versiune veche de Fulgurant (anterioară 0.7.0). Fulgur funcționează cel mai bine cu v%{required} sau mai nou. Actualizați Fulgurant."
+  themes:
+    title: "Teme"
+    user: "Teme ale utilizatorului"
+    default: "Teme implicite"
+    user_theme: "%{name} de %{author}"
+    default_theme: "%{name} de %{author} (implicită)"
+    delete: "Șterge tema %{name}"
+
+menu:
+  app:
+    about: "Despre Fulgur"
+    check_updates: "Caută actualizări"
+    update_available: "Actualizare disponibilă"
+    settings: "Setări"
+    select_theme: "Selectează tema"
+    get_themes: "Mai multe teme..."
+    quit: "Ieșire"
+  file:
+    title: "Fișier"
+    new: "Nou"
+    new_window: "Fereastră nouă"
+    open: "Deschide..."
+    open_path: "Deschide din cale..."
+    open_remote: "Deschide fișier la distanță..."
+    recent_files: "Fișiere recente"
+    no_recent_files: "Niciun fișier recent"
+    clear_recent_files: "Golește fișierele recente"
+    save: "Salvează"
+    save_as: "Salvează ca..."
+    print: "Imprimă..."
+    close_file: "Închide fișierul"
+    close_all_files: "Închide toate fișierele"
+    close_window: "Închide fereastra"
+  edit:
+    title: "Editare"
+    undo: "Anulează"
+    redo: "Refă"
+    cut: "Decupează"
+    copy: "Copiază"
+    paste: "Lipește"
+    add_cursor_above: "Adaugă cursor deasupra"
+    add_cursor_below: "Adaugă cursor dedesubt"
+    add_next_occurrence: "Adaugă următoarea apariție"
+    select_all_occurrences: "Selectează toate aparițiile"
+    split_selection_into_lines: "Împarte selecția pe rânduri"
+    find: "Caută"
+    find_and_replace: "Caută și înlocuiește"
+  folding:
+    title: "Pliere"
+    toggle: "Comută plierea"
+    fold_all: "Pliază tot"
+    unfold_all: "Depliază tot"
+    fold_level: "Pliază nivelul %{level}"
+  view:
+    title: "Vizualizare"
+    command_palette: "Paleta de comenzi"
+    color_picker: "Selector de culori"
+    view_log: "Vezi jurnalul"
+    open_config_folder: "Deschide dosarul de configurare"
+  go:
+    title: "Salt"
+    next_tab: "Fila următoare"
+    previous_tab: "Fila anterioară"
+    jump_to_line: "Salt la rând"
+  # Dock menu (macOS) and jump list (Windows)
+  system:
+    new_tab: "Filă nouă"
+    new_tab_description: "Deschide o filă nouă"
+    new_window_description: "Deschide o fereastră nouă"
+    open_tabs: "File deschise"
+
+palette:
+  placeholder: "Tastați o comandă..."
+  footer:
+    navigate: "Sus/Jos pentru navigare"
+    run: "Enter pentru executare"
+    close: "Esc pentru închidere"
+  group:
+    file: "Fișier"
+    edit: "Editare"
+    search: "Căutare"
+    view: "Vizualizare"
+    tabs: "File"
+    application: "Aplicație"
+  # `keywords` are comma-separated search synonyms, never displayed.
+  command:
+    new_file:
+      label: "Fișier nou"
+      keywords: "creează, gol, document, fără titlu"
+    new_window:
+      label: "Fereastră nouă"
+      keywords: "creează, împarte"
+    open_file:
+      label: "Deschide fișier..."
+      keywords: "încarcă, răsfoiește, importă"
+    open_from_path:
+      label: "Deschide din cale..."
+      keywords: "încarcă, locație, director, dosar"
+    open_remote_file:
+      label: "Deschide fișier la distanță..."
+      keywords: "ssh, sftp, server, gazdă"
+    save_file:
+      label: "Salvează"
+      keywords: "scrie, stochează, păstrează"
+    save_file_as:
+      label: "Salvează ca..."
+      keywords: "scrie, copie, duplică, redenumește"
+    print_file:
+      label: "Imprimă..."
+      keywords: "hârtie, pdf"
+    share_file:
+      label: "Partajează fișierul..."
+      keywords: "trimite, sincronizează, dispozitiv, criptează"
+    close_file:
+      label: "Închide fișierul"
+      keywords: "închide fila, renunță"
+    close_all_files:
+      label: "Închide toate fișierele"
+      keywords: "renunță, tot"
+    close_window:
+      label: "Închide fereastra"
+      keywords: "renunță, închide"
+    clear_recent_files:
+      label: "Golește fișierele recente"
+      keywords: "istoric, uită, șterge"
+    clear_remote_history:
+      label: "Șterge istoricul URL-urilor la distanță"
+      keywords: "ssh, sftp, server, uită, șterge"
+    quit:
+      label: "Ieșire din Fulgur"
+      keywords: "ieșire, închide aplicația"
+    add_cursor_above:
+      label: "Adaugă cursor deasupra"
+      keywords: "cursoare multiple, mai multe cursoare, coloană, sus"
+    add_cursor_below:
+      label: "Adaugă cursor dedesubt"
+      keywords: "cursoare multiple, mai multe cursoare, coloană, jos"
+    add_next_occurrence:
+      label: "Adaugă următoarea apariție"
+      keywords: "cursoare multiple, potrivire, caută, cuvânt, duplică"
+    select_all_occurrences:
+      label: "Selectează toate aparițiile"
+      keywords: "cursoare multiple, potrivire, caută, fiecare, cuvânt"
+    split_selection_into_lines:
+      label: "Împarte selecția pe rânduri"
+      keywords: "cursoare multiple, capete de rând, coloană, cursoare"
+    toggle_fold:
+      label: "Comută plierea"
+      keywords: "pliere cod, restrânge, extinde, bloc"
+    fold_all:
+      label: "Pliază tot"
+      keywords: "pliere cod, restrânge, structură"
+    unfold_all:
+      label: "Depliază tot"
+      keywords: "pliere cod, extinde, dezvăluie"
+    fold_at_level:
+      label: "Pliază nivelul %{level}"
+      keywords: "pliere cod, restrânge, adâncime, imbricare"
+    convert_line_endings_to_lf:
+      label: "Convertește capetele de rând în LF"
+      keywords: "eol, rând nou, unix, linux, macos"
+    convert_line_endings_to_crlf:
+      label: "Convertește capetele de rând în CRLF"
+      keywords: "eol, rând nou, windows, retur de car"
+    find_in_file:
+      label: "Caută în fișier"
+      keywords: "căutare, găsește, grep"
+    find_and_replace:
+      label: "Caută și înlocuiește"
+      keywords: "căutare, substituie, schimbă"
+    jump_to_line:
+      label: "Salt la rând..."
+      keywords: "goto, mergi la, număr rând"
+    select_language:
+      label: "Selectează limbajul..."
+      keywords: "sintaxă, evidențiere, gramatică, mod"
+    toggle_markdown_preview:
+      label: "Comută previzualizarea Markdown"
+      keywords: "md, randare, html"
+    toggle_markdown_toolbar:
+      label: "Comută bara de instrumente Markdown"
+      keywords: "md, formatare, aldin, cursiv"
+    toggle_csv_view:
+      label: "Comută vizualizarea tabel CSV"
+      keywords: "foaie de calcul, tabel, coloane, grilă"
+    toggle_log_view:
+      label: "Comută vizualizarea jurnalului"
+      keywords: "tail, urmărește, urmă"
+    toggle_color_picker:
+      label: "Comută selectorul de culori"
+      keywords: "culoare, hex, rgb, mostră"
+    view_log:
+      label: "Vezi jurnalul"
+      keywords: "jurnale, logger, depanare, diagnosticare, depanare probleme"
+    open_config_folder:
+      label: "Deschide dosarul de configurare"
+      keywords: "setări, date, stare, director, afișează, finder, explorer"
+    select_theme:
+      label: "Selectează tema..."
+      keywords: "schemă de culori, aspect, întunecat, luminos"
+    get_more_themes:
+      label: "Mai multe teme..."
+      keywords: "descarcă, depozit, instalează"
+    next_tab:
+      label: "Fila următoare"
+      keywords: "înainte, dreapta, ciclu"
+    previous_tab:
+      label: "Fila anterioară"
+      keywords: "înapoi, stânga, ciclu"
+    rename_active_tab:
+      label: "Redenumește fila..."
+      keywords: "titlu, etichetă"
+    duplicate_active_tab:
+      label: "Duplică fila"
+      keywords: "clonează, copiază"
+    copy_active_tab_path:
+      label: "Copiază calea fișierului"
+      keywords: "clipboard, locație, nume fișier"
+    show_active_tab_in_file_manager:
+      label: "Afișează în managerul de fișiere"
+      keywords: "dezvăluie, finder, explorer, dosar"
+    close_tabs_to_left:
+      label: "Închide filele din stânga"
+      keywords: "înainte, renunță"
+    close_tabs_to_right:
+      label: "Închide filele din dreapta"
+      keywords: "după, renunță"
+    close_other_tabs:
+      label: "Închide celelalte file"
+      keywords: "renunță, păstrează doar"
+    open_settings:
+      label: "Deschide setările"
+      keywords: "preferințe, opțiuni, configurare"
+    check_for_updates:
+      label: "Caută actualizări"
+      keywords: "actualizează, versiune, lansare"
+    about:
+      label: "Despre Fulgur"
+      keywords: "versiune, credite, licență"
+
+# Button labels shared by several dialogs and sheets
+common:
+  cancel: "Anulează"
+  ok: "OK"
+  open: "Deschide"
+  delete: "Șterge"
+  save: "Salvează"
+  continue: "Continuă"
+  close: "Închide"
+
+dialog:
+  about:
+    version: "Versiunea %{version}"
+  external_link:
+    title: "Deschideți linkul extern?"
+    body: "Acest link nu este o adresă web și va fi transmis unei alte aplicații din sistem. Deschideți-l doar dacă aveți încredere în document."
+  delete_theme:
+    title: "Șterge tema"
+    question: "Ștergeți tema „%{name}”?"
+    warning: "Fișierul ei este eliminat definitiv. Operațiunea nu poate fi anulată."
+  replace_theme:
+    title: "Înlocuiește tema"
+    confirm: "Înlocuiește"
+    exists: "Există deja un fișier de temă numit „%{file}”."
+    warning: "Înlocuirea elimină conținutul actual, inclusiv modificările dvs."
+  jump_to_line:
+    title: "Salt la rând..."
+    placeholder: "Rând sau rând:caracter"
+    confirm: "Salt"
+  rename_tab:
+    title: "Redenumește fila..."
+    placeholder: "Numele filei"
+    confirm: "Redenumește"
+  unsaved_changes:
+    title: "Modificări nesalvate"
+    body: "Sigur doriți să închideți această filă? Modificările se vor pierde."
+  quit:
+    title: "Ieșire din Fulgur"
+    body: "Sigur doriți să ieșiți din Fulgur?"
+  large_file_close:
+    title: "Fișier mare nesalvat"
+    too_large: "„%{file}” este prea mare pentru a fi păstrat în memorie la închiderea Fulgur."
+    warning: "Modificările nesalvate se vor pierde dacă nu îl salvați acum pe disc."
+    discard: "Renunță"
+  file_conflict:
+    title: "Fișier modificat extern"
+    modified: "Fișierul „%{file}” a fost modificat extern."
+    question: "Aveți modificări nesalvate în acest fișier. Doriți să încărcați modificările din fișier?"
+    load_from_file: "Încarcă din fișier"
+    keep_local: "Păstrează modificările locale"
+  file_already_open:
+    title: "Fișier deja deschis"
+    body: "Fișierul „%{file}” este deja deschis cu modificări locale nesalvate."
+    question: "Alegeți ce versiune păstrați."
+    reload: "Reîncarcă de pe disc"
+  save_conflict:
+    title:
+      local: "Fișier modificat pe disc"
+      remote_changed: "Fișier modificat pe server"
+      remote_unknown: "Fișierul există pe server"
+    explanation:
+      local: "Fișierul „%{file}” a fost modificat de alt program de la ultima încărcare sau salvare, așa că nu a fost salvat."
+      remote_changed: "Fișierul „%{file}” a fost modificat pe %{host} de la ultima încărcare sau salvare, așa că nu a fost salvat."
+      remote_unknown: "Modificările dvs. la „%{file}” au fost recuperate dintr-o sesiune anterioară, iar fișierul poate fi fost modificat pe %{host} de atunci, așa că nu a fost salvat."
+    question:
+      local: "Îl suprascrieți cu versiunea dvs. sau încărcați versiunea de pe disc și renunțați la modificările nesalvate?"
+      remote: "Îl suprascrieți cu versiunea dvs. sau încărcați versiunea de pe server și renunțați la modificările nesalvate?"
+    load_from_server: "Încarcă de pe server"
+    overwrite: "Suprascrie"
+  lossy_save:
+    title:
+      unrepresentable: "Nu se poate salva în această codificare"
+      lossy_decode: "Salvați caracterele înlocuite?"
+    explanation:
+      unrepresentable: "Acest fișier conține caractere care nu pot fi reprezentate în %{encoding}."
+      lossy_decode: "Unii octeți ai acestui fișier nu au putut fi decodificați și au fost înlocuiți cu � la deschidere."
+    question:
+      unrepresentable: "Îl salvați în UTF-8? Astfel se schimbă codificarea fișierului."
+      lossy_decode: "Îl salvați totuși în UTF-8? Fișierul salvat păstrează caracterele de înlocuire, nu octeții originali."
+    confirm: "Salvează în UTF-8"
+  open_path:
+    title: "Deschide fișier din cale..."
+    placeholder: "Introduceți calea unui fișier..."
+  open_remote:
+    title: "Deschide fișier la distanță..."
+    placeholder: "ssh://utilizator@gazda/cale/catre/fisier"
+    history: "URL-uri la distanță recente"
+    forget: "Elimină din istoric"
+  remote_browser:
+    title: "Răsfoiește fișierele la distanță..."
+    placeholder: "Introduceți o cale la distanță..."
+  file_browser:
+    parent_folder: "Dosarul părinte"
+  ssh:
+    login_title: "Autentificare SSH pentru %{target}"
+    username_placeholder: "Nume de utilizator"
+    password_placeholder: "Parolă"
+    key_file_placeholder: "Fișier cu cheie privată (opțional)"
+    key_preferred_hint: "Când este setat un fișier cu cheie, acesta este folosit în locul parolei."
+    key_only_hint: "Acest server acceptă doar autentificarea cu cheie."
+    browse_key: "Răsfoiește..."
+    select_key: "Selectați cheia privată"
+    connect: "Conectează"
+    submit: "Trimite"
+    passphrase:
+      title: "Deblocați cheia SSH"
+      prompt: "Introduceți fraza de acces pentru %{key} ca să vă autentificați ca %{target}."
+      placeholder: "Frază de acces"
+      skip: "Omite cheia"
+      unlock: "Deblochează"
+    unknown_host:
+      title: "Gazdă SSH necunoscută"
+      host: "Gazdă: %{endpoint}"
+      fingerprint: "Amprentă SHA-256:"
+      reject: "Respinge"
+      trust: "Am încredere, conectează"
+  csv_edit:
+    header_title: "Editează antetul coloanei"
+    cell_title: "Editează celula"
+
+sheet:
+  select_language:
+    title: "Selectează limbajul"
+  select_theme:
+    title: "Selectează tema"
+    dark: "Teme întunecate"
+    light: "Teme luminoase"
+    add: "Adaugă o temă nouă..."
+    file_prompt: "Selectează tema"
+  share:
+    title: "Partajează cu..."
+    confirm: "Partajează"
+    loading: "Se încarcă dispozitivele..."
+    unreachable: "Acest profil nu a putut fi contactat: %{error}"
+    no_devices: "Niciun dispozitiv disponibil."
+    no_url: "(fără URL)"
+    expires: "Expiră: %{date}"
+    trust_key: "Am încredere în cheia nouă"
+    key:
+      upgraded: "Cheie trecută la post-cuantică: de încredere %{trusted}, serverul raportează acum %{reported}. Comparați-o cu amprenta afișată pe acel dispozitiv înainte de a avea încredere în ea."
+      changed: "Cheie schimbată: de încredere %{trusted}, serverul raportează acum %{reported}. Comparați-o cu amprenta afișată pe acel dispozitiv înainte de a avea încredere în ea."
+      fingerprint: "Amprenta cheii: %{fingerprint}"
+      missing: "Nicio cheie publică pentru acest dispozitiv"
+  edit_profile:
+    add_title: "Adaugă o instanță Fulgurant"
+    edit_title: "Editează instanța Fulgurant"
+    test_connection: "Testează conexiunea"
+    field:
+      name: "Nume"
+      activate: "Activează acest server"
+      server_url: "URL-ul serverului"
+      email: "E-mail"
+      device_key: "Cheia dispozitivului"
+      remove_key: "Elimină cheia salvată"
+      fingerprint: "Amprenta cheii de criptare"
+      deduplication: "Deduplicare"
+    placeholder:
+      name: "Numele serverului"
+      server_url: "https://example.com"
+      email: "dvs@example.com"
+      device_key: "Cheia dispozitivului"
+      keep_key: "Lăsați gol pentru a păstra cheia salvată"
+    device_key_hint: "Cheia dispozitivului este stocată în portchei-ul sistemului. Tastați o cheie nouă pentru a o înlocui."
+    fingerprint_hint: "Celelalte dispozitive afișează această amprentă pentru acest dispozitiv la partajare. Dacă a lor diferă, nu aveți încredere în cheia nouă."
+    insecure_http:
+      title: "Conexiune HTTP nesigură"
+      warning: "URL-ul serverului „%{url}” folosește HTTP și poate expune datele de autentificare în timpul transmiterii."
+      test_question: "Sigur doriți să testați conexiunea la acest server?"
+      save_question: "Sigur doriți să continuați salvarea acestui server?"
+    delete:
+      title: "Șterge serverul"
+      named: "Ștergeți „%{name}”?"
+      unnamed: "Ștergeți acest server?"
+      warning: "Operațiunea nu poate fi anulată."
+
+title_bar:
+  menu: "Meniu"
+  minimize: "Minimizează"
+  maximize: "Maximizează"
+  restore: "Restaurează"
+  close_window: "Închide fereastra"
+
+tab:
+  untitled: "Fără titlu"
+  untitled_numbered: "Fără titlu %{number}"
+  preview: "Previzualizare"
+  preview_of: "Previzualizare - %{title}"
+
+tab_bar:
+  new_tab: "Filă nouă"
+  open_file: "Deschide fișier (+Shift - Deschide cale)"
+  save_file: "Salvează fișierul (+Shift - Salvează ca)"
+  close_named: "Închide %{title}"
+  remote_badge: "D"
+  tooltip:
+    size: "Dimensiune: %{size}"
+    shared_by: "Partajat de: %{device}"
+    shared_on: "Partajat pe: %{date}"
+    last_modified: "Ultima modificare: %{date}"
+    unknown_device: "Dispozitiv necunoscut"
+  menu:
+    copy_path: "Copiază calea"
+    duplicate: "Duplică fila"
+    rename: "Redenumește fila..."
+    send_to: "Trimite la..."
+    send_to_window: "Fereastra %{name}"
+    color_tag: "Etichetă de culoare"
+    no_color: "Niciuna"
+    close: "Închide fila"
+    close_left: "Închide filele din stânga"
+    close_right: "Închide filele din dreapta"
+    close_all: "Închide toate filele"
+    close_others: "Închide toate celelalte file"
+
+# Shared by the tab and editor context menus
+context_menu:
+  reveal_in_finder: "Afișează în Finder"
+  reveal_in_explorer: "Afișează în Explorer"
+  reveal_in_file_manager: "Afișează în managerul de fișiere"
+  select_all: "Selectează tot"
+
+color_tag:
+  red: "Roșu"
+  red_light: "Roșu deschis"
+  green: "Verde"
+  green_light: "Verde deschis"
+  blue: "Albastru"
+  blue_light: "Albastru deschis"
+  yellow: "Galben"
+  yellow_light: "Galben deschis"
+  magenta: "Magenta"
+  magenta_light: "Magenta deschis"
+  cyan: "Cyan"
+  cyan_light: "Cyan deschis"
+  accent: "Accent"
+  primary: "Principal"
+
+status_bar:
+  position: "Rd. %{line}, col. %{column}"
+  position_cursors:
+    one: "Rd. %{line}, col. %{column} (%{count} cursor)"
+    few: "Rd. %{line}, col. %{column} (%{count} cursoare)"
+    other: "Rd. %{line}, col. %{column} (%{count} de cursoare)"
+  position_selections:
+    one: "Rd. %{line}, col. %{column} (%{count} selecție)"
+    few: "Rd. %{line}, col. %{column} (%{count} selecții)"
+    other: "Rd. %{line}, col. %{column} (%{count} de selecții)"
+  not_loaded: "Neîncărcat"
+  read_only: "Doar citire"
+  select_language: "Selectează limbajul"
+  preview: "Previzualizare"
+  toolbar: "Bară de instrumente"
+  table: "Tabel"
+  log: "Jurnal"
+  follow: "Urmărește"
+  color: "Culoare"
+  convert_line_endings: "Convertește capetele de rând în %{style}"
+  sync:
+    connected: "Sincronizare conectată, deschide partajarea"
+    connecting: "Sincronizare în curs de conectare, deschide partajarea"
+    disconnected: "Sincronizare deconectată, deschide partajarea"
+    profile_row: "%{name}:"
+
+markdown_toolbar:
+  bold: "Aldin"
+  italic: "Cursiv"
+  strikethrough: "Tăiat"
+  link: "Link"
+  heading: "Titlu %{level}"
+  list: "Listă"
+  numbered_list: "Listă numerotată"
+  task_list: "Listă de sarcini"
+  quote: "Citat"
+  separator: "Separator"
+  code: "Cod"
+  code_block: "Bloc de cod"
+  image_or_file: "Imagine sau fișier"
+  table: "Tabel"
+
+csv_toolbar:
+  add_row_above: "Adaugă rând deasupra"
+  add_row_below: "Adaugă rând dedesubt"
+  delete_row: "Șterge rândul"
+  add_column_before: "Adaugă coloană înainte"
+  add_column_after: "Adaugă coloană după"
+  delete_column: "Șterge coloana"
+
+color_picker:
+  toggle_highlighting: "Comută evidențierea culorilor"
+
+notification:
+  config_folder_failed: "Dosarul de configurare nu a putut fi deschis."
+  multi_selection_capped: "Au fost selectate primele %{max} din %{total} apariții"
+  save_named_failed: "„%{name}” nu a putut fi salvat: %{error}"
+  file:
+    fallback_name: "fișier"
+    already_open_editable: "Acest fișier este deja deschis și rămâne editabil"
+    already_open_elsewhere: "Fișierul „%{name}” este deja deschis în altă fereastră"
+    large: "Se deschide fișierul mare „%{name}”, poate dura un moment..."
+    binary:
+      open: "„%{name}” nu poate fi deschis: pare a fi un fișier binar"
+      reload: "„%{name}” nu poate fi reîncărcat: pare a fi un fișier binar"
+      restore: "„%{name}” nu poate fi restaurat: pare a fi un fișier binar"
+    read_failed:
+      open: "„%{name}” nu poate fi deschis: %{error}"
+      reload: "„%{name}” nu poate fi reîncărcat: %{error}"
+      restore: "„%{name}” nu poate fi restaurat: %{error}"
+    dropped_no_files: "Elementele plasate nu conțin fișiere de deschis"
+    dropped_skipped:
+      one: "A fost ignorat %{count} element plasat care nu este fișier"
+      few: "Au fost ignorate %{count} elemente plasate care nu sunt fișiere"
+      other: "Au fost ignorate %{count} de elemente plasate care nu sunt fișiere"
+    updated_externally: "Fișierul %{name} a fost actualizat extern"
+    deleted_externally: "Fișierul „%{name}” a fost șters extern"
+    renamed: "Fișier redenumit: %{from} → %{to}"
+    read_only_save: "Acest fișier este doar în citire. Folosiți Salvează ca pentru a scrie o copie."
+    save_as_over_unsaved: "Nu se poate salva ca „%{name}”: este deschis cu modificări nesalvate în altă filă. Salvați sau închideți mai întâi acea filă."
+    print_prepare_failed: "Imprimarea nu a putut fi pregătită: %{error}"
+    print_dialog_failed: "Fereastra de imprimare nu a putut fi deschisă: %{error}"
+  remote:
+    connecting: "Conectare la %{endpoint}"
+    saving: "Salvare pe %{endpoint}"
+    connection_timed_out: "Conexiunea SSH a expirat (%{seconds} s)"
+    save_timed_out: "Salvarea SSH a expirat (%{seconds} s)"
+    worker_stopped: "Procesul SSH s-a oprit neașteptat"
+    open_recent_failed: "Fișierul recent la distanță nu a putut fi deschis: %{error}"
+    not_loaded_yet: "Acest fișier nu s-a încărcat încă, așa că nu a fost salvat. Se încarcă acum."
+    no_longer_a_file: "Calea filei la distanță restaurate nu mai este un fișier"
+    reload_skipped: "Reîncărcarea la distanță a fost omisă deoarece fila s-a schimbat în timpul încărcării; editările locale au fost păstrate"
+    missing_path: "Calea la distanță „%{path}” nu a fost găsită. Se afișează cel mai apropiat director existent, „%{directory}”."
+    save_failed: "Salvarea a eșuat: %{error}"
+  close_save_failed:
+    quit: "Starea aplicației nu a putut fi salvată: %{error}. Ieșiți din nou pentru a forța ieșirea."
+    window: "Starea aplicației nu a putut fi salvată: %{error}. Închideți din nou pentru a forța închiderea."
+  markdown_link:
+    network_share: "Linkurile către partajări de rețea nu sunt deschise din previzualizare: %{path}"
+    missing_file: "„%{path}” nu poate fi deschis: fișierul nu există"
+  csv:
+    malformed_rows:
+      one: "%{count} rând CSV greșit format nu a putut fi analizat. Se afișează textul brut pentru a evita pierderea datelor."
+      few: "%{count} rânduri CSV greșit formate nu au putut fi analizate. Se afișează textul brut pentru a evita pierderea datelor."
+      other: "%{count} de rânduri CSV greșit formate nu au putut fi analizate. Se afișează textul brut pentru a evita pierderea datelor."
+  log_view:
+    log_file_missing: "Fișierul jurnal al aplicației nu a fost găsit."
+    unsupported_encoding: "Vizualizarea jurnalului nu este disponibilă pentru fișierele %{encoding}."
+    unsaved_changes: "Salvați sau renunțați la modificări înainte de a trece la vizualizarea jurnalului."
+  update:
+    none_found: "Nu a fost găsită nicio actualizare"
+    check_failed: "Nu s-a putut căuta o actualizare: %{error}"
+    available: "Este disponibilă o versiune nouă de Fulgur: %{version}"
+    download: "Descarcă"
+  open_path:
+    empty: "Introduceți calea unui fișier"
+    missing: "Calea nu există: %{path}"
+    not_a_file: "Calea nu este un fișier: %{path}"
+  ssh:
+    username_required: "Numele de utilizator este obligatoriu"
+    passphrase_required: "Fraza de acces este obligatorie"
+    password_or_key_required: "Introduceți o parolă sau alegeți un fișier cu cheie"
+    key_required: "Alegeți un fișier cu cheie"
+  remote_browser:
+    missing_user: "Calea la distanță nu poate fi răsfoită: lipsește utilizatorul SSH"
+    choose_path: "Alegeți o cale la distanță"
+    worker_stopped: "Procesul navigatorului la distanță s-a oprit. Redeschideți fereastra."
+  theme:
+    delete_failed: "Tema „%{name}” nu a putut fi ștearsă: %{error}"
+    invalid_file_type: "Tip de fișier nevalid. Selectați un fișier de temă JSON."
+    invalid_path: "Calea fișierului de temă nu este validă."
+    read_failed: "Tema „%{name}” nu a putut fi citită: %{error}"
+    invalid_theme: "„%{name}” nu este un fișier de temă valid: %{error}"
+    already_installed: "Tema „%{name}” este deja instalată."
+    added: "Tema „%{name}” a fost adăugată cu succes!"
+    add_failed: "Tema nu a putut fi adăugată: %{error}"
+    directory_failed: "Dosarul de teme nu a putut fi accesat: %{error}"
+  profile:
+    url_required_for_test: "Introduceți URL-ul unui server pentru a testa conexiunea."
+    url_malformed: "URL-ul serverului nu este un URL valid."
+    url_unsupported_scheme: "URL-ul serverului trebuie să înceapă cu http:// sau https://."
+    url_missing_host: "URL-ul serverului trebuie să includă un nume de gazdă."
+    url_query_or_fragment: "URL-ul serverului nu poate conține o interogare (?) sau un fragment (#)."
+    invalid_email: "Adresa de e-mail nu este validă."
+    empty_name: "Numele serverului nu poate fi gol."
+    duplicate_name: "Un alt server folosește deja acest nume."
+    save_device_key_failed: "Cheia dispozitivului nu a putut fi salvată: %{error}"
+    save_failed: "Profilul nu a putut fi salvat: %{error}"
+    delete_failed: "Serverul nu a putut fi șters: %{error}"
+    limit_reached: "A fost atins maximul de %{max} instanțe Fulgurant."
+    disconnected: "%{name}: deconectat"
+    key_init_failed: "Cheile de criptare nu au putut fi inițializate. Serverele afectate rămân deconectate până când le reconectați sau reporniți Fulgur. Eroare: %{details}"
+  share:
+    no_active_profile: "Niciun profil de sincronizare activ. Activați un profil din Setări, Sincronizare."
+    no_device_selected: "Selectați cel puțin un dispozitiv cu care să partajați."
+    untrusted_keys: "Nepartajat cu %{names}: cheia s-a schimbat de când ați avut încredere în ea. Verificați mai întâi cheia nouă și acordați-i încredere."
+    no_devices: "Niciun dispozitiv disponibil pentru partajare. Așteptați încărcarea listei de dispozitive și încercați din nou."
+    in_progress: "Se partajează %{name}..."
+    rejected: "%{name}: un fișier partajat nu a putut fi descărcat (%{error}). Nu se va reîncerca."
+    received:
+      from_on: "Fișier nou primit: %{name} de la %{source}, partajat pe %{date}"
+      from: "Fișier nou primit: %{name} de la %{source}"
+      unknown_source_on: "Fișier nou primit: %{name} de la un dispozitiv necunoscut, partajat pe %{date}"
+      unknown_source: "Fișier nou primit: %{name} de la un dispozitiv necunoscut"
+    key_unavailable: "%{name}: fișierele partajate nu pot fi primite deoarece cheia de criptare nu este disponibilă în portchei. Fulgur va reîncerca automat."
+    key_load_failed: "%{name}: fișierele partajate nu pot fi primite deoarece cheia de criptare nu a putut fi încărcată din portchei. Fulgur va reîncerca automat."
+    quarantined:
+      one: "%{name}: %{count} fișier partajat nu a putut fi decriptat după %{attempts} încercări. Este posibil să fi fost criptat pentru alt dispozitiv și nu se va reîncerca."
+      few: "%{name}: %{count} fișiere partajate nu au putut fi decriptate după %{attempts} încercări. Este posibil să fi fost criptate pentru alt dispozitiv și nu se va reîncerca."
+      other: "%{name}: %{count} de fișiere partajate nu au putut fi decriptate după %{attempts} încercări. Este posibil să fi fost criptate pentru alt dispozitiv și nu se va reîncerca."
+    content_rejected:
+      one: "%{name}: %{count} fișier partajat nu a putut fi deschis deoarece conținutul este deteriorat, nu este text valid sau depășește ce acceptă acest dispozitiv. Nu se va reîncerca."
+      few: "%{name}: %{count} fișiere partajate nu au putut fi deschise deoarece conținutul este deteriorat, nu este text valid sau depășește ce acceptă acest dispozitiv. Nu se va reîncerca."
+      other: "%{name}: %{count} de fișiere partajate nu au putut fi deschise deoarece conținutul este deteriorat, nu este text valid sau depășește ce acceptă acest dispozitiv. Nu se va reîncerca."
+    decrypt_failed:
+      one: "%{name}: %{count} fișier partajat nu a putut fi decriptat. Fulgur va reîncerca automat."
+      few: "%{name}: %{count} fișiere partajate nu au putut fi decriptate. Fulgur va reîncerca automat."
+      other: "%{name}: %{count} de fișiere partajate nu au putut fi decriptate. Fulgur va reîncerca automat."
+    summary:
+      shared: "Fișier partajat:"
+      failed: "Partajarea fișierului a eșuat:"
+      profile_line: "%{name}: %{summary}"
+      no_devices: "niciun dispozitiv selectat"
+      all_succeeded_until: "%{total}/%{total} reușite până la %{expiration}"
+      all_failed: "0/%{total} eșuate (%{error})"
+      partial: "%{succeeded}/%{total} reușite, %{failed} eșuate (%{error})"
+      aborted: "întrerupt (%{error})"
+      unknown_profile: "(necunoscut)"
+      internal_error: "Eroare internă"
+  window:
+    restore_failed: "Fereastra %{number} nu a putut fi restaurată, filele ei s-au pierdut: %{error}"
+    open_failed: "Fereastra nu a putut fi deschisă: %{error}"
+    new_failed: "Fereastra nouă nu a putut fi deschisă: %{error}"
+  settings:
+    save_failed: "Setările nu au putut fi salvate: %{error}"
+    unlocatable: "Setările nu au putut fi localizate: %{error}. Se folosesc setările implicite."
+    load_failed: "Setările nu au putut fi încărcate: %{error}."
+    restored_backup: "Ultima copie de rezervă a fost restaurată."
+    using_defaults: "Se folosesc setările implicite."
+    kept_as: "Fișierul inutilizabil a fost păstrat ca „%{path}”."
+    kept_as_restore_unsaved: "Fișierul inutilizabil a fost păstrat ca „%{path}”. Setările restaurate nu au putut fi salvate (%{error}), așa că modificați o setare înainte de ieșire pentru a le păstra."
+    not_set_aside: "Nu a putut fi pus deoparte (%{error}), așa că următoarea modificare a setărilor îl va înlocui."
+  state:
+    session_save_failed: "Starea sesiunii nu a putut fi salvată: bufferele nesalvate modificate de la ultima salvare reușită se vor pierde dacă Fulgur se blochează. %{error}"
+    remote_history_save_failed: "Istoricul fișierelor la distanță nu a putut fi salvat. %{error}"
+    device_keys_save_failed: "Cheile de încredere ale dispozitivelor de partajare nu au putut fi salvate: după o repornire vor primi din nou încredere la primul contact. %{error}"
+    recovered: "Fulgur poate salva din nou starea sesiunii."
+    recovery_unavailable: "Recuperarea sesiunii nu este disponibilă. Filele deschise și bufferele nesalvate se vor pierde la închiderea Fulgur. %{error}"
+  sync:
+    testing: "Se testează conexiunea la %{name}..."
+    reachable: "%{name}: serverul este accesibil"
+    ping_failed: "%{name}: ping eșuat: %{error}"
+    connecting: "Conectare la %{name}..."
+    connected: "%{name}: conectat cu succes ca %{device}"
+    connection_failed: "%{name}: conexiunea a eșuat: %{error}."
+    connection_failed_retrying: "%{name}: conexiunea a eșuat: %{error}. Se reîncearcă în fundal."
+    fulgur_too_old: "%{name}: acest server necesită Fulgur v%{required} sau mai nou (aveți v%{current}). Actualizați Fulgur."
+    fulgurant_too_old: "%{name}: Fulgur funcționează cel mai bine cu Fulgurant v%{recommended} sau mai nou (acest server rulează v%{current}). Actualizați Fulgurant."
+    key_save_failed: "Cheile de criptare generate nu au putut fi salvate: %{error}"
+
+markdown_preview:
+  copy_as_markdown: "Copiază ca Markdown"
+  copy_as_csv: "Copiază ca CSV"
+
+insert_button:
+  insert_at_cursor: "Inserează la cursor"
+
+content_area:
+  editor: "Editor"
+  drop_files_to_open: "Plasați fișiere pentru a le deschide"
+
+sync_status:
+  connected: "Conectat"
+  connecting: "Se conectează"
+  disconnected: "Deconectat"
+  inactive: "Inactiv"
+  error: "Eroare"
+
+error:
+  sync:
+    authentication_failed: "Autentificarea a eșuat"
+    bad_request: "Cerere greșită"
+    compression_failed: "Comprimarea a eșuat"
+    connection_failed: "Nu se poate conecta la serverul de sincronizare"
+    content_missing: "Conținutul lipsește"
+    content_too_large_server: "Fișierul este prea mare pentru partajare (respins de server)"
+    content_too_large: "Fișierul este prea mare pentru partajare (%{size} KB, max. %{max} KB)"
+    content_too_compressible: "Fișierul este prea repetitiv pentru partajare (%{size} KB): se comprimă atât de bine încât destinatarii acceptă doar %{max} KB din el"
+    device_ids_missing: "ID-urile dispozitivelor lipsesc"
+    device_key_missing: "Cheia lipsește"
+    email_missing: "E-mailul lipsește"
+    encryption_failed: "Criptarea a eșuat"
+    file_name_missing: "Numele fișierului lipsește"
+    host_not_found: "Gazda nu a fost găsită"
+    invalid_public_key: "Cheie publică nevalidă pentru dispozitivul: %{device}"
+    keychain_unavailable: "Cheia dispozitivului nu poate fi citită din portchei: %{error}"
+    missing_encryption_key: "Cheia de criptare lipsește"
+    missing_expiration_date: "Data de expirare lipsește"
+    missing_public_key: "Cheia publică lipsește pentru dispozitivul: %{device}"
+    server_error: "Eroare de server (HTTP %{code})"
+    server_too_old: "Serverul este prea vechi: este necesar Fulgurant %{required} sau mai nou"
+    server_url_missing: "URL-ul serverului lipsește"
+    share_too_large: "Fișierul partajat depășește limita de descărcare de %{limit} KB"
+    timeout: "Timp expirat: %{error}"
+  ssh:
+    invalid_url: "URL la distanță nevalid: %{error}"
+    connection_failed: "Conexiunea a eșuat: %{error}"
+    host_key_mismatch: "Cheia gazdei pentru %{endpoint} nu se potrivește, posibil atac MITM. Verificați sau actualizați ~/.ssh/known_hosts."
+    authentication_failed: "Autentificarea a eșuat: nu a fost acceptată nicio identitate din agentul SSH, nicio cheie și nicio parolă."
+    login_cancelled: "Autentificarea SSH a fost anulată."
+    cancelled: "Operațiunea la distanță a fost anulată."
+    sftp: "Eroare SFTP: %{error}"
+    ssh_dir_creation_failed: "Eroare I/O: ~/.ssh nu a putut fi creat: %{error}"
+    url_problem:
+      empty: "URL-ul nu poate fi gol"
+      empty_host: "Gazda nu poate fi goală"
+      empty_port: "Portul nu poate fi gol"
+      unclosed_ipv6_bracket: "„[” neînchis în adresa IPv6"
+      invalid_port: "Port nevalid: %{port}"
+      invalid_ipv6_suffix: "Sufix nevalid după gazda IPv6: %{suffix}"
+    connection_problem:
+      resolve: "%{endpoint} nu poate fi rezolvat: %{error}"
+      no_addresses: "Nu s-au găsit adrese pentru %{endpoint}"
+      no_host_key: "Serverul nu a furnizat nicio cheie de gazdă"
+      host_key_rejected: "Cheia gazdei a fost respinsă pentru %{endpoint}"
+      unrecognized_host_key: "Cheia gazdei serverului nu are un format SSH recunoscut"
+      known_hosts_open: "known_hosts nu a putut fi deschis: %{error}"
+      known_hosts_read: "known_hosts nu a putut fi citit: %{error}"
+      known_hosts_write: "known_hosts nu a putut fi scris: %{error}"
+      auth_request: "Cererea de autentificare SSH a eșuat: %{error}"
+      home_unresolved: "Directorul personal pentru datele de încredere SSH nu poate fi determinat. Setați HOME și reîncercați."
+      home_unresolved_windows: "Directorul personal pentru datele de încredere SSH nu poate fi determinat. Setați USERPROFILE sau HOMEDRIVE/HOMEPATH și reîncercați."
+      home_not_absolute: "Directorul personal determinat nu este o cale absolută; nu poate fi folosit pentru datele de încredere SSH."
+    sftp_problem:
+      resolve_home: "Directorul personal la distanță nu poate fi determinat: %{error}"
+      home_not_utf8: "Directorul personal la distanță %{path} nu este UTF-8 valid"
+      inspect: "%{path} nu poate fi inspectat: %{error}"
+      list_directory: "Directorul %{path} nu poate fi listat: %{error}"
+      open: "%{path} nu poate fi deschis: %{error}"
+      read: "Eroare de citire la %{path}: %{error}"
+      not_regular_file: "%{path} nu poate fi deschis: nu este un fișier obișnuit (dispozitiv, FIFO sau socket)"
+      too_large: "%{path} nu poate fi deschis: depășește limita de %{limit} MiB pentru fișiere la distanță"
+      write: "Eroare de scriere la %{path}: %{error}"
+      temp_and_direct_write: "Fișierul temporar %{temp_path} nu poate fi creat: %{temp_error}; scrierea directă în %{path} a eșuat: %{error}"
+      replace: "%{path} nu poate fi înlocuit: %{error}"

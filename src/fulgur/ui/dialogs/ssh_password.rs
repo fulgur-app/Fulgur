@@ -1,6 +1,7 @@
 use std::path::PathBuf;
 use std::sync::mpsc::Sender;
 
+use crate::fulgur::i18n::ts;
 use crate::fulgur::ui::dialogs::initial_focus::OpenAlertDialogWithFocus;
 use gpui_kit::component::{
     ActiveTheme, WindowExt,
@@ -101,20 +102,21 @@ impl Fulgur {
         error: Option<String>,
         answer_tx: Sender<LoginAnswer>,
     ) {
-        let title: SharedString = format!("SSH login for {target}").into();
+        let title = ts!("dialog.ssh.login_title", target = target);
         let error: Option<SharedString> = error.map(SharedString::from);
-        let hint: SharedString = if password_allowed {
-            "When a key file is set, it is used instead of the password.".into()
+        let hint = if password_allowed {
+            ts!("dialog.ssh.key_preferred_hint")
         } else {
-            "This server only accepts key authentication.".into()
+            ts!("dialog.ssh.key_only_hint")
         };
         let password_input = cx.new(|cx| {
             InputState::new(window, cx)
-                .placeholder("Password")
+                .placeholder(ts!("dialog.ssh.password_placeholder"))
                 .masked(true)
         });
-        let key_input =
-            cx.new(|cx| InputState::new(window, cx).placeholder("Private key file (optional)"));
+        let key_input = cx.new(|cx| {
+            InputState::new(window, cx).placeholder(ts!("dialog.ssh.key_file_placeholder"))
+        });
         let initial_input = if password_allowed {
             &password_input
         } else {
@@ -149,7 +151,7 @@ impl Fulgur {
                         .child(div().flex_1().child(Input::new(&key_input)))
                         .child(
                             Button::new("ssh-login-browse-key")
-                                .label("Browse...")
+                                .label(ts!("dialog.ssh.browse_key"))
                                 .with_variant(ButtonVariant::Secondary)
                                 .on_click(move |_, window, cx| {
                                     browse_for_key_file(&key_input_browse, window, cx);
@@ -169,9 +171,9 @@ impl Fulgur {
                 .button_props(
                     DialogButtonProps::default()
                         .show_cancel(true)
-                        .cancel_text("Cancel")
+                        .cancel_text(ts!("common.cancel"))
                         .cancel_variant(ButtonVariant::Secondary)
-                        .ok_text("Connect")
+                        .ok_text(ts!("dialog.ssh.connect"))
                         .ok_variant(ButtonVariant::Primary),
                 )
                 .close_button(false)
@@ -182,14 +184,11 @@ impl Fulgur {
                         let password = read_secret(password_input_ok.read(cx).text());
                         if password.is_empty() {
                             let message = if password_allowed {
-                                "Enter a password or choose a key file"
+                                ts!("notification.ssh.password_or_key_required")
                             } else {
-                                "Choose a key file"
+                                ts!("notification.ssh.key_required")
                             };
-                            window.push_notification(
-                                (NotificationType::Error, SharedString::from(message)),
-                                cx,
-                            );
+                            window.push_notification((NotificationType::Error, message), cx);
                             return false;
                         }
                         LoginAnswer::Password(password)
@@ -218,7 +217,7 @@ fn browse_for_key_file(key_input: &Entity<InputState>, window: &mut Window, cx: 
         files: true,
         directories: false,
         multiple: false,
-        prompt: Some("Select private key".into()),
+        prompt: Some(ts!("dialog.ssh.select_key")),
     });
     let key_input = key_input.clone();
     window

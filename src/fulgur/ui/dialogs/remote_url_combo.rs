@@ -1,5 +1,6 @@
 //! URL input of the Open Remote File dialog, doubling as a combo box over the remote history.
 
+use crate::fulgur::i18n::ts;
 use crate::fulgur::{
     Fulgur,
     sync::ssh::url::{format_remote_history_url, parse_remote_url},
@@ -25,17 +26,11 @@ use gpui_kit::{
 /// Element id of the button listing the remote history URLs.
 pub(super) const REMOTE_HISTORY_BUTTON_ID: &str = "open-remote-history";
 
-/// Label of the button listing the remote history URLs.
-const REMOTE_HISTORY_BUTTON_LABEL: &str = "Recent remote URLs";
-
 /// Element id of the popover hosting the remote history menu.
 const REMOTE_HISTORY_POPOVER_ID: &str = "open-remote-history-popover";
 
 /// Element id prefix of the buttons forgetting one remote history URL.
 pub(super) const FORGET_REMOTE_URL_BUTTON_ID: &str = "forget-remote-url";
-
-/// Label of the buttons forgetting one remote history URL.
-const FORGET_REMOTE_URL_LABEL: &str = "Remove from history";
 
 /// URL input whose history menu lists the remote history URLs.
 pub struct RemoteUrlCombo {
@@ -59,7 +54,7 @@ impl RemoteUrlCombo {
         let initial_url = initial_url.to_string();
         let input = cx.new(|cx| {
             InputState::new(window, cx)
-                .placeholder("ssh://user@host/path/to/file")
+                .placeholder(ts!("dialog.open_remote.placeholder"))
                 .default_value(initial_url)
         });
         Self {
@@ -192,11 +187,11 @@ impl RemoteUrlCombo {
             .ghost()
             .xsmall()
             .tooltip_with_action(
-                REMOTE_HISTORY_BUTTON_LABEL,
+                ts!("dialog.open_remote.history"),
                 &ShowRemoteUrlHistory,
                 Some(KEY_CONTEXT_REMOTE_URL_COMBO),
             )
-            .accessibility_label(REMOTE_HISTORY_BUTTON_LABEL);
+            .accessibility_label(ts!("dialog.open_remote.history"));
         if Fulgur::shared_state(cx).remote_history.is_empty() {
             return button.disabled(true).into_any_element();
         }
@@ -328,8 +323,8 @@ fn render_history_row(
                 .icon(CustomIcon::Close)
                 .ghost()
                 .xsmall()
-                .tooltip(FORGET_REMOTE_URL_LABEL)
-                .accessibility_label(FORGET_REMOTE_URL_LABEL)
+                .tooltip(ts!("dialog.open_remote.forget"))
+                .accessibility_label(ts!("dialog.open_remote.forget"))
                 .on_click(move |_, window, cx| {
                     // The entry would otherwise also pick the URL it shows.
                     cx.stop_propagation();

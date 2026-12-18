@@ -1,4 +1,5 @@
 use crate::fulgur::Fulgur;
+use crate::fulgur::i18n::ts;
 use crate::fulgur::ui::dialogs::external_link::show_external_link_dialog;
 use crate::fulgur::utils::markdown_links::{
     MarkdownLinkTarget, describe_markdown_link, resolve_markdown_link,
@@ -44,10 +45,10 @@ impl Fulgur {
                     window.push_notification(
                         (
                             NotificationType::Warning,
-                            SharedString::from(format!(
-                                "Links to network shares are not opened from the preview: {}",
-                                path.display()
-                            )),
+                            ts!(
+                                "notification.markdown_link.network_share",
+                                path = path.display()
+                            ),
                         ),
                         cx,
                     );
@@ -61,10 +62,10 @@ impl Fulgur {
                         window.push_notification(
                             (
                                 NotificationType::Warning,
-                                SharedString::from(format!(
-                                    "Cannot open '{}': the file does not exist",
-                                    path.display()
-                                )),
+                                ts!(
+                                    "notification.markdown_link.missing_file",
+                                    path = path.display()
+                                ),
                             ),
                             cx,
                         );

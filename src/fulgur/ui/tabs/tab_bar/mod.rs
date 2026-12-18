@@ -10,7 +10,7 @@ mod tests;
 pub(crate) use state::{TabBar, TabBarEvent};
 
 use gpui_kit::component::button::Button;
-use gpui_kit::{Action, Hsla, Styled};
+use gpui_kit::{Action, Hsla, SharedString, Styled};
 
 use crate::fulgur::ui::{
     components_utils::{TAB_BAR_BUTTON_SIZE, button_factory},
@@ -73,7 +73,7 @@ gpui_kit::actions!(fulgur, [CloseAllTabsAction, SendTabToWindowNoOp]);
 /// - `Button`: A tab bar button
 pub fn tab_bar_button_factory(
     id: &'static str,
-    tooltip: &'static str,
+    tooltip: impl Into<SharedString>,
     icon: CustomIcon,
     border_color: Hsla,
 ) -> Button {

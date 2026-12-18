@@ -5,6 +5,7 @@ use gpui_kit::{
     StatefulInteractiveElement, Styled, TestSupportExt, Window, div, px,
 };
 
+use crate::fulgur::i18n::ts;
 use crate::fulgur::{
     Fulgur,
     languages::supported_languages::{SupportedLanguage, pretty_name},
@@ -134,7 +135,7 @@ impl Fulgur {
         let current_language = self.current_sheet_language(cx);
         window.open_sheet_at(Placement::Left, cx, move |sheet, _window, cx| {
             sheet
-                .title("Select Language")
+                .title(ts!("sheet.select_language.title"))
                 .size(px(400.))
                 .overlay(true)
                 .child(make_select_language_list(

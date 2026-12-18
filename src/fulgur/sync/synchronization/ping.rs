@@ -1,4 +1,5 @@
 use super::error::{SynchronizationError, handle_ureq_error};
+use crate::fulgur::i18n::ts;
 use crate::fulgur::settings::ServerProfile;
 use crate::fulgur::shared_state::AppNotification;
 use crate::fulgur::sync::access_token::{DeviceKeySource, mint_access_token};
@@ -76,7 +77,7 @@ pub fn perform_ping_with_progress(
     spawn_with_progress(
         window,
         cx,
-        format!("Testing connection to {display_name}...").into(),
+        ts!("notification.sync.testing", name = display_name),
         None,
         move |_cancel_flag| {
             let result = match profile.server_url.as_deref() {
@@ -87,11 +88,15 @@ pub fn perform_ping_with_progress(
             let notification = match result {
                 Ok(()) => AppNotification::background(
                     NotificationType::Success,
-                    format!("{display_name}: Server is reachable"),
+                    ts!("notification.sync.reachable", name = display_name),
                 ),
                 Err(e) => AppNotification::background(
                     NotificationType::Error,
-                    format!("{display_name}: Ping failed: {e}"),
+                    ts!(
+                        "notification.sync.ping_failed",
+                        name = display_name,
+                        error = e.user_message()
+                    ),
                 ),
             };
             let _ = notification_tx.unbounded_send(notification);

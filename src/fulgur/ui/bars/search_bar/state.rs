@@ -1,5 +1,5 @@
 use super::SearchMatch;
-use super::field::new_field;
+use super::field::{field_placeholders, new_field, set_field_placeholder};
 use gpui_kit::component::input::{
     EditorState, InputEvent, TextDecorationCollection, TextareaState,
 };
@@ -99,8 +99,9 @@ impl SearchBar {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
-        let search_input = new_field("Search", window, cx);
-        let replace_input = new_field("Replace", window, cx);
+        let (search_placeholder, replace_placeholder) = field_placeholders();
+        let search_input = new_field(search_placeholder, window, cx);
+        let replace_input = new_field(replace_placeholder, window, cx);
         let search_input_subscription =
             cx.subscribe(&search_input, |this: &mut Self, _, ev: &InputEvent, cx| {
                 if this.show_search && matches!(ev, InputEvent::Change) {
@@ -123,6 +124,20 @@ impl SearchBar {
             change_already_scanned: false,
             _search_input_subscription: search_input_subscription,
         }
+    }
+
+    /// Show the search and replace placeholders in the active language
+    ///
+    /// The fields keep the placeholders they were built with, so a bar outliving a
+    /// language switch has to be given the new ones.
+    ///
+    /// ### Arguments
+    /// - `window`: The window context
+    /// - `cx`: The search bar context
+    pub(crate) fn refresh_placeholders(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let (search_placeholder, replace_placeholder) = field_placeholders();
+        set_field_placeholder(&self.search_input, search_placeholder, window, cx);
+        set_field_placeholder(&self.replace_input, replace_placeholder, window, cx);
     }
 
     /// Whether the search bar is currently shown

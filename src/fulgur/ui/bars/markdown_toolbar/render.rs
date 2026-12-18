@@ -1,4 +1,5 @@
 use super::{MarkdownToolbar, markdown_bar_button_factory};
+use crate::fulgur::i18n::ts;
 use crate::fulgur::{
     ui::bars::markdown_format::MarkdownFormat,
     ui::bars::markdown_line_marker::LineMarker,
@@ -61,7 +62,7 @@ impl MarkdownToolbar {
                     .child(
                         markdown_bar_button_factory(
                             "markdown-bold-button",
-                            "Bold",
+                            ts!("markdown_toolbar.bold"),
                             CustomIcon::Bold,
                             cx.theme().border,
                         )
@@ -72,7 +73,7 @@ impl MarkdownToolbar {
                     .child(
                         markdown_bar_button_factory(
                             "markdown-italic-button",
-                            "Italic",
+                            ts!("markdown_toolbar.italic"),
                             CustomIcon::Italic,
                             cx.theme().border,
                         )
@@ -83,7 +84,7 @@ impl MarkdownToolbar {
                     .child(
                         markdown_bar_button_factory(
                             "markdown-strikethrough-button",
-                            "Strikethrough",
+                            ts!("markdown_toolbar.strikethrough"),
                             CustomIcon::Strikethrough,
                             cx.theme().border,
                         )
@@ -94,7 +95,7 @@ impl MarkdownToolbar {
                     .child(
                         markdown_bar_button_factory(
                             "markdown-link-button",
-                            "Link",
+                            ts!("markdown_toolbar.link"),
                             CustomIcon::Link,
                             cx.theme().border,
                         )
@@ -110,7 +111,7 @@ impl MarkdownToolbar {
                     .child(
                         markdown_bar_button_factory(
                             "markdown-heading-1-button",
-                            "Heading 1",
+                            ts!("markdown_toolbar.heading", level = 1),
                             CustomIcon::Heading1,
                             cx.theme().border,
                         )
@@ -125,7 +126,7 @@ impl MarkdownToolbar {
                     .child(
                         markdown_bar_button_factory(
                             "markdown-heading-2-button",
-                            "Heading 2",
+                            ts!("markdown_toolbar.heading", level = 2),
                             CustomIcon::Heading2,
                             cx.theme().border,
                         )
@@ -140,7 +141,7 @@ impl MarkdownToolbar {
                     .child(
                         markdown_bar_button_factory(
                             "markdown-heading-3-button",
-                            "Heading 3",
+                            ts!("markdown_toolbar.heading", level = 3),
                             CustomIcon::Heading3,
                             cx.theme().border,
                         )
@@ -155,7 +156,7 @@ impl MarkdownToolbar {
                     .child(
                         markdown_bar_button_factory(
                             "markdown-heading-4-button",
-                            "Heading 4",
+                            ts!("markdown_toolbar.heading", level = 4),
                             CustomIcon::Heading4,
                             cx.theme().border,
                         )
@@ -170,7 +171,7 @@ impl MarkdownToolbar {
                     .child(
                         markdown_bar_button_factory(
                             "markdown-heading-5-button",
-                            "Heading 5",
+                            ts!("markdown_toolbar.heading", level = 5),
                             CustomIcon::Heading5,
                             cx.theme().border,
                         )
@@ -190,7 +191,7 @@ impl MarkdownToolbar {
                     .child(
                         markdown_bar_button_factory(
                             "markdown-list-button",
-                            "List",
+                            ts!("markdown_toolbar.list"),
                             CustomIcon::List,
                             cx.theme().border,
                         )
@@ -205,7 +206,7 @@ impl MarkdownToolbar {
                     .child(
                         markdown_bar_button_factory(
                             "markdown-numbered-list-button",
-                            "Numbered List",
+                            ts!("markdown_toolbar.numbered_list"),
                             CustomIcon::ListNumbered,
                             cx.theme().border,
                         )
@@ -220,7 +221,7 @@ impl MarkdownToolbar {
                     .child(
                         markdown_bar_button_factory(
                             "markdown-task-list-button",
-                            "Task List",
+                            ts!("markdown_toolbar.task_list"),
                             CustomIcon::TaskList,
                             cx.theme().border,
                         )
@@ -240,7 +241,7 @@ impl MarkdownToolbar {
                     .child(
                         markdown_bar_button_factory(
                             "markdown-quote-button",
-                            "Quote",
+                            ts!("markdown_toolbar.quote"),
                             CustomIcon::Quote,
                             cx.theme().border,
                         )
@@ -255,7 +256,7 @@ impl MarkdownToolbar {
                     .child(
                         markdown_bar_button_factory(
                             "markdown-separator-button",
-                            "Separator",
+                            ts!("markdown_toolbar.separator"),
                             CustomIcon::Separator,
                             cx.theme().border,
                         )
@@ -266,7 +267,7 @@ impl MarkdownToolbar {
                     .child(
                         markdown_bar_button_factory(
                             "markdown-code-button",
-                            "Code",
+                            ts!("markdown_toolbar.code"),
                             CustomIcon::Code,
                             cx.theme().border,
                         )
@@ -277,7 +278,7 @@ impl MarkdownToolbar {
                     .child(
                         markdown_bar_button_factory(
                             "markdown-code-block-button",
-                            "Code Block",
+                            ts!("markdown_toolbar.code_block"),
                             CustomIcon::FileCode,
                             cx.theme().border,
                         )
@@ -291,7 +292,7 @@ impl MarkdownToolbar {
                     .child(
                         markdown_bar_button_factory(
                             "markdown-upload-button",
-                            "Image or file",
+                            ts!("markdown_toolbar.image_or_file"),
                             CustomIcon::Upload,
                             cx.theme().border,
                         )
@@ -302,7 +303,7 @@ impl MarkdownToolbar {
                     .child(
                         markdown_bar_button_factory(
                             "markdown-table-button",
-                            "Table",
+                            ts!("markdown_toolbar.table"),
                             CustomIcon::Table,
                             cx.theme().border,
                         )
@@ -325,7 +326,7 @@ impl MarkdownToolbar {
         bar_close_section(
             markdown_bar_button_factory(
                 "close-markdown-toolbar-button",
-                "Close",
+                ts!("common.close"),
                 CustomIcon::Close,
                 border,
             )

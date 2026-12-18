@@ -1,4 +1,5 @@
 use super::{AppNotification, SharedAppState, SyncState};
+use crate::fulgur::i18n::ts;
 use crate::fulgur::settings::ProfileId;
 use crate::fulgur::state::{DeviceKeyPins, RemoteHistory, StateDb};
 use crate::fulgur::utils::crypto_helper::{ProfileKeyFailure, describe_key_failures};
@@ -86,11 +87,10 @@ impl SharedAppState {
                     .collect(),
             },
             Err(e) => {
-                let error_msg = format!("Failed to save the generated encryption keys: {e}");
-                log::error!("{error_msg}");
+                log::error!("Failed to save the generated encryption keys: {e}");
                 StartupKeyCheck {
                     failed_profiles: HashSet::new(),
-                    error: Some(error_msg),
+                    error: Some(ts!("notification.sync.key_save_failed", error = e).to_string()),
                 }
             }
         }

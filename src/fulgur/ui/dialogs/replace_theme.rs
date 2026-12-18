@@ -1,5 +1,6 @@
 use std::rc::Rc;
 
+use crate::fulgur::i18n::ts;
 use gpui_kit::component::{WindowExt, button::ButtonVariant, dialog::DialogButtonProps, v_flex};
 use gpui_kit::{App, ParentElement, SharedString, Styled, Window, div, px};
 
@@ -20,22 +21,26 @@ pub fn show_replace_theme_dialog(
     window.open_alert_dialog(cx, move |modal, _, _| {
         let on_replace = on_replace.clone();
         modal
-            .title(div().text_size(px(16.)).child("Replace Theme"))
+            .title(
+                div()
+                    .text_size(px(16.))
+                    .child(ts!("dialog.replace_theme.title")),
+            )
             .keyboard(true)
             .button_props(
                 DialogButtonProps::default()
                     .show_cancel(true)
-                    .cancel_text("Cancel")
+                    .cancel_text(ts!("common.cancel"))
                     .cancel_variant(ButtonVariant::Secondary)
-                    .ok_text("Replace")
+                    .ok_text(ts!("dialog.replace_theme.confirm"))
                     .ok_variant(ButtonVariant::Danger),
             )
             .close_button(false)
             .child(
                 v_flex()
                     .gap_2()
-                    .child(format!("A theme file named '{file_name}' already exists."))
-                    .child("Replacing it discards its current content, including your edits."),
+                    .child(ts!("dialog.replace_theme.exists", file = file_name))
+                    .child(ts!("dialog.replace_theme.warning")),
             )
             .on_ok(move |_, window, cx| {
                 on_replace(window, cx);

@@ -3,7 +3,7 @@ use super::paths::{
 };
 use super::version::RemoteFileVersion;
 use crate::fulgur::sync::ssh::REMOTE_ROOT_PATH;
-use crate::fulgur::sync::ssh::error::SshError;
+use crate::fulgur::sync::ssh::error::{SftpProblem, SshError};
 use crate::fulgur::sync::ssh::session::SshSession;
 use ssh2::ErrorCode;
 use std::io::Read;
@@ -62,10 +62,12 @@ pub fn read_remote_file(
     }
     before_read(reported_size);
 
-    let file = session
-        .sftp
-        .open(path)
-        .map_err(|e| SshError::SftpError(format!("Cannot open {remote_path}: {e}")))?;
+    let file = session.sftp.open(path).map_err(|e| {
+        SshError::SftpError(SftpProblem::Open {
+            path: remote_path.clone(),
+            error: e.to_string(),
+        })
+    })?;
     let bytes = read_bounded(file, MAX_REMOTE_FILE_BYTES, &remote_path)?;
     Ok((bytes, RemoteFileVersion::from_stat(&stat)))
 }
@@ -89,7 +91,12 @@ fn read_bounded(reader: impl Read, limit: u64, remote_path: &str) -> Result<Vec<
     reader
         .take(limit.saturating_add(1))
         .read_to_end(&mut buf)
-        .map_err(|e| SshError::SftpError(format!("Read error on {remote_path}: {e}")))?;
+        .map_err(|e| {
+            SshError::SftpError(SftpProblem::Read {
+                path: remote_path.to_string(),
+                error: e.to_string(),
+            })
+        })?;
     if buf.len() as u64 > limit {
         return Err(file_too_large_error(remote_path));
     }
@@ -105,9 +112,9 @@ fn read_bounded(reader: impl Read, limit: u64, remote_path: &str) -> Result<Vec<
 /// - `SshError::SftpError`: The error naming the path.
 #[must_use]
 pub fn not_regular_file_error(remote_path: &str) -> SshError {
-    SshError::SftpError(format!(
-        "Cannot open {remote_path}: not a regular file (device, FIFO or socket)"
-    ))
+    SshError::SftpError(SftpProblem::NotRegularFile {
+        path: remote_path.to_string(),
+    })
 }
 
 /// Build the error returned for a remote file larger than `MAX_REMOTE_FILE_BYTES`.
@@ -118,10 +125,10 @@ pub fn not_regular_file_error(remote_path: &str) -> SshError {
 /// ### Returns
 /// - `SshError::SftpError`: The error naming the path and the limit.
 fn file_too_large_error(remote_path: &str) -> SshError {
-    SshError::SftpError(format!(
-        "Cannot open {remote_path}: larger than the {} MiB remote file limit",
-        MAX_REMOTE_FILE_BYTES / (1024 * 1024)
-    ))
+    SshError::SftpError(SftpProblem::TooLarge {
+        path: remote_path.to_string(),
+        limit_mib: MAX_REMOTE_FILE_BYTES / (1024 * 1024),
+    })
 }
 
 /// Type classification for a remote SFTP path.
@@ -224,7 +231,10 @@ pub(super) fn is_missing_path_error(error: &ssh2::Error) -> bool {
 /// ### Returns
 /// - `SshError::SftpError`: The error naming the path and the cause.
 pub(super) fn cannot_inspect_error(remote_path: &str, error: &ssh2::Error) -> SshError {
-    SshError::SftpError(format!("Cannot inspect {remote_path}: {error}"))
+    SshError::SftpError(SftpProblem::Inspect {
+        path: remote_path.to_string(),
+        error: error.to_string(),
+    })
 }
 
 /// Find the closest existing remote directory for an input path.
@@ -286,7 +296,12 @@ pub fn list_remote_directory(
     let mut entries = session
         .sftp
         .readdir(path)
-        .map_err(|e| SshError::SftpError(format!("Cannot list directory {directory}: {e}")))?
+        .map_err(|e| {
+            SshError::SftpError(SftpProblem::ListDirectory {
+                path: directory.clone(),
+                error: e.to_string(),
+            })
+        })?
         .into_iter()
         .filter_map(|(entry_path, stat)| {
             let name = entry_path.file_name()?.to_string_lossy().to_string();

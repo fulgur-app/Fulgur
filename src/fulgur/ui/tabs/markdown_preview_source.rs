@@ -89,7 +89,7 @@ impl MarkdownPreviewSource {
                 .read(cx)
                 .as_editor()?
                 .title
-                .clone(),
+                .display(),
         )
     }
 

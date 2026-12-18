@@ -1,3 +1,4 @@
+use crate::fulgur::i18n::ts;
 use crate::fulgur::{
     Fulgur,
     editor_tab::{
@@ -6,7 +7,7 @@ use crate::fulgur::{
     ui::menus::{AddNextOccurrence, SelectAllOccurrences, SplitSelectionIntoLines},
 };
 use gpui_kit::component::{WindowExt, notification::NotificationType};
-use gpui_kit::{Context, SharedString, Window};
+use gpui_kit::{Context, Window};
 
 impl Fulgur {
     /// Apply a selection command to the active tab's editor.
@@ -29,8 +30,12 @@ impl Fulgur {
         };
         let outcome = content.update(cx, |state, cx| apply_selection_command(state, command, cx));
         if let SelectionOutcome::Capped { total } = outcome {
-            let message = format!("Selected the first {MAX_SELECTIONS} of {total} occurrences");
-            window.push_notification((NotificationType::Warning, SharedString::from(message)), cx);
+            let message = ts!(
+                "notification.multi_selection_capped",
+                max = MAX_SELECTIONS,
+                total = total
+            );
+            window.push_notification((NotificationType::Warning, message), cx);
         }
     }
 

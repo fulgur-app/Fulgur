@@ -1,5 +1,7 @@
 #[cfg(target_os = "macos")]
 use super::actions::{DockActivateTab, DockActivateTabByTitle, NewFile, NewWindow, OpenRecentFile};
+#[cfg(target_os = "macos")]
+use crate::fulgur::i18n::ts;
 use gpui_kit::SharedString;
 #[cfg(target_os = "macos")]
 use gpui_kit::{Menu, MenuItem};
@@ -36,7 +38,7 @@ pub fn build_dock_menu(windows: &[Vec<DockMenuTab>], recent_files: &[PathBuf]) -
             .map(|file| MenuItem::action(file.display().to_string(), OpenRecentFile(file.clone())))
             .collect();
         items.push(MenuItem::Submenu(Menu {
-            name: "Recent Files".into(),
+            name: ts!("menu.file.recent_files"),
             disabled: false,
             items: recent_items,
         }));
@@ -63,8 +65,8 @@ pub fn build_dock_menu(windows: &[Vec<DockMenuTab>], recent_files: &[PathBuf]) -
         }
         items.push(MenuItem::Separator);
     }
-    items.push(MenuItem::action("New Tab", NewFile));
-    items.push(MenuItem::action("New Window", NewWindow));
+    items.push(MenuItem::action(ts!("menu.system.new_tab"), NewFile));
+    items.push(MenuItem::action(ts!("menu.file.new_window"), NewWindow));
     items
 }
 

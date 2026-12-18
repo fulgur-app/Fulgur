@@ -23,7 +23,7 @@ use crate::fulgur::ui::{
     icons::CustomIcon,
 };
 use gpui_kit::component::button::Button;
-use gpui_kit::{Hsla, Styled};
+use gpui_kit::{Hsla, SharedString, Styled};
 
 #[derive(Debug, Clone)]
 pub struct SearchMatch {
@@ -43,7 +43,7 @@ pub struct SearchMatch {
 /// - `Button`: A search bar button
 pub fn search_bar_button_factory(
     id: &'static str,
-    tooltip: &'static str,
+    tooltip: impl Into<SharedString>,
     icon: CustomIcon,
     border_color: Hsla,
 ) -> Button {
@@ -67,7 +67,7 @@ pub fn search_bar_button_factory(
 /// - `Button`: A search bar toggle button
 pub fn search_bar_toggle_button_factory(
     id: &'static str,
-    tooltip: &'static str,
+    tooltip: impl Into<SharedString>,
     icon: CustomIcon,
     border_color: Hsla,
     background_color: Hsla,

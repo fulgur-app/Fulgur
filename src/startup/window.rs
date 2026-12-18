@@ -14,16 +14,13 @@ pub(crate) fn report_window_creation_failure(
     error: &anyhow::Error,
     cx: &mut gpui_kit::AsyncApp,
 ) {
-    let message = if restoring {
+    if restoring {
         log::error!("Failed to restore window {window_index}: {error}");
-        format!(
-            "Window {} could not be restored, its tabs are lost: {error}",
-            window_index + 1
-        )
     } else {
         log::error!("Failed to create the initial window: {error}");
-        format!("The window could not be opened: {error}")
-    };
+    }
+    let message =
+        fulgur::window_manager::startup_window_failure_message(window_index, restoring, error);
     cx.update(|cx| {
         cx.global::<fulgur::shared_state::SharedAppState>().notify(
             fulgur::shared_state::AppNotification::background(NotificationType::Error, message),

@@ -1,3 +1,4 @@
+use crate::fulgur::i18n::ts;
 use crate::fulgur::ui::icons::CustomIcon;
 use gpui_kit::component::{
     Sizable, StyledExt,
@@ -6,7 +7,7 @@ use gpui_kit::component::{
 };
 use gpui_kit::{
     Action, AsKeystroke, Corners, DefiniteLength, Div, Hsla, KeyContext, ParentElement, Pixels,
-    Styled, Window, div, px, relative,
+    SharedString, Styled, Window, div, px, relative,
 };
 use std::time::SystemTime;
 use time::{OffsetDateTime, UtcOffset};
@@ -55,15 +56,16 @@ pub const EMPTY: &str = "";
 /// - `Button`: The button
 pub fn button_factory(
     id: &'static str,
-    tooltip: &'static str,
+    tooltip: impl Into<SharedString>,
     icon: CustomIcon,
     border_color: Hsla,
 ) -> Button {
+    let tooltip = tooltip.into();
     Button::new(id)
         .icon(icon)
         .text()
         .small()
-        .tooltip(tooltip)
+        .tooltip(tooltip.clone())
         .accessibility_label(tooltip)
         .ghost()
         .p_0()
@@ -94,23 +96,25 @@ pub fn bar_close_section(button: Button, border_color: Hsla) -> Div {
         .child(button)
 }
 
-/// Returns the platform-appropriate label for the "reveal in file manager" action.
+/// Get the platform-appropriate label for the "reveal in file manager" action.
 ///
-/// - **macOS**: "Reveal in Finder"
-/// - **Windows**: "Reveal in Explorer"
-/// - **Linux / other**: "Reveal in File Manager"
-pub fn reveal_in_file_manager_label() -> &'static str {
+/// ### Returns
+/// - `SharedString`: The label in the active language, in English:
+///   - **macOS**: "Reveal in Finder"
+///   - **Windows**: "Reveal in Explorer"
+///   - **Linux / other**: "Reveal in File Manager"
+pub fn reveal_in_file_manager_label() -> SharedString {
     #[cfg(target_os = "macos")]
     {
-        "Reveal in Finder"
+        ts!("context_menu.reveal_in_finder")
     }
     #[cfg(target_os = "windows")]
     {
-        "Reveal in Explorer"
+        ts!("context_menu.reveal_in_explorer")
     }
     #[cfg(not(any(target_os = "macos", target_os = "windows")))]
     {
-        "Reveal in File Manager"
+        ts!("context_menu.reveal_in_file_manager")
     }
 }
 

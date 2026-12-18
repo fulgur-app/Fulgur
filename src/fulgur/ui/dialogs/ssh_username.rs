@@ -8,12 +8,11 @@ use gpui_kit::component::{
     input::{Input, InputState},
     notification::NotificationType,
 };
-use gpui_kit::{
-    App, AppContext, Context, Focusable, ParentElement, SharedString, Styled, Window, div, px,
-};
+use gpui_kit::{App, AppContext, Context, Focusable, ParentElement, Styled, Window, div, px};
 
 use crate::fulgur::{
     Fulgur,
+    i18n::ts,
     sync::ssh::url::{EndpointPort, format_ssh_endpoint},
 };
 
@@ -35,8 +34,10 @@ impl Fulgur {
         on_confirm: impl Fn(String, &mut Window, &mut App) + 'static,
     ) {
         let endpoint = format_ssh_endpoint("", host, port, EndpointPort::UnlessDefault);
-        let title: SharedString = format!("SSH login for {endpoint}").into();
-        let user_input = cx.new(|cx| InputState::new(window, cx).placeholder("Username"));
+        let title = ts!("dialog.ssh.login_title", target = endpoint);
+        let user_input = cx.new(|cx| {
+            InputState::new(window, cx).placeholder(ts!("dialog.ssh.username_placeholder"))
+        });
         let on_confirm = Arc::new(on_confirm);
         let initial_focus = user_input.read(cx).focus_handle(cx);
 
@@ -50,9 +51,9 @@ impl Fulgur {
                 .button_props(
                     DialogButtonProps::default()
                         .show_cancel(true)
-                        .cancel_text("Cancel")
+                        .cancel_text(ts!("common.cancel"))
                         .cancel_variant(ButtonVariant::Secondary)
-                        .ok_text("Continue")
+                        .ok_text(ts!("common.continue"))
                         .ok_variant(ButtonVariant::Primary),
                 )
                 .close_button(false)
@@ -63,7 +64,7 @@ impl Fulgur {
                         window.push_notification(
                             (
                                 NotificationType::Error,
-                                SharedString::from("Username is required"),
+                                ts!("notification.ssh.username_required"),
                             ),
                             cx,
                         );

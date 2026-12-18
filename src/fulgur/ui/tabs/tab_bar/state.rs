@@ -1,6 +1,7 @@
 use crate::fulgur::{
     Fulgur,
     editor_tab::EditorTab,
+    i18n::ts,
     sync::share::ShareOrigin,
     tab::{Tab, TabId},
     ui::components_utils::{format_file_size, format_local_datetime, format_system_time},
@@ -8,7 +9,9 @@ use crate::fulgur::{
     ui::tabs::tab_drag::DraggedTab,
     window_manager::WindowManager,
 };
-use gpui_kit::{App, Context, Entity, EventEmitter, ScrollHandle, WeakEntity, Window, WindowId};
+use gpui_kit::{
+    App, Context, Entity, EventEmitter, ScrollHandle, SharedString, WeakEntity, Window, WindowId,
+};
 use std::collections::HashMap;
 
 /// The tab bar at the top of the window, rendered as its own entity
@@ -178,12 +181,13 @@ impl TabBar {
     /// - `tab`: The tab to inspect.
     ///
     /// ### Returns
-    /// - `Some(&'static str)`: `"R"` when the tab points to a remote location.
+    /// - `Some(SharedString)`: The remote badge, `"R"` in English, when the tab points
+    ///   to a remote location.
     /// - `None`: For local, untitled, settings, and markdown preview tabs.
-    pub(crate) fn remote_tab_indicator_label(tab: &Tab) -> Option<&'static str> {
+    pub(crate) fn remote_tab_indicator_label(tab: &Tab) -> Option<SharedString> {
         let editor_tab = tab.as_editor()?;
         if matches!(editor_tab.location, TabLocation::Remote(_)) {
-            Some("R")
+            Some(ts!("tab_bar.remote_badge"))
         } else {
             None
         }
@@ -238,33 +242,36 @@ impl TabBar {
                 let sender = origin
                     .source_device_name
                     .as_deref()
-                    .unwrap_or("Unknown device");
+                    .map_or_else(|| ts!("tab_bar.tooltip.unknown_device"), SharedString::from);
                 let details = [
-                    Some(format!("Size: {}", format_file_size(origin.size_bytes))),
-                    Some(format!("Shared by: {sender}")),
+                    Some(ts!(
+                        "tab_bar.tooltip.size",
+                        size = format_file_size(origin.size_bytes)
+                    )),
+                    Some(ts!("tab_bar.tooltip.shared_by", device = sender)),
                     origin
                         .shared_at
                         .and_then(format_local_datetime)
-                        .map(|shared_at| format!("Shared on: {shared_at}")),
+                        .map(|shared_at| ts!("tab_bar.tooltip.shared_on", date = shared_at)),
                 ];
                 Some(TabTooltipContent {
-                    header: editor_tab.title.to_string(),
-                    details: details.into_iter().flatten().collect(),
+                    header: editor_tab.title.display().to_string(),
+                    details: details.into_iter().flatten().map(String::from).collect(),
                 })
             }
             TooltipSubject::LocalFile(path) => {
                 let details = [
                     editor_tab
                         .file_size_bytes
-                        .map(|size| format!("Size: {}", format_file_size(size))),
+                        .map(|size| ts!("tab_bar.tooltip.size", size = format_file_size(size))),
                     editor_tab
                         .file_last_modified
                         .and_then(format_system_time)
-                        .map(|last_modified| format!("Last Modified: {last_modified}")),
+                        .map(|date| ts!("tab_bar.tooltip.last_modified", date = date)),
                 ];
                 Some(TabTooltipContent {
                     header: path.to_string(),
-                    details: details.into_iter().flatten().collect(),
+                    details: details.into_iter().flatten().map(String::from).collect(),
                 })
             }
         }

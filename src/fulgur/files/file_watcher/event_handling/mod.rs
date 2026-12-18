@@ -136,7 +136,9 @@ mod tests {
                     .update(cx, |tab, _cx| {
                         if let Some(editor_tab) = tab.as_editor_mut() {
                             editor_tab.location = TabLocation::Local(from.clone());
-                            editor_tab.title = "fulgur_rename_from.rs".into();
+                            editor_tab.title = crate::fulgur::ui::tabs::editor_tab::TabTitle::named(
+                                "fulgur_rename_from.rs",
+                            );
                         }
                     });
                 this.file_watch_state.pending_conflicts.insert(from.clone());
@@ -165,7 +167,7 @@ mod tests {
                 .map(|editor_tab| {
                     (
                         editor_tab.file_path().cloned(),
-                        editor_tab.title.to_string(),
+                        editor_tab.title.display().to_string(),
                     )
                 })
                 .expect("expected active editor tab");
@@ -196,7 +198,9 @@ mod tests {
                     .update(cx, |tab, _cx| {
                         if let Some(editor_tab) = tab.as_editor_mut() {
                             editor_tab.location = TabLocation::Local(from.clone());
-                            editor_tab.title = "fulgur_rename_language_from.txt".into();
+                            editor_tab.title = crate::fulgur::ui::tabs::editor_tab::TabTitle::named(
+                                "fulgur_rename_language_from.txt",
+                            );
                             editor_tab.language = SupportedLanguage::Plain;
                         }
                     });

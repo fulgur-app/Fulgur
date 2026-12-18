@@ -3,11 +3,11 @@
 use super::SearchBar;
 use crate::fulgur::ui::motion::SURFACE_DURATION;
 use crate::fulgur::ui::tabs::editor_tab::replace_editor_text;
-use crate::fulgur::{Fulgur, tab::TabId};
+use crate::fulgur::{Fulgur, shared_state::SharedAppState, tab::TabId};
 use crate::test_support::open_fulgur_with_root;
 use gpui_kit::component::input::EditorState;
 use gpui_kit::test::TestWindowExt;
-use gpui_kit::{Entity, Focusable, TestAppContext, VisualTestContext};
+use gpui_kit::{BorrowAppContext, Entity, Focusable, TestAppContext, VisualTestContext};
 use std::ops::Range;
 
 /// Open a new editor tab holding `text` and make it the active tab.
@@ -433,5 +433,38 @@ fn test_a_tab_switch_shows_and_hides_the_bar_without_animating(cx: &mut TestAppC
             window.try_find("search-input").is_none(),
             "leaving the tab must hide its bar at once, without collapsing it"
         );
+    });
+}
+
+#[gpui_kit::test]
+fn test_a_shared_state_change_shows_the_placeholders_of_the_active_language(
+    cx: &mut TestAppContext,
+) {
+    let (fulgur, _handle, mut visual_cx) = open_fulgur_with_root(cx);
+    let bar = search_active_tab(&fulgur, &mut visual_cx, "");
+    let placeholders = |bar: &Entity<SearchBar>, cx: &gpui_kit::App| {
+        let bar = bar.read(cx);
+        [&bar.search_input, &bar.replace_input]
+            .map(|field| field.read(cx).presentation().placeholder().to_string())
+    };
+    visual_cx.update(|window, cx| {
+        assert_eq!(placeholders(&bar, cx), ["Search", "Replace"]);
+        let bar = bar.read(cx);
+        let fields = [bar.search_input.clone(), bar.replace_input.clone()];
+        for field in fields {
+            field.update(cx, |field, cx| {
+                field.set_placeholder("Built for another language", window, cx);
+            });
+        }
+    });
+
+    // A language switch reaches every window through the shared state observer.
+    visual_cx.update(|_window, cx| {
+        cx.update_global::<SharedAppState, _>(|_shared, _cx| {});
+    });
+    visual_cx.run_until_parked();
+
+    visual_cx.update(|_window, cx| {
+        assert_eq!(placeholders(&bar, cx), ["Search", "Replace"]);
     });
 }

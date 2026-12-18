@@ -1,5 +1,6 @@
 use super::actions::handle_share_file;
 use super::state::{ProfileFetchState, ShareSheetState};
+use crate::fulgur::i18n::ts;
 use crate::fulgur::{
     Fulgur,
     settings::{ProfileId, ServerProfile},
@@ -16,7 +17,7 @@ use gpui_kit::component::{
     v_flex,
 };
 use gpui_kit::{
-    App, Div, Element, Entity, FontWeight, InteractiveElement, ParentElement,
+    App, Div, Element, Entity, FontWeight, InteractiveElement, ParentElement, SharedString,
     StatefulInteractiveElement, Styled, div, prelude::FluentBuilder,
 };
 use parking_lot::Mutex;
@@ -41,28 +42,26 @@ fn make_key_line(device: &Device, key_status: Option<&DeviceKeyStatus>, cx: &App
         (Some(DeviceKeyStatus::Changed { pinned_key }), Some(reported_key))
             if is_post_quantum_key_upgrade(pinned_key, reported_key) =>
         {
-            line.text_color(cx.theme().warning).child(format!(
-                "Key upgraded to post-quantum: trusted {}, server now reports {}. Compare with the fingerprint shown on that device before trusting it.",
-                public_key_fingerprint(pinned_key),
-                public_key_fingerprint(reported_key)
+            line.text_color(cx.theme().warning).child(ts!(
+                "sheet.share.key.upgraded",
+                trusted = public_key_fingerprint(pinned_key),
+                reported = public_key_fingerprint(reported_key)
             ))
         }
-        (Some(DeviceKeyStatus::Changed { pinned_key }), Some(reported_key)) => line
-            .text_color(cx.theme().danger)
-            .child(format!(
-                "Key changed: trusted {}, server now reports {}. Compare with the fingerprint shown on that device before trusting it.",
-                public_key_fingerprint(pinned_key),
-                public_key_fingerprint(reported_key)
-            )),
-        (Some(_), Some(reported_key)) => line
-            .text_color(cx.theme().muted_foreground)
-            .child(format!(
-                "Key fingerprint: {}",
-                public_key_fingerprint(reported_key)
-            )),
+        (Some(DeviceKeyStatus::Changed { pinned_key }), Some(reported_key)) => {
+            line.text_color(cx.theme().danger).child(ts!(
+                "sheet.share.key.changed",
+                trusted = public_key_fingerprint(pinned_key),
+                reported = public_key_fingerprint(reported_key)
+            ))
+        }
+        (Some(_), Some(reported_key)) => line.text_color(cx.theme().muted_foreground).child(ts!(
+            "sheet.share.key.fingerprint",
+            fingerprint = public_key_fingerprint(reported_key)
+        )),
         _ => line
             .text_color(cx.theme().muted_foreground)
-            .child("No public key for this device"),
+            .child(ts!("sheet.share.key.missing")),
     }
 }
 
@@ -138,7 +137,7 @@ fn make_device_item(
                         .child(
                             div()
                                 .text_xs()
-                                .child(format!("Expires: {}", device.expires_at)),
+                                .child(ts!("sheet.share.expires", date = device.expires_at)),
                         ),
                 )
                 .child(key_line),
@@ -151,7 +150,7 @@ fn make_device_item(
             let device_id = device_id.clone();
             this.child(
                 Button::new(("trust-device-key", idx))
-                    .child("Trust new key")
+                    .child(ts!("sheet.share.trust_key"))
                     .small()
                     .warning()
                     .cursor_pointer()
@@ -186,7 +185,7 @@ fn make_profile_header(profile: &ServerProfile, cx: &App) -> Div {
     let url_label = profile
         .server_url
         .clone()
-        .unwrap_or_else(|| "(no URL)".to_string());
+        .map_or_else(|| ts!("sheet.share.no_url"), SharedString::from);
     v_flex()
         .gap_0p5()
         .pt_2()
@@ -222,7 +221,7 @@ fn make_loading_section(cx: &App) -> Div {
             div()
                 .text_xs()
                 .text_color(cx.theme().muted_foreground)
-                .child("Loading devices..."),
+                .child(ts!("sheet.share.loading")),
         )
 }
 
@@ -239,7 +238,7 @@ fn make_error_section(message: &str, cx: &App) -> Div {
         .text_xs()
         .text_color(cx.theme().danger)
         .my_2()
-        .child(format!("Could not reach this profile: {message}"))
+        .child(ts!("sheet.share.unreachable", error = message))
 }
 
 /// Render the empty-state placeholder when a profile returned zero devices.
@@ -254,7 +253,7 @@ fn make_empty_section(cx: &App) -> Div {
         .text_xs()
         .text_color(cx.theme().muted_foreground)
         .my_2()
-        .child("No devices available.")
+        .child(ts!("sheet.share.no_devices"))
 }
 
 /// Build the grouped device list reflecting the current per-profile state.
@@ -337,7 +336,7 @@ pub(super) fn render_footer(state: Arc<ShareSheetState>, entity: Entity<Fulgur>)
         .gap_2()
         .child(
             Button::new("cancel-share")
-                .child("Cancel")
+                .child(ts!("common.cancel"))
                 .small()
                 .cursor_pointer()
                 .on_click(move |_, window, cx| {
@@ -349,7 +348,7 @@ pub(super) fn render_footer(state: Arc<ShareSheetState>, entity: Entity<Fulgur>)
         )
         .child(
             Button::new("ok-share")
-                .child("Share")
+                .child(ts!("sheet.share.confirm"))
                 .small()
                 .primary()
                 .cursor_pointer()

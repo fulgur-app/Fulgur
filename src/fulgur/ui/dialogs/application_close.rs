@@ -9,11 +9,11 @@ use gpui_kit::{
 
 use std::rc::Rc;
 
-use crate::fulgur::Fulgur;
 use crate::fulgur::files::file_operations::SaveContinuation;
 use crate::fulgur::ui::tabs::editor_tab::ContentRevision;
 use crate::fulgur::ui::tabs::tab::TabId;
 use crate::fulgur::window_manager::WindowManager;
+use crate::fulgur::{Fulgur, i18n::ts};
 
 /// What a close plan closes once every large-file warning is resolved.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -272,7 +272,7 @@ impl Fulgur {
                 let plan = plan.clone();
                 let make_button =
                     move |id: &'static str,
-                          label: &'static str,
+                          label: SharedString,
                           variant: ButtonVariant,
                           choice: LargeFileCloseChoice| {
                         let entity = entity.clone();
@@ -296,36 +296,44 @@ impl Fulgur {
                     .justify_center()
                     .child(make_button(
                         "large-file-close-cancel",
-                        "Cancel",
+                        ts!("common.cancel"),
                         ButtonVariant::Ghost,
                         LargeFileCloseChoice::Cancel,
                     ))
                     .child(make_button(
                         "large-file-close-discard",
-                        "Discard",
+                        ts!("dialog.large_file_close.discard"),
                         ButtonVariant::Danger,
                         LargeFileCloseChoice::Discard,
                     ))
                     .child(make_button(
                         "large-file-close-save",
-                        "Save",
+                        ts!("common.save"),
                         ButtonVariant::Primary,
                         LargeFileCloseChoice::Save,
                     ))
             };
             modal
-                .title(div().text_size(px(16.)).child("Unsaved large file"))
+                .title(
+                    div()
+                        .text_size(px(16.))
+                        .child(ts!("dialog.large_file_close.title")),
+                )
                 .keyboard(true)
                 .close_button(false)
                 .child(
                     v_flex()
                         .gap_2()
-                        .child(div().text_size(px(14.)).child(format!(
-                            "\"{filename}\" is too large to keep in memory when Fulgur closes."
-                        )))
-                        .child(div().text_size(px(14.)).child(
-                            "Its unsaved changes will be dropped unless you save it to disk now.",
-                        )),
+                        .child(
+                            div()
+                                .text_size(px(14.))
+                                .child(ts!("dialog.large_file_close.too_large", file = filename)),
+                        )
+                        .child(
+                            div()
+                                .text_size(px(14.))
+                                .child(ts!("dialog.large_file_close.warning")),
+                        ),
                 )
                 .footer(footer)
         });
@@ -419,7 +427,7 @@ impl Fulgur {
         window.open_alert_dialog(cx, move |modal, _, _| {
             let plan = plan.clone();
             modal
-                .title(div().text_size(px(16.)).child("Quit Fulgur"))
+                .title(div().text_size(px(16.)).child(ts!("dialog.quit.title")))
                 .keyboard(true)
                 .show_cancel(true)
                 .on_ok(move |_, _window, cx| {
@@ -429,11 +437,7 @@ impl Fulgur {
                     true
                 })
                 .on_cancel(move |_, _window, _cx| true)
-                .child(
-                    div()
-                        .text_size(px(14.))
-                        .child("Are you sure you want to quit Fulgur?"),
-                )
+                .child(div().text_size(px(14.)).child(ts!("dialog.quit.body")))
                 .close_button(false)
         });
     }
@@ -484,9 +488,9 @@ impl Fulgur {
             self.save_failed_once = false;
             return true;
         };
-        let (event, retry_hint) = match scope {
-            CloseScope::Application => ("quit", "Quit again to force-quit"),
-            CloseScope::Window => ("window close", "Close again to force-close"),
+        let event = match scope {
+            CloseScope::Application => "quit",
+            CloseScope::Window => "window close",
         };
         log::error!("Failed to save app state on {event}: {e}");
         if self.save_failed_once {
@@ -494,15 +498,11 @@ impl Fulgur {
             return true;
         }
         self.save_failed_once = true;
-        window.push_notification(
-            (
-                NotificationType::Error,
-                SharedString::from(format!(
-                    "Failed to save application state: {e}. {retry_hint}."
-                )),
-            ),
-            cx,
-        );
+        let message = match scope {
+            CloseScope::Application => ts!("notification.close_save_failed.quit", error = e),
+            CloseScope::Window => ts!("notification.close_save_failed.window", error = e),
+        };
+        window.push_notification((NotificationType::Error, message), cx);
         false
     }
 }

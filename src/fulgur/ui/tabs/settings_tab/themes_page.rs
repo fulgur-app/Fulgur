@@ -1,5 +1,6 @@
 use crate::fulgur::{
     Fulgur,
+    i18n::ts,
     settings::Themes,
     ui::{dialogs::delete_theme::show_delete_theme_dialog, icons::CustomIcon},
 };
@@ -35,7 +36,7 @@ impl Fulgur {
                 .collect::<Vec<String>>()
                 .join(", ");
             let button_id = SharedString::from(format!("delete-theme-{theme_name}"));
-            let delete_label = SharedString::from(format!("Delete theme {theme_name}"));
+            let delete_label = ts!("settings.themes.delete", name = theme_name);
             user_theme_items.push(SettingItem::render({
                 move |_options, _window, cx| {
                     let theme_path = theme_path.clone();
@@ -47,11 +48,11 @@ impl Fulgur {
                         .child(
                             v_flex()
                                 .gap_1()
-                                .child(
-                                    div()
-                                        .font_semibold()
-                                        .child(format!("{theme_name} by {theme_author}")),
-                                )
+                                .child(div().font_semibold().child(ts!(
+                                    "settings.themes.user_theme",
+                                    name = theme_name,
+                                    author = theme_author
+                                )))
                                 .child(
                                     div()
                                         .text_xs()
@@ -92,11 +93,11 @@ impl Fulgur {
                 v_flex()
                     .w_full()
                     .gap_1()
-                    .child(
-                        div()
-                            .font_semibold()
-                            .child(format!("{theme_name} by {theme_author} (Default)")),
-                    )
+                    .child(div().font_semibold().child(ts!(
+                        "settings.themes.default_theme",
+                        name = theme_name,
+                        author = theme_author
+                    )))
                     .child(
                         div()
                             .text_xs()
@@ -110,17 +111,17 @@ impl Fulgur {
         if !user_theme_items.is_empty() {
             groups.push(
                 SettingGroup::new()
-                    .title("User Themes")
+                    .title(ts!("settings.themes.user"))
                     .items(user_theme_items),
             );
         }
         if !default_theme_items.is_empty() {
             groups.push(
                 SettingGroup::new()
-                    .title("Default Themes")
+                    .title(ts!("settings.themes.default"))
                     .items(default_theme_items),
             );
         }
-        SettingPage::new("Themes").groups(groups)
+        SettingPage::new(ts!("settings.themes.title")).groups(groups)
     }
 }

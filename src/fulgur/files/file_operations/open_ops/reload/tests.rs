@@ -397,7 +397,7 @@ fn test_reload_tab_from_disk_does_not_target_reopened_path(cx: &mut TestAppConte
             let new_id = this.allocate_tab_id();
             let mut replacement = EditorTab::new(
                 new_id,
-                "reopened_path.txt",
+                crate::fulgur::ui::tabs::editor_tab::TabTitle::named("reopened_path.txt"),
                 window,
                 cx,
                 &this.settings.editor_settings,

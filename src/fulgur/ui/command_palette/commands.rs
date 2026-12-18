@@ -1,8 +1,8 @@
 //! The command palette catalogue.
 
 use super::layout::PaletteContext;
-use crate::fulgur::editor_tab::MAX_FOLD_LEVEL;
 use crate::fulgur::files::line_ending::LineEnding;
+use crate::fulgur::i18n::ts;
 use crate::fulgur::ui::{
     icons::CustomIcon,
     menus::{
@@ -14,8 +14,8 @@ use crate::fulgur::ui::{
         ToggleFold, UnfoldAll, ViewLog,
     },
 };
-use gpui_kit::Action;
 use gpui_kit::base::input::{AddCursorAbove, AddCursorBelow};
+use gpui_kit::{Action, SharedString};
 
 /// A titled section of the command palette.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -42,15 +42,15 @@ impl PaletteGroup {
     /// Get the heading rendered above this group's commands.
     ///
     /// ### Returns
-    /// - `&'static str`: The group heading
-    pub const fn label(self) -> &'static str {
+    /// - `SharedString`: The group heading, in the active language
+    pub fn label(self) -> SharedString {
         match self {
-            Self::File => "File",
-            Self::Edit => "Edit",
-            Self::Search => "Search",
-            Self::View => "View",
-            Self::Tabs => "Tabs",
-            Self::Application => "Application",
+            Self::File => ts!("palette.group.file"),
+            Self::Edit => ts!("palette.group.edit"),
+            Self::Search => ts!("palette.group.search"),
+            Self::View => ts!("palette.group.view"),
+            Self::Tabs => ts!("palette.group.tabs"),
+            Self::Application => ts!("palette.group.application"),
         }
     }
 }
@@ -92,17 +92,6 @@ impl KeybindingHint {
         }
     }
 }
-
-/// The palette labels of the Fold Level commands, indexed by level minus one.
-const FOLD_LEVEL_LABELS: [&str; MAX_FOLD_LEVEL] = [
-    "Fold level 1",
-    "Fold level 2",
-    "Fold level 3",
-    "Fold level 4",
-    "Fold level 5",
-    "Fold level 6",
-    "Fold level 7",
-];
 
 /// A single command offered by the command palette.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -285,129 +274,152 @@ impl PaletteCommand {
     /// Get the label shown in the palette, which is also matched against the query.
     ///
     /// ### Returns
-    /// - `&'static str`: The command label
-    pub const fn label(self) -> &'static str {
+    /// - `SharedString`: The command label, in the active language
+    pub fn label(self) -> SharedString {
         match self {
-            Self::NewFile => "New file",
-            Self::NewWindow => "New window",
-            Self::OpenFile => "Open file...",
-            Self::OpenFromPath => "Open from path...",
-            Self::OpenRemoteFile => "Open remote file...",
-            Self::SaveFile => "Save",
-            Self::SaveFileAs => "Save as...",
-            Self::PrintFile => "Print...",
-            Self::ShareFile => "Share file...",
-            Self::CloseFile => "Close file",
-            Self::CloseAllFiles => "Close all files",
-            Self::CloseWindow => "Close window",
-            Self::ClearRecentFiles => "Clear recent files",
-            Self::ClearRemoteHistory => "Clear remote URL history",
-            Self::Quit => "Quit Fulgur",
-            Self::AddCursorAbove => "Add cursor above",
-            Self::AddCursorBelow => "Add cursor below",
-            Self::AddNextOccurrence => "Add next occurrence",
-            Self::SelectAllOccurrences => "Select all occurrences",
-            Self::SplitSelectionIntoLines => "Split selection into lines",
-            Self::ToggleFold => "Toggle fold",
-            Self::FoldAll => "Fold all",
-            Self::UnfoldAll => "Unfold all",
-            Self::FoldAtLevel(level) => FOLD_LEVEL_LABELS[level - 1],
-            Self::ConvertLineEndingsToLf => "Convert line endings to LF",
-            Self::ConvertLineEndingsToCrlf => "Convert line endings to CRLF",
-            Self::FindInFile => "Find in file",
-            Self::FindAndReplace => "Find and replace",
-            Self::JumpToLine => "Jump to line...",
-            Self::SelectLanguage => "Select language...",
-            Self::ToggleMarkdownPreview => "Toggle Markdown preview",
-            Self::ToggleMarkdownToolbar => "Toggle Markdown toolbar",
-            Self::ToggleCsvView => "Toggle CSV table view",
-            Self::ToggleLogView => "Toggle log view",
-            Self::ToggleColorPicker => "Toggle color picker",
-            Self::ViewLog => "View log",
-            Self::OpenConfigFolder => "Open config folder",
-            Self::SelectTheme => "Select theme...",
-            Self::GetMoreThemes => "Get more themes...",
-            Self::NextTab => "Next tab",
-            Self::PreviousTab => "Previous tab",
-            Self::RenameActiveTab => "Rename tab...",
-            Self::DuplicateActiveTab => "Duplicate tab",
-            Self::CopyActiveTabPath => "Copy file path",
-            Self::ShowActiveTabInFileManager => "Show in file manager",
-            Self::CloseTabsToLeft => "Close tabs to the left",
-            Self::CloseTabsToRight => "Close tabs to the right",
-            Self::CloseOtherTabs => "Close other tabs",
-            Self::OpenSettings => "Open settings",
-            Self::CheckForUpdates => "Check for updates",
-            Self::About => "About Fulgur",
+            Self::NewFile => ts!("palette.command.new_file.label"),
+            Self::NewWindow => ts!("palette.command.new_window.label"),
+            Self::OpenFile => ts!("palette.command.open_file.label"),
+            Self::OpenFromPath => ts!("palette.command.open_from_path.label"),
+            Self::OpenRemoteFile => ts!("palette.command.open_remote_file.label"),
+            Self::SaveFile => ts!("palette.command.save_file.label"),
+            Self::SaveFileAs => ts!("palette.command.save_file_as.label"),
+            Self::PrintFile => ts!("palette.command.print_file.label"),
+            Self::ShareFile => ts!("palette.command.share_file.label"),
+            Self::CloseFile => ts!("palette.command.close_file.label"),
+            Self::CloseAllFiles => ts!("palette.command.close_all_files.label"),
+            Self::CloseWindow => ts!("palette.command.close_window.label"),
+            Self::ClearRecentFiles => ts!("palette.command.clear_recent_files.label"),
+            Self::ClearRemoteHistory => ts!("palette.command.clear_remote_history.label"),
+            Self::Quit => ts!("palette.command.quit.label"),
+            Self::AddCursorAbove => ts!("palette.command.add_cursor_above.label"),
+            Self::AddCursorBelow => ts!("palette.command.add_cursor_below.label"),
+            Self::AddNextOccurrence => ts!("palette.command.add_next_occurrence.label"),
+            Self::SelectAllOccurrences => ts!("palette.command.select_all_occurrences.label"),
+            Self::SplitSelectionIntoLines => {
+                ts!("palette.command.split_selection_into_lines.label")
+            }
+            Self::ToggleFold => ts!("palette.command.toggle_fold.label"),
+            Self::FoldAll => ts!("palette.command.fold_all.label"),
+            Self::UnfoldAll => ts!("palette.command.unfold_all.label"),
+            Self::FoldAtLevel(level) => ts!("palette.command.fold_at_level.label", level = level),
+            Self::ConvertLineEndingsToLf => ts!("palette.command.convert_line_endings_to_lf.label"),
+            Self::ConvertLineEndingsToCrlf => {
+                ts!("palette.command.convert_line_endings_to_crlf.label")
+            }
+            Self::FindInFile => ts!("palette.command.find_in_file.label"),
+            Self::FindAndReplace => ts!("palette.command.find_and_replace.label"),
+            Self::JumpToLine => ts!("palette.command.jump_to_line.label"),
+            Self::SelectLanguage => ts!("palette.command.select_language.label"),
+            Self::ToggleMarkdownPreview => ts!("palette.command.toggle_markdown_preview.label"),
+            Self::ToggleMarkdownToolbar => ts!("palette.command.toggle_markdown_toolbar.label"),
+            Self::ToggleCsvView => ts!("palette.command.toggle_csv_view.label"),
+            Self::ToggleLogView => ts!("palette.command.toggle_log_view.label"),
+            Self::ToggleColorPicker => ts!("palette.command.toggle_color_picker.label"),
+            Self::ViewLog => ts!("palette.command.view_log.label"),
+            Self::OpenConfigFolder => ts!("palette.command.open_config_folder.label"),
+            Self::SelectTheme => ts!("palette.command.select_theme.label"),
+            Self::GetMoreThemes => ts!("palette.command.get_more_themes.label"),
+            Self::NextTab => ts!("palette.command.next_tab.label"),
+            Self::PreviousTab => ts!("palette.command.previous_tab.label"),
+            Self::RenameActiveTab => ts!("palette.command.rename_active_tab.label"),
+            Self::DuplicateActiveTab => ts!("palette.command.duplicate_active_tab.label"),
+            Self::CopyActiveTabPath => ts!("palette.command.copy_active_tab_path.label"),
+            Self::ShowActiveTabInFileManager => {
+                ts!("palette.command.show_active_tab_in_file_manager.label")
+            }
+            Self::CloseTabsToLeft => ts!("palette.command.close_tabs_to_left.label"),
+            Self::CloseTabsToRight => ts!("palette.command.close_tabs_to_right.label"),
+            Self::CloseOtherTabs => ts!("palette.command.close_other_tabs.label"),
+            Self::OpenSettings => ts!("palette.command.open_settings.label"),
+            Self::CheckForUpdates => ts!("palette.command.check_for_updates.label"),
+            Self::About => ts!("palette.command.about.label"),
         }
     }
 
     /// Get the extra search terms matched alongside the label.
     ///
     /// ### Returns
-    /// - `&'static [&'static str]`: The synonyms a user is likely to type instead of the label
-    pub const fn keywords(self) -> &'static [&'static str] {
-        match self {
-            Self::NewFile => &["create", "blank", "buffer", "untitled"],
-            Self::NewWindow => &["create", "split"],
-            Self::OpenFile => &["load", "browse", "import"],
-            Self::OpenFromPath => &["load", "location", "directory", "folder"],
-            Self::OpenRemoteFile => &["ssh", "sftp", "server", "host"],
-            Self::SaveFile => &["write", "store", "persist"],
-            Self::SaveFileAs => &["write", "copy", "duplicate", "rename"],
-            Self::PrintFile => &["paper", "pdf"],
-            Self::ShareFile => &["send", "sync", "device", "encrypt"],
-            Self::CloseFile => &["quit tab", "dismiss"],
-            Self::CloseAllFiles => &["dismiss", "everything"],
-            Self::CloseWindow => &["dismiss", "shut"],
-            Self::ClearRecentFiles => &["history", "forget", "purge"],
-            Self::ClearRemoteHistory => &["ssh", "sftp", "server", "forget", "purge"],
-            Self::Quit => &["exit", "close application"],
-            Self::AddCursorAbove => &["multi cursor", "multiple carets", "column", "up"],
-            Self::AddCursorBelow => &["multi cursor", "multiple carets", "column", "down"],
-            Self::AddNextOccurrence => &["multi cursor", "match", "find", "word", "duplicate"],
-            Self::SelectAllOccurrences => &["multi cursor", "match", "find", "every", "word"],
-            Self::SplitSelectionIntoLines => &["multi cursor", "line ends", "column", "carets"],
-            Self::ToggleFold => &["code folding", "collapse", "expand", "block"],
-            Self::FoldAll => &["code folding", "collapse", "outline"],
-            Self::UnfoldAll => &["code folding", "expand", "reveal"],
-            Self::FoldAtLevel(_) => &["code folding", "collapse", "depth", "nesting"],
-            Self::ConvertLineEndingsToLf => &["eol", "newline", "unix", "linux", "macos"],
-            Self::ConvertLineEndingsToCrlf => &["eol", "newline", "windows", "carriage return"],
-            Self::FindInFile => &["search", "locate", "grep"],
-            Self::FindAndReplace => &["search", "substitute", "swap"],
-            Self::JumpToLine => &["goto", "go to", "line number"],
-            Self::SelectLanguage => &["syntax", "highlighting", "grammar", "mode"],
-            Self::ToggleMarkdownPreview => &["md", "render", "html"],
-            Self::ToggleMarkdownToolbar => &["md", "format", "bold", "italic"],
-            Self::ToggleCsvView => &["spreadsheet", "table", "columns", "grid"],
-            Self::ToggleLogView => &["tail", "follow", "trace"],
-            Self::ToggleColorPicker => &["colour", "hex", "rgb", "swatch"],
-            Self::ViewLog => &["logs", "logger", "debug", "diagnostics", "troubleshoot"],
-            Self::OpenConfigFolder => &[
-                "settings",
-                "data",
-                "state",
-                "directory",
-                "reveal",
-                "finder",
-                "explorer",
-            ],
-            Self::SelectTheme => &["colour scheme", "appearance", "dark", "light"],
-            Self::GetMoreThemes => &["download", "repository", "install"],
-            Self::NextTab => &["forward", "right", "cycle"],
-            Self::PreviousTab => &["back", "left", "cycle"],
-            Self::RenameActiveTab => &["title", "label"],
-            Self::DuplicateActiveTab => &["clone", "copy"],
-            Self::CopyActiveTabPath => &["clipboard", "location", "filename"],
-            Self::ShowActiveTabInFileManager => &["reveal", "finder", "explorer", "folder"],
-            Self::CloseTabsToLeft => &["before", "dismiss"],
-            Self::CloseTabsToRight => &["after", "dismiss"],
-            Self::CloseOtherTabs => &["dismiss", "keep only"],
-            Self::OpenSettings => &["preferences", "options", "configuration"],
-            Self::CheckForUpdates => &["upgrade", "version", "release"],
-            Self::About => &["version", "credits", "licence", "license"],
-        }
+    /// - `Vec<String>`: The synonyms a user is likely to type instead of the label
+    pub fn keywords(self) -> Vec<String> {
+        let keywords = match self {
+            Self::NewFile => rust_i18n::t!("palette.command.new_file.keywords"),
+            Self::NewWindow => rust_i18n::t!("palette.command.new_window.keywords"),
+            Self::OpenFile => rust_i18n::t!("palette.command.open_file.keywords"),
+            Self::OpenFromPath => rust_i18n::t!("palette.command.open_from_path.keywords"),
+            Self::OpenRemoteFile => rust_i18n::t!("palette.command.open_remote_file.keywords"),
+            Self::SaveFile => rust_i18n::t!("palette.command.save_file.keywords"),
+            Self::SaveFileAs => rust_i18n::t!("palette.command.save_file_as.keywords"),
+            Self::PrintFile => rust_i18n::t!("palette.command.print_file.keywords"),
+            Self::ShareFile => rust_i18n::t!("palette.command.share_file.keywords"),
+            Self::CloseFile => rust_i18n::t!("palette.command.close_file.keywords"),
+            Self::CloseAllFiles => rust_i18n::t!("palette.command.close_all_files.keywords"),
+            Self::CloseWindow => rust_i18n::t!("palette.command.close_window.keywords"),
+            Self::ClearRecentFiles => rust_i18n::t!("palette.command.clear_recent_files.keywords"),
+            Self::ClearRemoteHistory => {
+                rust_i18n::t!("palette.command.clear_remote_history.keywords")
+            }
+            Self::Quit => rust_i18n::t!("palette.command.quit.keywords"),
+            Self::AddCursorAbove => rust_i18n::t!("palette.command.add_cursor_above.keywords"),
+            Self::AddCursorBelow => rust_i18n::t!("palette.command.add_cursor_below.keywords"),
+            Self::AddNextOccurrence => {
+                rust_i18n::t!("palette.command.add_next_occurrence.keywords")
+            }
+            Self::SelectAllOccurrences => {
+                rust_i18n::t!("palette.command.select_all_occurrences.keywords")
+            }
+            Self::SplitSelectionIntoLines => {
+                rust_i18n::t!("palette.command.split_selection_into_lines.keywords")
+            }
+            Self::ToggleFold => rust_i18n::t!("palette.command.toggle_fold.keywords"),
+            Self::FoldAll => rust_i18n::t!("palette.command.fold_all.keywords"),
+            Self::UnfoldAll => rust_i18n::t!("palette.command.unfold_all.keywords"),
+            Self::FoldAtLevel(_) => rust_i18n::t!("palette.command.fold_at_level.keywords"),
+            Self::ConvertLineEndingsToLf => {
+                rust_i18n::t!("palette.command.convert_line_endings_to_lf.keywords")
+            }
+            Self::ConvertLineEndingsToCrlf => {
+                rust_i18n::t!("palette.command.convert_line_endings_to_crlf.keywords")
+            }
+            Self::FindInFile => rust_i18n::t!("palette.command.find_in_file.keywords"),
+            Self::FindAndReplace => rust_i18n::t!("palette.command.find_and_replace.keywords"),
+            Self::JumpToLine => rust_i18n::t!("palette.command.jump_to_line.keywords"),
+            Self::SelectLanguage => rust_i18n::t!("palette.command.select_language.keywords"),
+            Self::ToggleMarkdownPreview => {
+                rust_i18n::t!("palette.command.toggle_markdown_preview.keywords")
+            }
+            Self::ToggleMarkdownToolbar => {
+                rust_i18n::t!("palette.command.toggle_markdown_toolbar.keywords")
+            }
+            Self::ToggleCsvView => rust_i18n::t!("palette.command.toggle_csv_view.keywords"),
+            Self::ToggleLogView => rust_i18n::t!("palette.command.toggle_log_view.keywords"),
+            Self::ToggleColorPicker => {
+                rust_i18n::t!("palette.command.toggle_color_picker.keywords")
+            }
+            Self::ViewLog => rust_i18n::t!("palette.command.view_log.keywords"),
+            Self::OpenConfigFolder => rust_i18n::t!("palette.command.open_config_folder.keywords"),
+            Self::SelectTheme => rust_i18n::t!("palette.command.select_theme.keywords"),
+            Self::GetMoreThemes => rust_i18n::t!("palette.command.get_more_themes.keywords"),
+            Self::NextTab => rust_i18n::t!("palette.command.next_tab.keywords"),
+            Self::PreviousTab => rust_i18n::t!("palette.command.previous_tab.keywords"),
+            Self::RenameActiveTab => rust_i18n::t!("palette.command.rename_active_tab.keywords"),
+            Self::DuplicateActiveTab => {
+                rust_i18n::t!("palette.command.duplicate_active_tab.keywords")
+            }
+            Self::CopyActiveTabPath => {
+                rust_i18n::t!("palette.command.copy_active_tab_path.keywords")
+            }
+            Self::ShowActiveTabInFileManager => {
+                rust_i18n::t!("palette.command.show_active_tab_in_file_manager.keywords")
+            }
+            Self::CloseTabsToLeft => rust_i18n::t!("palette.command.close_tabs_to_left.keywords"),
+            Self::CloseTabsToRight => rust_i18n::t!("palette.command.close_tabs_to_right.keywords"),
+            Self::CloseOtherTabs => rust_i18n::t!("palette.command.close_other_tabs.keywords"),
+            Self::OpenSettings => rust_i18n::t!("palette.command.open_settings.keywords"),
+            Self::CheckForUpdates => rust_i18n::t!("palette.command.check_for_updates.keywords"),
+            Self::About => rust_i18n::t!("palette.command.about.keywords"),
+        };
+        split_keywords(&keywords)
     }
 
     /// Get the leading icon for this command.
@@ -589,4 +601,20 @@ impl PaletteCommand {
             },
         }
     }
+}
+
+/// Split a comma-separated keyword text into its search terms.
+///
+/// ### Arguments
+/// - `keywords`: The translated keyword text, such as `"create, blank"`
+///
+/// ### Returns
+/// - `Vec<String>`: The trimmed, non-empty terms, in order
+fn split_keywords(keywords: &str) -> Vec<String> {
+    keywords
+        .split(',')
+        .map(str::trim)
+        .filter(|term| !term.is_empty())
+        .map(str::to_owned)
+        .collect()
 }

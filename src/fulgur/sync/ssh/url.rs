@@ -1,4 +1,7 @@
-use super::{DEFAULT_SSH_PORT, REMOTE_ROOT_PATH, error::SshError};
+use super::{
+    DEFAULT_SSH_PORT, REMOTE_ROOT_PATH,
+    error::{SshError, UrlProblem},
+};
 use zeroize::Zeroizing;
 
 /// Parsed remote file specification extracted from a user-supplied SSH URL.
@@ -121,7 +124,7 @@ fn format_url(spec: &RemoteSpec, include_port: bool) -> String {
 pub fn parse_remote_url(input: &str) -> Result<RemoteSpec, SshError> {
     let input = input.trim();
     if input.is_empty() {
-        return Err(SshError::ParseError("URL must not be empty".to_string()));
+        return Err(SshError::ParseError(UrlProblem::Empty));
     }
 
     if let Some(rest) = input
@@ -152,7 +155,7 @@ fn parse_url_style(rest: &str) -> Result<RemoteSpec, SshError> {
         (rest, REMOTE_ROOT_PATH.to_string())
     };
     if authority.is_empty() {
-        return Err(SshError::ParseError("Host must not be empty".to_string()));
+        return Err(SshError::ParseError(UrlProblem::EmptyHost));
     }
 
     let (userinfo, hostport) = match authority.rfind('@') {
@@ -345,29 +348,29 @@ fn find_scp_path_separator(input: &str) -> Option<usize> {
 /// - `Err(SshError::ParseError)`: Empty host, unclosed IPv6 bracket, or non-numeric port.
 fn parse_hostport(hostport: &str) -> Result<(String, u16), SshError> {
     if hostport.is_empty() {
-        return Err(SshError::ParseError("Host must not be empty".to_string()));
+        return Err(SshError::ParseError(UrlProblem::EmptyHost));
     }
 
     if hostport.starts_with('[') {
         let close = hostport
             .find(']')
-            .ok_or_else(|| SshError::ParseError("Unclosed '[' in IPv6 address".to_string()))?;
+            .ok_or(SshError::ParseError(UrlProblem::UnclosedIpv6Bracket))?;
         let host = hostport[1..close].to_string();
         if host.is_empty() {
-            return Err(SshError::ParseError("Host must not be empty".to_string()));
+            return Err(SshError::ParseError(UrlProblem::EmptyHost));
         }
         let rest = &hostport[close + 1..];
         let port = if rest.is_empty() {
             DEFAULT_SSH_PORT
         } else if let Some(p) = rest.strip_prefix(':') {
             if p.is_empty() {
-                return Err(SshError::ParseError("Port must not be empty".to_string()));
+                return Err(SshError::ParseError(UrlProblem::EmptyPort));
             }
             p.parse::<u16>()
-                .map_err(|_| SshError::ParseError(format!("Invalid port: {p}")))?
+                .map_err(|_| SshError::ParseError(UrlProblem::InvalidPort(p.to_string())))?
         } else {
-            return Err(SshError::ParseError(format!(
-                "Invalid IPv6 host suffix: {rest}"
+            return Err(SshError::ParseError(UrlProblem::InvalidIpv6Suffix(
+                rest.to_string(),
             )));
         };
         return Ok((host, port));
@@ -379,11 +382,11 @@ fn parse_hostport(hostport: &str) -> Result<(String, u16), SshError> {
             let host = &hostport[..idx];
             let port_str = &hostport[idx + 1..];
             if host.is_empty() {
-                return Err(SshError::ParseError("Host must not be empty".to_string()));
+                return Err(SshError::ParseError(UrlProblem::EmptyHost));
             }
             let port = port_str
                 .parse::<u16>()
-                .map_err(|_| SshError::ParseError(format!("Invalid port: {port_str}")))?;
+                .map_err(|_| SshError::ParseError(UrlProblem::InvalidPort(port_str.to_string())))?;
             Ok((host.to_string(), port))
         }
     }

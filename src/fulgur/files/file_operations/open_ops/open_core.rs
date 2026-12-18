@@ -1,5 +1,7 @@
-use super::super::{DecodedContents, binary_file_notice, decode_text_file, large_file_notice};
-use super::{notice_file_name, read_failure_notice};
+use super::super::notices::{
+    FileAction, binary_file_notice, large_file_notice, notice_file_name, read_failure_notice,
+};
+use super::super::{DecodedContents, decode_text_file};
 use crate::fulgur::{
     Fulgur,
     editor_tab::{EditorTab, FromFileParams},
@@ -115,10 +117,7 @@ impl Fulgur {
             window
                 .update(|window, cx| {
                     window.push_notification(
-                        (
-                            NotificationType::Info,
-                            SharedString::from(large_file_notice(&file_name)),
-                        ),
+                        (NotificationType::Info, large_file_notice(&file_name)),
                         cx,
                     );
                 })
@@ -134,26 +133,20 @@ impl Fulgur {
             FileReadOutcome::Decoded(decoded) => decoded,
             FileReadOutcome::Failed(error) => {
                 log::error!("Failed to read file {}: {error}", path.display());
-                let notice = read_failure_notice("open", path, &error);
+                let notice = read_failure_notice(FileAction::Open, path, &error);
                 window
                     .update(|window, cx| {
-                        window.push_notification(
-                            (NotificationType::Error, SharedString::from(notice)),
-                            cx,
-                        );
+                        window.push_notification((NotificationType::Error, notice), cx);
                     })
                     .ok();
                 return None;
             }
             FileReadOutcome::Binary => {
                 log::warn!("Refusing to open binary file: {}", path.display());
-                let notice = binary_file_notice("open", &notice_file_name(path));
+                let notice = binary_file_notice(FileAction::Open, &notice_file_name(path));
                 window
                     .update(|window, cx| {
-                        window.push_notification(
-                            (NotificationType::Warning, SharedString::from(notice)),
-                            cx,
-                        );
+                        window.push_notification((NotificationType::Warning, notice), cx);
                     })
                     .ok();
                 return None;

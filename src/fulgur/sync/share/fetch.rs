@@ -1,3 +1,4 @@
+use crate::fulgur::i18n::ts;
 use crate::fulgur::{
     settings::ServerProfile,
     shared_state::AppNotification,
@@ -132,8 +133,10 @@ pub fn rejected_share_notification(
 ) -> AppNotification {
     AppNotification::background(
         NotificationType::Error,
-        format!(
-            "{profile_name}: Could not download a shared file ({error}). It will not be retried."
+        ts!(
+            "notification.share.rejected",
+            name = profile_name,
+            error = error.user_message()
         ),
     )
 }
