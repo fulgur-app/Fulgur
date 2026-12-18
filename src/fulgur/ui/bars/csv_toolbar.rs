@@ -91,7 +91,7 @@ impl Fulgur {
         })
     }
 
-    /// Toggle the active CSV tab between the table and text views.
+    /// Toggle the active CSV tab between the table and text views, moving the focus to the view shown
     ///
     /// ### Arguments
     /// - `window`: The active window
@@ -118,6 +118,7 @@ impl Fulgur {
         if let Some(message) = warning {
             window.push_notification((NotificationType::Warning, message), cx);
         }
+        self.focus_active_tab(window, cx);
         cx.notify();
     }
 }

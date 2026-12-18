@@ -30,7 +30,7 @@ pub use title::TabTitle;
 use crate::fulgur::i18n::tp;
 use gpui_kit::component::input::{EditorState, Rope, TabSize};
 use gpui_kit::component::table::TableState;
-use gpui_kit::{App, AppContext, Context, Entity, SharedString, Window};
+use gpui_kit::{App, AppContext, Context, Entity, FocusHandle, Focusable, SharedString, Window};
 use std::ops::Range;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
@@ -400,6 +400,39 @@ impl EditorTab {
 
         self.csv_table = Some(table);
         None
+    }
+
+    /// Resolve the focus handle of the view this tab currently shows
+    ///
+    /// ### Arguments
+    /// - `window`: The window the table is created in
+    /// - `cx`: The application context
+    ///
+    /// ### Returns
+    /// - `(FocusHandle, None)`: The table's handle in table view, the editor's otherwise
+    /// - `(FocusHandle, Some(SharedString))`: The editor's handle, with the warning
+    ///   to surface because the table could not be built and the tab fell back
+    ///   to text mode
+    pub fn shown_view_focus_handle(
+        &mut self,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> (FocusHandle, Option<SharedString>) {
+        let shows_table = |tab: &Self| {
+            tab.language == SupportedLanguage::Csv && tab.csv_view_mode == CsvViewMode::Table
+        };
+        let warning = if shows_table(self) {
+            self.ensure_csv_table(window, cx)
+        } else {
+            None
+        };
+        let table_handle = self
+            .csv_table
+            .as_ref()
+            .filter(|_| shows_table(self))
+            .map(|table| table.read(cx).focus_handle(cx));
+        let handle = table_handle.unwrap_or_else(|| self.content.read(cx).focus_handle(cx));
+        (handle, warning)
     }
 
     /// Drop the CSV table when the buffer changed from outside it, so the next

@@ -2,7 +2,8 @@ use crate::fulgur::{
     Fulgur,
     tab::{Tab, TabId},
 };
-use gpui_kit::{App, Context, Focusable, Window};
+use gpui_kit::component::{WindowExt, notification::NotificationType};
+use gpui_kit::{App, Context, Window};
 
 impl Fulgur {
     /// Set the active tab by position, running every side effect of a tab switch
@@ -126,20 +127,25 @@ impl Fulgur {
         });
     }
 
-    /// Focus the active tab's content
+    /// Focus the view the active tab shows
     ///
     /// ### Arguments
     /// - `window`: The window to focus the tab in
     /// - `cx`: The application context
     pub fn focus_active_tab(&self, window: &mut Window, cx: &mut App) {
-        let content = self
-            .get_active_editor_tab(cx)
-            .map(|editor_tab| editor_tab.content.clone());
-        if let Some(content) = content {
-            let focus_handle = content.read(cx).focus_handle(cx);
-            window.focus(&focus_handle, cx);
-        } else {
+        let shown_view = self.active_tab_entity(cx).and_then(|tab_entity| {
+            tab_entity.update(cx, |tab, cx| match tab {
+                Tab::Editor(editor_tab) => Some(editor_tab.shown_view_focus_handle(window, cx)),
+                _ => None,
+            })
+        });
+        let Some((focus_handle, csv_table_warning)) = shown_view else {
             window.focus(&self.focus_handle, cx);
+            return;
+        };
+        if let Some(message) = csv_table_warning {
+            window.push_notification((NotificationType::Warning, message), cx);
         }
+        window.focus(&focus_handle, cx);
     }
 }
