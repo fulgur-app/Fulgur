@@ -4,7 +4,7 @@ use std::sync::mpsc::Sender;
 use gpui_kit::component::{
     ActiveTheme, WindowExt,
     button::ButtonVariant,
-    dialog::DialogButtonProps,
+    dialog::{DialogButtonProps, DialogId},
     input::{Input, InputState},
     notification::NotificationType,
     v_flex,
@@ -15,7 +15,7 @@ use crate::fulgur::{
     Fulgur,
     i18n::ts,
     sync::ssh::{auth::PassphraseAnswer, session::home_dir},
-    ui::dialogs::ssh_password::read_secret,
+    ui::dialogs::ssh_password::{read_secret, send_prompt_answer},
 };
 
 impl Fulgur {
@@ -28,6 +28,9 @@ impl Fulgur {
     /// - `key_path`: Private key file to unlock
     /// - `error`: Message explaining why the previous attempt failed, if any
     /// - `answer_tx`: Channel receiving the passphrase, or the decision to skip the key
+    ///
+    /// ### Returns
+    /// - `DialogId`: The id that closes this dialog once the prompt is no longer awaited
     pub fn show_ssh_passphrase_dialog(
         &self,
         window: &mut Window,
@@ -36,7 +39,7 @@ impl Fulgur {
         key_path: &Path,
         error: Option<String>,
         answer_tx: Sender<PassphraseAnswer>,
-    ) {
+    ) -> DialogId {
         let prompt = ts!(
             "dialog.ssh.passphrase.prompt",
             key = display_key_path(key_path),
@@ -97,14 +100,19 @@ impl Fulgur {
                         );
                         return false;
                     }
-                    let _ = answer_ok.send(PassphraseAnswer::Passphrase(passphrase));
+                    send_prompt_answer(
+                        &answer_ok,
+                        PassphraseAnswer::Passphrase(passphrase),
+                        window,
+                        cx,
+                    );
                     true
                 })
                 .on_cancel(move |_, _, _| {
                     let _ = answer_skip.send(PassphraseAnswer::Skip);
                     true
                 })
-        });
+        })
     }
 }
 

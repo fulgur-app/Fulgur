@@ -4,6 +4,7 @@ use crate::fulgur::{
     sync::ssh::{auth::CredentialRequest, session::HostKeyRequest},
     ui::notifications::progress::ProgressNotification,
 };
+use gpui_kit::component::{WindowExt, dialog::DialogId};
 use parking_lot::Mutex;
 use std::{
     sync::{
@@ -73,54 +74,63 @@ pub(super) fn spawn_ssh_monitor<Work, Payload, Publish>(
 
     cx.spawn_in(window, async move |view, async_cx| {
         let _progress = progress;
-        loop {
+        let mut prompt_dialogs: Vec<DialogId> = Vec::new();
+        let completion = loop {
             async_cx
                 .background_executor()
                 .timer(MONITOR_POLL_INTERVAL)
                 .await;
 
-            let completion = if let Some(payload) = poll_completion(&finished) {
-                Some(payload)
-            } else if cancel_flag.load(Ordering::Acquire) {
-                None
-            } else if worker.is_finished() {
+            if let Some(payload) = poll_completion(&finished) {
+                break Some(payload);
+            }
+            if cancel_flag.load(Ordering::Acquire) {
+                break None;
+            }
+            if worker.is_finished() {
                 // A worker that returns always publishes, so it panicked. The exactly-once
                 // guard keeps an outcome it published after the poll above.
                 if (*publish)(&finished, Err(worker_stopped_message())) {
                     log::error!("{log_label} failed: SSH worker stopped unexpectedly");
                 }
-                poll_completion(&finished)
-            } else {
-                let host_key_request = pending_host_key.lock().take();
-                let credential_request = pending_credential.lock().take();
-                if host_key_request.is_some() || credential_request.is_some() {
-                    async_cx
-                        .update(|window, cx| {
-                            _ = view.update(cx, |fulgur, cx| {
-                                if let Some(request) = host_key_request {
-                                    fulgur.show_ssh_host_fingerprint_dialog(window, cx, request);
-                                }
-                                if let Some(request) = credential_request {
-                                    fulgur.show_ssh_credential_dialog(window, cx, request);
-                                }
-                            });
-                        })
-                        .ok();
-                }
-                continue;
-            };
-
-            if let Some(payload) = completion {
-                async_cx
-                    .update(|window, cx| {
-                        _ = view.update(cx, |fulgur, cx| {
-                            on_complete(fulgur, payload, window, cx);
-                        });
-                    })
-                    .ok();
+                break poll_completion(&finished);
             }
-            break;
-        }
+
+            let host_key_request = pending_host_key.lock().take();
+            let credential_request = pending_credential.lock().take();
+            if host_key_request.is_some() || credential_request.is_some() {
+                let opened = async_cx
+                    .update(|window, cx| {
+                        view.update(cx, |fulgur, cx| {
+                            let host_key_dialog = host_key_request.map(|request| {
+                                fulgur.show_ssh_host_fingerprint_dialog(window, cx, request)
+                            });
+                            let credential_dialog = credential_request.map(|request| {
+                                fulgur.show_ssh_credential_dialog(window, cx, request)
+                            });
+                            [host_key_dialog, credential_dialog]
+                        })
+                    })
+                    .ok()
+                    .and_then(Result::ok);
+                prompt_dialogs.extend(opened.into_iter().flatten().flatten());
+            }
+        };
+
+        async_cx
+            .update(|window, cx| {
+                // An unanswered prompt no longer reaches the worker once the operation has
+                // ended, timed out or been cancelled; answered ones are already closed.
+                for dialog in prompt_dialogs {
+                    window.close_dialog_by_id(dialog, cx);
+                }
+                if let Some(payload) = completion {
+                    _ = view.update(cx, |fulgur, cx| {
+                        on_complete(fulgur, payload, window, cx);
+                    });
+                }
+            })
+            .ok();
     })
     .detach();
 }
@@ -135,20 +145,37 @@ mod gpui_monitor_tests {
         files::file_operations::{
             remote_types::SSH_USER_PROMPT_TIMEOUT, test_helpers::setup_fulgur_with_root,
         },
+        sync::ssh::session::{HostKeyDecision, HostKeyRequest},
         ui::notifications::progress::start_progress,
     };
+    use gpui_kit::component::WindowExt;
     use gpui_kit::{Entity, VisualTestContext};
     use parking_lot::Mutex;
     use std::{
         cell::RefCell,
         rc::Rc,
-        sync::{Arc, atomic::AtomicBool, mpsc},
+        sync::{
+            Arc,
+            atomic::{AtomicBool, Ordering},
+            mpsc,
+        },
         thread::{self, JoinHandle},
         time::{Duration, Instant},
     };
 
     /// Save outcome slot shared by the worker's `publish` and the monitor's poll.
     type PendingSave = Arc<Mutex<Option<Result<(), String>>>>;
+
+    /// Host-key request slot shared by the worker and the monitor.
+    type PendingHostKey = Arc<Mutex<Option<HostKeyRequest>>>;
+
+    /// What a test observes of a running save monitor.
+    struct SaveMonitor {
+        /// Filled with the outcome once the monitor delivers it on the UI thread
+        delivered: Rc<RefCell<Option<Result<(), String>>>>,
+        /// The flag the progress notification sets when the user cancels
+        cancel_flag: Arc<AtomicBool>,
+    }
 
     /// Longest time a test waits on its worker thread.
     const WORKER_DEADLINE: Duration = Duration::from_secs(5);
@@ -161,21 +188,22 @@ mod gpui_monitor_tests {
     /// - `worker`: The worker thread to watch
     /// - `finished`: Completion flag shared with the worker
     /// - `pending_save`: Outcome slot shared with the worker
+    /// - `pending_host_key`: Host-key request slot shared with the worker
     ///
     /// ### Returns
-    /// - `Rc<RefCell<Option<Result<(), String>>>>`: Filled with the outcome once the
-    ///   monitor delivers it on the UI thread
+    /// - `SaveMonitor`: The delivered outcome slot and the monitor's cancel flag
     fn start_save_monitor(
         visual_cx: &mut VisualTestContext,
         fulgur: &Entity<Fulgur>,
         worker: JoinHandle<()>,
         finished: Arc<AtomicBool>,
         pending_save: PendingSave,
-    ) -> Rc<RefCell<Option<Result<(), String>>>> {
+        pending_host_key: PendingHostKey,
+    ) -> SaveMonitor {
         let delivered = Rc::new(RefCell::new(None));
         let delivered_by_monitor = Rc::clone(&delivered);
         let pending_save_for_publish = Arc::clone(&pending_save);
-        visual_cx.update(|window, cx| {
+        let cancel_flag = visual_cx.update(|window, cx| {
             fulgur.update(cx, |_, cx| {
                 let progress = start_progress(window, cx, "Saving".into(), None);
                 let cancel_flag = progress.cancel_flag();
@@ -185,10 +213,10 @@ mod gpui_monitor_tests {
                     progress,
                     SshWorkerHandles {
                         worker,
-                        pending_host_key: Arc::default(),
+                        pending_host_key,
                         pending_credential: Arc::default(),
                         finished,
-                        cancel_flag,
+                        cancel_flag: Arc::clone(&cancel_flag),
                         log_label: "Remote save of /tmp/notes.txt".to_string(),
                     },
                     Arc::new(move |finished: &AtomicBool, outcome: Result<(), String>| {
@@ -203,9 +231,78 @@ mod gpui_monitor_tests {
                         *delivered_by_monitor.borrow_mut() = Some(result);
                     },
                 );
-            });
+                cancel_flag
+            })
         });
-        delivered
+        SaveMonitor {
+            delivered,
+            cancel_flag,
+        }
+    }
+
+    /// Run one monitor poll and everything it schedules.
+    ///
+    /// ### Arguments
+    /// - `visual_cx`: The visual test context driving the window
+    fn run_monitor_poll(visual_cx: &mut VisualTestContext) {
+        visual_cx
+            .background_executor
+            .advance_clock(MONITOR_POLL_INTERVAL);
+        visual_cx.run_until_parked();
+    }
+
+    /// Whether the window shows a dialog that is not closing.
+    ///
+    /// ### Arguments
+    /// - `visual_cx`: The visual test context driving the window
+    ///
+    /// ### Returns
+    /// - `bool`: `true` when a dialog is open
+    fn has_open_dialog(visual_cx: &mut VisualTestContext) -> bool {
+        visual_cx.update(WindowExt::has_active_dialog)
+    }
+
+    /// Post a host-key prompt in `pending_host_key`, as the worker's host-key callback does.
+    ///
+    /// ### Arguments
+    /// - `pending_host_key`: Host-key request slot read by the monitor
+    ///
+    /// ### Returns
+    /// - `mpsc::Receiver<HostKeyDecision>`: The channel the prompt dialog answers on
+    fn post_host_key_prompt(pending_host_key: &PendingHostKey) -> mpsc::Receiver<HostKeyDecision> {
+        let (decision_tx, decision_rx) = mpsc::channel();
+        *pending_host_key.lock() = Some(HostKeyRequest {
+            fingerprint: "SHA256:test".to_string(),
+            host: "example.com".to_string(),
+            port: 22,
+            decision_tx,
+        });
+        decision_rx
+    }
+
+    /// Spawn a worker that publishes a successful save once released.
+    ///
+    /// ### Arguments
+    /// - `finished`: Completion flag shared with the monitor
+    /// - `pending_save`: Outcome slot shared with the monitor
+    ///
+    /// ### Returns
+    /// - `(JoinHandle<()>, mpsc::Sender<()>, mpsc::Receiver<()>)`: The worker, the sender
+    ///   releasing it, and the receiver signalled once it has published
+    fn spawn_releasable_worker(
+        finished: &Arc<AtomicBool>,
+        pending_save: &PendingSave,
+    ) -> (JoinHandle<()>, mpsc::Sender<()>, mpsc::Receiver<()>) {
+        let (release_tx, release_rx) = mpsc::channel::<()>();
+        let (published_tx, published_rx) = mpsc::channel::<()>();
+        let finished = Arc::clone(finished);
+        let pending_save = Arc::clone(pending_save);
+        let worker = thread::spawn(move || {
+            release_rx.recv().ok();
+            Fulgur::publish_remote_save_outcome(&finished, &pending_save, Ok(()));
+            published_tx.send(()).ok();
+        });
+        (worker, release_tx, published_rx)
     }
 
     #[gpui_kit::test]
@@ -213,23 +310,14 @@ mod gpui_monitor_tests {
         let (fulgur, mut visual_cx) = setup_fulgur_with_root(cx);
         let finished = Arc::new(AtomicBool::new(false));
         let pending_save = PendingSave::default();
-        let (release_tx, release_rx) = mpsc::channel::<()>();
-        let (published_tx, published_rx) = mpsc::channel::<()>();
-        let worker = {
-            let finished = Arc::clone(&finished);
-            let pending_save = Arc::clone(&pending_save);
-            thread::spawn(move || {
-                release_rx.recv().ok();
-                Fulgur::publish_remote_save_outcome(&finished, &pending_save, Ok(()));
-                published_tx.send(()).ok();
-            })
-        };
-        let delivered = start_save_monitor(
+        let (worker, release_tx, published_rx) = spawn_releasable_worker(&finished, &pending_save);
+        let monitor = start_save_monitor(
             &mut visual_cx,
             &fulgur,
             worker,
             Arc::clone(&finished),
             pending_save,
+            PendingHostKey::default(),
         );
 
         visual_cx
@@ -237,7 +325,7 @@ mod gpui_monitor_tests {
             .advance_clock(SSH_USER_PROMPT_TIMEOUT * 2);
         visual_cx.run_until_parked();
         assert!(
-            delivered.borrow().is_none(),
+            monitor.delivered.borrow().is_none(),
             "a worker still transferring must not be reported as timed out"
         );
 
@@ -247,11 +335,86 @@ mod gpui_monitor_tests {
         published_rx
             .recv_timeout(WORKER_DEADLINE)
             .expect("worker published its outcome");
-        visual_cx
-            .background_executor
-            .advance_clock(MONITOR_POLL_INTERVAL);
-        visual_cx.run_until_parked();
-        assert_eq!(*delivered.borrow(), Some(Ok(())));
+        run_monitor_poll(&mut visual_cx);
+        assert_eq!(*monitor.delivered.borrow(), Some(Ok(())));
+    }
+
+    #[gpui_kit::test]
+    fn test_ssh_monitor_closes_unanswered_prompt_on_cancel(cx: &mut gpui_kit::TestAppContext) {
+        let (fulgur, mut visual_cx) = setup_fulgur_with_root(cx);
+        let finished = Arc::new(AtomicBool::new(false));
+        let pending_save = PendingSave::default();
+        let pending_host_key = PendingHostKey::default();
+        let (worker, release_tx, _published_rx) = spawn_releasable_worker(&finished, &pending_save);
+        let decision_rx = post_host_key_prompt(&pending_host_key);
+        let monitor = start_save_monitor(
+            &mut visual_cx,
+            &fulgur,
+            worker,
+            Arc::clone(&finished),
+            pending_save,
+            pending_host_key,
+        );
+
+        run_monitor_poll(&mut visual_cx);
+        assert!(
+            has_open_dialog(&mut visual_cx),
+            "the monitor shows the host-key prompt"
+        );
+
+        monitor.cancel_flag.store(true, Ordering::Release);
+        run_monitor_poll(&mut visual_cx);
+        assert!(
+            !has_open_dialog(&mut visual_cx),
+            "a cancelled operation must not leave its prompt open"
+        );
+        assert!(
+            matches!(
+                decision_rx.try_recv(),
+                Err(mpsc::TryRecvError::Disconnected)
+            ),
+            "closing the prompt must not answer it"
+        );
+        assert!(monitor.delivered.borrow().is_none());
+        release_tx.send(()).ok();
+    }
+
+    #[gpui_kit::test]
+    fn test_ssh_monitor_closes_unanswered_prompt_on_completion(cx: &mut gpui_kit::TestAppContext) {
+        let (fulgur, mut visual_cx) = setup_fulgur_with_root(cx);
+        let finished = Arc::new(AtomicBool::new(false));
+        let pending_save = PendingSave::default();
+        let pending_host_key = PendingHostKey::default();
+        let (worker, release_tx, published_rx) = spawn_releasable_worker(&finished, &pending_save);
+        let _decision_rx = post_host_key_prompt(&pending_host_key);
+        let monitor = start_save_monitor(
+            &mut visual_cx,
+            &fulgur,
+            worker,
+            Arc::clone(&finished),
+            pending_save,
+            pending_host_key,
+        );
+
+        run_monitor_poll(&mut visual_cx);
+        assert!(
+            has_open_dialog(&mut visual_cx),
+            "the monitor shows the host-key prompt"
+        );
+
+        // The worker ends with the prompt unanswered, as after a prompt timeout.
+        release_tx
+            .send(())
+            .expect("worker is waiting to be released");
+        published_rx
+            .recv_timeout(WORKER_DEADLINE)
+            .expect("worker published its outcome");
+        run_monitor_poll(&mut visual_cx);
+        assert!(
+            !has_open_dialog(&mut visual_cx),
+            "a finished operation must not leave its prompt open"
+        );
+        assert_eq!(*monitor.delivered.borrow(), Some(Ok(())));
     }
 
     #[gpui_kit::test]
@@ -266,18 +429,19 @@ mod gpui_monitor_tests {
             assert!(Instant::now() < deadline, "the worker thread never ended");
             thread::sleep(Duration::from_millis(1));
         }
-        let delivered = start_save_monitor(
+        let monitor = start_save_monitor(
             &mut visual_cx,
             &fulgur,
             worker,
             Arc::new(AtomicBool::new(false)),
             PendingSave::default(),
+            PendingHostKey::default(),
         );
 
-        visual_cx
-            .background_executor
-            .advance_clock(MONITOR_POLL_INTERVAL);
-        visual_cx.run_until_parked();
-        assert_eq!(*delivered.borrow(), Some(Err(worker_stopped_message())));
+        run_monitor_poll(&mut visual_cx);
+        assert_eq!(
+            *monitor.delivered.borrow(),
+            Some(Err(worker_stopped_message()))
+        );
     }
 }

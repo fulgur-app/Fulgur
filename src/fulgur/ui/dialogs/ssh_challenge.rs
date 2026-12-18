@@ -3,14 +3,17 @@ use std::sync::mpsc::Sender;
 use gpui_kit::component::{
     ActiveTheme, WindowExt,
     button::ButtonVariant,
-    dialog::DialogButtonProps,
+    dialog::{DialogButtonProps, DialogId},
     input::{Input, InputState},
     v_flex,
 };
 use gpui_kit::{AppContext, Context, ParentElement, SharedString, Styled, Window, div, px};
 
 use crate::fulgur::{
-    Fulgur, i18n::ts, sync::ssh::auth::ChallengeAnswer, ui::dialogs::ssh_password::read_secret,
+    Fulgur,
+    i18n::ts,
+    sync::ssh::auth::ChallengeAnswer,
+    ui::dialogs::ssh_password::{read_secret, send_prompt_answer},
 };
 
 /// A keyboard-interactive question sent by the SSH server.
@@ -32,6 +35,9 @@ impl Fulgur {
     /// - `target`: `user@host[:port]` label displayed in the title
     /// - `challenge`: The server's question
     /// - `answer_tx`: Channel receiving the response or the cancellation
+    ///
+    /// ### Returns
+    /// - `DialogId`: The id that closes this dialog once the prompt is no longer awaited
     pub fn show_ssh_challenge_dialog(
         &self,
         window: &mut Window,
@@ -39,7 +45,7 @@ impl Fulgur {
         target: &str,
         challenge: &SshChallenge,
         answer_tx: Sender<ChallengeAnswer>,
-    ) {
+    ) -> DialogId {
         let title = ts!("dialog.ssh.login_title", target = target);
         let instructions: Option<SharedString> = Some(challenge.instructions.trim())
             .filter(|text| !text.is_empty())
@@ -78,15 +84,15 @@ impl Fulgur {
                 )
                 .close_button(false)
                 .child(form)
-                .on_ok(move |_, _, cx| {
+                .on_ok(move |_, window, cx| {
                     let response = read_secret(response_input_ok.read(cx).text());
-                    let _ = answer_ok.send(ChallengeAnswer::Response(response));
+                    send_prompt_answer(&answer_ok, ChallengeAnswer::Response(response), window, cx);
                     true
                 })
                 .on_cancel(move |_, _, _| {
                     let _ = answer_cancel.send(ChallengeAnswer::Cancel);
                     true
                 })
-        });
+        })
     }
 }
