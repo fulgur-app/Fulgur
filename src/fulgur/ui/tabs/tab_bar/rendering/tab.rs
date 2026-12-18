@@ -19,8 +19,8 @@ use gpui_kit::component::{
     v_flex,
 };
 use gpui_kit::{
-    AnyElement, AppContext, Context, DragMoveEvent, InteractiveElement, IntoElement, MouseButton,
-    ParentElement, Role, StatefulInteractiveElement, Styled, div,
+    AccessibleAction, AnyElement, AppContext, Context, DragMoveEvent, InteractiveElement,
+    IntoElement, MouseButton, ParentElement, Role, StatefulInteractiveElement, Styled, div,
 };
 use std::collections::HashMap;
 use std::rc::Rc;
@@ -63,6 +63,7 @@ impl TabBar {
             .is_some_and(crate::fulgur::editor_tab::EditorTab::is_renameable);
         let current_window_id = fulgur.window_id;
         let source_entity = self.fulgur.clone();
+        let tab_bar = cx.weak_entity();
         // A markdown preview tab inherits the color tag of its source editor tab.
         let color_tag = if let Some(editor_tab) = tab.as_editor() {
             editor_tab.color_tag
@@ -102,7 +103,17 @@ impl TabBar {
                         cx.emit(TabBarEvent::Activate(tab_id));
                     }
                 }),
-            );
+            )
+            .on_a11y_action(AccessibleAction::Click, move |_, _window, cx| {
+                if is_active {
+                    return;
+                }
+                if let Err(error) = tab_bar.update(cx, |_, cx| {
+                    cx.emit(TabBarEvent::Activate(tab_id));
+                }) {
+                    log::debug!("Tab bar released before accessibility press: {error}");
+                }
+            });
         if is_active {
             tab_div = tab_div.bg(cx.theme().tab_active).border_b_0();
         } else {

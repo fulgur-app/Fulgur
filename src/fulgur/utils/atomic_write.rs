@@ -1,5 +1,5 @@
-use std::fs::{self, Metadata, OpenOptions};
-use std::io::Write;
+use std::fs::{self, Metadata, OpenOptions, TryLockError};
+use std::io::{ErrorKind, Write};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
@@ -46,25 +46,58 @@ enum FilePermissions {
     OwnerOnly,
 }
 
-/// Write file contents atomically by writing to a sibling temporary file,
-/// syncing it, then renaming it over the destination path.
+/// Why a save writes into the existing file instead of replacing it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum InPlaceReason {
+    /// The directory does not allow creating the temporary file.
+    DirectoryNotWritable,
+    /// The file has other hard links, which a rename would detach from it.
+    HardLinked,
+    /// A rename would give the file the owner or group of the saving user.
+    OwnershipWouldChange,
+}
+
+impl InPlaceReason {
+    /// Describe the reason for the log.
+    ///
+    /// ### Returns
+    /// - `&'static str`: A short human-readable explanation
+    fn describe(self) -> &'static str {
+        match self {
+            Self::DirectoryNotWritable => "its directory does not allow creating a temporary file",
+            Self::HardLinked => "it has other hard links",
+            Self::OwnershipWouldChange => "replacing it would change its owner or group",
+        }
+    }
+}
+
+/// Result of an attempt to replace a file with a temporary sibling.
+enum TempFileWrite {
+    /// The destination was replaced; holds the metadata of the written file.
+    Replaced(Metadata),
+    /// Nothing was replaced because the file must be written in place.
+    NeedsInPlace(InPlaceReason),
+}
+
+/// Write file contents to a path, keeping the existing file's identity.
 ///
 /// ### Arguments
 /// - `path`: the path to the file to write
 /// - `content`: the content to write in the file
 ///
 /// ### Errors
-/// Returns an error if the destination has no parent directory or filename, if
-/// the temporary file cannot be created, written or inspected, or if the rename
-/// over the destination path fails.
+/// - Returns an error if the destination is read-only, has no parent directory or
+///   filename, if the temporary file cannot be created, written or inspected, if
+///   the rename over the destination path fails, or if the in-place write cannot
+///   open, lock, write or sync the file.
 ///
 /// ### Returns
-/// - `Ok(Metadata)`: the metadata of the written file, read from the temporary
-///   file before it replaced the destination, so a write landing on the path
-///   after the rename cannot be mistaken for this one
+/// - `Ok(Metadata)`: the metadata of the written file, read before the rename
+///   (or before the in-place write released its lock), so a write landing on the
+///   path right after this one cannot be mistaken for it
 /// - `Err(anyhow::Error)`: error while writing the file
 pub fn atomic_write_file(path: &Path, contents: &[u8]) -> anyhow::Result<Metadata> {
-    write_atomically(path, contents, FilePermissions::KeepExisting)
+    write_file(path, contents, FilePermissions::KeepExisting)
 }
 
 /// Write a file holding secrets atomically, readable by its owner only.
@@ -74,15 +107,15 @@ pub fn atomic_write_file(path: &Path, contents: &[u8]) -> anyhow::Result<Metadat
 /// - `contents`: the content to write in the file
 ///
 /// ### Errors
-/// - Returns an error if the destination has no parent directory or filename, if
-///   the temporary file cannot be created or written, or if the rename over the
-///   destination path fails.
+/// - Returns an error if the destination is read-only, has no parent directory or
+///   filename, if the temporary file cannot be created or written, or if the
+///   rename over the destination path fails.
 ///
 /// ### Returns
 /// - `Ok(())`: the write is successful
 /// - `Err(anyhow::Error)`: error while writing the file
 pub fn atomic_write_private_file(path: &Path, contents: &[u8]) -> anyhow::Result<()> {
-    write_atomically(path, contents, FilePermissions::OwnerOnly).map(|_| ())
+    write_file(path, contents, FilePermissions::OwnerOnly).map(|_| ())
 }
 
 /// Persist a directory's metadata (such as a rename into it) to disk.
@@ -101,7 +134,52 @@ fn sync_directory(dir: &Path) -> std::io::Result<()> {
     OpenOptions::new().read(true).open(dir)?.sync_all()
 }
 
-/// Shared implementation of the atomic writes.
+/// Tell whether a file has hard links besides the path being written.
+///
+/// ### Arguments
+/// - `metadata`: the metadata of the existing file
+///
+/// ### Returns
+/// - `true`: the file has more than one link (always `false` off Unix, where the
+///   link count is not available on stable Rust)
+/// - `false`: the path is the file's only link
+fn has_other_hard_links(metadata: &Metadata) -> bool {
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::MetadataExt;
+        metadata.nlink() > 1
+    }
+    #[cfg(not(unix))]
+    {
+        let _ = metadata;
+        false
+    }
+}
+
+/// Tell whether replacing a file with a freshly created one would change its
+/// owner or group.
+///
+/// ### Arguments
+/// - `created`: the metadata of the newly created temporary file
+/// - `existing`: the metadata of the file it would replace
+///
+/// ### Returns
+/// - `true`: owner or group differ (always `false` off Unix)
+/// - `false`: the replacement keeps the same owner and group
+fn ownership_differs(created: &Metadata, existing: &Metadata) -> bool {
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::MetadataExt;
+        created.uid() != existing.uid() || created.gid() != existing.gid()
+    }
+    #[cfg(not(unix))]
+    {
+        let _ = (created, existing);
+        false
+    }
+}
+
+/// Shared implementation of the file writes.
 ///
 /// ### Arguments
 /// - `path`: the path to the file to write
@@ -109,19 +187,63 @@ fn sync_directory(dir: &Path) -> std::io::Result<()> {
 /// - `permissions`: the permissions the written file gets
 ///
 /// ### Errors
-/// - Returns an error if the destination has no parent directory or filename, if
-///   the temporary file cannot be created, written or inspected, or if the rename
-///   over the destination path fails.
+/// - Returns an error if the destination is read-only, has no parent directory or
+///   filename, or if the temporary-file write or the in-place write fails.
 ///
 /// ### Returns
-/// - `Ok(Metadata)`: the metadata of the written file, taken before the rename
+/// - `Ok(Metadata)`: the metadata of the written file
 /// - `Err(anyhow::Error)`: error while writing the file
-fn write_atomically(
+fn write_file(
     path: &Path,
     contents: &[u8],
     permissions: FilePermissions,
 ) -> anyhow::Result<Metadata> {
     let target = resolve_target(path);
+    let existing = fs::metadata(&target).ok();
+    if existing
+        .as_ref()
+        .is_some_and(|metadata| metadata.permissions().readonly())
+    {
+        return Err(anyhow::anyhow!("'{}' is read-only", target.display()));
+    }
+    let kept = match permissions {
+        FilePermissions::KeepExisting => existing.as_ref(),
+        FilePermissions::OwnerOnly => None,
+    };
+    if kept.is_some_and(has_other_hard_links) {
+        return write_in_place(&target, contents, InPlaceReason::HardLinked);
+    }
+    match replace_with_temp_file(&target, contents, permissions, kept)? {
+        TempFileWrite::Replaced(written) => Ok(written),
+        TempFileWrite::NeedsInPlace(reason) => write_in_place(&target, contents, reason),
+    }
+}
+
+/// Write a file through a synced sibling temporary file renamed over it.
+///
+/// ### Arguments
+/// - `target`: the resolved destination path
+/// - `contents`: the content to write in the file
+/// - `permissions`: the permissions the written file gets
+/// - `kept`: the metadata of the existing file whose permissions and ownership
+///   the write keeps, or `None` for a new file or an owner-only write
+///
+/// ### Errors
+/// - Returns an error if the destination has no parent directory or filename, if
+///   the temporary file cannot be created, written or inspected, or if the rename
+///   over the destination path fails.
+///
+/// ### Returns
+/// - `Ok(TempFileWrite::Replaced)`: the destination now holds the contents
+/// - `Ok(TempFileWrite::NeedsInPlace)`: nothing was replaced; `kept` must be
+///   written in place instead
+/// - `Err(anyhow::Error)`: error while writing the file
+fn replace_with_temp_file(
+    target: &Path,
+    contents: &[u8],
+    permissions: FilePermissions,
+    kept: Option<&Metadata>,
+) -> anyhow::Result<TempFileWrite> {
     let parent = target.parent().ok_or_else(|| {
         anyhow::anyhow!(
             "Cannot atomically write '{}': destination has no parent directory",
@@ -135,10 +257,7 @@ fn write_atomically(
         )
     })?;
 
-    let existing_permissions = match permissions {
-        FilePermissions::KeepExisting => fs::metadata(&target).ok().map(|meta| meta.permissions()),
-        FilePermissions::OwnerOnly => None,
-    };
+    let existing_permissions = kept.map(Metadata::permissions);
     let nonce = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map_or(0, |duration| duration.as_nanos());
@@ -151,7 +270,7 @@ fn write_atomically(
         counter
     );
     let tmp_path = parent.join(tmp_name);
-    let write_result = (|| -> anyhow::Result<Metadata> {
+    let write_result = (|| -> anyhow::Result<TempFileWrite> {
         let mut open_options = OpenOptions::new();
         open_options.create_new(true).write(true);
 
@@ -164,13 +283,35 @@ fn write_atomically(
                 open_options.mode(0o600);
             }
         }
-        let mut tmp_file = open_options.open(&tmp_path).map_err(|e| {
-            anyhow::anyhow!(
-                "Failed to create temp file '{}' for atomic write: {}",
-                tmp_path.display(),
-                e
-            )
-        })?;
+        let mut tmp_file = match open_options.open(&tmp_path) {
+            Ok(file) => file,
+            Err(e) if e.kind() == ErrorKind::PermissionDenied && kept.is_some() => {
+                return Ok(TempFileWrite::NeedsInPlace(
+                    InPlaceReason::DirectoryNotWritable,
+                ));
+            }
+            Err(e) => {
+                return Err(anyhow::anyhow!(
+                    "Failed to create temp file '{}' for atomic write: {}",
+                    tmp_path.display(),
+                    e
+                ));
+            }
+        };
+        if let Some(existing) = kept {
+            let created = tmp_file.metadata().map_err(|e| {
+                anyhow::anyhow!(
+                    "Failed to read metadata of temp file '{}': {}",
+                    tmp_path.display(),
+                    e
+                )
+            })?;
+            if ownership_differs(&created, existing) {
+                return Ok(TempFileWrite::NeedsInPlace(
+                    InPlaceReason::OwnershipWouldChange,
+                ));
+            }
+        }
 
         tmp_file.write_all(contents).map_err(|e| {
             anyhow::anyhow!("Failed to write temp file '{}': {}", tmp_path.display(), e)
@@ -204,7 +345,7 @@ fn write_atomically(
                 e
             )
         })?;
-        fs::rename(&tmp_path, &target).map_err(|e| {
+        fs::rename(&tmp_path, target).map_err(|e| {
             anyhow::anyhow!(
                 "Failed to replace '{}' with '{}' atomically: {}",
                 target.display(),
@@ -221,12 +362,62 @@ fn write_atomically(
                 e
             );
         }
-        Ok(written)
+        Ok(TempFileWrite::Replaced(written))
     })();
-    if write_result.is_err() {
+    if !matches!(write_result, Ok(TempFileWrite::Replaced(_))) {
         let _ = fs::remove_file(&tmp_path);
     }
     write_result
+}
+
+/// Write contents into an existing file, keeping its inode, links, owner,
+/// group, permissions and extended attributes.
+///
+/// ### Arguments
+/// - `target`: the resolved path of the existing file
+/// - `contents`: the content to write in the file
+/// - `reason`: why the file is not replaced through a temporary file
+///
+/// ### Errors
+/// - Returns an error if the file cannot be opened for writing, is locked by
+///   another process, or cannot be truncated, written, synced or inspected.
+///
+/// ### Returns
+/// - `Ok(Metadata)`: the metadata of the written file, read before the lock is
+///   released
+/// - `Err(anyhow::Error)`: error while writing the file
+fn write_in_place(
+    target: &Path,
+    contents: &[u8],
+    reason: InPlaceReason,
+) -> anyhow::Result<Metadata> {
+    log::info!(
+        "Writing '{}' in place because {}",
+        target.display(),
+        reason.describe()
+    );
+    let mut file = OpenOptions::new()
+        .write(true)
+        .open(target)
+        .map_err(|e| anyhow::anyhow!("Failed to open '{}' for writing: {}", target.display(), e))?;
+    file.try_lock().map_err(|e| match e {
+        TryLockError::WouldBlock => {
+            anyhow::anyhow!("'{}' is locked by another program", target.display())
+        }
+        TryLockError::Error(e) => {
+            anyhow::anyhow!("Failed to lock '{}': {}", target.display(), e)
+        }
+    })?;
+    file.set_len(0)
+        .map_err(|e| anyhow::anyhow!("Failed to truncate '{}': {}", target.display(), e))?;
+    file.write_all(contents)
+        .map_err(|e| anyhow::anyhow!("Failed to write '{}': {}", target.display(), e))?;
+    file.sync_all()
+        .map_err(|e| anyhow::anyhow!("Failed to sync '{}' to disk: {}", target.display(), e))?;
+    // Read through the handle: the synced data settles the timestamps, and a
+    // write landing on the path once the lock is released cannot be adopted.
+    file.metadata()
+        .map_err(|e| anyhow::anyhow!("Failed to read metadata of '{}': {}", target.display(), e))
 }
 
 /// Compute the companion backup path for a file by appending `.bak` to its name.
@@ -497,5 +688,123 @@ mod tests {
     fn atomic_write_errors_with_empty_path() {
         let result = atomic_write_file(Path::new(""), b"content");
         assert!(result.is_err(), "empty destination path should fail");
+    }
+
+    /// Set or clear a file's write protection.
+    ///
+    /// ### Arguments
+    /// - `path`: The file to change
+    /// - `read_only`: `true` to write-protect the file, `false` to make it writable
+    fn set_read_only(path: &Path, read_only: bool) {
+        let mut permissions = fs::metadata(path).expect("file should exist").permissions();
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            permissions.set_mode(if read_only { 0o444 } else { 0o644 });
+        }
+        #[cfg(not(unix))]
+        #[allow(
+            clippy::permissions_set_readonly_false,
+            reason = "only clears the Windows read-only attribute"
+        )]
+        permissions.set_readonly(read_only);
+        fs::set_permissions(path, permissions).expect("failed to change the file permissions");
+    }
+
+    #[test]
+    fn atomic_write_refuses_a_read_only_file() {
+        let temp_dir = TempDir::new().expect("failed to create temp dir");
+        let file_path = temp_dir.path().join("protected.txt");
+        fs::write(&file_path, "original").expect("failed to write initial file");
+        set_read_only(&file_path, true);
+
+        let result = atomic_write_file(&file_path, b"replaced");
+        let contents = fs::read_to_string(&file_path).expect("file should still exist");
+        set_read_only(&file_path, false);
+
+        let error = result.expect_err("a read-only file must not be replaced");
+        assert!(
+            error.to_string().contains("read-only"),
+            "the error must name the cause: {error}"
+        );
+        assert_eq!(contents, "original");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn atomic_write_keeps_hard_links_to_the_file() {
+        use std::os::unix::fs::MetadataExt;
+
+        let temp_dir = TempDir::new().expect("failed to create temp dir");
+        let file_path = temp_dir.path().join("original.txt");
+        let link_path = temp_dir.path().join("link.txt");
+        fs::write(&file_path, "old").expect("failed to write initial file");
+        fs::hard_link(&file_path, &link_path).expect("failed to create hard link");
+        let inode = fs::metadata(&file_path).expect("file should exist").ino();
+
+        let written = atomic_write_file(&file_path, b"new contents").expect("write should succeed");
+
+        let on_disk = fs::metadata(&file_path).expect("file should exist");
+        assert_eq!(on_disk.ino(), inode, "the file must keep its inode");
+        assert_eq!(on_disk.nlink(), 2, "the hard link must survive the save");
+        assert_eq!(
+            fs::read_to_string(&link_path).expect("link should exist"),
+            "new contents"
+        );
+        assert_eq!(written.len(), on_disk.len());
+        assert_eq!(
+            written.modified().expect("mtime should be supported"),
+            on_disk.modified().expect("mtime should be supported")
+        );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn atomic_write_private_file_does_not_write_into_a_hard_link() {
+        use super::atomic_write_private_file;
+
+        let temp_dir = TempDir::new().expect("failed to create temp dir");
+        let secrets_path = temp_dir.path().join("secrets.json");
+        let link_path = temp_dir.path().join("exposed.json");
+        fs::write(&secrets_path, "{}").expect("failed to write initial file");
+        fs::hard_link(&secrets_path, &link_path).expect("failed to create hard link");
+
+        atomic_write_private_file(&secrets_path, b"secret").expect("write should succeed");
+
+        assert_eq!(
+            fs::read_to_string(&link_path).expect("link should exist"),
+            "{}",
+            "secrets must not reach an inode another path shares"
+        );
+        assert_eq!(
+            fs::read_to_string(&secrets_path).expect("file should exist"),
+            "secret"
+        );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn atomic_write_saves_a_writable_file_in_a_non_writable_directory() {
+        use std::os::unix::fs::PermissionsExt;
+
+        let temp_dir = TempDir::new().expect("failed to create temp dir");
+        let locked_dir = temp_dir.path().join("locked");
+        fs::create_dir(&locked_dir).expect("failed to create directory");
+        let file_path = locked_dir.join("shared.txt");
+        fs::write(&file_path, "old").expect("failed to write initial file");
+        fs::set_permissions(&locked_dir, fs::Permissions::from_mode(0o555))
+            .expect("failed to lock the directory");
+
+        let result = atomic_write_file(&file_path, b"new contents");
+        let entries = fs::read_dir(&locked_dir)
+            .expect("directory should be readable")
+            .count();
+        let contents = fs::read_to_string(&file_path).expect("file should exist");
+        fs::set_permissions(&locked_dir, fs::Permissions::from_mode(0o755))
+            .expect("failed to unlock the directory");
+
+        result.expect("a writable file must be saved in place");
+        assert_eq!(contents, "new contents");
+        assert_eq!(entries, 1, "no temporary file may be left behind");
     }
 }
