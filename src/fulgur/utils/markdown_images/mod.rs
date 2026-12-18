@@ -6,6 +6,7 @@ pub use image_source::preview_image_source;
 
 #[cfg(test)]
 mod test_helpers {
+    use crate::fulgur::utils::http::loadable_file_url;
     use gpui_kit::http_client::Url;
     use std::path::PathBuf;
 
@@ -18,8 +19,6 @@ mod test_helpers {
     }
 
     pub(super) fn expected_url(relative: &str) -> String {
-        Url::from_file_path(base().join(relative))
-            .unwrap()
-            .to_string()
+        loadable_file_url(Url::from_file_path(base().join(relative)).unwrap())
     }
 }

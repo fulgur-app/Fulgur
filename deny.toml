@@ -52,13 +52,11 @@ yanked = "warn"
 ignore = [
     # Unmaintained transitive dependencies from GPUI/gpui-component and age
     # These are outside of Fulgur's control
-    "RUSTSEC-2024-0384",  # instant - unmaintained (from gpui-component and gpui-base)
     "RUSTSEC-2024-0436",  # paste - unmaintained (from gpui-component)
     "RUSTSEC-2026-0374",  # basic-toml - unmaintained; no safe upgrade available (from age via i18n-config, compile-time only)
     "RUSTSEC-2026-0192",  # ttf-parser - unmaintained; no safe upgrade available (from gpui via fontdb/cosmic-text/usvg/rustybuzz)
-    "RUSTSEC-2025-0134",  # rustls-pemfile - unmaintained; no safe upgrade available (from gpui-pre's Reqwest transport)
     # zbus 5 split crates - unmaintained since their merge into zbus 6. Linux-only, pulled by
-    # zbus 5 through gpui-pre-linux (accesskit_unix, ashpd, notify-rust, oo7) and gpui-base (ashpd).
+    # zbus 5 through gpui_platform_linux (accesskit_unix, ashpd) and gpui-base (ashpd).
     # Cleared only when those upstreams move to zbus 6.
     "RUSTSEC-2026-0370",  # zvariant - unmaintained, now zbus 6's `wire` module
     "RUSTSEC-2026-0371",  # zbus_names - unmaintained, now zbus 6's `names` module

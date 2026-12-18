@@ -94,12 +94,10 @@ futures = "0.3.34"
 indexmap = "2.14.2"
 
 # GUI
-# The facade owns the compatible GPUI Pre family and forwards Fulgur's required
-# runtime_shaders, font-kit, Wayland, and X11 platform features.
-gpui-kit = { version = "0.13.0", features = ["tree-sitter-languages"] }
-# GPUI Kit re-exports the HTTP abstractions, but Fulgur also constructs the
-# concrete Zed Reqwest transport directly.
-reqwest_client = { package = "gpui-pre-reqwest-client", version = "0.3.16" }
+# The facade pins the official GPUI family and forwards Fulgur's required
+# runtime_shaders, font-kit, Wayland, and X11 platform features. GPUI's HTTP
+# client trait is implemented on Fulgur's own ureq agent (utils/http.rs).
+gpui-kit = { version = "1.0.0", features = ["tree-sitter-languages"] }
 
 # Markdown (same crate and version GPUI Kit parses with; used to locate
 # inline text spans so the preview stopgap only neutralizes soft-break newlines)
@@ -116,7 +114,7 @@ bytes = "1.12.2"
 # Fix RUSTSEC-2026-0098/0099: Name constraint bypass in rustls-webpki
 # Fix RUSTSEC-2026-0382: Distrusted intermediates accepted by rustls-webpki
 rustls-webpki = "0.103.17"
-# Fix RUSTSEC-2026-0381: Distrusted emSign intermediates in webpki-roots (via ureq and gpui-pre-http-client-tls)
+# Fix RUSTSEC-2026-0381: Distrusted emSign intermediates in webpki-roots (via ureq)
 webpki-roots = "1.0.10"
 # Fix RUSTSEC-2026-0186: Unchecked pointer offset in memmap2 (via fontdb -> usvg -> gpui)
 memmap2 = "0.9.11"
