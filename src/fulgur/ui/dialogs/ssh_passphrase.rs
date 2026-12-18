@@ -1,7 +1,6 @@
 use std::path::Path;
 use std::sync::mpsc::Sender;
 
-use crate::fulgur::ui::dialogs::initial_focus::OpenAlertDialogWithFocus;
 use gpui_kit::component::{
     ActiveTheme, WindowExt,
     button::ButtonVariant,
@@ -10,9 +9,7 @@ use gpui_kit::component::{
     notification::NotificationType,
     v_flex,
 };
-use gpui_kit::{
-    AppContext, Context, Focusable, ParentElement, SharedString, Styled, Window, div, px,
-};
+use gpui_kit::{AppContext, Context, ParentElement, SharedString, Styled, Window, div, px};
 
 use crate::fulgur::{
     Fulgur,
@@ -51,9 +48,8 @@ impl Fulgur {
                 .placeholder(ts!("dialog.ssh.passphrase.placeholder"))
                 .masked(true)
         });
-        let initial_focus = passphrase_input.read(cx).focus_handle(cx);
 
-        window.open_alert_dialog_with_focus(initial_focus, cx, move |modal, _window, cx| {
+        window.open_alert_dialog(cx, move |modal, _window, cx| {
             let passphrase_input_ok = passphrase_input.clone();
             let answer_ok = answer_tx.clone();
             let answer_skip = answer_tx.clone();

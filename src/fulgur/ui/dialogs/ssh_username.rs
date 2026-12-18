@@ -1,6 +1,5 @@
 use std::sync::Arc;
 
-use crate::fulgur::ui::dialogs::initial_focus::OpenAlertDialogWithFocus;
 use gpui_kit::component::{
     WindowExt,
     button::ButtonVariant,
@@ -8,7 +7,7 @@ use gpui_kit::component::{
     input::{Input, InputState},
     notification::NotificationType,
 };
-use gpui_kit::{App, AppContext, Context, Focusable, ParentElement, Styled, Window, div, px};
+use gpui_kit::{App, AppContext, Context, ParentElement, Styled, Window, div, px};
 
 use crate::fulgur::{
     Fulgur,
@@ -39,9 +38,8 @@ impl Fulgur {
             InputState::new(window, cx).placeholder(ts!("dialog.ssh.username_placeholder"))
         });
         let on_confirm = Arc::new(on_confirm);
-        let initial_focus = user_input.read(cx).focus_handle(cx);
 
-        window.open_alert_dialog_with_focus(initial_focus, cx, move |modal, _window, _cx| {
+        window.open_alert_dialog(cx, move |modal, _window, _cx| {
             let user_input_ok = user_input.clone();
             let on_confirm_ok = Arc::clone(&on_confirm);
 

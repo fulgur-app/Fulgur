@@ -1,8 +1,17 @@
-//! Headless interaction tests for modal dialog focus trapping and dismissal.
+//! Headless interaction tests for modal dialog initial focus, focus trapping and dismissal.
 
+use std::cell::RefCell;
+use std::path::{Path, PathBuf};
+use std::rc::Rc;
+use std::sync::mpsc;
+
+use crate::fulgur::Fulgur;
+use crate::fulgur::sync::ssh::auth::{ChallengeAnswer, LoginAnswer, PassphraseAnswer};
+use crate::fulgur::ui::dialogs::ssh_challenge::SshChallenge;
 use crate::fulgur::ui::menus::ToggleCommandPalette;
 use crate::test_support::{UiDriver, fold_from_first_line, open_fulgur_with_root};
-use gpui_kit::{Focusable, Modifiers, TestAppContext, point, px};
+use gpui_kit::component::input::SelectAll;
+use gpui_kit::{Context, Focusable, Modifiers, TestAppContext, Window, point, px};
 
 /// Three lines whose starts sit at byte offsets 0, 4 and 8.
 const THREE_LINES: &str = "aaa\nbbb\nccc";
@@ -196,4 +205,178 @@ fn test_jumping_into_a_folded_region_unfolds_it(cx: &mut TestAppContext) {
         SECOND_LINE_START,
         "the caret must land on the requested line, not on the fold boundary"
     );
+}
+
+// ========== initial focus of the input dialogs ==========
+
+/// Open a dialog over the focused editor, then draw its first frame so it moves focus to
+/// its first control.
+///
+/// ### Arguments
+/// - `ui`: The driver of the window, its editor focused
+/// - `open`: Opens the dialog
+fn open_dialog(
+    ui: &mut UiDriver,
+    open: impl FnOnce(&mut Fulgur, &mut Window, &mut Context<Fulgur>),
+) {
+    let fulgur = ui.fulgur.clone();
+    ui.cx
+        .update(|window, cx| fulgur.update(cx, |this, cx| open(this, window, cx)));
+    ui.cx.run_until_parked();
+    ui.cx.update(|window, cx| window.draw(cx).clear(cx));
+    ui.cx.run_until_parked();
+    assert!(ui.has_dialog(), "the dialog must be open");
+}
+
+/// Type into the dialog that just opened and confirm it with Enter.
+///
+/// ### Arguments
+/// - `ui`: The driver of the window showing the dialog
+/// - `text`: The text typed before confirming
+fn type_and_confirm(ui: &mut UiDriver, text: &str) {
+    ui.type_text(text);
+    ui.press("enter");
+    assert!(!ui.has_dialog(), "Enter must confirm the dialog");
+}
+
+#[gpui_kit::test]
+fn test_rename_tab_opens_with_its_input_focused(cx: &mut TestAppContext) {
+    let mut ui = open_focused_three_line_editor(cx);
+    let fulgur = ui.fulgur.clone();
+    let tab_id = ui
+        .cx
+        .update(|_window, cx| fulgur.read(cx).tabs[0].read(cx).id());
+
+    open_dialog(&mut ui, |this, window, cx| {
+        this.show_rename_tab_dialog(tab_id, window, cx);
+    });
+
+    let input_focused = ui.cx.update(|window, cx| {
+        fulgur
+            .read(cx)
+            .rename_tab_input
+            .read(cx)
+            .focus_handle(cx)
+            .is_focused(window)
+    });
+    assert!(
+        input_focused,
+        "the name input must take the focus on opening"
+    );
+}
+
+#[gpui_kit::test]
+fn test_open_from_path_types_into_its_path_input(cx: &mut TestAppContext) {
+    let dir = tempfile::TempDir::new().expect("failed to create temp dir");
+    let file = dir.path().join("typed.txt");
+    std::fs::write(&file, "typed").expect("failed to write temp file");
+    let mut ui = open_focused_three_line_editor(cx);
+
+    open_dialog(&mut ui, |this, window, cx| {
+        this.show_open_from_path_dialog(window, cx);
+    });
+    // The input starts on the home folder; replace it with the typed path.
+    ui.press_action(&SelectAll);
+    type_and_confirm(&mut ui, &file.to_string_lossy());
+
+    let opened = ui
+        .active_file_path()
+        .map(|path| path.canonicalize().expect("opened path must exist"));
+    assert_eq!(
+        opened,
+        Some(file.canonicalize().expect("temp file must exist")),
+        "the path typed on opening must reach the path input, ahead of its parent button"
+    );
+}
+
+#[gpui_kit::test]
+fn test_ssh_username_types_into_its_input(cx: &mut TestAppContext) {
+    let mut ui = open_focused_three_line_editor(cx);
+    let confirmed = Rc::new(RefCell::new(None));
+    let confirmed_by_dialog = Rc::clone(&confirmed);
+
+    open_dialog(&mut ui, move |this, window, cx| {
+        this.show_ssh_username_dialog(window, cx, "example.com", 22, move |user, _, _| {
+            *confirmed_by_dialog.borrow_mut() = Some(user);
+        });
+    });
+    type_and_confirm(&mut ui, "alice");
+
+    assert_eq!(confirmed.borrow().as_deref(), Some("alice"));
+}
+
+#[gpui_kit::test]
+fn test_ssh_login_types_the_password_first(cx: &mut TestAppContext) {
+    let mut ui = open_focused_three_line_editor(cx);
+    let (answer_tx, answer_rx) = mpsc::channel();
+
+    open_dialog(&mut ui, move |this, window, cx| {
+        this.show_ssh_login_dialog(window, cx, "alice@example.com", true, None, answer_tx);
+    });
+    type_and_confirm(&mut ui, "secret");
+
+    match answer_rx.try_recv().expect("the dialog must answer") {
+        LoginAnswer::Password(password) => assert_eq!(password.as_str(), "secret"),
+        _ => panic!("the typed text must reach the password input"),
+    }
+}
+
+#[gpui_kit::test]
+fn test_ssh_key_only_login_types_the_key_file(cx: &mut TestAppContext) {
+    let mut ui = open_focused_three_line_editor(cx);
+    let (answer_tx, answer_rx) = mpsc::channel();
+
+    open_dialog(&mut ui, move |this, window, cx| {
+        this.show_ssh_login_dialog(window, cx, "alice@example.com", false, None, answer_tx);
+    });
+    type_and_confirm(&mut ui, "/keys/id_test");
+
+    match answer_rx.try_recv().expect("the dialog must answer") {
+        LoginAnswer::KeyFile(path) => assert_eq!(path, PathBuf::from("/keys/id_test")),
+        _ => panic!("the typed text must reach the key file input, ahead of Browse"),
+    }
+}
+
+#[gpui_kit::test]
+fn test_ssh_passphrase_types_into_its_input(cx: &mut TestAppContext) {
+    let mut ui = open_focused_three_line_editor(cx);
+    let (answer_tx, answer_rx) = mpsc::channel();
+
+    open_dialog(&mut ui, move |this, window, cx| {
+        this.show_ssh_passphrase_dialog(
+            window,
+            cx,
+            "alice@example.com",
+            Path::new("/keys/id_test"),
+            Some("Wrong passphrase".to_string()),
+            answer_tx,
+        );
+    });
+    type_and_confirm(&mut ui, "unlock");
+
+    match answer_rx.try_recv().expect("the dialog must answer") {
+        PassphraseAnswer::Passphrase(passphrase) => assert_eq!(passphrase.as_str(), "unlock"),
+        _ => panic!("the typed text must reach the passphrase input"),
+    }
+}
+
+#[gpui_kit::test]
+fn test_ssh_challenge_types_into_its_input(cx: &mut TestAppContext) {
+    let mut ui = open_focused_three_line_editor(cx);
+    let (answer_tx, answer_rx) = mpsc::channel();
+    let challenge = SshChallenge {
+        instructions: "Two-factor authentication".to_string(),
+        prompt: "Code:".to_string(),
+        echo: true,
+    };
+
+    open_dialog(&mut ui, move |this, window, cx| {
+        this.show_ssh_challenge_dialog(window, cx, "alice@example.com", &challenge, answer_tx);
+    });
+    type_and_confirm(&mut ui, "123456");
+
+    match answer_rx.try_recv().expect("the dialog must answer") {
+        ChallengeAnswer::Response(response) => assert_eq!(response.as_str(), "123456"),
+        ChallengeAnswer::Cancel => panic!("the typed text must reach the response input"),
+    }
 }

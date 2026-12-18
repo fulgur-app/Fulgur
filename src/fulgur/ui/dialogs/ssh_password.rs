@@ -2,7 +2,6 @@ use std::path::PathBuf;
 use std::sync::mpsc::Sender;
 
 use crate::fulgur::i18n::ts;
-use crate::fulgur::ui::dialogs::initial_focus::OpenAlertDialogWithFocus;
 use gpui_kit::component::{
     ActiveTheme, WindowExt,
     button::{Button, ButtonVariant, ButtonVariants},
@@ -13,8 +12,8 @@ use gpui_kit::component::{
     v_flex,
 };
 use gpui_kit::{
-    App, AppContext, Context, Entity, Focusable, ParentElement, PathPromptOptions, SharedString,
-    Styled, Window, div, px,
+    App, AppContext, Context, Entity, ParentElement, PathPromptOptions, SharedString, Styled,
+    Window, div, px,
 };
 use ropey::Rope;
 use zeroize::Zeroizing;
@@ -117,14 +116,8 @@ impl Fulgur {
         let key_input = cx.new(|cx| {
             InputState::new(window, cx).placeholder(ts!("dialog.ssh.key_file_placeholder"))
         });
-        let initial_input = if password_allowed {
-            &password_input
-        } else {
-            &key_input
-        };
-        let initial_focus = initial_input.read(cx).focus_handle(cx);
 
-        window.open_alert_dialog_with_focus(initial_focus, cx, move |modal, _window, cx| {
+        window.open_alert_dialog(cx, move |modal, _window, cx| {
             let password_input_ok = password_input.clone();
             let key_input_ok = key_input.clone();
             let key_input_browse = key_input.clone();
