@@ -5,6 +5,10 @@ use crate::fulgur::{
     ui::{self, dialogs::about::about},
 };
 use crate::register_action;
+use gpui_kit::base::ElementExt;
+
+/// Element id and debug selector of the container hosting the editor and preview context menu
+pub(crate) const EDITOR_CONTEXT_MENU_SELECTOR: &str = "editor-context-menu";
 use gpui_kit::component::{ActiveTheme, StyledExt, v_flex};
 use gpui_kit::{
     Anchor, App, Context, Empty, ExternalPaths, FocusHandle, Focusable, InteractiveElement,
@@ -256,9 +260,11 @@ impl Fulgur {
                         .anchor(Anchor::TopLeft)
                         .child(
                             div()
+                                .debug_selector(|| EDITOR_CONTEXT_MENU_SELECTOR.into())
                                 .font_family(cx.theme().font_family.clone())
                                 .cursor_default()
-                                .child(menu),
+                                .child(menu)
+                                .keep_text_selection(EDITOR_CONTEXT_MENU_SELECTOR),
                         ),
                 )
                 .with_priority(1),

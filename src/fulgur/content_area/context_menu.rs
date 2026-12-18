@@ -5,6 +5,9 @@ use gpui_kit::{
     MouseButton, MouseDownEvent, ParentElement, Styled, Window, div,
 };
 
+/// Element id and debug selector of the right-clickable markdown preview wrapper
+pub(crate) const MARKDOWN_PREVIEW_CONTEXT_SELECTOR: &str = "markdown-preview-context";
+
 impl Fulgur {
     /// Handle a right-click in the editor area to show a custom context menu.
     ///
@@ -125,11 +128,9 @@ impl Fulgur {
         let position = event.position;
         let preview_focus = self.markdown_preview_focus.clone();
 
-        let selection = gpui_kit::base::TextSelection::selected_text(window, cx)
+        let has_selection = !gpui_kit::base::TextSelection::selected_text(window, cx)
             .trim()
-            .to_string();
-        let has_selection = !selection.is_empty();
-        self.markdown_preview_pending_copy = has_selection.then_some(selection);
+            .is_empty();
 
         let menu = PopupMenu::build(window, cx, move |menu, _window, _cx| {
             menu.action_context(preview_focus)
@@ -195,9 +196,11 @@ impl Fulgur {
         let right_click = cx.listener(|this, event: &MouseDownEvent, window, cx| {
             this.on_preview_right_click(event, window, cx);
         });
-        let copy = cx.listener(|this, _: &gpui_kit::component::input::Copy, _window, cx| {
-            if let Some(text) = this.markdown_preview_pending_copy.take() {
-                cx.write_to_clipboard(gpui_kit::ClipboardItem::new_string(text));
+        let copy = cx.listener(|_, _: &gpui_kit::component::input::Copy, window, cx| {
+            let selection = gpui_kit::base::TextSelection::selected_text(window, cx);
+            let text = selection.trim();
+            if !text.is_empty() {
+                cx.write_to_clipboard(gpui_kit::ClipboardItem::new_string(text.to_string()));
             }
         });
         let select_all = cx.listener(
@@ -209,7 +212,8 @@ impl Fulgur {
         );
 
         div()
-            .id("markdown-preview-context")
+            .id(MARKDOWN_PREVIEW_CONTEXT_SELECTOR)
+            .debug_selector(|| MARKDOWN_PREVIEW_CONTEXT_SELECTOR.into())
             .track_focus(&self.markdown_preview_focus)
             .size_full()
             .capture_any_mouse_down(right_click)
