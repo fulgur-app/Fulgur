@@ -1,13 +1,15 @@
 //! Keep a local path backed by one tab when "Save As" targets a file that is
 //! already open, in this window or another one.
 
+use super::super::notices::notice_file_name;
+use crate::fulgur::i18n::ts;
 use crate::fulgur::{
     Fulgur,
     tab::{Tab, TabId},
     window_manager::WindowManager,
 };
 use gpui_kit::component::{WindowExt, notification::NotificationType};
-use gpui_kit::{App, Context, Entity, SharedString, Window, WindowId};
+use gpui_kit::{App, Context, Entity, Window, WindowId};
 use std::path::{Path, PathBuf};
 
 /// Resolve a "Save As" destination to the canonical form tab paths are stored in,
@@ -119,15 +121,11 @@ impl Fulgur {
             path.display()
         );
         self.cancel_close_after_failed_local_save(tab_id, cx);
-        let file_name = path
-            .file_name()
-            .and_then(|name| name.to_str())
-            .unwrap_or("file");
-        let message = format!(
-            "Cannot save as '{file_name}': it is open with unsaved changes in another tab. \
-             Save or close that tab first."
+        let message = ts!(
+            "notification.file.save_as_over_unsaved",
+            name = notice_file_name(path)
         );
-        window.push_notification((NotificationType::Error, SharedString::from(message)), cx);
+        window.push_notification((NotificationType::Error, message), cx);
     }
 
     /// Close every tab other than `keep` that still backs `path`, in every window,

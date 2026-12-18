@@ -1,10 +1,11 @@
+use crate::fulgur::i18n::{tp, ts};
 use crate::fulgur::{
     Fulgur,
     shared_state::{ExternalOpenFile, SharedAppState},
     window_manager,
 };
 use gpui_kit::component::{WindowExt, notification::NotificationType};
-use gpui_kit::{App, Context, ExternalPaths, SharedString, Window};
+use gpui_kit::{App, Context, ExternalPaths, Window};
 use std::collections::HashSet;
 
 impl Fulgur {
@@ -63,7 +64,7 @@ impl Fulgur {
                 window.push_notification(
                     (
                         NotificationType::Info,
-                        SharedString::from("Dropped items contain no files to open"),
+                        ts!("notification.file.dropped_no_files"),
                     ),
                     cx,
                 );
@@ -82,9 +83,7 @@ impl Fulgur {
             window.push_notification(
                 (
                     NotificationType::Info,
-                    SharedString::from(format!(
-                        "Ignored {skipped_non_files} dropped item(s) that are not files"
-                    )),
+                    tp!("notification.file.dropped_skipped", skipped_non_files),
                 ),
                 cx,
             );

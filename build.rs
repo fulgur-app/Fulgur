@@ -8,6 +8,9 @@ fn main() {
     println!("cargo:rerun-if-changed=assets/icon.ico");
     println!("cargo:rerun-if-changed=assets/file_icon.ico");
     println!("cargo:rerun-if-changed=resources/windows/app.rc");
+    // `rust_i18n::i18n!` embeds `locales/` at compile time without tracking it, so an
+    // edited translation would otherwise keep the stale text until an unrelated rebuild.
+    println!("cargo:rerun-if-changed=locales");
     if let Err(error) = embed_resource::compile("resources/windows/app.rc", embed_resource::NONE)
         .manifest_required()
     {

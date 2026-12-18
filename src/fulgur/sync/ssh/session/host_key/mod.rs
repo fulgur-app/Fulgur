@@ -3,7 +3,8 @@ mod lookup;
 #[cfg(test)]
 mod test_fixtures;
 
-use super::super::error::SshError;
+use super::super::error::{ConnectionProblem, SshError};
+use super::super::url::{EndpointPort, format_ssh_endpoint};
 use super::known_hosts::KnownHostsStore;
 use super::paths::{ensure_ssh_dir, known_hosts_path, set_file_permissions_600};
 use append::{append_known_hosts_entry, known_hosts_entry_host};
@@ -36,10 +37,11 @@ pub(super) fn check_host_key(
 ) -> Result<(), SshError> {
     let kh_path = known_hosts_path()?;
     let known_hosts = libssh2_known_hosts(session, known_hosts_store.files())?;
+    let endpoint = format_ssh_endpoint("", host, port, EndpointPort::Always);
 
     let (key, _) = session
         .host_key()
-        .ok_or_else(|| SshError::ConnectionFailed("Server provided no host key".to_string()))?;
+        .ok_or(SshError::ConnectionFailed(ConnectionProblem::NoHostKey))?;
 
     match resolve_known_host_check_result_with_known_hosts_fallback(
         &known_hosts,
@@ -49,7 +51,7 @@ pub(super) fn check_host_key(
         known_hosts_store.entries(),
     ) {
         ssh2::CheckResult::Match => {
-            log::debug!("Host key of {host}:{port} matches known_hosts");
+            log::debug!("Host key of {endpoint} matches known_hosts");
             Ok(())
         }
         ssh2::CheckResult::Mismatch => Err(SshError::HostKeyMismatch {
@@ -58,18 +60,18 @@ pub(super) fn check_host_key(
         }),
         ssh2::CheckResult::NotFound | ssh2::CheckResult::Failure => {
             let fingerprint = sha256_fingerprint(key);
-            log::debug!("Host key of {host}:{port} is unknown, asking the user to trust it");
+            log::debug!("Host key of {endpoint} is unknown, asking the user to trust it");
             match host_key_cb(&fingerprint, host, port) {
-                HostKeyDecision::Reject => Err(SshError::ConnectionFailed(format!(
-                    "Host key rejected for {host}:{port}"
-                ))),
+                HostKeyDecision::Reject => Err(SshError::ConnectionFailed(
+                    ConnectionProblem::HostKeyRejected { endpoint },
+                )),
                 HostKeyDecision::Accept => {
                     ensure_ssh_dir()?;
                     let known_host = known_hosts_entry_host(host, port);
                     append_known_hosts_entry(&kh_path, &known_host, key)?;
                     set_file_permissions_600(&kh_path);
                     log::info!(
-                        "Trusted the host key of {host}:{port} ({fingerprint}) and added it to known_hosts"
+                        "Trusted the host key of {endpoint} ({fingerprint}) and added it to known_hosts"
                     );
                     Ok(())
                 }
@@ -94,7 +96,7 @@ pub(super) fn check_host_key(
 fn libssh2_known_hosts(session: &Session, files: &[PathBuf]) -> Result<ssh2::KnownHosts, SshError> {
     let mut known_hosts = session
         .known_hosts()
-        .map_err(|e| SshError::ConnectionFailed(e.to_string()))?;
+        .map_err(|e| SshError::ConnectionFailed(ConnectionProblem::Ssh(e.to_string())))?;
     for path in files.iter().filter(|path| path.exists()) {
         if let Err(e) = known_hosts.read_file(path, ssh2::KnownHostFileKind::OpenSSH) {
             log::debug!(

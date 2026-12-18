@@ -3,8 +3,10 @@ mod csv_table;
 mod folding;
 pub mod hex_color_provider;
 mod location;
+mod multi_selection;
 mod navigation;
 mod operations;
+mod title;
 
 #[cfg(all(test, feature = "gpui-test-support"))]
 mod multi_cursor_interaction_tests;
@@ -18,9 +20,14 @@ mod undo_grouping_tests;
 pub use csv_table::CsvTableDelegate;
 pub use folding::{FoldCommand, MAX_FOLD_LEVEL, apply_fold_command};
 pub use location::TabLocation;
+pub use multi_selection::{
+    MAX_SELECTIONS, SelectionCommand, SelectionOutcome, apply_selection_command,
+};
 pub use navigation::{Jump, extract_line_number};
 pub use operations::{replace_editor_range, replace_editor_text, replace_editor_text_undoable};
+pub use title::TabTitle;
 
+use crate::fulgur::i18n::tp;
 use gpui_kit::component::input::{EditorState, Rope, TabSize};
 use gpui_kit::component::table::TableState;
 use gpui_kit::{App, AppContext, Context, Entity, SharedString, Window};
@@ -35,7 +42,6 @@ use crate::fulgur::languages::supported_languages::{SupportedLanguage, language_
 use crate::fulgur::settings::EditorSettings;
 use crate::fulgur::sync::ssh::sftp::RemoteBaseline;
 use crate::fulgur::ui::bars::search_bar::{SearchBarSnapshot, TabSearchBar};
-use crate::fulgur::ui::components_utils::UNTITLED;
 use crate::fulgur::ui::tabs::color_tag::ColorTag;
 use crate::fulgur::ui::tabs::tab::TabId;
 
@@ -64,14 +70,14 @@ pub fn is_large_file(content_len: usize) -> bool {
 /// - `path`: The local file path
 ///
 /// ### Returns
-/// - `SharedString`: The file name, or `UNTITLED` when the path has no
-///   UTF-8 file name
-pub(crate) fn local_file_title(path: &Path) -> SharedString {
+/// - `TabTitle`: The file name, or an unnumbered default title when the path
+///   has no UTF-8 file name
+pub(crate) fn local_file_title(path: &Path) -> TabTitle {
     path.file_name()
         .and_then(|name| name.to_str())
-        .unwrap_or(UNTITLED)
-        .to_string()
-        .into()
+        .map_or(TabTitle::Untitled(None), |name| {
+            TabTitle::named(name.to_string())
+        })
 }
 
 /// How a session snapshot learns that a local tab's file is gone.
@@ -101,7 +107,7 @@ pub(crate) struct ContentRevision {
 /// A single editor tab with its content and file metadata
 pub struct EditorTab {
     pub id: TabId,
-    pub title: SharedString,
+    pub title: TabTitle,
     pub content: Entity<EditorState>,
     pub location: TabLocation,
     pub modified: bool,
@@ -182,7 +188,7 @@ pub type EditorSelections = Vec<(Range<usize>, bool)>;
 
 /// All state required to transfer an editor tab between windows
 pub struct TabTransferData {
-    pub title: SharedString,
+    pub title: TabTitle,
     pub content: String,
     pub location: TabLocation,
     pub modified: bool,
@@ -217,7 +223,7 @@ pub struct TabTransferData {
 /// Parameters for creating an editor tab as a duplicate of another
 pub struct FromDuplicateParams {
     pub id: TabId,
-    pub title: SharedString,
+    pub title: TabTitle,
     pub current_content: String,
     pub encoding: String,
     pub line_ending: LineEnding,
@@ -354,10 +360,10 @@ impl EditorTab {
     /// - `cx`: The application context
     ///
     /// ### Returns
-    /// - `Some(String)`: A warning to surface when the table could not be built
+    /// - `Some(SharedString)`: A warning to surface when the table could not be built
     ///   safely and the tab fell back to text mode
     /// - `None`: When the table was built (or already current)
-    pub fn ensure_csv_table(&mut self, window: &mut Window, cx: &mut App) -> Option<String> {
+    pub fn ensure_csv_table(&mut self, window: &mut Window, cx: &mut App) -> Option<SharedString> {
         if self.large_file {
             log::warn!("csv table requested for a large-file tab, falling back to text mode");
             self.csv_view_mode = CsvViewMode::Text;
@@ -373,8 +379,8 @@ impl EditorTab {
         if outcome.dropped_records > 0 {
             self.csv_view_mode = CsvViewMode::Text;
             self.csv_table = None;
-            return Some(format!(
-                "{} malformed CSV row(s) could not be parsed. Showing raw text to avoid data loss.",
+            return Some(tp!(
+                "notification.csv.malformed_rows",
                 outcome.dropped_records
             ));
         }

@@ -1,4 +1,4 @@
-use crate::fulgur::sync::ssh::error::SshError;
+use crate::fulgur::sync::ssh::error::{ConnectionProblem, SshError};
 
 const LIBSSH2_ERROR_SOCKET_SEND: i32 = -7;
 const LIBSSH2_ERROR_TIMEOUT: i32 = -9;
@@ -63,13 +63,13 @@ pub(super) fn is_transport_error(error: &ssh2::Error) -> bool {
 /// ### Returns
 /// - `SshError::ConnectionFailed`: Error carrying the libssh2 message.
 pub(super) fn auth_request_error(error: &ssh2::Error) -> SshError {
-    SshError::ConnectionFailed(format!("SSH authentication request failed: {error}"))
+    SshError::ConnectionFailed(ConnectionProblem::AuthRequest(error.to_string()))
 }
 
 #[cfg(test)]
 mod tests {
     use super::{auth_request_error, is_authentication_rejection, is_transport_error};
-    use crate::fulgur::sync::ssh::error::SshError;
+    use crate::fulgur::sync::ssh::error::{ConnectionProblem, SshError};
 
     #[test]
     fn is_authentication_rejection_matches_only_auth_failed() {
@@ -101,8 +101,8 @@ mod tests {
     fn auth_request_error_maps_to_connection_failed() {
         let error = ssh2::Error::from_errno(ssh2::ErrorCode::Session(-7));
         match auth_request_error(&error) {
-            SshError::ConnectionFailed(message) => {
-                assert!(message.contains("SSH authentication request failed"));
+            SshError::ConnectionFailed(ConnectionProblem::AuthRequest(message)) => {
+                assert_eq!(message, error.to_string());
             }
             other => panic!("expected ConnectionFailed, got {other:?}"),
         }

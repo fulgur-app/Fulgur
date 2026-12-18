@@ -1,3 +1,4 @@
+use crate::fulgur::i18n::ts;
 use crate::fulgur::shared_state::AppNotification;
 use crate::fulgur::{Fulgur, shared_state::SharedAppState};
 use gpui_kit::component::notification::NotificationType;
@@ -41,7 +42,7 @@ impl Fulgur {
                 log::error!("Failed to save settings: {e}");
                 shared.notify(AppNotification::foreground(
                     NotificationType::Error,
-                    format!("Failed to save settings: {e}"),
+                    ts!("notification.settings.save_failed", error = e),
                 ));
             })
     }

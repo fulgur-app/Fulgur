@@ -3,7 +3,11 @@ use gpui_kit::{Context, ParentElement, SharedString, Styled, Window, div, px};
 
 use crate::fulgur::{
     Fulgur,
-    sync::ssh::session::{HostKeyDecision, HostKeyRequest},
+    i18n::ts,
+    sync::ssh::{
+        session::{HostKeyDecision, HostKeyRequest},
+        url::{EndpointPort, format_ssh_endpoint},
+    },
 };
 
 impl Fulgur {
@@ -19,11 +23,9 @@ impl Fulgur {
         cx: &mut Context<Self>,
         request: HostKeyRequest,
     ) {
-        let host_label: SharedString = if request.port == 22 {
-            format!("Host: {}", request.host).into()
-        } else {
-            format!("Host: {}:{}", request.host, request.port).into()
-        };
+        let endpoint =
+            format_ssh_endpoint("", &request.host, request.port, EndpointPort::UnlessDefault);
+        let host_label = ts!("dialog.ssh.unknown_host.host", endpoint = endpoint);
         let fingerprint_label: SharedString = request.fingerprint.into();
         let tx = request.decision_tx;
 
@@ -32,19 +34,28 @@ impl Fulgur {
             let tx_cancel = tx.clone();
 
             modal
-                .title(div().text_size(px(16.)).child("Unknown SSH host"))
+                .title(
+                    div()
+                        .text_size(px(16.))
+                        .child(ts!("dialog.ssh.unknown_host.title")),
+                )
                 .keyboard(true)
                 .button_props(
                     DialogButtonProps::default()
                         .show_cancel(true)
-                        .cancel_text("Reject")
+                        .cancel_text(ts!("dialog.ssh.unknown_host.reject"))
                         .cancel_variant(ButtonVariant::Danger)
-                        .ok_text("Trust and connect")
+                        .ok_text(ts!("dialog.ssh.unknown_host.trust"))
                         .ok_variant(ButtonVariant::Primary),
                 )
                 .close_button(false)
                 .child(div().text_sm().child(host_label.clone()))
-                .child(div().text_sm().mt_2().child("SHA-256 fingerprint:"))
+                .child(
+                    div()
+                        .text_sm()
+                        .mt_2()
+                        .child(ts!("dialog.ssh.unknown_host.fingerprint")),
+                )
                 .child(
                     div()
                         .text_xs()

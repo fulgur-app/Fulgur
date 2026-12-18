@@ -1,4 +1,4 @@
-use crate::fulgur::{Fulgur, settings::EditorSettings};
+use crate::fulgur::{Fulgur, i18n::ts, settings::EditorSettings};
 use gpui_kit::component::{
     select::{SearchableVec, SelectState},
     setting::SettingPage,
@@ -31,11 +31,13 @@ pub fn create_editor_page(
     font_family_select: Entity<SelectState<SearchableVec<SharedString>>>,
 ) -> SettingPage {
     let default_editor_settings = EditorSettings::new();
-    SettingPage::new("Editor").default_open(true).groups(vec![
-        font_group(entity, font_family_select),
-        indentation_group(entity, &default_editor_settings),
-        display_group(entity, &default_editor_settings),
-        markdown_group(entity, &default_editor_settings),
-        file_monitoring_group(entity, &default_editor_settings),
-    ])
+    SettingPage::new(ts!("settings.editor.title"))
+        .default_open(true)
+        .groups(vec![
+            font_group(entity, font_family_select),
+            indentation_group(entity, &default_editor_settings),
+            display_group(entity, &default_editor_settings),
+            markdown_group(entity, &default_editor_settings),
+            file_monitoring_group(entity, &default_editor_settings),
+        ])
 }

@@ -1,15 +1,16 @@
-use crate::fulgur::Fulgur;
 use crate::fulgur::editor_tab::TabLocation;
 use crate::fulgur::files::file_operations::DiskChangePolicy;
 use crate::fulgur::sync::ssh::{sftp::RemoteConflict, url::RemoteSpec};
 use crate::fulgur::ui::tabs::tab::TabId;
+use crate::fulgur::{Fulgur, i18n::ts};
 use gpui_kit::component::{
     WindowExt,
     button::{Button, ButtonVariant, ButtonVariants},
     h_flex, v_flex,
 };
 use gpui_kit::{
-    App, ClickEvent, Context, InteractiveElement, ParentElement, Styled, Window, div, px,
+    App, ClickEvent, Context, InteractiveElement, ParentElement, SharedString, Styled, Window, div,
+    px,
 };
 use std::path::PathBuf;
 use std::rc::Rc;
@@ -61,13 +62,13 @@ impl ConflictedFile {
     /// The title of the conflict dialog.
     ///
     /// ### Returns
-    /// - `&'static str`: The title
-    fn dialog_title(&self) -> &'static str {
+    /// - `SharedString`: The title, in the active user interface language
+    fn dialog_title(&self) -> SharedString {
         match self {
-            Self::Local(_) => "File Changed on Disk",
+            Self::Local(_) => ts!("dialog.save_conflict.title.local"),
             Self::Remote { conflict, .. } => match conflict {
-                RemoteConflict::Changed => "File Changed on Server",
-                RemoteConflict::UnknownBaseline => "File Exists on Server",
+                RemoteConflict::Changed => ts!("dialog.save_conflict.title.remote_changed"),
+                RemoteConflict::UnknownBaseline => ts!("dialog.save_conflict.title.remote_unknown"),
             },
         }
     }
@@ -75,21 +76,23 @@ impl ConflictedFile {
     /// Explain why the file was not saved.
     ///
     /// ### Returns
-    /// - `String`: The explanation, naming the file
-    fn explanation(&self) -> String {
+    /// - `SharedString`: The explanation, naming the file
+    fn explanation(&self) -> SharedString {
         let file_name = self.file_name();
         match self {
-            Self::Local(_) => format!(
-                "The file \"{file_name}\" was modified by another program since it was last loaded or saved, so it was not saved."
-            ),
+            Self::Local(_) => ts!("dialog.save_conflict.explanation.local", file = file_name),
             Self::Remote { spec, conflict } => {
                 let host = &spec.host;
                 match conflict {
-                    RemoteConflict::Changed => format!(
-                        "The file \"{file_name}\" was modified on {host} since it was last loaded or saved, so it was not saved."
+                    RemoteConflict::Changed => ts!(
+                        "dialog.save_conflict.explanation.remote_changed",
+                        file = file_name,
+                        host = host
                     ),
-                    RemoteConflict::UnknownBaseline => format!(
-                        "Your changes to \"{file_name}\" were recovered from a previous session, and the file may have been modified on {host} since then, so it was not saved."
+                    RemoteConflict::UnknownBaseline => ts!(
+                        "dialog.save_conflict.explanation.remote_unknown",
+                        file = file_name,
+                        host = host
                     ),
                 }
             }
@@ -99,26 +102,22 @@ impl ConflictedFile {
     /// Ask which of the two versions to keep.
     ///
     /// ### Returns
-    /// - `&'static str`: The question
-    fn question(&self) -> &'static str {
+    /// - `SharedString`: The question
+    fn question(&self) -> SharedString {
         match self {
-            Self::Local(_) => {
-                "Overwrite it with your version, or load the version on disk and discard your unsaved changes?"
-            }
-            Self::Remote { .. } => {
-                "Overwrite it with your version, or load the version on the server and discard your unsaved changes?"
-            }
+            Self::Local(_) => ts!("dialog.save_conflict.question.local"),
+            Self::Remote { .. } => ts!("dialog.save_conflict.question.remote"),
         }
     }
 
     /// The label of the button that loads the newer version.
     ///
     /// ### Returns
-    /// - `&'static str`: The label
-    fn load_label(&self) -> &'static str {
+    /// - `SharedString`: The label
+    fn load_label(&self) -> SharedString {
         match self {
-            Self::Local(_) => "Load from file",
-            Self::Remote { .. } => "Load from server",
+            Self::Local(_) => ts!("dialog.file_conflict.load_from_file"),
+            Self::Remote { .. } => ts!("dialog.save_conflict.load_from_server"),
         }
     }
 }
@@ -225,7 +224,7 @@ impl Fulgur {
                 }
             };
             let resolve_on_click =
-                |id: &'static str, label: &'static str, variant, choice: SaveConflictChoice| {
+                |id: &'static str, label: SharedString, variant, choice: SaveConflictChoice| {
                     let entity = entity.clone();
                     let file = Rc::clone(&file);
                     Button::new(id)
@@ -251,7 +250,7 @@ impl Fulgur {
                         .justify_end()
                         .child(resolve_on_click(
                             "save-conflict-cancel",
-                            "Cancel",
+                            ts!("common.cancel"),
                             ButtonVariant::Secondary,
                             SaveConflictChoice::Cancel,
                         ))
@@ -263,7 +262,7 @@ impl Fulgur {
                         ))
                         .child(resolve_on_click(
                             "save-conflict-overwrite",
-                            "Overwrite",
+                            ts!("dialog.save_conflict.overwrite"),
                             ButtonVariant::Primary,
                             SaveConflictChoice::Overwrite,
                         )),

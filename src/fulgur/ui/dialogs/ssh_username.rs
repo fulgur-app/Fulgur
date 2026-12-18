@@ -8,11 +8,13 @@ use gpui_kit::component::{
     input::{Input, InputState},
     notification::NotificationType,
 };
-use gpui_kit::{
-    App, AppContext, Context, Focusable, ParentElement, SharedString, Styled, Window, div, px,
-};
+use gpui_kit::{App, AppContext, Context, Focusable, ParentElement, Styled, Window, div, px};
 
-use crate::fulgur::Fulgur;
+use crate::fulgur::{
+    Fulgur,
+    i18n::ts,
+    sync::ssh::url::{EndpointPort, format_ssh_endpoint},
+};
 
 impl Fulgur {
     /// Show the dialog asking for the SSH username when the remote URL has none.
@@ -21,7 +23,7 @@ impl Fulgur {
     /// - `window`: The window to show the dialog in
     /// - `cx`: The application context
     /// - `host`: Remote hostname displayed in the dialog title
-    /// - `port`: SSH port (appended to the title only when not 22)
+    /// - `port`: SSH port (appended to the title only when not the default one)
     /// - `on_confirm`: Callback invoked with `(username, window, cx)` on submit
     pub fn show_ssh_username_dialog(
         &self,
@@ -31,12 +33,11 @@ impl Fulgur {
         port: u16,
         on_confirm: impl Fn(String, &mut Window, &mut App) + 'static,
     ) {
-        let title: SharedString = if port == 22 {
-            format!("SSH login for {host}").into()
-        } else {
-            format!("SSH login for {host}:{port}").into()
-        };
-        let user_input = cx.new(|cx| InputState::new(window, cx).placeholder("Username"));
+        let endpoint = format_ssh_endpoint("", host, port, EndpointPort::UnlessDefault);
+        let title = ts!("dialog.ssh.login_title", target = endpoint);
+        let user_input = cx.new(|cx| {
+            InputState::new(window, cx).placeholder(ts!("dialog.ssh.username_placeholder"))
+        });
         let on_confirm = Arc::new(on_confirm);
         let initial_focus = user_input.read(cx).focus_handle(cx);
 
@@ -50,9 +51,9 @@ impl Fulgur {
                 .button_props(
                     DialogButtonProps::default()
                         .show_cancel(true)
-                        .cancel_text("Cancel")
+                        .cancel_text(ts!("common.cancel"))
                         .cancel_variant(ButtonVariant::Secondary)
-                        .ok_text("Continue")
+                        .ok_text(ts!("common.continue"))
                         .ok_variant(ButtonVariant::Primary),
                 )
                 .close_button(false)
@@ -63,7 +64,7 @@ impl Fulgur {
                         window.push_notification(
                             (
                                 NotificationType::Error,
-                                SharedString::from("Username is required"),
+                                ts!("notification.ssh.username_required"),
                             ),
                             cx,
                         );

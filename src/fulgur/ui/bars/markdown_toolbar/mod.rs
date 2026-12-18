@@ -10,7 +10,7 @@ use crate::fulgur::{
 };
 
 use gpui_kit::component::{button::Button, input::EditorState};
-use gpui_kit::{App, Context, Entity, Hsla, Styled, WeakEntity, Window};
+use gpui_kit::{App, Context, Entity, Hsla, SharedString, Styled, WeakEntity, Window};
 
 /// Create a markdown bar button
 ///
@@ -24,7 +24,7 @@ use gpui_kit::{App, Context, Entity, Hsla, Styled, WeakEntity, Window};
 /// - `Button`: A markdown bar button
 pub fn markdown_bar_button_factory(
     id: &'static str,
-    tooltip: &'static str,
+    tooltip: impl Into<SharedString>,
     icon: CustomIcon,
     border_color: Hsla,
 ) -> Button {

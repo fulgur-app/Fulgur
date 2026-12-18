@@ -13,9 +13,7 @@ use crate::fulgur::{
     window_manager::WindowManager,
 };
 use gpui_kit::component::input::{InputEvent, Undo};
-use gpui_kit::{
-    App, BorrowAppContext, Context, Entity, SharedString, TestAppContext, Window, point, px,
-};
+use gpui_kit::{App, BorrowAppContext, Context, Entity, TestAppContext, Window, point, px};
 use std::{cell::RefCell, path::PathBuf, rc::Rc, sync::Arc};
 
 use crate::test_support::setup_fulgur;
@@ -1742,7 +1740,7 @@ fn test_handle_tab_drop_reorders_tab_to_target_slot(cx: &mut TestAppContext) {
 
 fn make_transfer_data() -> TabTransferData {
     TabTransferData {
-        title: SharedString::from("sent.rs"),
+        title: crate::fulgur::ui::tabs::editor_tab::TabTitle::named("sent.rs"),
         content: "let x = 42;".to_string(),
         location: crate::fulgur::ui::tabs::editor_tab::TabLocation::Untitled,
         modified: false,

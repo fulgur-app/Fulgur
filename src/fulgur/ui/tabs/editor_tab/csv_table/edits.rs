@@ -1,5 +1,6 @@
 //! Single header/cell editing and the modal edit dialog.
 
+use crate::fulgur::i18n::ts;
 use crate::fulgur::ui::dialogs::initial_focus::OpenAlertDialogWithFocus;
 use gpui_kit::component::{
     button::ButtonVariant,
@@ -105,8 +106,8 @@ impl CsvTableDelegate {
 
         let table = cx.entity();
         let title = match target {
-            EditTarget::Header(_) => "Edit column header",
-            EditTarget::Cell(_, _) => "Edit cell",
+            EditTarget::Header(_) => ts!("dialog.csv_edit.header_title"),
+            EditTarget::Cell(_, _) => ts!("dialog.csv_edit.cell_title"),
         };
 
         let initial_focus = input.read(cx).focus_handle(cx);
@@ -115,14 +116,14 @@ impl CsvTableDelegate {
             let table_for_ok = table.clone();
             let shown_for_ok = shown.clone();
             dialog
-                .title(div().text_size(px(16.)).child(title))
+                .title(div().text_size(px(16.)).child(title.clone()))
                 .keyboard(true)
                 .button_props(
                     DialogButtonProps::default()
                         .show_cancel(true)
-                        .cancel_text("Cancel")
+                        .cancel_text(ts!("common.cancel"))
                         .cancel_variant(ButtonVariant::Secondary)
-                        .ok_text("OK")
+                        .ok_text(ts!("common.ok"))
                         .ok_variant(ButtonVariant::Primary),
                 )
                 .close_button(false)

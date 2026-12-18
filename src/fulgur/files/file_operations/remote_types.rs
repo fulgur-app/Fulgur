@@ -5,7 +5,7 @@ use crate::fulgur::sync::ssh::{
     save_queue::RemoteSavePermit,
     session::HostKeyDecision,
     sftp::{RemoteBaseline, RemoteDirectoryEntry, RemoteFileVersion},
-    url::{RemoteSpec, format_host_for_url},
+    url::RemoteSpec,
 };
 use crate::fulgur::ui::tabs::editor_tab::ContentRevision;
 use crate::fulgur::ui::tabs::tab::TabId;
@@ -23,8 +23,6 @@ use std::{
 /// for the answer: the connection and each SFTP call are bounded by the session timeouts.
 pub const SSH_USER_PROMPT_TIMEOUT_SECS: u64 = 60;
 pub const SSH_USER_PROMPT_TIMEOUT: Duration = Duration::from_secs(SSH_USER_PROMPT_TIMEOUT_SECS);
-pub const SSH_CONNECTION_TIMEOUT_LABEL: &str = "SSH connection timed out";
-pub const SSH_SAVE_TIMEOUT_LABEL: &str = "SSH save timed out";
 
 /// Result of a successfully loaded remote file, delivered by the SSH background thread.
 pub struct RemoteFileResult {
@@ -139,25 +137,6 @@ pub fn wait_for_host_key_decision(
     wait_for_user_answer(decision_rx, timed_out).unwrap_or(HostKeyDecision::Reject)
 }
 
-/// Build a "Verb to user@host:port" label for progress notifications.
-///
-/// ### Arguments
-/// - `prefix`: Verb prefix ending with a space, e.g. `"Connecting to "`.
-/// - `host`: Remote host or IP; IPv6 literals are bracketed so the port stays unambiguous.
-/// - `port`: SSH port.
-/// - `user`: Username; an empty string omits the `user@` prefix.
-///
-/// ### Returns
-/// - `String`: Composed label.
-pub fn format_remote_endpoint_label(prefix: &str, host: &str, port: u16, user: &str) -> String {
-    let host = format_host_for_url(host);
-    if user.is_empty() {
-        format!("{prefix}{host}:{port}")
-    } else {
-        format!("{prefix}{user}@{host}:{port}")
-    }
-}
-
 /// Work run on the UI thread once a local or remote save has succeeded.
 pub type SaveContinuation =
     Rc<dyn Fn(&mut Fulgur, &mut gpui_kit::Window, &mut gpui_kit::Context<Fulgur>)>;
@@ -205,10 +184,7 @@ pub struct RemoteSaveTaskParams {
 
 #[cfg(test)]
 mod tests {
-    use super::{
-        format_remote_endpoint_label, wait_for_host_key_decision, wait_for_user_answer,
-        wait_for_user_answer_within,
-    };
+    use super::{wait_for_host_key_decision, wait_for_user_answer, wait_for_user_answer_within};
     use crate::fulgur::sync::ssh::session::HostKeyDecision;
     use std::{
         sync::{
@@ -278,49 +254,5 @@ mod tests {
             HostKeyDecision::Reject
         ));
         assert!(!timed_out.load(Ordering::Acquire));
-    }
-
-    #[test]
-    fn test_format_remote_endpoint_label_cases() {
-        let cases = [
-            (
-                "Connecting to ",
-                "example.com",
-                22,
-                "alice",
-                "Connecting to alice@example.com:22",
-            ),
-            (
-                "Connecting to ",
-                "example.com",
-                2222,
-                "alice",
-                "Connecting to alice@example.com:2222",
-            ),
-            (
-                "Saving to ",
-                "example.com",
-                22,
-                "",
-                "Saving to example.com:22",
-            ),
-            ("", "10.0.0.1", 22, "bob", "bob@10.0.0.1:22"),
-            (
-                "Connecting to ",
-                "::1",
-                2222,
-                "alice",
-                "Connecting to alice@[::1]:2222",
-            ),
-            ("Connecting to ", "[::1]", 22, "", "Connecting to [::1]:22"),
-        ];
-
-        for (prefix, host, port, user, expected) in cases {
-            assert_eq!(
-                format_remote_endpoint_label(prefix, host, port, user),
-                expected,
-                "prefix={prefix:?} host={host:?} port={port} user={user:?}"
-            );
-        }
     }
 }

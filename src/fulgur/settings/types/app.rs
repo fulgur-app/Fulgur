@@ -47,6 +47,9 @@ pub struct AppSettings {
     /// Whether background events also post to the operating system's notification center.
     #[serde(default = "default_system_notifications")]
     pub system_notifications: bool,
+    /// User interface language code (`"fr"`), `None` to follow the operating system.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ui_language: Option<String>,
 }
 
 /// Default value for `debug_mode` setting
@@ -96,6 +99,7 @@ impl AppSettings {
             persist_unsaved_buffers: default_persist_unsaved_buffers(),
             title_bar_style: TitleBarStyle::default(),
             system_notifications: default_system_notifications(),
+            ui_language: None,
         }
     }
 

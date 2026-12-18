@@ -1,4 +1,5 @@
-use crate::fulgur::sync::ssh::error::SshError;
+use crate::fulgur::sync::ssh::DEFAULT_SSH_PORT;
+use crate::fulgur::sync::ssh::error::{ConnectionProblem, SshError};
 use base64::{Engine, engine::general_purpose::STANDARD as BASE64};
 use std::fs::{File, OpenOptions};
 use std::io::{ErrorKind, Read, Seek, SeekFrom, Write};
@@ -11,9 +12,9 @@ use std::path::Path;
 /// - `port`: SSH port.
 ///
 /// ### Returns
-/// - `String`: Plain host for port 22, or bracketed `[host]:port` for non-default ports.
+/// - `String`: Plain host for the default port, or bracketed `[host]:port` for non-default ports.
 pub(super) fn known_hosts_entry_host(host: &str, port: u16) -> String {
-    if port == 22 {
+    if port == DEFAULT_SSH_PORT {
         host.to_string()
     } else {
         format!("[{host}]:{port}")
@@ -50,9 +51,11 @@ pub(super) fn append_known_hosts_entry(
         .create(true)
         .append(true)
         .open(known_hosts_path)
-        .map_err(|e| SshError::ConnectionFailed(format!("Failed to open known_hosts: {e}")))?;
+        .map_err(|e| {
+            SshError::ConnectionFailed(ConnectionProblem::KnownHostsOpen(e.to_string()))
+        })?;
     file.write_all(format!("{separator}{entry}\n").as_bytes())
-        .map_err(|e| SshError::ConnectionFailed(format!("Failed to write known_hosts: {e}")))
+        .map_err(|e| SshError::ConnectionFailed(ConnectionProblem::KnownHostsWrite(e.to_string())))
 }
 
 /// Build a single OpenSSH `known_hosts` line for a host pattern and a raw host key.
@@ -68,11 +71,9 @@ pub(super) fn append_known_hosts_entry(
 /// - `Ok(String)`: The `<host> <algorithm> <base64-key>` line, without a trailing newline.
 /// - `Err(SshError::ConnectionFailed)`: The key blob is not in SSH wire format.
 fn known_hosts_entry_line(known_host: &str, key: &[u8]) -> Result<String, SshError> {
-    let algorithm = host_key_algorithm_name(key).ok_or_else(|| {
-        SshError::ConnectionFailed(
-            "Server host key is not in a recognizable SSH wire format".to_string(),
-        )
-    })?;
+    let algorithm = host_key_algorithm_name(key).ok_or(SshError::ConnectionFailed(
+        ConnectionProblem::UnrecognizedHostKey,
+    ))?;
     Ok(format!("{known_host} {algorithm} {}", BASE64.encode(key)))
 }
 
@@ -110,14 +111,15 @@ fn known_hosts_ends_mid_line(known_hosts_path: &Path) -> Result<bool, SshError> 
         Ok(file) => file,
         Err(e) if e.kind() == ErrorKind::NotFound => return Ok(false),
         Err(e) => {
-            return Err(SshError::ConnectionFailed(format!(
-                "Failed to open known_hosts: {e}"
-            )));
+            return Err(SshError::ConnectionFailed(
+                ConnectionProblem::KnownHostsOpen(e.to_string()),
+            ));
         }
     };
 
-    let read_error =
-        |e: std::io::Error| SshError::ConnectionFailed(format!("Failed to read known_hosts: {e}"));
+    let read_error = |e: std::io::Error| {
+        SshError::ConnectionFailed(ConnectionProblem::KnownHostsRead(e.to_string()))
+    };
     if file.seek(SeekFrom::End(0)).map_err(read_error)? == 0 {
         return Ok(false);
     }

@@ -7,6 +7,7 @@ mod markdown_preview;
 #[cfg(all(test, feature = "gpui-test-support"))]
 mod markdown_preview_tests;
 
+use crate::fulgur::i18n::ts;
 use crate::fulgur::ui::tabs::markdown_preview_source::MarkdownPreviewSource;
 use crate::fulgur::ui::tabs::settings_tab::SettingsTab;
 use crate::fulgur::ui::tabs::tab::TabId;
@@ -24,7 +25,7 @@ use gpui_kit::component::{
 };
 use gpui_kit::{
     AnyElement, Context, Entity, InteractiveElement, IntoElement, MouseDownEvent, ParentElement,
-    SharedString, Styled, TestSupportExt, Window, div, px,
+    Styled, TestSupportExt, Window, div, px,
 };
 
 impl Fulgur {
@@ -82,7 +83,7 @@ impl Fulgur {
             None
         };
         if let Some(message) = csv_table_warning {
-            window.push_notification((NotificationType::Warning, SharedString::from(message)), cx);
+            window.push_notification((NotificationType::Warning, message), cx);
         }
 
         let tabs_ref = &self.tabs;
@@ -131,7 +132,7 @@ impl Fulgur {
                     }
 
                     let editor_input = Editor::new(&content)
-                        .aria_label("Editor")
+                        .aria_label(ts!("content_area.editor"))
                         .readonly(blocks_user_edits)
                         .bordered(false)
                         .p_0()

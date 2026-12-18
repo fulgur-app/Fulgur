@@ -1,6 +1,8 @@
+use super::super::notices::notice_file_name;
+use crate::fulgur::i18n::ts;
 use crate::fulgur::{Fulgur, sync::ssh::url::parse_remote_url};
 use gpui_kit::component::{WindowExt, notification::NotificationType};
-use gpui_kit::{Context, PathPromptOptions, SharedString, Window};
+use gpui_kit::{Context, PathPromptOptions, Window};
 use std::path::{Path, PathBuf};
 
 impl Fulgur {
@@ -102,7 +104,7 @@ impl Fulgur {
                 window.push_notification(
                     (
                         NotificationType::Info,
-                        SharedString::from("This file is already open and stays editable"),
+                        ts!("notification.file.already_open_editable"),
                     ),
                     cx,
                 );
@@ -115,12 +117,11 @@ impl Fulgur {
         else {
             return false;
         };
-        let file_name = path
-            .file_name()
-            .and_then(|n| n.to_str())
-            .unwrap_or("Unknown file");
-        let message = format!("File '{file_name}' is already open in another window");
-        window.push_notification((NotificationType::Info, SharedString::from(message)), cx);
+        let message = ts!(
+            "notification.file.already_open_elsewhere",
+            name = notice_file_name(path)
+        );
+        window.push_notification((NotificationType::Info, message), cx);
         log::debug!(
             "File {} is already open in window {existing_window_id:?}",
             path.display()
@@ -148,10 +149,10 @@ impl Fulgur {
                     window.push_notification(
                         (
                             NotificationType::Error,
-                            SharedString::from(format!(
-                                "Failed to open remote recent file: {}",
-                                error.user_message()
-                            )),
+                            ts!(
+                                "notification.remote.open_recent_failed",
+                                error = error.user_message()
+                            ),
                         ),
                         cx,
                     );

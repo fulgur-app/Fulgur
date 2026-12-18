@@ -1,3 +1,4 @@
+use crate::fulgur::i18n::{tp, ts};
 use crate::fulgur::settings::ServerProfile;
 use crate::fulgur::shared_state::AppNotification;
 use crate::fulgur::shared_state::SyncState;
@@ -6,7 +7,6 @@ use crate::fulgur::ui::components_utils::format_local_datetime;
 use crate::fulgur::utils::crypto_helper::{self, load_private_key_from_keychain};
 use crate::fulgur::utils::drop_guard::DropGuard;
 use fulgur_common::api::shares::SharedFileResponse;
-use gpui_kit::SharedString;
 use gpui_kit::component::notification::NotificationType;
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
@@ -57,18 +57,33 @@ fn backoff_delay(attempts: u32) -> Duration {
 /// - `origin`: The sender and share date of the received file.
 ///
 /// ### Returns
-/// - `String`: The message, e.g. `New file received: notes.txt from MacBook, shared on 2026-09-23 16:05:42`.
+/// - `String`: The message in the active language, e.g. `New file received: notes.txt from
+///   MacBook, shared on 2026-09-23 16:05:42`.
 fn share_received_message(file_name: &str, origin: &share::ShareOrigin) -> String {
-    let source_name = origin
-        .source_device_name
-        .as_deref()
-        .unwrap_or("an unknown device");
-    match origin.shared_at.and_then(format_local_datetime) {
-        Some(shared_on) => {
-            format!("New file received: {file_name} from {source_name}, shared on {shared_on}")
-        }
-        None => format!("New file received: {file_name} from {source_name}"),
-    }
+    let shared_on = origin.shared_at.and_then(format_local_datetime);
+    let message = match (origin.source_device_name.as_deref(), shared_on) {
+        (Some(source), Some(date)) => ts!(
+            "notification.share.received.from_on",
+            name = file_name,
+            source = source,
+            date = date
+        ),
+        (Some(source), None) => ts!(
+            "notification.share.received.from",
+            name = file_name,
+            source = source
+        ),
+        (None, Some(date)) => ts!(
+            "notification.share.received.unknown_source_on",
+            name = file_name,
+            date = date
+        ),
+        (None, None) => ts!(
+            "notification.share.received.unknown_source",
+            name = file_name
+        ),
+    };
+    message.to_string()
 }
 
 /// Tallies collected during a single decryption pass, used to decide which
@@ -381,40 +396,40 @@ impl DecryptionOutcome {
         let error_notification = if self.key_unavailable {
             Some((
                 "missing-keychain-private-key",
-                SharedString::from(format!(
-                    "{profile_name}: Cannot receive shared files because the encryption key is unavailable in the keychain. Fulgur will retry automatically."
-                )),
+                ts!("notification.share.key_unavailable", name = profile_name),
             ))
         } else if self.key_load_failed {
             Some((
                 "failed-to-load-keychain-private-key",
-                SharedString::from(format!(
-                    "{profile_name}: Cannot receive shared files because the encryption key could not be loaded from the keychain. Fulgur will retry automatically."
-                )),
+                ts!("notification.share.key_load_failed", name = profile_name),
             ))
         } else if self.quarantined_count > 0 {
             Some((
                 "share-decryption-quarantined",
-                SharedString::from(format!(
-                    "{profile_name}: Could not decrypt {} shared file(s) after {MAX_DECRYPT_ATTEMPTS} attempts. They may have been encrypted for a different device and will not be retried.",
-                    self.quarantined_count
-                )),
+                tp!(
+                    "notification.share.quarantined",
+                    self.quarantined_count,
+                    name = profile_name,
+                    attempts = MAX_DECRYPT_ATTEMPTS
+                ),
             ))
         } else if self.rejected_content_count > 0 {
             Some((
                 "share-content-rejected",
-                SharedString::from(format!(
-                    "{profile_name}: Could not open {} shared file(s) because their content is corrupt, not valid text, or larger than this device accepts. They will not be retried.",
-                    self.rejected_content_count
-                )),
+                tp!(
+                    "notification.share.content_rejected",
+                    self.rejected_content_count,
+                    name = profile_name
+                ),
             ))
         } else if self.decrypt_failures > 0 {
             Some((
                 "share-decryption-failed",
-                SharedString::from(format!(
-                    "{profile_name}: Failed to decrypt {} shared file(s). Fulgur will retry automatically.",
-                    self.decrypt_failures
-                )),
+                tp!(
+                    "notification.share.decrypt_failed",
+                    self.decrypt_failures,
+                    name = profile_name
+                ),
             ))
         } else {
             None
