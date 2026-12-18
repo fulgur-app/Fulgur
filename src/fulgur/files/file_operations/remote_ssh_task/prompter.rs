@@ -1,4 +1,4 @@
-use super::super::remote_types::wait_for_user_answer;
+use super::super::remote_types::{PromptWaitFlags, wait_for_user_answer};
 use crate::fulgur::sync::ssh::auth::{
     ChallengeAnswer, CredentialPrompter, CredentialRequest, CredentialRequestKind, LoginAnswer,
     PassphraseAnswer,
@@ -16,6 +16,8 @@ pub(super) struct ChannelPrompter {
     pub(super) port: u16,
     pub(super) user: String,
     pub(super) timed_out: Arc<AtomicBool>,
+    /// Set when the user cancels the operation; a pending prompt then stops waiting.
+    pub(super) cancelled: Arc<AtomicBool>,
 }
 
 impl ChannelPrompter {
@@ -26,7 +28,8 @@ impl ChannelPrompter {
     ///
     /// ### Returns
     /// - `Some(T)`: The user's answer.
-    /// - `None`: The dialog closed without answering, or the prompt timed out.
+    /// - `None`: The dialog closed without answering, the operation was cancelled, or the
+    ///   prompt timed out.
     fn ask<T>(&self, kind: impl FnOnce(Sender<T>) -> CredentialRequestKind) -> Option<T> {
         let (answer_tx, answer_rx) = std::sync::mpsc::channel();
         *self.pending_request.lock() = Some(CredentialRequest {
@@ -35,7 +38,13 @@ impl ChannelPrompter {
             user: self.user.clone(),
             kind: kind(answer_tx),
         });
-        wait_for_user_answer(&answer_rx, &self.timed_out)
+        wait_for_user_answer(
+            &answer_rx,
+            PromptWaitFlags {
+                timed_out: &self.timed_out,
+                cancelled: &self.cancelled,
+            },
+        )
     }
 }
 
@@ -77,7 +86,10 @@ mod tests {
     };
     use parking_lot::Mutex;
     use std::{
-        sync::{Arc, atomic::AtomicBool},
+        sync::{
+            Arc,
+            atomic::{AtomicBool, Ordering},
+        },
         thread,
         time::{Duration, Instant},
     };
@@ -92,15 +104,32 @@ mod tests {
     /// - `(ChannelPrompter, Arc<Mutex<Option<CredentialRequest>>>)`: The prompter and its
     ///   pending request slot, as read by the monitor task
     fn make_prompter() -> (ChannelPrompter, Arc<Mutex<Option<CredentialRequest>>>) {
+        let (prompter, pending_request, _) = make_cancellable_prompter();
+        (prompter, pending_request)
+    }
+
+    /// Build a prompter for `alice@example.com:2222`, its request slot and its cancel flag.
+    ///
+    /// ### Returns
+    /// - `(ChannelPrompter, Arc<Mutex<Option<CredentialRequest>>>, Arc<AtomicBool>)`: The
+    ///   prompter, its pending request slot as read by the monitor task, and the flag the
+    ///   progress notification sets on cancel
+    fn make_cancellable_prompter() -> (
+        ChannelPrompter,
+        Arc<Mutex<Option<CredentialRequest>>>,
+        Arc<AtomicBool>,
+    ) {
         let pending_request = Arc::new(Mutex::new(None));
+        let cancelled = Arc::new(AtomicBool::new(false));
         let prompter = ChannelPrompter {
             pending_request: Arc::clone(&pending_request),
             host: "example.com".to_string(),
             port: 2222,
             user: "alice".to_string(),
             timed_out: Arc::new(AtomicBool::new(false)),
+            cancelled: Arc::clone(&cancelled),
         };
-        (prompter, pending_request)
+        (prompter, pending_request, cancelled)
     }
 
     /// Wait for the worker thread to post a prompt, then take it as the monitor task does.
@@ -160,6 +189,19 @@ mod tests {
 
         // On timeout the monitor task drops the unanswered request, closing its channel.
         drop(take_posted_request(&pending_request));
+
+        let answer = worker.join().expect("worker thread panicked");
+        assert!(matches!(answer, LoginAnswer::Cancel));
+    }
+
+    #[test]
+    fn test_channel_prompter_login_cancels_when_operation_cancelled() {
+        let (mut prompter, pending_request, cancelled) = make_cancellable_prompter();
+        let worker = thread::spawn(move || prompter.login(true, None));
+
+        // The dialog stays open, holding the answer channel, while the user cancels.
+        let _open_dialog_request = take_posted_request(&pending_request);
+        cancelled.store(true, Ordering::Release);
 
         let answer = worker.join().expect("worker thread panicked");
         assert!(matches!(answer, LoginAnswer::Cancel));

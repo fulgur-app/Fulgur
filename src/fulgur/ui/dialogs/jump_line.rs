@@ -1,6 +1,7 @@
-use crate::fulgur::ui::dialogs::initial_focus::OpenAlertDialogWithFocus;
-use gpui_kit::component::{button::ButtonVariant, dialog::DialogButtonProps, input::Input};
-use gpui_kit::{Context, Focusable, ParentElement, Styled, Window, div, px};
+use gpui_kit::component::{
+    WindowExt, button::ButtonVariant, dialog::DialogButtonProps, input::Input,
+};
+use gpui_kit::{Context, ParentElement, Styled, Window, div, px};
 
 use crate::fulgur::{Fulgur, editor_tab, i18n::ts};
 
@@ -18,8 +19,7 @@ impl Fulgur {
         });
         let jump_to_line_input = self.jump_to_line_input.clone();
         let entity = cx.entity().clone();
-        let initial_focus = jump_to_line_input.read(cx).focus_handle(cx);
-        window.open_alert_dialog_with_focus(initial_focus, cx, move |modal, _window, _cx| {
+        window.open_alert_dialog(cx, move |modal, _window, _cx| {
             let jump_to_line_input_clone = jump_to_line_input.clone();
             let entity_for_ok = entity.clone();
             let entity_for_cancel = entity.clone();
