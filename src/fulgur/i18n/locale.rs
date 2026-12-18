@@ -8,10 +8,59 @@ pub struct LocaleInfo {
 }
 
 /// Every language a user can pick, in the order the settings list shows them.
-pub const SUPPORTED_LOCALES: &[LocaleInfo] = &[LocaleInfo {
-    code: "en",
-    native_name: "English",
-}];
+pub const SUPPORTED_LOCALES: &[LocaleInfo] = &[
+    LocaleInfo {
+        code: "en",
+        native_name: "English",
+    },
+    LocaleInfo {
+        code: "de",
+        native_name: "Deutsch",
+    },
+    LocaleInfo {
+        code: "es",
+        native_name: "Español",
+    },
+    LocaleInfo {
+        code: "fr",
+        native_name: "Français",
+    },
+    LocaleInfo {
+        code: "it",
+        native_name: "Italiano",
+    },
+    LocaleInfo {
+        code: "pl",
+        native_name: "Polski",
+    },
+    LocaleInfo {
+        code: "pt-BR",
+        native_name: "Português (Brasil)",
+    },
+    LocaleInfo {
+        code: "ro",
+        native_name: "Română",
+    },
+    LocaleInfo {
+        code: "ja",
+        native_name: "日本語",
+    },
+    LocaleInfo {
+        code: "zh-CN",
+        native_name: "简体中文",
+    },
+];
+
+/// Tags the prefix lookup must not shorten further, with the locale they stand for.
+const TAG_REDIRECTS: &[(&str, Option<&str>)] = &[
+    ("zh-Hant", None),
+    ("zh-TW", None),
+    ("zh-HK", None),
+    ("zh-MO", None),
+    ("zh-Hans", Some("zh-CN")),
+    ("zh", Some("zh-CN")),
+    ("pt", Some("pt-BR")),
+];
 
 /// Locale used when neither the user nor the operating system names a supported one.
 pub const DEFAULT_LOCALE: &str = "en";
@@ -52,15 +101,17 @@ fn normalize_tag(tag: &str) -> Option<String> {
 /// ### Description
 /// Follows RFC 4647 lookup: the whole tag is tried first, then it is shortened one
 /// subtag at a time (`fr-CA` then `fr`), so a regional variant falls back to its
-/// language before the next preferred language is considered. A debug build also
-/// accepts `PSEUDO_LOCALE` as is; a release build shortens it to `en` like any tag.
+/// language before the next preferred language is considered. A step listed in
+/// `TAG_REDIRECTS` ends the lookup with its redirect. A debug build also accepts
+/// `PSEUDO_LOCALE` as is; a release build shortens it to `en` like any tag.
 ///
 /// ### Arguments
 /// - `tag`: A language tag, in any of the forms `normalize_tag` accepts
 ///
 /// ### Returns
 /// - `Some(&'static str)`: The code of the matching supported locale
-/// - `None`: No supported locale matches the tag or any of its prefixes
+/// - `None`: No supported locale matches the tag or any of its prefixes, or a
+///   `TAG_REDIRECTS` entry stops the lookup
 fn match_supported(tag: &str) -> Option<&'static str> {
     let normalized = normalize_tag(tag)?;
     if cfg!(debug_assertions) && normalized.eq_ignore_ascii_case(PSEUDO_LOCALE) {
@@ -73,6 +124,12 @@ fn match_supported(tag: &str) -> Option<&'static str> {
             .find(|info| info.code.eq_ignore_ascii_case(candidate))
         {
             return Some(info.code);
+        }
+        if let Some((_, redirect)) = TAG_REDIRECTS
+            .iter()
+            .find(|(tag, _)| tag.eq_ignore_ascii_case(candidate))
+        {
+            return *redirect;
         }
         candidate = &candidate[..candidate.rfind('-')?];
     }
@@ -242,6 +299,46 @@ mod tests {
     }
 
     #[test]
+    fn french_system_resolves_to_french() {
+        assert_eq!(resolve_locale(&[], &os(&["fr_CA.UTF-8"])), "fr");
+        assert_eq!(resolve_locale(&[], &os(&["ko-KR", "fr-BE", "en-US"])), "fr");
+    }
+
+    #[test]
+    fn simplified_chinese_tags_resolve_to_zh_cn() {
+        for tag in ["zh-Hans-CN", "zh_CN.UTF-8", "zh-SG", "zh", "ZH-hans"] {
+            assert_eq!(match_supported(tag), Some("zh-CN"), "{tag}");
+        }
+    }
+
+    #[test]
+    fn traditional_chinese_tags_skip_to_the_next_language() {
+        for tag in ["zh-Hant-TW", "zh_TW.UTF-8", "zh-HK", "zh-Hant-MO"] {
+            assert_eq!(match_supported(tag), None, "{tag}");
+        }
+        assert_eq!(resolve_locale(&[], &os(&["zh-Hant-TW", "ja-JP"])), "ja");
+    }
+
+    #[test]
+    fn every_portuguese_tag_resolves_to_brazilian_portuguese() {
+        for tag in ["pt-BR", "pt_PT.UTF-8", "pt"] {
+            assert_eq!(match_supported(tag), Some("pt-BR"), "{tag}");
+        }
+    }
+
+    #[test]
+    fn redirects_name_supported_locales() {
+        for (tag, redirect) in TAG_REDIRECTS {
+            if let Some(code) = redirect {
+                assert!(
+                    SUPPORTED_LOCALES.iter().any(|info| info.code == *code),
+                    "{tag} redirects to unsupported {code}"
+                );
+            }
+        }
+    }
+
+    #[test]
     fn regional_tag_falls_back_to_its_language() {
         assert_eq!(match_supported("en-Latn-US"), Some("en"));
         assert_eq!(match_supported("EN-us"), Some("en"));
@@ -257,7 +354,7 @@ mod tests {
 
     #[test]
     fn nothing_supported_gives_the_default() {
-        assert_eq!(resolve_locale(&[], &os(&["C", "ja-JP"])), DEFAULT_LOCALE);
+        assert_eq!(resolve_locale(&[], &os(&["C", "ko-KR"])), DEFAULT_LOCALE);
         assert_eq!(resolve_locale(&[], &[]), DEFAULT_LOCALE);
     }
 

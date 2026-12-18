@@ -1,0 +1,927 @@
+# Spanish translation of `en.yml`, the source of truth for every key.
+#
+# Plural keys hold `one` (exactly 1) and `other`. Quotes use “...”.
+_version: 1
+
+search:
+  no_matches: "Sin resultados"
+  match_position: "%{current} de %{total}"
+  match_count:
+    one: "%{count} resultado"
+    other: "%{count} resultados"
+  search_placeholder: "Buscar"
+  replace_placeholder: "Reemplazar"
+  match_case: "Coincidir mayúsculas y minúsculas"
+  match_whole_word: "Solo palabras completas"
+  previous: "Anterior"
+  next: "Siguiente"
+  replace: "Reemplazar"
+  replace_all: "Reemplazar todo"
+
+settings:
+  tab_title: "Ajustes"
+  editor:
+    title: "Editor"
+    font:
+      title: "Fuente"
+      family:
+        title: "Familia de fuente"
+        description: "Selecciona la familia de fuente del editor."
+      size:
+        title: "Tamaño de fuente"
+        description: "Ajusta el tamaño de fuente del editor (8-24)."
+    indentation:
+      title: "Sangría"
+      tab_size:
+        title: "Tamaño de tabulación"
+        description: "Número de espacios por nivel de sangría. Se aplica a las pestañas nuevas."
+      use_spaces:
+        title: "Usar espacios para tabulaciones"
+        description: "Insertar espacios al pulsar Tab en lugar de un carácter de tabulación. Se aplica a las pestañas nuevas."
+      indent_guides:
+        title: "Mostrar guías de sangría"
+        description: "Mostrar líneas verticales que indican los niveles de sangría."
+      smart_indent:
+        title: "Sangría inteligente"
+        description: "Mantener la sangría actual en una línea nueva y añadir un nivel tras un delimitador de apertura."
+      auto_close_pairs:
+        title: "Cerrar pares automáticamente"
+        description: "Insertar el corchete o la comilla de cierre al escribir, con reglas propias de cada lenguaje."
+    display:
+      title: "Visualización"
+      line_numbers:
+        title: "Mostrar números de línea"
+        description: "Mostrar los números de línea en el margen del editor."
+      soft_wrap:
+        title: "Ajuste de línea"
+        description: "Pasar las líneas largas a la línea siguiente en lugar de desplazarse horizontalmente."
+      whitespaces:
+        title: "Mostrar espacios en blanco"
+        description: "Mostrar los caracteres de espacio en blanco (espacios y tabulaciones) en el editor."
+      highlight_colors:
+        title: "Resaltar colores"
+        description: "Mostrar un fondo de color para los códigos hexadecimales de color (#RGB y #RRGGBB) en el editor."
+      cursor_blink:
+        title: "Cursor parpadeante"
+        description: "Hacer parpadear el cursor de texto. Deja de parpadear y permanece visible tras %{seconds} segundos sin escribir ni moverlo."
+    markdown:
+      title: "Markdown"
+      preview_mode:
+        title: "Modo de vista previa"
+        description: "Cómo se muestra la vista previa de Markdown."
+        dedicated_tab: "Pestaña de vista previa"
+        panel: "Panel de vista previa"
+      show_preview:
+        title: "Mostrar vista previa por defecto"
+        description: "Mostrar la vista previa al abrir archivos Markdown."
+      remote_images:
+        title: "Cargar imágenes remotas"
+        description: "Permitir que las vistas previas carguen imágenes de Internet y de la red local. Esto puede revelar tu dirección IP y cuándo abres un documento."
+      show_toolbar:
+        title: "Mostrar barra de herramientas por defecto"
+        description: "Mostrar la barra de herramientas al abrir archivos Markdown."
+      limit_width:
+        title: "Limitar el ancho de la vista previa"
+        description: "Limitar la vista previa a 800px y centrarla en su panel."
+      frontmatter:
+        title: "Mostrar el frontmatter"
+        description: "Mostrar el frontmatter YAML como una lista de metadatos en lugar de un bloque de código."
+    file_monitoring:
+      title: "Supervisión de archivos"
+      watch_files:
+        title: "Vigilar archivos"
+        description: "Detectar los cambios externos en los archivos."
+  app:
+    title: "Aplicación"
+    general:
+      title: "General"
+      language:
+        title: "Idioma"
+        description: "Idioma de la interfaz. “Sistema” sigue al sistema operativo."
+        system: "Sistema (%{name})"
+      confirm_exit:
+        title: "Confirmar salida"
+        description: "Mostrar un diálogo de confirmación antes de salir de la aplicación."
+      persist_unsaved:
+        title: "Conservar cambios sin guardar"
+        description: "Restaurar las ediciones sin guardar tras un reinicio. Si está desactivado, solo se conservan las rutas de los archivos y se descartan las pestañas sin título."
+      system_notifications:
+        title: "Notificaciones del sistema"
+        description: "Mostrar también los eventos en segundo plano, como la sincronización y los archivos recibidos, en el centro de notificaciones del sistema."
+      debug_mode:
+        title: "Modo de depuración"
+        description: "Activa el modo de depuración, que muestra más información en los registros."
+      tab_color_style:
+        title: "Estilo del color de pestaña"
+        description: "Cómo se muestra la etiqueta de color de una pestaña: texto del título o un punto."
+        text_color: "Título en color"
+        dot: "Punto de color"
+      title_bar_style:
+        title: "Estilo de la barra de título"
+        description: "Mantener una barra de título separada sobre la barra de pestañas, o integrar las pestañas en la barra de título."
+        classic: "Barra de título separada"
+        unified: "Pestañas en la barra de título"
+      portable_mode:
+        title: "Modo portátil"
+        description: "Los ajustes, la sesión y los secretos de sincronización se guardan en esta carpeta. Los secretos de sincronización no están cifrados (%{file}): mantén la unidad a salvo y revoca este dispositivo desde otro si la pierdes."
+    remote:
+      title: "Remoto"
+      history:
+        title: "Historial de URL remotas"
+        description: "Las últimas %{max} URL abiertas desde el diálogo “Abrir archivo remoto”."
+        clear: "Borrar historial"
+    sync:
+      title: "Sincronización"
+      master_switch:
+        title: "Activar el uso compartido"
+        description: "Interruptor general de la sincronización. Si está desactivado, se desactivan todas las conexiones a instancias de Fulgurant."
+      add_instance: "Añadir instancia de Fulgurant"
+      profiles:
+        title: "Instancias de Fulgurant"
+        empty: "No hay ningún servidor configurado. Haz clic en “Añadir instancia de Fulgurant” más abajo para añadir el primero."
+        edit: "Editar"
+        column:
+          name: "Nombre"
+          version: "Versión"
+          url: "URL"
+          status: "Estado"
+          activate: "Activar"
+        warning:
+          update_fulgur: "Este servidor necesita Fulgur v%{required} o posterior (tienes v%{current}). Actualiza Fulgur."
+          update_fulgurant: "Este servidor ejecuta Fulgurant v%{current}, pero Fulgur funciona mejor con v%{required} o posterior. Actualiza Fulgurant."
+          update_legacy_fulgurant: "Este servidor ejecuta una versión antigua de Fulgurant (anterior a 0.7.0). Fulgur funciona mejor con v%{required} o posterior. Actualiza Fulgurant."
+  themes:
+    title: "Temas"
+    user: "Temas del usuario"
+    default: "Temas predeterminados"
+    user_theme: "%{name} de %{author}"
+    default_theme: "%{name} de %{author} (predeterminado)"
+    delete: "Eliminar el tema %{name}"
+
+menu:
+  app:
+    about: "Acerca de Fulgur"
+    check_updates: "Buscar actualizaciones"
+    update_available: "Actualización disponible"
+    settings: "Ajustes"
+    select_theme: "Seleccionar tema"
+    get_themes: "Obtener más temas..."
+    quit: "Salir"
+  file:
+    title: "Archivo"
+    new: "Nuevo"
+    new_window: "Nueva ventana"
+    open: "Abrir..."
+    open_path: "Abrir desde ruta..."
+    open_remote: "Abrir archivo remoto..."
+    recent_files: "Archivos recientes"
+    no_recent_files: "No hay archivos recientes"
+    clear_recent_files: "Borrar archivos recientes"
+    save: "Guardar"
+    save_as: "Guardar como..."
+    print: "Imprimir..."
+    close_file: "Cerrar archivo"
+    close_all_files: "Cerrar todos los archivos"
+    close_window: "Cerrar ventana"
+  edit:
+    title: "Edición"
+    undo: "Deshacer"
+    redo: "Rehacer"
+    cut: "Cortar"
+    copy: "Copiar"
+    paste: "Pegar"
+    add_cursor_above: "Añadir cursor arriba"
+    add_cursor_below: "Añadir cursor abajo"
+    add_next_occurrence: "Añadir siguiente coincidencia"
+    select_all_occurrences: "Seleccionar todas las coincidencias"
+    split_selection_into_lines: "Dividir la selección en líneas"
+    find: "Buscar"
+    find_and_replace: "Buscar y reemplazar"
+  folding:
+    title: "Plegado"
+    toggle: "Alternar plegado"
+    fold_all: "Plegar todo"
+    unfold_all: "Desplegar todo"
+    fold_level: "Plegar nivel %{level}"
+  view:
+    title: "Visualización"
+    command_palette: "Paleta de comandos"
+    color_picker: "Selector de color"
+    view_log: "Ver registro"
+    open_config_folder: "Abrir carpeta de configuración"
+  go:
+    title: "Ir"
+    next_tab: "Pestaña siguiente"
+    previous_tab: "Pestaña anterior"
+    jump_to_line: "Ir a la línea"
+  # Dock menu (macOS) and jump list (Windows)
+  system:
+    new_tab: "Nueva pestaña"
+    new_tab_description: "Abrir una pestaña nueva"
+    new_window_description: "Abrir una ventana nueva"
+    open_tabs: "Pestañas abiertas"
+
+palette:
+  placeholder: "Escribe un comando..."
+  footer:
+    navigate: "Arriba/Abajo para navegar"
+    run: "Intro para ejecutar"
+    close: "Esc para cerrar"
+  group:
+    file: "Archivo"
+    edit: "Edición"
+    search: "Búsqueda"
+    view: "Visualización"
+    tabs: "Pestañas"
+    application: "Aplicación"
+  # `keywords` are comma-separated search synonyms, never displayed.
+  command:
+    new_file:
+      label: "Nuevo archivo"
+      keywords: "crear, vacío, documento, sin título"
+    new_window:
+      label: "Nueva ventana"
+      keywords: "crear, dividir"
+    open_file:
+      label: "Abrir archivo..."
+      keywords: "cargar, explorar, importar"
+    open_from_path:
+      label: "Abrir desde ruta..."
+      keywords: "cargar, ubicación, directorio, carpeta"
+    open_remote_file:
+      label: "Abrir archivo remoto..."
+      keywords: "ssh, sftp, servidor, host"
+    save_file:
+      label: "Guardar"
+      keywords: "escribir, almacenar, conservar"
+    save_file_as:
+      label: "Guardar como..."
+      keywords: "escribir, copia, duplicar, renombrar"
+    print_file:
+      label: "Imprimir..."
+      keywords: "papel, pdf"
+    share_file:
+      label: "Compartir archivo..."
+      keywords: "enviar, sincronizar, dispositivo, cifrar"
+    close_file:
+      label: "Cerrar archivo"
+      keywords: "cerrar pestaña, descartar"
+    close_all_files:
+      label: "Cerrar todos los archivos"
+      keywords: "descartar, todo"
+    close_window:
+      label: "Cerrar ventana"
+      keywords: "descartar, cerrar"
+    clear_recent_files:
+      label: "Borrar archivos recientes"
+      keywords: "historial, olvidar, vaciar"
+    clear_remote_history:
+      label: "Borrar historial de URL remotas"
+      keywords: "ssh, sftp, servidor, olvidar, vaciar"
+    quit:
+      label: "Salir de Fulgur"
+      keywords: "salir, cerrar aplicación"
+    add_cursor_above:
+      label: "Añadir cursor arriba"
+      keywords: "multicursor, varios cursores, columna, arriba"
+    add_cursor_below:
+      label: "Añadir cursor abajo"
+      keywords: "multicursor, varios cursores, columna, abajo"
+    add_next_occurrence:
+      label: "Añadir siguiente coincidencia"
+      keywords: "multicursor, coincidencia, buscar, palabra, duplicar"
+    select_all_occurrences:
+      label: "Seleccionar todas las coincidencias"
+      keywords: "multicursor, coincidencia, buscar, cada, palabra"
+    split_selection_into_lines:
+      label: "Dividir la selección en líneas"
+      keywords: "multicursor, finales de línea, columna, cursores"
+    toggle_fold:
+      label: "Alternar plegado"
+      keywords: "plegado de código, contraer, expandir, bloque"
+    fold_all:
+      label: "Plegar todo"
+      keywords: "plegado de código, contraer, esquema"
+    unfold_all:
+      label: "Desplegar todo"
+      keywords: "plegado de código, expandir, mostrar"
+    fold_at_level:
+      label: "Plegar nivel %{level}"
+      keywords: "plegado de código, contraer, profundidad, anidamiento"
+    convert_line_endings_to_lf:
+      label: "Convertir finales de línea a LF"
+      keywords: "eol, salto de línea, unix, linux, macos"
+    convert_line_endings_to_crlf:
+      label: "Convertir finales de línea a CRLF"
+      keywords: "eol, salto de línea, windows, retorno de carro"
+    find_in_file:
+      label: "Buscar en el archivo"
+      keywords: "búsqueda, localizar, grep"
+    find_and_replace:
+      label: "Buscar y reemplazar"
+      keywords: "búsqueda, sustituir, cambiar"
+    jump_to_line:
+      label: "Ir a la línea..."
+      keywords: "goto, ir a, número de línea"
+    select_language:
+      label: "Seleccionar lenguaje..."
+      keywords: "sintaxis, resaltado, gramática, modo"
+    toggle_markdown_preview:
+      label: "Alternar vista previa de Markdown"
+      keywords: "md, renderizar, html"
+    toggle_markdown_toolbar:
+      label: "Alternar barra de herramientas de Markdown"
+      keywords: "md, formato, negrita, cursiva"
+    toggle_csv_view:
+      label: "Alternar vista de tabla CSV"
+      keywords: "hoja de cálculo, tabla, columnas, cuadrícula"
+    toggle_log_view:
+      label: "Alternar vista de registro"
+      keywords: "tail, seguir, traza"
+    toggle_color_picker:
+      label: "Alternar selector de color"
+      keywords: "color, hex, rgb, muestra"
+    view_log:
+      label: "Ver registro"
+      keywords: "registros, logs, depuración, diagnóstico, solución de problemas"
+    open_config_folder:
+      label: "Abrir carpeta de configuración"
+      keywords: "ajustes, datos, estado, directorio, mostrar, finder, explorer"
+    select_theme:
+      label: "Seleccionar tema..."
+      keywords: "esquema de colores, apariencia, oscuro, claro"
+    get_more_themes:
+      label: "Obtener más temas..."
+      keywords: "descargar, repositorio, instalar"
+    next_tab:
+      label: "Pestaña siguiente"
+      keywords: "adelante, derecha, recorrer"
+    previous_tab:
+      label: "Pestaña anterior"
+      keywords: "atrás, izquierda, recorrer"
+    rename_active_tab:
+      label: "Renombrar pestaña..."
+      keywords: "título, etiqueta"
+    duplicate_active_tab:
+      label: "Duplicar pestaña"
+      keywords: "clonar, copiar"
+    copy_active_tab_path:
+      label: "Copiar ruta del archivo"
+      keywords: "portapapeles, ubicación, nombre de archivo"
+    show_active_tab_in_file_manager:
+      label: "Mostrar en el gestor de archivos"
+      keywords: "mostrar, finder, explorer, carpeta"
+    close_tabs_to_left:
+      label: "Cerrar pestañas a la izquierda"
+      keywords: "antes, descartar"
+    close_tabs_to_right:
+      label: "Cerrar pestañas a la derecha"
+      keywords: "después, descartar"
+    close_other_tabs:
+      label: "Cerrar las demás pestañas"
+      keywords: "descartar, conservar solo"
+    open_settings:
+      label: "Abrir ajustes"
+      keywords: "preferencias, opciones, configuración"
+    check_for_updates:
+      label: "Buscar actualizaciones"
+      keywords: "actualizar, versión, lanzamiento"
+    about:
+      label: "Acerca de Fulgur"
+      keywords: "versión, créditos, licencia"
+
+# Button labels shared by several dialogs and sheets
+common:
+  cancel: "Cancelar"
+  ok: "Aceptar"
+  open: "Abrir"
+  delete: "Eliminar"
+  save: "Guardar"
+  continue: "Continuar"
+  close: "Cerrar"
+
+dialog:
+  about:
+    version: "Versión %{version}"
+  external_link:
+    title: "¿Abrir enlace externo?"
+    body: "Este enlace no es una dirección web y se pasará a otra aplicación de tu sistema. Ábrelo solo si confías en el documento."
+  delete_theme:
+    title: "Eliminar tema"
+    question: "¿Eliminar el tema “%{name}”?"
+    warning: "Su archivo se eliminará de forma permanente. Esta acción no se puede deshacer."
+  replace_theme:
+    title: "Reemplazar tema"
+    confirm: "Reemplazar"
+    exists: "Ya existe un archivo de tema llamado “%{file}”."
+    warning: "Al reemplazarlo se descarta su contenido actual, incluidas tus modificaciones."
+  jump_to_line:
+    title: "Ir a la línea..."
+    placeholder: "Línea o línea:carácter"
+    confirm: "Ir"
+  rename_tab:
+    title: "Renombrar pestaña..."
+    placeholder: "Nombre de la pestaña"
+    confirm: "Renombrar"
+  unsaved_changes:
+    title: "Cambios sin guardar"
+    body: "¿Seguro que quieres cerrar esta pestaña? Se perderán los cambios."
+  quit:
+    title: "Salir de Fulgur"
+    body: "¿Seguro que quieres salir de Fulgur?"
+  large_file_close:
+    title: "Archivo grande sin guardar"
+    too_large: "“%{file}” es demasiado grande para conservarlo en memoria cuando Fulgur se cierre."
+    warning: "Sus cambios sin guardar se perderán si no lo guardas ahora en el disco."
+    discard: "Descartar"
+  file_conflict:
+    title: "Archivo modificado externamente"
+    modified: "El archivo “%{file}” se ha modificado externamente."
+    question: "Tienes cambios sin guardar en este archivo. ¿Quieres cargar los cambios del archivo?"
+    load_from_file: "Cargar desde el archivo"
+    keep_local: "Conservar los cambios locales"
+  file_already_open:
+    title: "Archivo ya abierto"
+    body: "El archivo “%{file}” ya está abierto con cambios locales sin guardar."
+    question: "Elige qué versión conservar."
+    reload: "Recargar desde el disco"
+  save_conflict:
+    title:
+      local: "Archivo cambiado en el disco"
+      remote_changed: "Archivo cambiado en el servidor"
+      remote_unknown: "El archivo existe en el servidor"
+    explanation:
+      local: "Otro programa modificó el archivo “%{file}” desde la última vez que se cargó o guardó, así que no se ha guardado."
+      remote_changed: "El archivo “%{file}” se modificó en %{host} desde la última vez que se cargó o guardó, así que no se ha guardado."
+      remote_unknown: "Tus cambios en “%{file}” se recuperaron de una sesión anterior y el archivo puede haberse modificado en %{host} desde entonces, así que no se ha guardado."
+    question:
+      local: "¿Sobrescribirlo con tu versión, o cargar la versión del disco y descartar tus cambios sin guardar?"
+      remote: "¿Sobrescribirlo con tu versión, o cargar la versión del servidor y descartar tus cambios sin guardar?"
+    load_from_server: "Cargar desde el servidor"
+    overwrite: "Sobrescribir"
+  lossy_save:
+    title:
+      unrepresentable: "No se puede guardar con esta codificación"
+      lossy_decode: "¿Guardar los caracteres reemplazados?"
+    explanation:
+      unrepresentable: "Este archivo contiene caracteres que no se pueden representar en %{encoding}."
+      lossy_decode: "Algunos bytes de este archivo no se pudieron decodificar y se reemplazaron por � al abrirlo."
+    question:
+      unrepresentable: "¿Guardarlo en UTF-8? Esto cambia la codificación del archivo."
+      lossy_decode: "¿Guardarlo en UTF-8 de todos modos? El archivo guardado conserva los caracteres de reemplazo, no los bytes originales."
+    confirm: "Guardar en UTF-8"
+  open_path:
+    title: "Abrir archivo desde ruta..."
+    placeholder: "Introduce una ruta de archivo..."
+  open_remote:
+    title: "Abrir archivo remoto..."
+    placeholder: "ssh://usuario@host/ruta/al/archivo"
+    history: "URL remotas recientes"
+    forget: "Quitar del historial"
+  remote_browser:
+    title: "Explorar archivos remotos..."
+    placeholder: "Introduce una ruta remota..."
+  file_browser:
+    parent_folder: "Carpeta superior"
+  ssh:
+    login_title: "Inicio de sesión SSH para %{target}"
+    username_placeholder: "Usuario"
+    password_placeholder: "Contraseña"
+    key_file_placeholder: "Archivo de clave privada (opcional)"
+    key_preferred_hint: "Si se indica un archivo de clave, se usa en lugar de la contraseña."
+    key_only_hint: "Este servidor solo acepta autenticación por clave."
+    browse_key: "Explorar..."
+    select_key: "Seleccionar clave privada"
+    connect: "Conectar"
+    submit: "Enviar"
+    passphrase:
+      title: "Desbloquear clave SSH"
+      prompt: "Introduce la frase de contraseña de %{key} para iniciar sesión como %{target}."
+      placeholder: "Frase de contraseña"
+      skip: "Omitir clave"
+      unlock: "Desbloquear"
+    unknown_host:
+      title: "Host SSH desconocido"
+      host: "Host: %{endpoint}"
+      fingerprint: "Huella SHA-256:"
+      reject: "Rechazar"
+      trust: "Confiar y conectar"
+  csv_edit:
+    header_title: "Editar encabezado de columna"
+    cell_title: "Editar celda"
+
+sheet:
+  select_language:
+    title: "Seleccionar lenguaje"
+  select_theme:
+    title: "Seleccionar tema"
+    dark: "Temas oscuros"
+    light: "Temas claros"
+    add: "Añadir tema nuevo..."
+    file_prompt: "Seleccionar tema"
+  share:
+    title: "Compartir con..."
+    confirm: "Compartir"
+    loading: "Cargando dispositivos..."
+    unreachable: "No se pudo conectar con este perfil: %{error}"
+    no_devices: "No hay dispositivos disponibles."
+    no_url: "(sin URL)"
+    expires: "Caduca: %{date}"
+    trust_key: "Confiar en la clave nueva"
+    key:
+      upgraded: "Clave actualizada a poscuántica: de confianza %{trusted}, el servidor ahora indica %{reported}. Compárala con la huella que muestra ese dispositivo antes de confiar en ella."
+      changed: "Clave cambiada: de confianza %{trusted}, el servidor ahora indica %{reported}. Compárala con la huella que muestra ese dispositivo antes de confiar en ella."
+      fingerprint: "Huella de la clave: %{fingerprint}"
+      missing: "No hay clave pública para este dispositivo"
+  edit_profile:
+    add_title: "Añadir instancia de Fulgurant"
+    edit_title: "Editar instancia de Fulgurant"
+    test_connection: "Probar conexión"
+    field:
+      name: "Nombre"
+      activate: "Activar este servidor"
+      server_url: "URL del servidor"
+      email: "Correo electrónico"
+      device_key: "Clave del dispositivo"
+      remove_key: "Eliminar la clave guardada"
+      fingerprint: "Huella de la clave de cifrado"
+      deduplication: "Deduplicación"
+    placeholder:
+      name: "Nombre del servidor"
+      server_url: "https://example.com"
+      email: "tu@example.com"
+      device_key: "Clave del dispositivo"
+      keep_key: "Déjalo vacío para conservar la clave guardada"
+    device_key_hint: "La clave del dispositivo se guarda en el llavero del sistema. Escribe una clave nueva para reemplazarla."
+    fingerprint_hint: "Los demás dispositivos muestran esta huella para este dispositivo al compartir. Si la suya es distinta, no confíes en la clave nueva."
+    insecure_http:
+      title: "Conexión HTTP no segura"
+      warning: "La URL del servidor “%{url}” usa HTTP y puede exponer las credenciales durante la transmisión."
+      test_question: "¿Seguro que quieres probar la conexión con este servidor?"
+      save_question: "¿Seguro que quieres seguir guardando este servidor?"
+    delete:
+      title: "Eliminar servidor"
+      named: "¿Eliminar “%{name}”?"
+      unnamed: "¿Eliminar este servidor?"
+      warning: "Esta acción no se puede deshacer."
+
+title_bar:
+  menu: "Menú"
+  minimize: "Minimizar"
+  maximize: "Maximizar"
+  restore: "Restaurar"
+  close_window: "Cerrar ventana"
+
+tab:
+  untitled: "Sin título"
+  untitled_numbered: "Sin título %{number}"
+  preview: "Vista previa"
+  preview_of: "Vista previa - %{title}"
+
+tab_bar:
+  new_tab: "Nueva pestaña"
+  open_file: "Abrir archivo (+Mayús - Abrir ruta)"
+  save_file: "Guardar archivo (+Mayús - Guardar como)"
+  close_named: "Cerrar %{title}"
+  remote_badge: "R"
+  tooltip:
+    size: "Tamaño: %{size}"
+    shared_by: "Compartido por: %{device}"
+    shared_on: "Compartido el: %{date}"
+    last_modified: "Última modificación: %{date}"
+    unknown_device: "Dispositivo desconocido"
+  menu:
+    copy_path: "Copiar ruta"
+    duplicate: "Duplicar pestaña"
+    rename: "Renombrar pestaña..."
+    send_to: "Enviar a..."
+    send_to_window: "Ventana %{name}"
+    color_tag: "Etiqueta de color"
+    no_color: "Ninguna"
+    close: "Cerrar pestaña"
+    close_left: "Cerrar pestañas a la izquierda"
+    close_right: "Cerrar pestañas a la derecha"
+    close_all: "Cerrar todas las pestañas"
+    close_others: "Cerrar las demás pestañas"
+
+# Shared by the tab and editor context menus
+context_menu:
+  reveal_in_finder: "Mostrar en Finder"
+  reveal_in_explorer: "Mostrar en el Explorador"
+  reveal_in_file_manager: "Mostrar en el gestor de archivos"
+  select_all: "Seleccionar todo"
+
+color_tag:
+  red: "Rojo"
+  red_light: "Rojo claro"
+  green: "Verde"
+  green_light: "Verde claro"
+  blue: "Azul"
+  blue_light: "Azul claro"
+  yellow: "Amarillo"
+  yellow_light: "Amarillo claro"
+  magenta: "Magenta"
+  magenta_light: "Magenta claro"
+  cyan: "Cian"
+  cyan_light: "Cian claro"
+  accent: "Acento"
+  primary: "Principal"
+
+status_bar:
+  position: "Lín. %{line}, col. %{column}"
+  position_cursors:
+    one: "Lín. %{line}, col. %{column} (%{count} cursor)"
+    other: "Lín. %{line}, col. %{column} (%{count} cursores)"
+  position_selections:
+    one: "Lín. %{line}, col. %{column} (%{count} selección)"
+    other: "Lín. %{line}, col. %{column} (%{count} selecciones)"
+  not_loaded: "Sin cargar"
+  read_only: "Solo lectura"
+  select_language: "Seleccionar lenguaje"
+  preview: "Vista previa"
+  toolbar: "Barra de herramientas"
+  table: "Tabla"
+  log: "Registro"
+  follow: "Seguir"
+  color: "Color"
+  convert_line_endings: "Convertir finales de línea a %{style}"
+  sync:
+    connected: "Sincronización conectada, abrir uso compartido"
+    connecting: "Sincronización conectando, abrir uso compartido"
+    disconnected: "Sincronización desconectada, abrir uso compartido"
+    profile_row: "%{name}:"
+
+markdown_toolbar:
+  bold: "Negrita"
+  italic: "Cursiva"
+  strikethrough: "Tachado"
+  link: "Enlace"
+  heading: "Encabezado %{level}"
+  list: "Lista"
+  numbered_list: "Lista numerada"
+  task_list: "Lista de tareas"
+  quote: "Cita"
+  separator: "Separador"
+  code: "Código"
+  code_block: "Bloque de código"
+  image_or_file: "Imagen o archivo"
+  table: "Tabla"
+
+csv_toolbar:
+  add_row_above: "Añadir fila arriba"
+  add_row_below: "Añadir fila abajo"
+  delete_row: "Eliminar fila"
+  add_column_before: "Añadir columna antes"
+  add_column_after: "Añadir columna después"
+  delete_column: "Eliminar columna"
+
+color_picker:
+  toggle_highlighting: "Alternar resaltado de colores"
+
+notification:
+  config_folder_failed: "No se pudo abrir la carpeta de configuración."
+  multi_selection_capped: "Se seleccionaron las primeras %{max} de %{total} coincidencias"
+  save_named_failed: "No se pudo guardar “%{name}”: %{error}"
+  file:
+    fallback_name: "archivo"
+    already_open_editable: "Este archivo ya está abierto y sigue siendo editable"
+    already_open_elsewhere: "El archivo “%{name}” ya está abierto en otra ventana"
+    large: "Abriendo el archivo grande “%{name}”, esto puede tardar un momento..."
+    binary:
+      open: "No se puede abrir “%{name}”: parece un archivo binario"
+      reload: "No se puede recargar “%{name}”: parece un archivo binario"
+      restore: "No se puede restaurar “%{name}”: parece un archivo binario"
+    read_failed:
+      open: "No se puede abrir “%{name}”: %{error}"
+      reload: "No se puede recargar “%{name}”: %{error}"
+      restore: "No se puede restaurar “%{name}”: %{error}"
+    dropped_no_files: "Los elementos soltados no contienen archivos que abrir"
+    dropped_skipped:
+      one: "Se ignoró %{count} elemento soltado que no es un archivo"
+      other: "Se ignoraron %{count} elementos soltados que no son archivos"
+    updated_externally: "El archivo %{name} se ha actualizado externamente"
+    deleted_externally: "El archivo “%{name}” se ha eliminado externamente"
+    renamed: "Archivo renombrado: %{from} → %{to}"
+    read_only_save: "Este archivo es de solo lectura. Usa Guardar como para escribir una copia."
+    save_as_over_unsaved: "No se puede guardar como “%{name}”: está abierto con cambios sin guardar en otra pestaña. Guarda o cierra esa pestaña primero."
+    print_prepare_failed: "No se pudo preparar la impresión: %{error}"
+    print_dialog_failed: "No se pudo abrir el diálogo de impresión: %{error}"
+  remote:
+    connecting: "Conectando con %{endpoint}"
+    saving: "Guardando en %{endpoint}"
+    connection_timed_out: "Se agotó el tiempo de la conexión SSH (%{seconds} s)"
+    save_timed_out: "Se agotó el tiempo del guardado SSH (%{seconds} s)"
+    worker_stopped: "El proceso SSH se detuvo inesperadamente"
+    open_recent_failed: "No se pudo abrir el archivo remoto reciente: %{error}"
+    not_loaded_yet: "Este archivo aún no se ha cargado, así que no se ha guardado. Cargándolo ahora."
+    no_longer_a_file: "La ruta de la pestaña remota restaurada ya no es un archivo"
+    reload_skipped: "Se omitió la recarga remota porque la pestaña cambió durante la carga; se conservaron las ediciones locales"
+    missing_path: "No se encontró la ruta remota “%{path}”. Se muestra el directorio existente más cercano, “%{directory}”."
+    save_failed: "No se pudo guardar: %{error}"
+  close_save_failed:
+    quit: "No se pudo guardar el estado de la aplicación: %{error}. Vuelve a salir para forzar la salida."
+    window: "No se pudo guardar el estado de la aplicación: %{error}. Vuelve a cerrar para forzar el cierre."
+  markdown_link:
+    network_share: "Los enlaces a recursos compartidos de red no se abren desde la vista previa: %{path}"
+    missing_file: "No se puede abrir “%{path}”: el archivo no existe"
+  csv:
+    malformed_rows:
+      one: "No se pudo analizar %{count} fila CSV mal formada. Se muestra el texto sin procesar para evitar la pérdida de datos."
+      other: "No se pudieron analizar %{count} filas CSV mal formadas. Se muestra el texto sin procesar para evitar la pérdida de datos."
+  log_view:
+    log_file_missing: "No se encontró el archivo de registro de la aplicación."
+    unsupported_encoding: "La vista de registro no está disponible para archivos %{encoding}."
+    unsaved_changes: "Guarda o descarta tus cambios antes de pasar a la vista de registro."
+  update:
+    none_found: "No hay actualizaciones"
+    check_failed: "No se pudieron buscar actualizaciones: %{error}"
+    available: "Hay una nueva versión de Fulgur disponible: %{version}"
+    download: "Descargar"
+  open_path:
+    empty: "Introduce una ruta de archivo"
+    missing: "La ruta no existe: %{path}"
+    not_a_file: "La ruta no es un archivo: %{path}"
+  ssh:
+    username_required: "El nombre de usuario es obligatorio"
+    passphrase_required: "La frase de contraseña es obligatoria"
+    password_or_key_required: "Introduce una contraseña o elige un archivo de clave"
+    key_required: "Elige un archivo de clave"
+  remote_browser:
+    missing_user: "No se puede explorar la ruta remota: falta el usuario SSH"
+    choose_path: "Elige una ruta remota"
+    worker_stopped: "El proceso del explorador remoto se detuvo. Vuelve a abrir el diálogo."
+  theme:
+    delete_failed: "No se pudo eliminar el tema “%{name}”: %{error}"
+    invalid_file_type: "Tipo de archivo no válido. Selecciona un archivo de tema JSON."
+    invalid_path: "Ruta del archivo de tema no válida."
+    read_failed: "No se pudo leer el tema “%{name}”: %{error}"
+    invalid_theme: "“%{name}” no es un archivo de tema válido: %{error}"
+    already_installed: "El tema “%{name}” ya está instalado."
+    added: "¡Tema “%{name}” añadido correctamente!"
+    add_failed: "No se pudo añadir el tema: %{error}"
+    directory_failed: "No se pudo acceder a la carpeta de temas: %{error}"
+  profile:
+    url_required_for_test: "Introduce una URL del servidor para probar la conexión."
+    url_malformed: "La URL del servidor no es una URL válida."
+    url_unsupported_scheme: "La URL del servidor debe empezar por http:// o https://."
+    url_missing_host: "La URL del servidor debe incluir un nombre de host."
+    url_query_or_fragment: "La URL del servidor no puede contener una consulta (?) ni un fragmento (#)."
+    invalid_email: "La dirección de correo electrónico no es válida."
+    empty_name: "El nombre del servidor no puede estar vacío."
+    duplicate_name: "Otro servidor ya usa este nombre."
+    save_device_key_failed: "No se pudo guardar la clave del dispositivo: %{error}"
+    save_failed: "No se pudo guardar el perfil: %{error}"
+    delete_failed: "No se pudo eliminar el servidor: %{error}"
+    limit_reached: "Se alcanzó el máximo de %{max} instancias de Fulgurant."
+    disconnected: "%{name}: desconectado"
+    key_init_failed: "No se pudieron inicializar las claves de cifrado. Los servidores afectados seguirán desconectados hasta que los vuelvas a conectar o reinicies Fulgur. Error: %{details}"
+  share:
+    no_active_profile: "No hay ningún perfil de sincronización activo. Activa un perfil en Ajustes, Sincronización."
+    no_device_selected: "Selecciona al menos un dispositivo con el que compartir."
+    untrusted_keys: "No compartido con %{names}: la clave cambió desde que confiaste en ella. Verifica la clave nueva y confía en ella primero."
+    no_devices: "No hay dispositivos con los que compartir. Espera a que se cargue la lista de dispositivos e inténtalo de nuevo."
+    in_progress: "Compartiendo %{name}..."
+    rejected: "%{name}: no se pudo descargar un archivo compartido (%{error}). No se volverá a intentar."
+    received:
+      from_on: "Nuevo archivo recibido: %{name} de %{source}, compartido el %{date}"
+      from: "Nuevo archivo recibido: %{name} de %{source}"
+      unknown_source_on: "Nuevo archivo recibido: %{name} de un dispositivo desconocido, compartido el %{date}"
+      unknown_source: "Nuevo archivo recibido: %{name} de un dispositivo desconocido"
+    key_unavailable: "%{name}: no se pueden recibir archivos compartidos porque la clave de cifrado no está disponible en el llavero. Fulgur lo volverá a intentar automáticamente."
+    key_load_failed: "%{name}: no se pueden recibir archivos compartidos porque no se pudo cargar la clave de cifrado desde el llavero. Fulgur lo volverá a intentar automáticamente."
+    quarantined:
+      one: "%{name}: no se pudo descifrar %{count} archivo compartido tras %{attempts} intentos. Puede que se cifrara para otro dispositivo y no se volverá a intentar."
+      other: "%{name}: no se pudieron descifrar %{count} archivos compartidos tras %{attempts} intentos. Puede que se cifraran para otro dispositivo y no se volverá a intentar."
+    content_rejected:
+      one: "%{name}: no se pudo abrir %{count} archivo compartido porque su contenido está dañado, no es texto válido o supera lo que acepta este dispositivo. No se volverá a intentar."
+      other: "%{name}: no se pudieron abrir %{count} archivos compartidos porque su contenido está dañado, no es texto válido o supera lo que acepta este dispositivo. No se volverá a intentar."
+    decrypt_failed:
+      one: "%{name}: no se pudo descifrar %{count} archivo compartido. Fulgur lo volverá a intentar automáticamente."
+      other: "%{name}: no se pudieron descifrar %{count} archivos compartidos. Fulgur lo volverá a intentar automáticamente."
+    summary:
+      shared: "Archivo compartido:"
+      failed: "No se pudo compartir el archivo:"
+      profile_line: "%{name}: %{summary}"
+      no_devices: "ningún dispositivo seleccionado"
+      all_succeeded_until: "%{total}/%{total} correctos hasta el %{expiration}"
+      all_failed: "0/%{total} fallidos (%{error})"
+      partial: "%{succeeded}/%{total} correctos, %{failed} fallidos (%{error})"
+      aborted: "cancelado (%{error})"
+      unknown_profile: "(desconocido)"
+      internal_error: "Error interno"
+  window:
+    restore_failed: "No se pudo restaurar la ventana %{number}, sus pestañas se han perdido: %{error}"
+    open_failed: "No se pudo abrir la ventana: %{error}"
+    new_failed: "No se pudo abrir la ventana nueva: %{error}"
+  settings:
+    save_failed: "No se pudieron guardar los ajustes: %{error}"
+    unlocatable: "No se encontraron los ajustes: %{error}. Se usan los ajustes predeterminados."
+    load_failed: "No se pudieron cargar los ajustes: %{error}."
+    restored_backup: "Se restauró la última copia de seguridad."
+    using_defaults: "Se usan los ajustes predeterminados."
+    kept_as: "El archivo inutilizable se conservó como “%{path}”."
+    kept_as_restore_unsaved: "El archivo inutilizable se conservó como “%{path}”. No se pudieron guardar los ajustes restaurados (%{error}), así que cambia algún ajuste antes de salir para conservarlos."
+    not_set_aside: "No se pudo apartar (%{error}), así que el próximo cambio de ajustes lo reemplazará."
+  state:
+    session_save_failed: "No se pudo guardar el estado de la sesión: los búferes sin guardar modificados desde el último guardado correcto se perderán si Fulgur se cierra inesperadamente. %{error}"
+    remote_history_save_failed: "No se pudo guardar el historial de archivos remotos. %{error}"
+    device_keys_save_failed: "No se pudieron guardar las claves de confianza de los dispositivos para compartir: se volverá a confiar en ellas al verlas por primera vez tras un reinicio. %{error}"
+    recovered: "Fulgur vuelve a poder guardar el estado de la sesión."
+    recovery_unavailable: "La recuperación de la sesión no está disponible. Las pestañas abiertas y los búferes sin guardar se perderán al cerrar Fulgur. %{error}"
+  sync:
+    testing: "Probando la conexión con %{name}..."
+    reachable: "%{name}: el servidor está accesible"
+    ping_failed: "%{name}: falló el ping: %{error}"
+    connecting: "Conectando con %{name}..."
+    connected: "%{name}: conexión correcta como %{device}"
+    connection_failed: "%{name}: falló la conexión: %{error}."
+    connection_failed_retrying: "%{name}: falló la conexión: %{error}. Reintentando en segundo plano."
+    fulgur_too_old: "%{name}: este servidor necesita Fulgur v%{required} o posterior (tienes v%{current}). Actualiza Fulgur."
+    fulgurant_too_old: "%{name}: Fulgur funciona mejor con Fulgurant v%{recommended} o posterior (este servidor ejecuta v%{current}). Actualiza Fulgurant."
+    key_save_failed: "No se pudieron guardar las claves de cifrado generadas: %{error}"
+
+markdown_preview:
+  copy_as_markdown: "Copiar como Markdown"
+  copy_as_csv: "Copiar como CSV"
+
+insert_button:
+  insert_at_cursor: "Insertar en el cursor"
+
+content_area:
+  editor: "Editor"
+  drop_files_to_open: "Suelta archivos para abrirlos"
+
+sync_status:
+  connected: "Conectado"
+  connecting: "Conectando"
+  disconnected: "Desconectado"
+  inactive: "Inactivo"
+  error: "Error"
+
+error:
+  sync:
+    authentication_failed: "Falló la autenticación"
+    bad_request: "Solicitud incorrecta"
+    compression_failed: "Falló la compresión"
+    connection_failed: "No se puede conectar con el servidor de sincronización"
+    content_missing: "Falta el contenido"
+    content_too_large_server: "El archivo es demasiado grande para compartirlo (rechazado por el servidor)"
+    content_too_large: "El archivo es demasiado grande para compartirlo (%{size} KB, máx. %{max} KB)"
+    content_too_compressible: "El archivo es demasiado repetitivo para compartirlo (%{size} KB): se comprime tanto que los receptores solo aceptan %{max} KB"
+    device_ids_missing: "Faltan los ID de dispositivo"
+    device_key_missing: "Falta la clave"
+    email_missing: "Falta el correo electrónico"
+    encryption_failed: "Falló el cifrado"
+    file_name_missing: "Falta el nombre del archivo"
+    host_not_found: "No se encontró el host"
+    invalid_public_key: "Clave pública no válida para el dispositivo: %{device}"
+    keychain_unavailable: "No se puede leer la clave del dispositivo desde el llavero: %{error}"
+    missing_encryption_key: "Falta la clave de cifrado"
+    missing_expiration_date: "Falta la fecha de caducidad"
+    missing_public_key: "Falta la clave pública del dispositivo: %{device}"
+    server_error: "Error del servidor (HTTP %{code})"
+    server_too_old: "El servidor es demasiado antiguo: se necesita Fulgurant %{required} o posterior"
+    server_url_missing: "Falta la URL del servidor"
+    share_too_large: "El archivo compartido supera el límite de descarga de %{limit} KB"
+    timeout: "Tiempo de espera agotado: %{error}"
+  ssh:
+    invalid_url: "URL remota no válida: %{error}"
+    connection_failed: "Falló la conexión: %{error}"
+    host_key_mismatch: "La clave del host de %{endpoint} no coincide, posible ataque MITM. Verifica o actualiza ~/.ssh/known_hosts."
+    authentication_failed: "Falló la autenticación: no se aceptó ninguna identidad del agente SSH, clave ni contraseña."
+    login_cancelled: "Inicio de sesión SSH cancelado."
+    cancelled: "Operación remota cancelada."
+    sftp: "Error de SFTP: %{error}"
+    ssh_dir_creation_failed: "Error de E/S: no se pudo crear ~/.ssh: %{error}"
+    url_problem:
+      empty: "La URL no puede estar vacía"
+      empty_host: "El host no puede estar vacío"
+      empty_port: "El puerto no puede estar vacío"
+      unclosed_ipv6_bracket: "“[” sin cerrar en la dirección IPv6"
+      invalid_port: "Puerto no válido: %{port}"
+      invalid_ipv6_suffix: "Sufijo no válido tras el host IPv6: %{suffix}"
+    connection_problem:
+      resolve: "No se puede resolver %{endpoint}: %{error}"
+      no_addresses: "No se encontraron direcciones para %{endpoint}"
+      no_host_key: "El servidor no proporcionó ninguna clave de host"
+      host_key_rejected: "Clave de host rechazada para %{endpoint}"
+      unrecognized_host_key: "La clave de host del servidor no tiene un formato SSH reconocible"
+      known_hosts_open: "No se pudo abrir known_hosts: %{error}"
+      known_hosts_read: "No se pudo leer known_hosts: %{error}"
+      known_hosts_write: "No se pudo escribir known_hosts: %{error}"
+      auth_request: "Falló la solicitud de autenticación SSH: %{error}"
+      home_unresolved: "No se puede determinar la carpeta personal para los datos de confianza SSH. Define HOME y vuelve a intentarlo."
+      home_unresolved_windows: "No se puede determinar la carpeta personal para los datos de confianza SSH. Define USERPROFILE o HOMEDRIVE/HOMEPATH y vuelve a intentarlo."
+      home_not_absolute: "La carpeta personal determinada no es una ruta absoluta; no se puede usar para los datos de confianza SSH."
+    sftp_problem:
+      resolve_home: "No se puede determinar la carpeta personal remota: %{error}"
+      home_not_utf8: "La carpeta personal remota %{path} no es UTF-8 válido"
+      inspect: "No se puede inspeccionar %{path}: %{error}"
+      list_directory: "No se puede listar el directorio %{path}: %{error}"
+      open: "No se puede abrir %{path}: %{error}"
+      read: "Error de lectura en %{path}: %{error}"
+      not_regular_file: "No se puede abrir %{path}: no es un archivo normal (dispositivo, FIFO o socket)"
+      too_large: "No se puede abrir %{path}: supera el límite de %{limit} MiB para archivos remotos"
+      write: "Error de escritura en %{path}: %{error}"
+      temp_and_direct_write: "No se puede crear el archivo temporal %{temp_path}: %{temp_error}; falló la escritura directa en %{path}: %{error}"
+      replace: "No se puede reemplazar %{path}: %{error}"

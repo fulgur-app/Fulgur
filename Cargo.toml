@@ -808,6 +808,7 @@ mimeType = "text/x-asm"
 [package.metadata.packager.macos]
 minimum-system-version = "12.0"
 entitlements = "entitlements.plist"
+info-plist-path = "resources/macos/Info.plist"
 
 [package.metadata.packager.linux]
 generate-desktop-entry = true

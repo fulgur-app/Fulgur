@@ -20,7 +20,7 @@ const KEY_MACROS: [&str; 2] = ["ts", "t"];
 /// Translation macro whose first argument is a plural group key.
 const PLURAL_MACRO: &str = "tp";
 
-/// Source paths, relative to `src/fulgur`.
+/// Source paths, relative to `src/fulgur`, that guard 5 does not scan.
 ///
 /// The `i18n` module names each language in that language ("Français"), and a
 /// language's own name is never translated.
@@ -360,6 +360,66 @@ fn english(files: &LocaleFiles) -> &BTreeMap<String, String> {
         .unwrap_or_else(|| panic!("locales/{DEFAULT_LOCALE}.yml is missing"))
 }
 
+/// Exclusive upper bound of the counts probed for a rule's categories. CLDR integer
+/// rules look at no more than the last two digits, so 0 to 199 reaches every case.
+const PLURAL_PROBE_LIMIT: usize = 200;
+
+/// The plural categories a locale's rule gives to whole numbers, the sub-keys
+/// each of its plural entries must define.
+///
+/// ### Arguments
+/// - `locale`: A supported locale code
+///
+/// ### Returns
+/// - `Vec<PluralCategory>`: The categories, in `PluralCategory::ALL` order
+fn plural_categories(locale: &str) -> Vec<PluralCategory> {
+    let rule = plural_rule(locale)
+        .unwrap_or_else(|| panic!("no plural rule for '{locale}': add one in i18n/plural.rs"));
+    PluralCategory::ALL
+        .into_iter()
+        .filter(|category| (0..PLURAL_PROBE_LIMIT).any(|count| rule(count) == *category))
+        .collect()
+}
+
+/// The keys a translation defines, each with the English text whose placeholders
+/// it must keep.
+///
+/// ### Arguments
+/// - `english`: The English keys and texts
+/// - `locale`: The translation's locale code
+///
+/// ### Returns
+/// - `BTreeMap<String, &str>`: Each expected key with its English reference text
+fn expected_translation_keys<'a>(
+    english: &'a BTreeMap<String, String>,
+    locale: &str,
+) -> BTreeMap<String, &'a str> {
+    let groups = plural_groups(english);
+    let mut expected: BTreeMap<String, &str> = english
+        .iter()
+        .filter(|(key, _)| {
+            !key.rsplit_once('.')
+                .is_some_and(|(group, _)| groups.contains(group))
+        })
+        .map(|(key, text)| (key.clone(), text.as_str()))
+        .collect();
+    for group in &groups {
+        for category in plural_categories(locale) {
+            let reference = if category == PluralCategory::One {
+                PluralCategory::One
+            } else {
+                PluralCategory::Other
+            };
+            let english_text = &english[&format!("{group}.{}", reference.key_suffix())];
+            expected.insert(
+                format!("{group}.{}", category.key_suffix()),
+                english_text.as_str(),
+            );
+        }
+    }
+    expected
+}
+
 #[test]
 fn every_used_key_exists_in_english() {
     let files = load_locale_files();
@@ -372,7 +432,7 @@ fn every_used_key_exists_in_english() {
         .map(|(key, location)| format!("{key} ({location})"))
         .collect();
     for (key, location) in &used.plural {
-        for category in PluralCategory::ALL {
+        for category in plural_categories(DEFAULT_LOCALE) {
             let full_key = format!("{key}.{}", category.key_suffix());
             if !english.contains_key(&full_key) {
                 missing.push(format!("{full_key} ({location})"));
@@ -417,10 +477,13 @@ fn translations_match_english_keys_and_placeholders() {
     let english = english(&files);
     let mut problems = Vec::new();
     for (locale, texts) in files.iter().filter(|(locale, _)| *locale != DEFAULT_LOCALE) {
-        let mut untranslated = english.len();
+        let expected = expected_translation_keys(english, locale);
+        let mut untranslated = expected.len();
         for (key, text) in texts {
-            let Some(english_text) = english.get(key) else {
-                problems.push(format!("{locale}: '{key}' does not exist in English"));
+            let Some(english_text) = expected.get(key) else {
+                problems.push(format!(
+                    "{locale}: '{key}' does not exist in English or is not a plural category of {locale}"
+                ));
                 continue;
             };
             untranslated -= 1;
@@ -566,11 +629,15 @@ fn every_supported_locale_has_a_plural_rule() {
     }
 }
 
-#[test]
-fn english_plural_groups_define_every_category() {
-    let files = load_locale_files();
-    let english = english(&files);
-    let groups: BTreeSet<&str> = english
+/// Find the plural groups of a locale file.
+///
+/// ### Arguments
+/// - `texts`: One locale's flattened keys and texts
+///
+/// ### Returns
+/// - `BTreeSet<&str>`: The keys holding at least one plural category sub-key
+fn plural_groups(texts: &BTreeMap<String, String>) -> BTreeSet<&str> {
+    texts
         .keys()
         .filter_map(|key| key.rsplit_once('.'))
         .filter(|(_, suffix)| {
@@ -579,13 +646,83 @@ fn english_plural_groups_define_every_category() {
                 .any(|category| category.key_suffix() == *suffix)
         })
         .map(|(group, _)| group)
-        .collect();
-    for group in groups {
-        for category in PluralCategory::ALL {
+        .collect()
+}
+
+#[test]
+fn english_plural_groups_define_every_category() {
+    let files = load_locale_files();
+    let english = english(&files);
+    for group in plural_groups(english) {
+        for category in plural_categories(DEFAULT_LOCALE) {
             let key = format!("{group}.{}", category.key_suffix());
             assert!(english.contains_key(&key), "plural group lacks '{key}'");
         }
     }
+}
+
+/// The plural category comes from the active language's rule even when the text
+/// falls back to English, so an untranslated plural would show "0 match" in French.
+#[test]
+fn translations_define_every_english_plural_group() {
+    let files = load_locale_files();
+    let english = english(&files);
+    let mut missing = Vec::new();
+    for (locale, texts) in files.iter().filter(|(locale, _)| *locale != DEFAULT_LOCALE) {
+        for group in plural_groups(english) {
+            for category in plural_categories(locale) {
+                let key = format!("{group}.{}", category.key_suffix());
+                if !texts.contains_key(&key) {
+                    missing.push(format!("{locale}: '{key}'"));
+                }
+            }
+        }
+    }
+    assert!(
+        missing.is_empty(),
+        "untranslated plural keys:\n{}",
+        missing.join("\n")
+    );
+}
+
+/// Apple's language ID for a supported locale, as `CFBundleLocalizations` lists it.
+///
+/// ### Arguments
+/// - `code`: A `SUPPORTED_LOCALES` code
+///
+/// ### Returns
+/// - `&str`: The code itself, except Simplified Chinese, which Apple names by
+///   script (`zh-Hans`) rather than by region
+fn apple_language_id(code: &str) -> &str {
+    match code {
+        "zh-CN" => "zh-Hans",
+        other => other,
+    }
+}
+
+#[test]
+fn macos_bundle_declares_the_supported_locales() {
+    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/resources/macos/Info.plist");
+    let plist = std::fs::read_to_string(path).unwrap_or_else(|e| panic!("read {path}: {e}"));
+    let (_, after_key) = plist
+        .split_once("<key>CFBundleLocalizations</key>")
+        .unwrap_or_else(|| panic!("{path} lacks CFBundleLocalizations"));
+    let (array, _) = after_key
+        .split_once("</array>")
+        .unwrap_or_else(|| panic!("{path}: CFBundleLocalizations is not an array"));
+    let declared: BTreeSet<&str> = array
+        .split("<string>")
+        .skip(1)
+        .filter_map(|tail| tail.split_once("</string>").map(|(code, _)| code.trim()))
+        .collect();
+    let registry: BTreeSet<&str> = SUPPORTED_LOCALES
+        .iter()
+        .map(|info| apple_language_id(info.code))
+        .collect();
+    assert_eq!(
+        declared, registry,
+        "CFBundleLocalizations vs SUPPORTED_LOCALES"
+    );
 }
 
 #[test]
