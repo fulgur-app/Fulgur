@@ -181,9 +181,9 @@ impl SshSessionPool {
     ///
     /// ### Returns
     /// - `Ok((PooledSession, SshAuth))`: The checked-out session, and the credentials it is
-    ///   authenticated with. `PooledSession::run` returns the session to the pool when its
-    ///   operation succeeds and discards it otherwise. The session records whether it came
-    ///   from the pool, which `retry_once_on_reused_session` relies on.
+    ///   authenticated with. `PooledSession::run` returns the session to the pool unless its
+    ///   operation failed in a way that may have broken it. The session records whether it
+    ///   came from the pool, which `retry_once_on_reused_session` relies on.
     /// - `Err(SshError)`: Any failure during connect, handshake, host-key check,
     ///   auth, or SFTP init when establishing a new session.
     pub fn checkout_or_connect(
@@ -244,7 +244,9 @@ impl SshSessionPool {
 /// Result of one attempt at running an operation on a pooled SSH session.
 pub struct SessionAttempt<T, E> {
     result: Result<T, E>,
-    reused_session: bool,
+    /// The operation failed on a session reused from the pool, in a way that may have broken
+    /// it, so a new connection may succeed where the stale one failed.
+    broke_reused_session: bool,
 }
 
 impl<T, E> SessionAttempt<T, E> {
@@ -258,12 +260,26 @@ impl<T, E> SessionAttempt<T, E> {
     pub fn checkout_failed(error: E) -> Self {
         Self {
             result: Err(error),
-            reused_session: false,
+            broke_reused_session: false,
+        }
+    }
+
+    /// Convert the attempt's error, keeping whether it may be retried.
+    ///
+    /// ### Arguments
+    /// - `convert`: Maps the operation's error.
+    ///
+    /// ### Returns
+    /// - `SessionAttempt<T, F>`: The same attempt with the converted error.
+    pub fn map_err<F>(self, convert: impl FnOnce(E) -> F) -> SessionAttempt<T, F> {
+        SessionAttempt {
+            result: self.result.map_err(convert),
+            broke_reused_session: self.broke_reused_session,
         }
     }
 }
 
-/// Run an operation on a pooled SSH session, retrying once when it failed on a reused one.
+/// Run an operation on a pooled SSH session, retrying once when it broke a reused one.
 ///
 /// ### Arguments
 /// - `attempt`: Checks out a session and runs the operation on it; may run twice, so the
@@ -276,18 +292,18 @@ impl<T, E> SessionAttempt<T, E> {
 ///
 /// ### Returns
 /// - `Ok(T)`: The first attempt, or its retry, succeeded.
-/// - `Err(E)`: The first attempt failed on a fresh session or could not be retried, or the
-///   retry failed too.
+/// - `Err(E)`: The first attempt failed on a fresh session, did not break the reused one,
+///   or could not be retried, or the retry failed too.
 pub fn retry_once_on_reused_session<T, E: std::fmt::Display>(
     mut attempt: impl FnMut() -> SessionAttempt<T, E>,
     may_retry: impl Fn() -> bool,
 ) -> Result<T, E> {
     let SessionAttempt {
         result,
-        reused_session,
+        broke_reused_session,
     } = attempt();
     match result {
-        Err(error) if reused_session && may_retry() => {
+        Err(error) if broke_reused_session && may_retry() => {
             log::info!("Reused SSH session failed, retrying on a new connection: {error}");
             attempt().result
         }
@@ -311,19 +327,18 @@ pub struct PooledSession {
 }
 
 impl PooledSession {
-    /// Run an operation on the session, returning it to the pool only if the operation succeeds.
+    /// Run an operation on the session, returning it to the pool unless it may be broken.
     ///
     /// ### Arguments
     /// - `operation`: SFTP work to run on the checked-out session.
     ///
     /// ### Returns
-    /// - `SessionAttempt<T, E>`: The operation's result, tagged with whether the session
-    ///   was reused from the pool. On failure the session is discarded, so a broken
-    ///   connection is never recycled.
-    pub fn run<T, E>(
+    /// - `SessionAttempt<T, SshError>`: The operation's result, tagged with whether it broke
+    ///   a session reused from the pool, the only case `retry_once_on_reused_session` retries.
+    pub fn run<T>(
         self,
-        operation: impl FnOnce(&SshSession) -> Result<T, E>,
-    ) -> SessionAttempt<T, E> {
+        operation: impl FnOnce(&SshSession) -> Result<T, SshError>,
+    ) -> SessionAttempt<T, SshError> {
         let Self {
             key,
             session,
@@ -331,12 +346,18 @@ impl PooledSession {
             reused,
         } = self;
         let result = operation(&session);
-        if result.is_ok() {
+        let reusable = match &result {
+            Ok(_) => true,
+            Err(error) => session.is_reusable_after(error),
+        };
+        if reusable {
             pool.put(key, session);
+        } else {
+            log::debug!("Discarding the SSH session after a failure that may have broken it");
         }
         SessionAttempt {
             result,
-            reused_session: reused,
+            broke_reused_session: reused && !reusable,
         }
     }
 }
@@ -368,22 +389,22 @@ mod tests {
     ///
     /// ### Arguments
     /// - `result`: Outcome of the operation.
-    /// - `reused_session`: Whether the attempt ran on a session reused from the pool.
+    /// - `broke_reused_session`: Whether the attempt broke a session reused from the pool.
     ///
     /// ### Returns
     /// - `SessionAttempt<u32, &'static str>`: The attempt.
     fn attempt(
         result: Result<u32, &'static str>,
-        reused_session: bool,
+        broke_reused_session: bool,
     ) -> SessionAttempt<u32, &'static str> {
         SessionAttempt {
             result,
-            reused_session,
+            broke_reused_session,
         }
     }
 
     #[test]
-    fn retry_once_on_reused_session_retries_a_failure_on_a_reused_session() {
+    fn retry_once_on_reused_session_retries_a_failure_that_broke_a_reused_session() {
         let mut attempts = 0;
         let result = retry_once_on_reused_session(
             || {
@@ -412,6 +433,27 @@ mod tests {
         );
         assert_eq!(result, Err("permission denied"));
         assert_eq!(attempts, 1);
+    }
+
+    #[test]
+    fn retry_once_on_reused_session_keeps_a_failure_that_left_the_session_usable() {
+        let mut attempts = 0;
+        let result = retry_once_on_reused_session(
+            || {
+                attempts += 1;
+                attempt(Err("permission denied"), false)
+            },
+            || true,
+        );
+        assert_eq!(result, Err("permission denied"));
+        assert_eq!(attempts, 1);
+    }
+
+    #[test]
+    fn map_err_keeps_the_retry_decision() {
+        let mapped = attempt(Err("stale session"), true).map_err(str::to_uppercase);
+        assert!(mapped.broke_reused_session);
+        assert_eq!(mapped.result, Err("STALE SESSION".to_string()));
     }
 
     #[test]

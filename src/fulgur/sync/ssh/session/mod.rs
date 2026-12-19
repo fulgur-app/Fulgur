@@ -4,6 +4,7 @@ mod host_patterns;
 mod identities;
 mod known_hosts;
 mod paths;
+mod reuse;
 mod ssh_config;
 
 pub use identities::expand_tilde;
