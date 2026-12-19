@@ -126,6 +126,14 @@ settings:
       portable_mode:
         title: "Mod portabil"
         description: "Setările, sesiunea și secretele de sincronizare sunt stocate în acest dosar. Secretele de sincronizare nu sunt criptate (%{file}): păstrați unitatea în siguranță și revocați acest dispozitiv de pe altul dacă pierdeți unitatea."
+    files:
+      title: "Fișiere"
+      default_folder:
+        title: "Dosar implicit"
+        description: "Dosarul în care se deschide fereastra „Salvează ca” pentru fișierele care nu au fost salvate niciodată."
+        not_set: "Nesetat"
+        browse: "Răsfoiește..."
+        clear: "Șterge"
     remote:
       title: "La distanță"
       history:

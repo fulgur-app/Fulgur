@@ -2,6 +2,7 @@ use super::sync::SynchronizationSettings;
 use gpui_kit::SharedString;
 use gpui_kit::component::scroll::ScrollbarMode;
 use serde::{Deserialize, Serialize};
+use std::path::{Path, PathBuf};
 
 /// How a tab's color tag is shown in the tab bar.
 #[derive(Clone, Copy, Serialize, Deserialize, PartialEq, Eq, Default)]
@@ -50,6 +51,10 @@ pub struct AppSettings {
     /// User interface language code (`"fr"`), `None` to follow the operating system.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ui_language: Option<String>,
+    /// Folder the Save As dialog starts in for tabs not backed by a file yet,
+    /// `None` to start in the process working directory.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub default_folder: Option<PathBuf>,
 }
 
 /// Default value for `debug_mode` setting
@@ -100,6 +105,7 @@ impl AppSettings {
             title_bar_style: TitleBarStyle::default(),
             system_notifications: default_system_notifications(),
             ui_language: None,
+            default_folder: None,
         }
     }
 
@@ -110,5 +116,17 @@ impl AppSettings {
     #[must_use]
     pub fn uses_unified_title_bar(&self) -> bool {
         self.title_bar_style == TitleBarStyle::Unified
+    }
+
+    /// The configured default folder, when it is set and still a directory
+    ///
+    /// ### Returns
+    /// - `Some(&Path)`: The default folder, which exists and is a directory
+    /// - `None`: No default folder is set, or it is not a reachable directory
+    #[must_use]
+    pub fn reachable_default_folder(&self) -> Option<&Path> {
+        self.default_folder
+            .as_deref()
+            .filter(|folder| folder.is_dir())
     }
 }

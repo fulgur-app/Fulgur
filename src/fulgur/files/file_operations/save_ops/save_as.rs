@@ -118,7 +118,8 @@ impl Fulgur {
         .detach();
     }
 
-    /// Ask the user where to save an editor tab, starting next to its current file.
+    /// Ask the user where to save an editor tab, starting next to its current file,
+    /// or in the configured default folder when the tab has no file yet.
     ///
     /// ### Arguments
     /// - `tab_id`: Stable identifier of the editor tab to save
@@ -134,10 +135,10 @@ impl Fulgur {
     ) -> Option<impl Future<Output = Option<PathBuf>> + use<>> {
         let tab = self.tab_entity_of(tab_id, cx)?;
         let editor_tab = tab.read(cx).as_editor()?;
-        let directory = match editor_tab.file_path() {
-            Some(path) => path.parent().unwrap_or(Path::new(".")).to_path_buf(),
-            None => std::env::current_dir().unwrap_or_default(),
-        };
+        let directory = save_as_start_directory(
+            editor_tab.file_path().map(PathBuf::as_path),
+            self.settings.app_settings.reachable_default_folder(),
+        );
         let suggested_filename = editor_tab.get_suggested_filename();
         let receiver = cx.prompt_for_new_path(&directory, suggested_filename.as_deref());
         Some(async move { receiver.await.ok()?.ok()? })
@@ -304,6 +305,52 @@ impl Fulgur {
     }
 }
 
+/// Pick the folder the Save As dialog starts in.
+///
+/// ### Arguments
+/// - `file_path`: The local file the tab is backed by, if any
+/// - `default_folder`: The reachable default folder from the settings, if any
+///
+/// ### Returns
+/// - `PathBuf`: The tab file's parent folder when it has one, else the default
+///   folder, else the process working directory
+fn save_as_start_directory(file_path: Option<&Path>, default_folder: Option<&Path>) -> PathBuf {
+    if let Some(path) = file_path {
+        return path.parent().unwrap_or(Path::new(".")).to_path_buf();
+    }
+    default_folder.map_or_else(
+        || std::env::current_dir().unwrap_or_default(),
+        Path::to_path_buf,
+    )
+}
+
+#[cfg(test)]
+mod start_directory_tests {
+    use super::save_as_start_directory;
+    use std::path::Path;
+
+    #[test]
+    fn a_file_backed_tab_starts_next_to_its_file_even_with_a_default_folder() {
+        let directory = save_as_start_directory(
+            Some(Path::new("/projects/notes/todo.md")),
+            Some(Path::new("/documents")),
+        );
+        assert_eq!(directory, Path::new("/projects/notes"));
+    }
+
+    #[test]
+    fn an_untitled_tab_starts_in_the_default_folder() {
+        let directory = save_as_start_directory(None, Some(Path::new("/documents")));
+        assert_eq!(directory, Path::new("/documents"));
+    }
+
+    #[test]
+    fn an_untitled_tab_without_default_folder_starts_in_the_working_directory() {
+        let directory = save_as_start_directory(None, None);
+        assert_eq!(directory, std::env::current_dir().unwrap_or_default());
+    }
+}
+
 #[cfg(all(test, feature = "gpui-test-support"))]
 mod tests {
     #[cfg(feature = "gpui-test-support")]
@@ -424,5 +471,27 @@ mod tests {
                 );
             });
         });
+    }
+
+    #[cfg(feature = "gpui-test-support")]
+    #[gpui_kit::test]
+    fn save_as_of_an_untitled_tab_prompts_in_the_default_folder(cx: &mut TestAppContext) {
+        let (fulgur, mut visual_cx) = setup_fulgur(cx);
+        let default_folder = TempDir::new().expect("failed to create temp dir");
+        let expected_directory = default_folder.path().to_path_buf();
+
+        visual_cx.update(|window, cx| {
+            fulgur.update(cx, |this, cx| {
+                this.settings.app_settings.default_folder = Some(expected_directory.clone());
+                this.save_file_as(window, cx);
+            });
+        });
+
+        let mut prompted_directory = None;
+        visual_cx.simulate_new_path_selection(|directory| {
+            prompted_directory = Some(directory.to_path_buf());
+            None
+        });
+        assert_eq!(prompted_directory, Some(expected_directory));
     }
 }

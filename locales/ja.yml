@@ -123,6 +123,14 @@ settings:
       portable_mode:
         title: "ポータブルモード"
         description: "設定、セッション、同期用の秘密情報はこのフォルダに保存されます。同期用の秘密情報は暗号化されていません (%{file}): ドライブを安全に保管し、紛失した場合は別のデバイスからこのデバイスを無効にしてください。"
+    files:
+      title: "ファイル"
+      default_folder:
+        title: "既定のフォルダー"
+        description: "一度も保存していないファイルで「名前を付けて保存」ダイアログが開くフォルダーです。"
+        not_set: "未設定"
+        browse: "参照..."
+        clear: "クリア"
     remote:
       title: "リモート"
       history:

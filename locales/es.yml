@@ -124,6 +124,14 @@ settings:
       portable_mode:
         title: "Modo portátil"
         description: "Los ajustes, la sesión y los secretos de sincronización se guardan en esta carpeta. Los secretos de sincronización no están cifrados (%{file}): mantén la unidad a salvo y revoca este dispositivo desde otro si la pierdes."
+    files:
+      title: "Archivos"
+      default_folder:
+        title: "Carpeta predeterminada"
+        description: "Carpeta en la que se abre el diálogo “Guardar como” para los archivos que nunca se han guardado."
+        not_set: "Sin definir"
+        browse: "Explorar..."
+        clear: "Borrar"
     remote:
       title: "Remoto"
       history:

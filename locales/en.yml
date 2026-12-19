@@ -126,6 +126,14 @@ settings:
       portable_mode:
         title: "Portable Mode"
         description: "Settings, session and sync secrets are stored in this folder. Sync secrets are not encrypted (%{file}): keep the drive safe, and revoke this device from another one if the drive is lost."
+    files:
+      title: "Files"
+      default_folder:
+        title: "Default Folder"
+        description: "Folder the Save As dialog opens in for files that have never been saved."
+        not_set: "Not set"
+        browse: "Browse..."
+        clear: "Clear"
     remote:
       title: "Remote"
       history:
