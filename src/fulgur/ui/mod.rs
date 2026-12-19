@@ -3,6 +3,8 @@ pub mod command_palette;
 pub mod components_utils;
 pub mod copy_button;
 pub mod dialogs;
+#[cfg(feature = "fps-hud")]
+mod fps_hud;
 pub mod icons;
 pub mod insert_button;
 pub mod log_view;

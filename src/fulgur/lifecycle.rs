@@ -195,6 +195,8 @@ impl Fulgur {
                 pending_save_close_action: None,
                 pending_initial_active_tab: None,
                 has_rendered_once: false,
+                #[cfg(feature = "fps-hud")]
+                fps_hud_visible: false,
             }
         });
         entity.update(cx, |this, cx| {

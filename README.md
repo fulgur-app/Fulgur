@@ -213,6 +213,15 @@ Once all the prerequisites are installed:
 - `cargo build --release --features portable` builds the portable version (Windows and Linux)
 - `cargo packager --release` additionally packages it into a distributable with an icon
 
+### Performance HUD
+
+For profiling, Fulgur can show a realtime performance HUD (FPS, frame time, dropped frames, GPU, CPU and memory). It is left out of normal builds and only compiled in with the `fps-hud` feature:
+
+- `cargo run --features fps-hud` runs a development build with the HUD available
+- `cargo run --release --features fps-hud` measures an optimized build, which is what users run
+
+In such a build, toggle the HUD for the current window with `Cmd+Alt+Shift+F` on macOS, `Ctrl+Alt+Shift+F` on Windows and Linux, or the **Toggle FPS monitor** command palette entry. It appears in the bottom right corner: click it to collapse it to the frame rate alone, and right-click it to switch between the maximum sustainable FPS and the frames actually presented per second.
+
 </details>
 
 ## Contributing

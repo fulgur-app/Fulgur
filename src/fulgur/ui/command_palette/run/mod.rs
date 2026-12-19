@@ -171,6 +171,8 @@ impl Fulgur {
                 self.on_status_bar_event(StatusBarEvent::ToggleLogView, window, cx);
             }
             PaletteCommand::ToggleColorPicker => self.toggle_color_picker(window, cx),
+            #[cfg(feature = "fps-hud")]
+            PaletteCommand::ToggleFpsHud => self.toggle_fps_hud(window, cx),
             PaletteCommand::ViewLog => self.open_application_log(window, cx),
             PaletteCommand::OpenConfigFolder => self.open_config_folder(window, cx),
             PaletteCommand::SelectTheme => self.select_theme_sheet(window, cx),

@@ -3,6 +3,8 @@
 use super::layout::PaletteContext;
 use crate::fulgur::files::line_ending::LineEnding;
 use crate::fulgur::i18n::ts;
+#[cfg(feature = "fps-hud")]
+use crate::fulgur::ui::menus::ToggleFpsHud;
 use crate::fulgur::ui::{
     icons::CustomIcon,
     menus::{
@@ -132,6 +134,9 @@ pub enum PaletteCommand {
     ToggleCsvView,
     ToggleLogView,
     ToggleColorPicker,
+    /// Show or hide the debug performance HUD, only built with the `fps-hud` feature.
+    #[cfg(feature = "fps-hud")]
+    ToggleFpsHud,
     ViewLog,
     OpenConfigFolder,
     SelectTheme,
@@ -155,7 +160,7 @@ impl PaletteCommand {
     ///
     /// Grouping is derived from [`Self::group`], so a command added here lands in its
     /// group automatically and cannot go missing from the palette.
-    pub const ALL: [Self; 57] = [
+    pub const ALL: [Self; 57 + cfg!(feature = "fps-hud") as usize] = [
         Self::NewFile,
         Self::NewWindow,
         Self::OpenFile,
@@ -197,6 +202,8 @@ impl PaletteCommand {
         Self::ToggleCsvView,
         Self::ToggleLogView,
         Self::ToggleColorPicker,
+        #[cfg(feature = "fps-hud")]
+        Self::ToggleFpsHud,
         Self::ViewLog,
         Self::OpenConfigFolder,
         Self::SelectTheme,
@@ -258,6 +265,8 @@ impl PaletteCommand {
             | Self::OpenConfigFolder
             | Self::SelectTheme
             | Self::GetMoreThemes => PaletteGroup::View,
+            #[cfg(feature = "fps-hud")]
+            Self::ToggleFpsHud => PaletteGroup::View,
             Self::NextTab
             | Self::PreviousTab
             | Self::RenameActiveTab
@@ -316,6 +325,8 @@ impl PaletteCommand {
             Self::ToggleCsvView => ts!("palette.command.toggle_csv_view.label"),
             Self::ToggleLogView => ts!("palette.command.toggle_log_view.label"),
             Self::ToggleColorPicker => ts!("palette.command.toggle_color_picker.label"),
+            #[cfg(feature = "fps-hud")]
+            Self::ToggleFpsHud => ts!("palette.command.toggle_fps_hud.label"),
             Self::ViewLog => ts!("palette.command.view_log.label"),
             Self::OpenConfigFolder => ts!("palette.command.open_config_folder.label"),
             Self::SelectTheme => ts!("palette.command.select_theme.label"),
@@ -396,6 +407,8 @@ impl PaletteCommand {
             Self::ToggleColorPicker => {
                 rust_i18n::t!("palette.command.toggle_color_picker.keywords")
             }
+            #[cfg(feature = "fps-hud")]
+            Self::ToggleFpsHud => rust_i18n::t!("palette.command.toggle_fps_hud.keywords"),
             Self::ViewLog => rust_i18n::t!("palette.command.view_log.keywords"),
             Self::OpenConfigFolder => rust_i18n::t!("palette.command.open_config_folder.keywords"),
             Self::SelectTheme => rust_i18n::t!("palette.command.select_theme.keywords"),
@@ -467,6 +480,8 @@ impl PaletteCommand {
             Self::DuplicateActiveTab | Self::CopyActiveTabPath => CustomIcon::Copy,
             Self::CheckForUpdates => CustomIcon::CircleCheck,
             Self::About => CustomIcon::Info,
+            #[cfg(feature = "fps-hud")]
+            Self::ToggleFpsHud => CustomIcon::Zap,
         }
     }
 
@@ -494,6 +509,8 @@ impl PaletteCommand {
             Self::FindAndReplace => Some(KeybindingHint::fulgur(FindAndReplace)),
             Self::JumpToLine => Some(KeybindingHint::fulgur(JumpToLine)),
             Self::ToggleColorPicker => Some(KeybindingHint::fulgur(ToggleColorPicker)),
+            #[cfg(feature = "fps-hud")]
+            Self::ToggleFpsHud => Some(KeybindingHint::fulgur(ToggleFpsHud)),
             Self::ViewLog => Some(KeybindingHint::fulgur(ViewLog)),
             Self::OpenConfigFolder => Some(KeybindingHint::fulgur(OpenConfigFolder)),
             Self::SelectTheme => Some(KeybindingHint::fulgur(SelectTheme)),
@@ -557,6 +574,8 @@ impl PaletteCommand {
             | Self::OpenSettings
             | Self::CheckForUpdates
             | Self::About => true,
+            #[cfg(feature = "fps-hud")]
+            Self::ToggleFpsHud => true,
             Self::SaveFile
             | Self::SaveFileAs
             | Self::PrintFile

@@ -94,6 +94,10 @@ pub(super) fn default_keybinding_dispatch_specs() -> Vec<KeybindingDispatchSpec>
         KeybindingDispatchSpec::new("cmd-shift-c", KeybindingDispatchAction::ToggleColorPicker),
         #[cfg(not(target_os = "macos"))]
         KeybindingDispatchSpec::new("ctrl-shift-c", KeybindingDispatchAction::ToggleColorPicker),
+        #[cfg(all(feature = "fps-hud", target_os = "macos"))]
+        KeybindingDispatchSpec::new("cmd-alt-shift-f", KeybindingDispatchAction::ToggleFpsHud),
+        #[cfg(all(feature = "fps-hud", not(target_os = "macos")))]
+        KeybindingDispatchSpec::new("ctrl-alt-shift-f", KeybindingDispatchAction::ToggleFpsHud),
         #[cfg(target_os = "macos")]
         KeybindingDispatchSpec::new(
             "cmd-shift-p",

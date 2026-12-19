@@ -344,6 +344,9 @@ palette:
     toggle_color_picker:
       label: "Przełącz próbnik kolorów"
       keywords: "kolor, hex, rgb, próbka"
+    toggle_fps_hud:
+      label: "Przełącz monitor FPS"
+      keywords: "fps, czas klatki, wydajność, hud, gpu, cpu, pamięć"
     view_log:
       label: "Pokaż log"
       keywords: "logi, dziennik, debugowanie, diagnostyka, rozwiązywanie problemów"

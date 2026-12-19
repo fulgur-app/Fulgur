@@ -343,6 +343,9 @@ palette:
     toggle_color_picker:
       label: "Comută selectorul de culori"
       keywords: "culoare, hex, rgb, mostră"
+    toggle_fps_hud:
+      label: "Comută monitorul FPS"
+      keywords: "fps, timp de cadru, performanță, hud, gpu, cpu, memorie"
     view_log:
       label: "Vezi jurnalul"
       keywords: "jurnale, logger, depanare, diagnosticare, depanare probleme"

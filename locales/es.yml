@@ -341,6 +341,9 @@ palette:
     toggle_color_picker:
       label: "Alternar selector de color"
       keywords: "color, hex, rgb, muestra"
+    toggle_fps_hud:
+      label: "Alternar monitor de FPS"
+      keywords: "fps, tiempo de fotograma, rendimiento, hud, gpu, cpu, memoria"
     view_log:
       label: "Ver registro"
       keywords: "registros, logs, depuración, diagnóstico, solución de problemas"
