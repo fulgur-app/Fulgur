@@ -9,6 +9,7 @@ use crate::fulgur::settings::ProfileId;
 use crate::fulgur::state::{
     DeviceKeyPins, RemoteHistory, StateDb, StateWriter, WindowState, WindowsState,
 };
+use crate::fulgur::sync::share::ShareAckLedger;
 use crate::fulgur::sync::ssh::credentials::SshCredentialCache;
 use crate::fulgur::sync::ssh::pool::SshSessionPool;
 use crate::fulgur::sync::ssh::save_queue::RemoteSaveQueue;
@@ -84,6 +85,9 @@ pub struct SharedAppState {
     pub remote_save_queue: Arc<RemoteSaveQueue>,
     /// Dedicated background writer for `WindowsState` persistence.
     pub state_writer: Arc<StateWriter>,
+    /// Shares whose download acknowledgement failed, shared by every profile's
+    /// `SyncState` and persisted through `state_writer`.
+    pub share_ack_ledger: Arc<ShareAckLedger>,
     /// URLs recently opened through the Open Remote File dialog. Mutate via
     /// `cx.update_global` only, then hand the result to `state_writer`.
     pub remote_history: RemoteHistory,
@@ -122,7 +126,7 @@ impl SharedAppState {
     /// - `pending_files_from_macos`: Queue of files to open from outside the app, seeded with the command-line files
     /// - `restore_state`: Startup snapshot of `WindowsState`, split into one restore payload per window
     /// - `state_db`: The open session-state database, read for the remote URL
-    ///   history and the pinned device keys, then handed to the writer thread which owns it for the lifetime
+    ///   history, the pinned device keys and the unacknowledged shares, then handed to the writer thread which owns it for the lifetime
     ///   of the process. `None` when none could be opened, in which case session
     ///   state is not persisted.
     ///
@@ -139,14 +143,18 @@ impl SharedAppState {
         let synchronization_status = Self::determine_initial_sync_status(&settings);
         let (notification_tx, notification_rx) = unbounded();
         Self::queue_startup_key_error(key_check.error.as_deref(), &notification_tx);
+        let remote_history = Self::load_remote_history(state_db.as_ref());
+        let device_key_pins = Self::load_device_key_pins(state_db.as_ref());
+        let unacknowledged_shares = Self::load_unacknowledged_shares(state_db.as_ref());
+        let state_writer = Arc::new(StateWriter::new(state_db, notification_tx.clone()));
+        let share_ack_ledger = Arc::new(ShareAckLedger::new(unacknowledged_shares, &state_writer));
         let sync_states = Self::seed_sync_states(
             &settings,
             synchronization_status,
             &key_check.failed_profiles,
             &notification_tx,
+            &share_ack_ledger,
         );
-        let remote_history = Self::load_remote_history(state_db.as_ref());
-        let device_key_pins = Self::load_device_key_pins(state_db.as_ref());
 
         Self {
             settings,
@@ -173,7 +181,8 @@ impl SharedAppState {
             ssh_session_cache: Arc::new(Mutex::new(SshCredentialCache::new())),
             ssh_session_pool: Arc::new(SshSessionPool::new()),
             remote_save_queue: Arc::new(RemoteSaveQueue::new()),
-            state_writer: Arc::new(StateWriter::new(state_db, notification_tx.clone())),
+            state_writer,
+            share_ack_ledger,
             remote_history,
             device_key_pins,
             restore_state: RefCell::new(
@@ -212,6 +221,7 @@ impl SharedAppState {
             Arc::new(SyncState::new(
                 SynchronizationStatus::NotActivated,
                 self.notification_tx.clone(),
+                Arc::clone(&self.share_ack_ledger),
             ))
         }))
     }

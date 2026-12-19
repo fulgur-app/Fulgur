@@ -5,7 +5,7 @@ use rusqlite::{Connection, TransactionBehavior};
 
 /// Schema version this build expects. Bumping it requires appending a step to
 /// `MIGRATIONS`; the existing steps must never be edited.
-pub const SCHEMA_VERSION: i64 = 6;
+pub const SCHEMA_VERSION: i64 = 7;
 
 /// Ordered schema migrations. Index `n` upgrades `user_version` from `n` to
 /// `n + 1`, so a fresh database runs every step in order.
@@ -16,6 +16,7 @@ const MIGRATIONS: &[&str] = &[
     include_str!("migrations/004_remote_history.sql"),
     include_str!("migrations/005_device_key_pins.sql"),
     include_str!("migrations/006_tab_line_ending.sql"),
+    include_str!("migrations/007_unacknowledged_shares.sql"),
 ];
 
 /// How long a connection waits for a lock held by another connection.
@@ -159,7 +160,13 @@ mod tests {
     #[test]
     fn expected_tables_exist_after_migration() {
         let conn = migrated_connection();
-        for table in ["windows", "tabs", "remote_history", "device_key_pins"] {
+        for table in [
+            "windows",
+            "tabs",
+            "remote_history",
+            "device_key_pins",
+            "unacknowledged_shares",
+        ] {
             let count: i64 = conn
                 .query_row(
                     "SELECT count(*) FROM sqlite_master WHERE type = 'table' AND name = ?1",
@@ -350,6 +357,37 @@ mod tests {
             line_ending, None,
             "existing buffers hold raw file text and must be normalized on restore"
         );
+    }
+
+    #[test]
+    fn upgrading_from_version_six_keeps_the_device_key_pins_and_starts_with_no_unacknowledged_share()
+     {
+        let mut conn = Connection::open_in_memory().expect("open in-memory database");
+        apply_pragmas(&conn).expect("apply pragmas");
+        for migration in &super::MIGRATIONS[..6] {
+            conn.execute_batch(migration)
+                .expect("apply the first six migrations");
+        }
+        conn.pragma_update(None, "user_version", 6)
+            .expect("record version six");
+        conn.execute(
+            "INSERT INTO device_key_pins (profile_id, device_id, public_key) VALUES ('p', 'd', 'age1a')",
+            [],
+        )
+        .expect("seed a version six device key pin");
+
+        assert!(migrate(&mut conn).expect("migrate to the current version"));
+
+        let pins: i64 = conn
+            .query_row("SELECT count(*) FROM device_key_pins", [], |row| row.get(0))
+            .expect("count device key pins");
+        assert_eq!(pins, 1, "the device key pins must survive the migration");
+        let shares: i64 = conn
+            .query_row("SELECT count(*) FROM unacknowledged_shares", [], |row| {
+                row.get(0)
+            })
+            .expect("count unacknowledged shares");
+        assert_eq!(shares, 0);
     }
 
     #[test]

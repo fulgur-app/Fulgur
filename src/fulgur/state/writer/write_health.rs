@@ -15,6 +15,8 @@ pub(super) enum WriteTarget {
     RemoteHistory,
     /// The trusted public keys of share recipient devices.
     DeviceKeyPins,
+    /// The received shares whose download acknowledgement failed.
+    UnacknowledgedShares,
 }
 
 impl WriteTarget {
@@ -34,6 +36,10 @@ impl WriteTarget {
                 error = error
             ),
             Self::DeviceKeyPins => ts!("notification.state.device_keys_save_failed", error = error),
+            Self::UnacknowledgedShares => ts!(
+                "notification.state.unacknowledged_shares_save_failed",
+                error = error
+            ),
         }
     }
 }

@@ -3,7 +3,7 @@ mod write_health;
 mod writer_state;
 
 use super::db::StateDb;
-use super::persistence::{DeviceKeyPins, RemoteHistory, WindowsState};
+use super::persistence::{DeviceKeyPins, RemoteHistory, UnacknowledgedShares, WindowsState};
 use crate::fulgur::shared_state::AppNotification;
 use crate::fulgur::utils::worker::Worker;
 use futures::channel::mpsc::UnboundedSender;
@@ -37,8 +37,8 @@ enum WriterMessage {
         state: WindowsState,
         reply: mpsc::Sender<anyhow::Result<()>>,
     },
-    /// Signals that the mailbox now holds a snapshot, a remote history or
-    /// device key pins waiting to be written.
+    /// Signals that the mailbox now holds a snapshot, a remote history,
+    /// device key pins or unacknowledged shares waiting to be written.
     MailboxFilled,
 }
 
@@ -163,6 +163,7 @@ impl StateWriter {
             }
             writer_state.flush_remote_history();
             writer_state.flush_device_key_pins();
+            writer_state.flush_unacknowledged_shares();
         }
         writer_state.shut_down();
         log::debug!("State writer thread exiting (no more senders)");
@@ -237,6 +238,20 @@ impl StateWriter {
         if !self.wake_writer() {
             self.mailbox.take_device_key_pins();
             log::error!("State writer thread has exited; dropped device key pins save request");
+        }
+    }
+
+    /// Hand the unacknowledged shares to the writer without waiting for the write.
+    ///
+    /// ### Arguments
+    /// - `shares`: The complete set of unacknowledged shares to persist.
+    pub fn save_unacknowledged_shares(&self, shares: UnacknowledgedShares) {
+        self.mailbox.put_unacknowledged_shares(shares);
+        if !self.wake_writer() {
+            self.mailbox.take_unacknowledged_shares();
+            log::error!(
+                "State writer thread has exited; dropped unacknowledged shares save request"
+            );
         }
     }
 

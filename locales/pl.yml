@@ -839,6 +839,7 @@ notification:
     session_save_failed: "Nie udało się zapisać stanu sesji: niezapisane bufory zmienione od ostatniego udanego zapisu zostaną utracone, jeśli Fulgur ulegnie awarii. %{error}"
     remote_history_save_failed: "Nie udało się zapisać historii plików zdalnych. %{error}"
     device_keys_save_failed: "Nie udało się zapisać zaufanych kluczy urządzeń do udostępniania: po ponownym uruchomieniu zostaną znów zaufane przy pierwszym kontakcie. %{error}"
+    unacknowledged_shares_save_failed: "Nie udało się zapisać odebranych udostępnień, których jeszcze nie potwierdzono serwerowi: po ponownym uruchomieniu mogą otworzyć się po raz drugi. %{error}"
     recovered: "Fulgur znów może zapisywać stan sesji."
     recovery_unavailable: "Odzyskiwanie sesji jest niedostępne. Otwarte karty i niezapisane bufory zostaną utracone po zamknięciu Fulgur. %{error}"
   sync:

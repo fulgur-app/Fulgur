@@ -829,6 +829,7 @@ notification:
     session_save_failed: "Der Sitzungszustand konnte nicht gespeichert werden: Seit dem letzten erfolgreichen Speichern geänderte ungespeicherte Puffer gehen bei einem Absturz von Fulgur verloren. %{error}"
     remote_history_save_failed: "Der Verlauf der Remote-Dateien konnte nicht gespeichert werden. %{error}"
     device_keys_save_failed: "Die vertrauenswürdigen Geräteschlüssel für das Teilen konnten nicht gespeichert werden: Nach einem Neustart wird ihnen beim ersten Kontakt erneut vertraut. %{error}"
+    unacknowledged_shares_save_failed: "Empfangene Freigaben, die dem Server noch nicht bestätigt wurden, konnten nicht gespeichert werden: Nach einem Neustart werden sie möglicherweise ein zweites Mal geöffnet. %{error}"
     recovered: "Fulgur kann seinen Sitzungszustand wieder speichern."
     recovery_unavailable: "Die Sitzungswiederherstellung ist nicht verfügbar. Geöffnete Tabs und ungespeicherte Puffer gehen beim Schließen von Fulgur verloren. %{error}"
   sync:

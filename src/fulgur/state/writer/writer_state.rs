@@ -176,6 +176,29 @@ impl WriterState {
         self.report(WriteTarget::DeviceKeyPins, &result, Announcement::Notify);
     }
 
+    /// Write the unacknowledged shares waiting in the mailbox, if any.
+    pub(super) fn flush_unacknowledged_shares(&mut self) {
+        let Some(shares) = self.mailbox.take_unacknowledged_shares() else {
+            return;
+        };
+        let Some(db) = self.db.as_mut() else {
+            log::error!(
+                "State writer failed to save the unacknowledged shares: no state database is available"
+            );
+            return;
+        };
+        let result = db.apply_unacknowledged_shares(&shares);
+        match &result {
+            Ok(rows) => log::debug!("Unacknowledged shares written ({rows} rows changed)"),
+            Err(e) => log::error!("State writer failed to save the unacknowledged shares: {e}"),
+        }
+        self.report(
+            WriteTarget::UnacknowledgedShares,
+            &result,
+            Announcement::Notify,
+        );
+    }
+
     /// Write the snapshot waiting in the mailbox, ignoring the throttle.
     pub(super) fn flush_mailbox(&mut self) {
         let Some(state) = self.mailbox.take() else {
@@ -213,6 +236,7 @@ impl WriterState {
     pub(super) fn shut_down(&mut self) {
         self.flush_remote_history();
         self.flush_device_key_pins();
+        self.flush_unacknowledged_shares();
         self.flush_mailbox();
         if let Some(db) = self.db.as_ref() {
             db.checkpoint();

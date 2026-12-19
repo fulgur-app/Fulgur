@@ -829,6 +829,7 @@ notification:
     session_save_failed: "Impossibile salvare lo stato della sessione: i buffer non salvati modificati dopo l'ultimo salvataggio riuscito andranno persi in caso di arresto anomalo di Fulgur. %{error}"
     remote_history_save_failed: "Impossibile salvare la cronologia dei file remoti. %{error}"
     device_keys_save_failed: "Impossibile salvare le chiavi attendibili dei dispositivi di condivisione: dopo un riavvio verranno di nuovo considerate attendibili al primo contatto. %{error}"
+    unacknowledged_shares_save_failed: "Impossibile salvare le condivisioni ricevute non ancora confermate al server: dopo un riavvio potrebbero aprirsi una seconda volta. %{error}"
     recovered: "Fulgur può di nuovo salvare lo stato della sessione."
     recovery_unavailable: "Il ripristino della sessione non è disponibile. Le schede aperte e i buffer non salvati andranno persi alla chiusura di Fulgur. %{error}"
   sync:

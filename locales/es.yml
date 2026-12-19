@@ -829,6 +829,7 @@ notification:
     session_save_failed: "No se pudo guardar el estado de la sesión: los búferes sin guardar modificados desde el último guardado correcto se perderán si Fulgur se cierra inesperadamente. %{error}"
     remote_history_save_failed: "No se pudo guardar el historial de archivos remotos. %{error}"
     device_keys_save_failed: "No se pudieron guardar las claves de confianza de los dispositivos para compartir: se volverá a confiar en ellas al verlas por primera vez tras un reinicio. %{error}"
+    unacknowledged_shares_save_failed: "No se pudieron guardar los archivos compartidos recibidos aún no confirmados al servidor: tras un reinicio podrían abrirse una segunda vez. %{error}"
     recovered: "Fulgur vuelve a poder guardar el estado de la sesión."
     recovery_unavailable: "La recuperación de la sesión no está disponible. Las pestañas abiertas y los búferes sin guardar se perderán al cerrar Fulgur. %{error}"
   sync:

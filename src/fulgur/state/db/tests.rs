@@ -4,7 +4,7 @@ use super::StateDb;
 use crate::fulgur::files::line_ending::LineEnding;
 use crate::fulgur::state::persistence::{
     DeviceKeyPins, RemoteHistory, SerializedRemoteSpec, SerializedWindowBounds, TabContent,
-    TabState, WindowState, WindowsState,
+    TabState, UnacknowledgedShares, WindowState, WindowsState,
 };
 use crate::fulgur::sync::share::ShareOrigin;
 use crate::fulgur::utils::portable::PortableLayout;
@@ -840,6 +840,44 @@ fn window_snapshots_and_remote_history_leave_the_device_key_pins_alone() {
     db.apply_remote_history(&RemoteHistory::default())
         .expect("apply empty history");
     assert_eq!(db.load_device_key_pins().expect("load pins"), pins);
+}
+
+/// Build unacknowledged shares from `(profile_id, share_id)` pairs.
+fn unacknowledged_shares(entries: &[(&str, &str)]) -> UnacknowledgedShares {
+    UnacknowledgedShares::from_entries(
+        entries
+            .iter()
+            .map(|(profile, share)| (profile.to_string(), share.to_string())),
+    )
+}
+
+#[test]
+fn unacknowledged_shares_roundtrip_and_only_changed_rows_are_written() {
+    let mut db = memory_db();
+    let shares = unacknowledged_shares(&[("home", "a"), ("home", "b"), ("work", "a")]);
+    assert_eq!(db.apply_unacknowledged_shares(&shares).expect("apply"), 3);
+    assert_eq!(db.load_unacknowledged_shares().expect("load"), shares);
+    assert_eq!(db.apply_unacknowledged_shares(&shares).expect("reapply"), 0);
+
+    let acknowledged = unacknowledged_shares(&[("home", "b"), ("work", "a"), ("work", "c")]);
+    assert_eq!(
+        db.apply_unacknowledged_shares(&acknowledged)
+            .expect("apply an acknowledgement and a new failure"),
+        2
+    );
+    assert_eq!(db.load_unacknowledged_shares().expect("load"), acknowledged);
+}
+
+#[test]
+fn window_snapshots_and_device_key_pins_leave_the_unacknowledged_shares_alone() {
+    let mut db = memory_db();
+    let shares = unacknowledged_shares(&[("home", "a")]);
+    db.apply_unacknowledged_shares(&shares).expect("apply");
+    db.apply(&WindowsState { windows: vec![] })
+        .expect("apply empty snapshot");
+    db.apply_device_key_pins(&DeviceKeyPins::default())
+        .expect("apply empty pins");
+    assert_eq!(db.load_unacknowledged_shares().expect("load"), shares);
 }
 
 #[test]

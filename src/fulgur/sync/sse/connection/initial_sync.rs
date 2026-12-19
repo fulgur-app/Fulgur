@@ -2,6 +2,7 @@ use crate::fulgur::{
     settings::ServerProfile,
     shared_state::{AppNotification, SyncState},
     sync::{
+        share::retry_unacknowledged_shares,
         sse::types::SseEvent,
         synchronization::{
             SynchronizationError, SynchronizationStatus, apply_initial_sync_outcome,
@@ -139,6 +140,10 @@ impl InitialSyncStage {
                 status,
             );
         };
+        sync_state
+            .pending_ack_share_ids
+            .lock()
+            .extend(sync_state.ack_ledger.share_ids(&profile.id));
         let mut backoff = BackoffCalculator::default_settings();
         let outcome = retry_until_synchronized(
             shutdown_flag,
@@ -176,6 +181,7 @@ impl InitialSyncStage {
         let (device_name, notifications) =
             apply_initial_sync_outcome(&sync_state, &profile.name, outcome);
         publish(SynchronizationStatus::Connected);
+        retry_unacknowledged_shares(profile, &sync_state, http_agent);
         match first_attempt_tx {
             Some(tx) => {
                 let _ = tx.send(InitialSyncReport::Synced {

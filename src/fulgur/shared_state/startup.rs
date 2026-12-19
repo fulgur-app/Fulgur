@@ -1,7 +1,8 @@
 use super::{AppNotification, SharedAppState, SyncState};
 use crate::fulgur::i18n::ts;
 use crate::fulgur::settings::ProfileId;
-use crate::fulgur::state::{DeviceKeyPins, RemoteHistory, StateDb};
+use crate::fulgur::state::{DeviceKeyPins, RemoteHistory, StateDb, UnacknowledgedShares};
+use crate::fulgur::sync::share::ShareAckLedger;
 use crate::fulgur::utils::crypto_helper::{ProfileKeyFailure, describe_key_failures};
 use crate::fulgur::{
     settings::Settings, settings::Themes, sync::synchronization::SynchronizationStatus,
@@ -54,6 +55,25 @@ impl SharedAppState {
         state_db.load_device_key_pins().unwrap_or_else(|e| {
             log::error!("Failed to load the pinned device keys: {e}");
             DeviceKeyPins::default()
+        })
+    }
+
+    /// Read the shares whose download acknowledgement failed in an earlier session.
+    ///
+    /// ### Arguments
+    /// - `state_db`: The session-state database, `None` when none could be opened
+    ///
+    /// ### Returns
+    /// - `UnacknowledgedShares`: The persisted shares, empty when there is no
+    ///   database or when they cannot be read, in which case the server may
+    ///   deliver them once more
+    pub(super) fn load_unacknowledged_shares(state_db: Option<&StateDb>) -> UnacknowledgedShares {
+        let Some(state_db) = state_db else {
+            return UnacknowledgedShares::default();
+        };
+        state_db.load_unacknowledged_shares().unwrap_or_else(|e| {
+            log::error!("Failed to load the unacknowledged shares: {e}");
+            UnacknowledgedShares::default()
         })
     }
 
@@ -154,6 +174,7 @@ impl SharedAppState {
     /// - `key_failures`: Active profiles whose encryption keys could not be
     ///   ensured, seeded as disconnected instead of `default_status`.
     /// - `notification_tx`: The app-wide notification sender cloned into each state.
+    /// - `ack_ledger`: The app-wide record of unacknowledged shares shared by each state.
     ///
     /// ### Returns
     /// - `HashMap<ProfileId, Arc<SyncState>>`: Map keyed by profile id.
@@ -162,6 +183,7 @@ impl SharedAppState {
         default_status: SynchronizationStatus,
         key_failures: &HashSet<ProfileId>,
         notification_tx: &UnboundedSender<AppNotification>,
+        ack_ledger: &Arc<ShareAckLedger>,
     ) -> HashMap<ProfileId, Arc<SyncState>> {
         let master_on = settings
             .app_settings
@@ -182,7 +204,11 @@ impl SharedAppState {
                 };
                 (
                     profile.id.clone(),
-                    Arc::new(SyncState::new(status, notification_tx.clone())),
+                    Arc::new(SyncState::new(
+                        status,
+                        notification_tx.clone(),
+                        Arc::clone(ack_ledger),
+                    )),
                 )
             })
             .collect()
@@ -323,6 +349,7 @@ mod tests {
             SynchronizationStatus::Connecting,
             &HashSet::from([locked.id.clone()]),
             &notification_tx,
+            &Arc::new(ShareAckLedger::default()),
         );
 
         assert_eq!(
