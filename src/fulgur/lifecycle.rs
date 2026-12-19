@@ -1,5 +1,4 @@
 use crate::fulgur::i18n::ts;
-use crate::fulgur::shared_state::AppNotification;
 use crate::fulgur::{
     Fulgur, editor_tab,
     files::file_watcher::FileWatchState,
@@ -21,7 +20,6 @@ use crate::fulgur::{
     window_manager,
 };
 use gpui_kit::component::input::InputState;
-use gpui_kit::component::notification::NotificationType;
 use gpui_kit::{AnyWindowHandle, App, AppContext, Context, Entity, SharedString, Window, WindowId};
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
@@ -200,13 +198,6 @@ impl Fulgur {
             }
         });
         entity.update(cx, |this, cx| {
-            let shared = cx.global::<shared_state::SharedAppState>();
-            if let Some(error_msg) = shared.sync_error.as_ref() {
-                shared.notify(AppNotification::background(
-                    NotificationType::Error,
-                    error_msg.clone(),
-                ));
-            }
             match window_init {
                 WindowInit::Empty => {
                     let initial_tab = Tab::Editor(editor_tab::EditorTab::new(

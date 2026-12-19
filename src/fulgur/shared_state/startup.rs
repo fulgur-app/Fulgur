@@ -7,6 +7,7 @@ use crate::fulgur::{
     settings::Settings, settings::Themes, sync::synchronization::SynchronizationStatus,
 };
 use futures::channel::mpsc::UnboundedSender;
+use gpui_kit::component::notification::NotificationType;
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
@@ -126,6 +127,24 @@ impl SharedAppState {
         }
     }
 
+    /// Queue the startup key-check error, if any, as a single app-wide notification.
+    ///
+    /// ### Arguments
+    /// - `error`: The user-facing key-check error, `None` when every check passed.
+    /// - `notification_tx`: The app-wide notification sender.
+    pub(super) fn queue_startup_key_error(
+        error: Option<&str>,
+        notification_tx: &UnboundedSender<AppNotification>,
+    ) {
+        let Some(message) = error else {
+            return;
+        };
+        let notification = AppNotification::background(NotificationType::Error, message.to_owned());
+        if notification_tx.unbounded_send(notification).is_err() {
+            log::warn!("Notification channel closed, dropping startup key error");
+        }
+    }
+
     /// Build the initial per-profile `SyncState` map from settings.
     ///
     /// ### Arguments
@@ -174,6 +193,7 @@ impl SharedAppState {
 mod tests {
     use super::*;
     use crate::fulgur::settings::ServerProfile;
+    use crate::fulgur::shared_state::NotificationOrigin;
     use futures::channel::mpsc::unbounded;
 
     /// Build settings whose synchronization master switch has the given value.
@@ -313,5 +333,35 @@ mod tests {
             *sync_states[&healthy.id].connection_status.lock(),
             SynchronizationStatus::Connecting
         );
+    }
+
+    #[test]
+    fn test_queue_startup_key_error_sends_one_background_error() {
+        let (notification_tx, mut notification_rx) = unbounded();
+
+        SharedAppState::queue_startup_key_error(Some("keychain locked"), &notification_tx);
+
+        let notification = notification_rx
+            .try_recv()
+            .expect("a key-check error must be queued");
+        assert_eq!(notification.message.as_ref(), "keychain locked");
+        assert!(matches!(
+            notification.notification_type,
+            NotificationType::Error
+        ));
+        assert_eq!(notification.origin, NotificationOrigin::Background);
+        assert!(
+            notification_rx.try_recv().is_err(),
+            "the error must be queued exactly once"
+        );
+    }
+
+    #[test]
+    fn test_queue_startup_key_error_sends_nothing_without_error() {
+        let (notification_tx, mut notification_rx) = unbounded();
+
+        SharedAppState::queue_startup_key_error(None, &notification_tx);
+
+        assert!(notification_rx.try_recv().is_err());
     }
 }
