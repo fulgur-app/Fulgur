@@ -123,6 +123,14 @@ settings:
       portable_mode:
         title: "便携模式"
         description: "设置、会话和同步密钥都保存在此文件夹中。同步密钥未加密 (%{file})：请妥善保管该驱动器，如果丢失，请在另一台设备上吊销此设备。"
+    files:
+      title: "文件"
+      default_folder:
+        title: "默认文件夹"
+        description: "从未保存过的文件在“另存为”对话框中打开的文件夹。"
+        not_set: "未设置"
+        browse: "浏览..."
+        clear: "清除"
     remote:
       title: "远程"
       history:

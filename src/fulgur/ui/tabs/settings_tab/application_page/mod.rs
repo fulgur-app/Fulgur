@@ -2,6 +2,7 @@ use crate::fulgur::{Fulgur, i18n::ts, settings::AppSettings};
 use gpui_kit::component::setting::{SettingField, SettingGroup, SettingItem, SettingPage};
 use gpui_kit::{App, Entity};
 
+mod files;
 mod general;
 mod portable;
 mod profile_status;
@@ -9,6 +10,7 @@ mod profiles_table;
 mod remote;
 mod sync_controls;
 
+use files::default_folder_item;
 use general::{
     render_tab_color_style_select, render_title_bar_style_select, render_ui_language_select,
 };
@@ -155,6 +157,9 @@ pub fn create_application_page(entity: &Entity<Fulgur>) -> SettingPage {
             SettingGroup::new()
                 .title(ts!("settings.app.general.title"))
                 .items(general_items),
+            SettingGroup::new()
+                .title(ts!("settings.app.files.title"))
+                .items(vec![default_folder_item(entity)]),
             SettingGroup::new()
                 .title(ts!("settings.app.remote.title"))
                 .items(vec![remote_history_item()]),

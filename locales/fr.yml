@@ -125,6 +125,14 @@ settings:
       portable_mode:
         title: "Mode portable"
         description: "Les paramètres, la session et les secrets de synchronisation sont stockés dans ce dossier. Les secrets de synchronisation ne sont pas chiffrés (%{file}) : protégez le support, et révoquez cet appareil depuis un autre en cas de perte."
+    files:
+      title: "Fichiers"
+      default_folder:
+        title: "Dossier par défaut"
+        description: "Dossier où s'ouvre la boîte de dialogue Enregistrer sous pour les fichiers jamais enregistrés."
+        not_set: "Non défini"
+        browse: "Parcourir..."
+        clear: "Effacer"
     remote:
       title: "Fichiers distants"
       history:

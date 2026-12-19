@@ -127,6 +127,14 @@ settings:
       portable_mode:
         title: "Tryb przenośny"
         description: "Ustawienia, sesja i sekrety synchronizacji są przechowywane w tym folderze. Sekrety synchronizacji nie są szyfrowane (%{file}): chroń nośnik, a jeśli go zgubisz, unieważnij to urządzenie z innego."
+    files:
+      title: "Pliki"
+      default_folder:
+        title: "Folder domyślny"
+        description: "Folder, w którym otwiera się okno „Zapisz jako” dla plików, które nie zostały jeszcze zapisane."
+        not_set: "Nie ustawiono"
+        browse: "Przeglądaj..."
+        clear: "Wyczyść"
     remote:
       title: "Zdalne"
       history:

@@ -268,6 +268,15 @@ impl Settings {
             log::warn!("Unsupported ui_language '{code}', following the system language");
         }
 
+        let default_folder = &mut self.app_settings.default_folder;
+        if default_folder
+            .as_deref()
+            .is_some_and(|folder| folder.as_os_str().is_empty())
+        {
+            log::warn!("Empty default_folder, Save As starts in the working directory");
+            *default_folder = None;
+        }
+
         let sync = &mut self.app_settings.synchronization_settings;
         if sync.profiles.len() > MAX_PROFILES {
             log::warn!(

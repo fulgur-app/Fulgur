@@ -124,6 +124,14 @@ settings:
       portable_mode:
         title: "Modo portátil"
         description: "As configurações, a sessão e os segredos de sincronização são armazenados nesta pasta. Os segredos de sincronização não são criptografados (%{file}): guarde a unidade em segurança e revogue este dispositivo a partir de outro se perdê-la."
+    files:
+      title: "Arquivos"
+      default_folder:
+        title: "Pasta padrão"
+        description: "Pasta em que a caixa “Salvar como” abre para arquivos que nunca foram salvos."
+        not_set: "Não definida"
+        browse: "Procurar..."
+        clear: "Limpar"
     remote:
       title: "Remoto"
       history:

@@ -225,7 +225,7 @@ fn test_settings_tab_keeps_its_page_and_group_across_a_tab_switch(cx: &mut TestA
         selected_index,
         SelectIndex {
             page_ix: 1,
-            group_ix: Some(2),
+            group_ix: Some(3),
         },
         "the Application page and its Synchronization group must stay selected"
     );

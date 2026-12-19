@@ -124,6 +124,14 @@ settings:
       portable_mode:
         title: "Modalità portatile"
         description: "Impostazioni, sessione e segreti di sincronizzazione sono salvati in questa cartella. I segreti di sincronizzazione non sono cifrati (%{file}): custodisci l'unità e, se la perdi, revoca questo dispositivo da un altro."
+    files:
+      title: "File"
+      default_folder:
+        title: "Cartella predefinita"
+        description: "Cartella in cui si apre la finestra «Salva con nome» per i file mai salvati."
+        not_set: "Non impostata"
+        browse: "Sfoglia..."
+        clear: "Cancella"
     remote:
       title: "Remoto"
       history:

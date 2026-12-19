@@ -124,6 +124,14 @@ settings:
       portable_mode:
         title: "Portabler Modus"
         description: "Einstellungen, Sitzung und Synchronisierungsgeheimnisse werden in diesem Ordner gespeichert. Die Synchronisierungsgeheimnisse sind nicht verschlüsselt (%{file}): Bewahren Sie das Laufwerk sicher auf und widerrufen Sie dieses Gerät von einem anderen aus, falls das Laufwerk verloren geht."
+    files:
+      title: "Dateien"
+      default_folder:
+        title: "Standardordner"
+        description: "Ordner, in dem sich der Dialog „Speichern unter“ für noch nie gespeicherte Dateien öffnet."
+        not_set: "Nicht festgelegt"
+        browse: "Durchsuchen..."
+        clear: "Zurücksetzen"
     remote:
       title: "Remote"
       history:

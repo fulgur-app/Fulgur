@@ -1319,3 +1319,55 @@ fn settings_json_is_unchanged_outside_portable_mode() {
 
     assert_eq!(json, serde_json::to_string_pretty(&settings).unwrap());
 }
+
+#[test]
+fn default_folder_is_unset_when_absent_and_is_not_written() {
+    let settings = Settings::new();
+    assert_eq!(settings.app_settings.default_folder, None);
+    let json = serde_json::to_string(&settings.app_settings).unwrap();
+    assert!(!json.contains("default_folder"));
+    let restored: AppSettings = serde_json::from_str("{}").unwrap();
+    assert_eq!(restored.default_folder, None);
+}
+
+#[test]
+fn default_folder_survives_a_serde_round_trip() {
+    let mut settings = Settings::new();
+    settings.app_settings.default_folder = Some(PathBuf::from("/documents/notes"));
+    let json = serde_json::to_string(&settings).unwrap();
+    let restored: Settings = serde_json::from_str(&json).unwrap();
+    assert_eq!(
+        restored.app_settings.default_folder,
+        Some(PathBuf::from("/documents/notes"))
+    );
+}
+
+#[test]
+fn validate_clears_an_empty_default_folder() {
+    let mut settings = Settings::new();
+    settings.app_settings.default_folder = Some(PathBuf::new());
+    settings.validate();
+    assert_eq!(settings.app_settings.default_folder, None);
+}
+
+#[test]
+fn validate_keeps_a_default_folder_that_does_not_exist() {
+    let missing = TempDir::new().unwrap().path().join("unmounted");
+    let mut settings = Settings::new();
+    settings.app_settings.default_folder = Some(missing.clone());
+    settings.validate();
+    assert_eq!(settings.app_settings.default_folder, Some(missing));
+}
+
+#[test]
+fn reachable_default_folder_skips_a_folder_that_does_not_exist() {
+    let dir = TempDir::new().unwrap();
+    let mut settings = Settings::new();
+    settings.app_settings.default_folder = Some(dir.path().join("unmounted"));
+    assert_eq!(settings.app_settings.reachable_default_folder(), None);
+    settings.app_settings.default_folder = Some(dir.path().to_path_buf());
+    assert_eq!(
+        settings.app_settings.reachable_default_folder(),
+        Some(dir.path())
+    );
+}
