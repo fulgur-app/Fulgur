@@ -138,6 +138,7 @@ impl SharedAppState {
         let themes = Self::load_themes();
         let synchronization_status = Self::determine_initial_sync_status(&settings);
         let (notification_tx, notification_rx) = unbounded();
+        Self::queue_startup_key_error(key_check.error.as_deref(), &notification_tx);
         let sync_states = Self::seed_sync_states(
             &settings,
             synchronization_status,
