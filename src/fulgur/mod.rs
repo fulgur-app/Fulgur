@@ -103,4 +103,6 @@ pub struct Fulgur {
     pending_save_close_action: Option<PendingSaveCloseAction>, // App/window close request waiting for every local background save in this window
     pending_initial_active_tab: Option<TabId>, // Active tab to re-activate after first render so dialogs can open safely
     has_rendered_once: bool, // Tracks first render completion for startup actions that require mounted Root layers
+    #[cfg(feature = "fps-hud")]
+    fps_hud_visible: bool, // Whether this window shows the debug performance HUD
 }

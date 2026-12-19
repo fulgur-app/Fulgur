@@ -340,6 +340,9 @@ palette:
     toggle_color_picker:
       label: "カラーピッカーを切り替え"
       keywords: "色, hex, rgb, スウォッチ"
+    toggle_fps_hud:
+      label: "FPS モニターを切り替え"
+      keywords: "fps, フレーム時間, パフォーマンス, hud, gpu, cpu, メモリ"
     view_log:
       label: "ログを表示"
       keywords: "ログ, ロガー, デバッグ, 診断, トラブルシューティング"

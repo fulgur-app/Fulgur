@@ -343,6 +343,9 @@ palette:
     toggle_color_picker:
       label: "Toggle color picker"
       keywords: "colour, hex, rgb, swatch"
+    toggle_fps_hud:
+      label: "Toggle FPS monitor"
+      keywords: "fps, frame time, performance, hud, gpu, cpu, memory"
     view_log:
       label: "View log"
       keywords: "logs, logger, debug, diagnostics, troubleshoot"

@@ -342,6 +342,9 @@ palette:
     toggle_color_picker:
       label: "Afficher ou masquer le sélecteur de couleur"
       keywords: "couleur, hex, rgb, nuancier"
+    toggle_fps_hud:
+      label: "Afficher ou masquer le moniteur FPS"
+      keywords: "fps, temps de trame, performances, hud, gpu, cpu, mémoire"
     view_log:
       label: "Afficher le journal"
       keywords: "journaux, logs, débogage, diagnostic, dépannage"

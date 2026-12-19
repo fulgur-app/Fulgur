@@ -175,6 +175,8 @@ mod tests {
             PaletteCommand::OpenSettings,
             PaletteCommand::CheckForUpdates,
             PaletteCommand::About,
+            #[cfg(feature = "fps-hud")]
+            PaletteCommand::ToggleFpsHud,
         ]);
         assert_eq!(offered, expected);
     }

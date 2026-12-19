@@ -96,6 +96,8 @@ impl Fulgur {
         register_action!(app_content, cx, ui::menus::SearchPrevious => find_previous(cx_only));
         register_action!(app_content, cx, ui::menus::ToggleColorPicker => toggle_color_picker);
         register_action!(app_content, cx, ui::menus::ToggleCommandPalette => toggle_command_palette);
+        #[cfg(feature = "fps-hud")]
+        register_action!(app_content, cx, ui::menus::ToggleFpsHud => toggle_fps_hud);
         register_action!(app_content, cx, ui::menus::ViewLog => open_application_log);
         register_action!(app_content, cx, ui::menus::OpenConfigFolder => open_config_folder);
         register_action!(app_content, cx, ui::menus::NextTab => on_next_tab);
@@ -185,6 +187,10 @@ impl Fulgur {
             app_content = app_content.child(self.status_bar.clone());
         }
         app_content = app_content.child(Self::render_external_file_drop_overlay(window, cx));
+        #[cfg(feature = "fps-hud")]
+        {
+            app_content = app_content.children(self.render_fps_hud(window, cx));
+        }
         app_content
     }
 

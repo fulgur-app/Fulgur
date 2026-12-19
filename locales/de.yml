@@ -341,6 +341,9 @@ palette:
     toggle_color_picker:
       label: "Farbauswahl umschalten"
       keywords: "farbe, hex, rgb, farbfeld"
+    toggle_fps_hud:
+      label: "FPS-Monitor umschalten"
+      keywords: "fps, framezeit, leistung, hud, gpu, cpu, speicher"
     view_log:
       label: "Protokoll anzeigen"
       keywords: "logs, protokolle, debug, diagnose, fehlersuche"

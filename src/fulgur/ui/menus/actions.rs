@@ -46,6 +46,9 @@ actions!(
     ]
 );
 
+#[cfg(feature = "fps-hud")]
+actions!(fulgur, [ToggleFpsHud]);
+
 #[derive(Action, Clone, PartialEq)]
 #[action(namespace = fulgur, no_json)]
 pub struct OpenRecentFile(pub PathBuf);

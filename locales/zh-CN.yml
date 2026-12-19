@@ -340,6 +340,9 @@ palette:
     toggle_color_picker:
       label: "切换颜色选择器"
       keywords: "颜色, hex, rgb, 色板"
+    toggle_fps_hud:
+      label: "切换 FPS 监视器"
+      keywords: "fps, 帧时间, 性能, hud, gpu, cpu, 内存"
     view_log:
       label: "查看日志"
       keywords: "日志, 记录器, 调试, 诊断, 故障排除"

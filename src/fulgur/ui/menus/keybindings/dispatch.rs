@@ -1,3 +1,5 @@
+#[cfg(feature = "fps-hud")]
+use super::super::actions::ToggleFpsHud;
 use super::super::actions::{
     AddNextOccurrence, CloseAllFiles, CloseFile, CloseWindow, FindAndReplace, FindInFile, FoldAll,
     FoldAtLevel, GoToParentFolder, JumpToLine, NewFile, NewWindow, NextTab, OpenFile, OpenPath,
@@ -41,6 +43,8 @@ pub(super) enum KeybindingDispatchAction {
     AddNextOccurrence,
     SelectAllOccurrences,
     SplitSelectionIntoLines,
+    #[cfg(feature = "fps-hud")]
+    ToggleFpsHud,
 }
 
 /// A platform keybinding dispatch specification used to build runtime keybindings.
@@ -153,6 +157,10 @@ impl KeybindingDispatchSpec {
             KeybindingDispatchAction::SplitSelectionIntoLines => {
                 KeyBinding::new(self.keystroke, SplitSelectionIntoLines, context)
             }
+            #[cfg(feature = "fps-hud")]
+            KeybindingDispatchAction::ToggleFpsHud => {
+                KeyBinding::new(self.keystroke, ToggleFpsHud, context)
+            }
         }
     }
 }
@@ -193,6 +201,8 @@ impl KeybindingDispatchAction {
             | Self::AddNextOccurrence
             | Self::SelectAllOccurrences
             | Self::SplitSelectionIntoLines => Some(SCOPED_BINDING_PREDICATE),
+            #[cfg(feature = "fps-hud")]
+            Self::ToggleFpsHud => Some(SCOPED_BINDING_PREDICATE),
             Self::ShowRemoteUrlHistory => Some(KEY_CONTEXT_REMOTE_URL_COMBO),
             Self::GoToParentFolder => Some(KEY_CONTEXT_PATH_BROWSER),
         }

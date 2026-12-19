@@ -341,6 +341,9 @@ palette:
     toggle_color_picker:
       label: "Mostra/nascondi selettore colore"
       keywords: "colore, hex, rgb, campione"
+    toggle_fps_hud:
+      label: "Mostra/nascondi monitor FPS"
+      keywords: "fps, tempo di frame, prestazioni, hud, gpu, cpu, memoria"
     view_log:
       label: "Mostra log"
       keywords: "log, logger, debug, diagnostica, risoluzione problemi"
