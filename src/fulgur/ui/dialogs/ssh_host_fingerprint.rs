@@ -1,4 +1,8 @@
-use gpui_kit::component::{WindowExt, button::ButtonVariant, dialog::DialogButtonProps};
+use gpui_kit::component::{
+    WindowExt,
+    button::ButtonVariant,
+    dialog::{DialogButtonProps, DialogId},
+};
 use gpui_kit::{Context, ParentElement, SharedString, Styled, Window, div, px};
 
 use crate::fulgur::{
@@ -8,6 +12,7 @@ use crate::fulgur::{
         session::{HostKeyDecision, HostKeyRequest},
         url::{EndpointPort, format_ssh_endpoint},
     },
+    ui::dialogs::ssh_password::send_prompt_answer,
 };
 
 impl Fulgur {
@@ -17,12 +22,15 @@ impl Fulgur {
     /// - `window`: The window to show the dialog in
     /// - `cx`: The application context
     /// - `request`: The host key verification request from the SSH background thread
+    ///
+    /// ### Returns
+    /// - `DialogId`: The id that closes this dialog once the request is no longer awaited
     pub fn show_ssh_host_fingerprint_dialog(
         &self,
         window: &mut Window,
         cx: &mut Context<Self>,
         request: HostKeyRequest,
-    ) {
+    ) -> DialogId {
         let endpoint =
             format_ssh_endpoint("", &request.host, request.port, EndpointPort::UnlessDefault);
         let host_label = ts!("dialog.ssh.unknown_host.host", endpoint = endpoint);
@@ -63,14 +71,14 @@ impl Fulgur {
                         .mt_1()
                         .child(fingerprint_label.clone()),
                 )
-                .on_ok(move |_, _, _| {
-                    let _ = tx_ok.send(HostKeyDecision::Accept);
+                .on_ok(move |_, window, cx| {
+                    send_prompt_answer(&tx_ok, HostKeyDecision::Accept, window, cx);
                     true
                 })
                 .on_cancel(move |_, _, _| {
                     let _ = tx_cancel.send(HostKeyDecision::Reject);
                     true
                 })
-        });
+        })
     }
 }

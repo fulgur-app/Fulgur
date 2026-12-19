@@ -2,19 +2,18 @@ use std::path::PathBuf;
 use std::sync::mpsc::Sender;
 
 use crate::fulgur::i18n::ts;
-use crate::fulgur::ui::dialogs::initial_focus::OpenAlertDialogWithFocus;
 use gpui_kit::component::{
     ActiveTheme, WindowExt,
     button::{Button, ButtonVariant, ButtonVariants},
-    dialog::DialogButtonProps,
+    dialog::{DialogButtonProps, DialogId},
     h_flex,
     input::{Input, InputState},
     notification::NotificationType,
     v_flex,
 };
 use gpui_kit::{
-    App, AppContext, Context, Entity, Focusable, ParentElement, PathPromptOptions, SharedString,
-    Styled, Window, div, px,
+    App, AppContext, Context, Entity, ParentElement, PathPromptOptions, SharedString, Styled,
+    Window, div, px,
 };
 use ropey::Rope;
 use zeroize::Zeroizing;
@@ -36,12 +35,15 @@ impl Fulgur {
     /// - `window`: The window to show the dialog in
     /// - `cx`: The application context
     /// - `request`: The prompt and the channel that unblocks the worker once answered
+    ///
+    /// ### Returns
+    /// - `DialogId`: The id that closes this dialog once the prompt is no longer awaited
     pub fn show_ssh_credential_dialog(
         &self,
         window: &mut Window,
         cx: &mut Context<Self>,
         request: CredentialRequest,
-    ) {
+    ) -> DialogId {
         let target = format_ssh_endpoint(
             &request.user,
             &request.host,
@@ -53,34 +55,30 @@ impl Fulgur {
                 key_path,
                 error,
                 answer_tx,
-            } => {
-                self.show_ssh_passphrase_dialog(window, cx, &target, &key_path, error, answer_tx);
-            }
+            } => self.show_ssh_passphrase_dialog(window, cx, &target, &key_path, error, answer_tx),
             CredentialRequestKind::Login {
                 password_allowed,
                 error,
                 answer_tx,
             } => {
-                self.show_ssh_login_dialog(window, cx, &target, password_allowed, error, answer_tx);
+                self.show_ssh_login_dialog(window, cx, &target, password_allowed, error, answer_tx)
             }
             CredentialRequestKind::Challenge {
                 instructions,
                 prompt,
                 echo,
                 answer_tx,
-            } => {
-                self.show_ssh_challenge_dialog(
-                    window,
-                    cx,
-                    &target,
-                    &SshChallenge {
-                        instructions,
-                        prompt,
-                        echo,
-                    },
-                    answer_tx,
-                );
-            }
+            } => self.show_ssh_challenge_dialog(
+                window,
+                cx,
+                &target,
+                &SshChallenge {
+                    instructions,
+                    prompt,
+                    echo,
+                },
+                answer_tx,
+            ),
         }
     }
 
@@ -93,6 +91,9 @@ impl Fulgur {
     /// - `password_allowed`: Whether to show the password field
     /// - `error`: Message explaining why the previous attempt failed, if any
     /// - `answer_tx`: Channel receiving the password, the key file, or the cancellation
+    ///
+    /// ### Returns
+    /// - `DialogId`: The id that closes this dialog once the prompt is no longer awaited
     pub fn show_ssh_login_dialog(
         &self,
         window: &mut Window,
@@ -101,7 +102,7 @@ impl Fulgur {
         password_allowed: bool,
         error: Option<String>,
         answer_tx: Sender<LoginAnswer>,
-    ) {
+    ) -> DialogId {
         let title = ts!("dialog.ssh.login_title", target = target);
         let error: Option<SharedString> = error.map(SharedString::from);
         let hint = if password_allowed {
@@ -117,14 +118,8 @@ impl Fulgur {
         let key_input = cx.new(|cx| {
             InputState::new(window, cx).placeholder(ts!("dialog.ssh.key_file_placeholder"))
         });
-        let initial_input = if password_allowed {
-            &password_input
-        } else {
-            &key_input
-        };
-        let initial_focus = initial_input.read(cx).focus_handle(cx);
 
-        window.open_alert_dialog_with_focus(initial_focus, cx, move |modal, _window, cx| {
+        window.open_alert_dialog(cx, move |modal, _window, cx| {
             let password_input_ok = password_input.clone();
             let key_input_ok = key_input.clone();
             let key_input_browse = key_input.clone();
@@ -195,14 +190,14 @@ impl Fulgur {
                     } else {
                         LoginAnswer::KeyFile(expand_key_path(&key_path))
                     };
-                    let _ = answer_ok.send(answer);
+                    send_prompt_answer(&answer_ok, answer, window, cx);
                     true
                 })
                 .on_cancel(move |_, _, _| {
                     let _ = answer_cancel.send(LoginAnswer::Cancel);
                     true
                 })
-        });
+        })
     }
 }
 
@@ -242,6 +237,33 @@ fn browse_for_key_file(key_input: &Entity<InputState>, window: &mut Window, cx: 
 /// - `PathBuf`: The path with `~` expanded, or unchanged when the home directory is unknown
 fn expand_key_path(raw: &str) -> PathBuf {
     home_dir().map_or_else(|_| PathBuf::from(raw), |home| expand_tilde(raw, &home))
+}
+
+/// Message shown when a prompt is answered after its SSH worker stopped waiting for it.
+pub(super) const SSH_PROMPT_EXPIRED_MESSAGE: &str = "This SSH request expired, try again";
+
+/// Deliver a prompt answer to the SSH worker waiting for it.
+///
+/// ### Arguments
+/// - `answer_tx`: Channel the worker receives the answer on
+/// - `answer`: The user's answer
+/// - `window`: The window showing the prompt
+/// - `cx`: The application context
+pub(super) fn send_prompt_answer<T>(
+    answer_tx: &Sender<T>,
+    answer: T,
+    window: &mut Window,
+    cx: &mut App,
+) {
+    if answer_tx.send(answer).is_err() {
+        window.push_notification(
+            (
+                NotificationType::Warning,
+                SharedString::from(SSH_PROMPT_EXPIRED_MESSAGE),
+            ),
+            cx,
+        );
+    }
 }
 
 /// Copy the text of a secret input into a buffer that is wiped on drop.
