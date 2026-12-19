@@ -33,11 +33,12 @@ fn list_entries_for_input(
 
     let mut entries = retry_once_on_reused_session(
         || match checkout_browser_session(connection, &directory) {
-            Ok(pooled) => pooled.run(|session| {
-                ssh::sftp::closest_existing_remote_directory(session, &directory)
-                    .and_then(|parent| ssh::sftp::list_remote_directory(session, &parent))
-                    .map_err(|e| e.user_message())
-            }),
+            Ok(pooled) => pooled
+                .run(|session| {
+                    ssh::sftp::closest_existing_remote_directory(session, &directory)
+                        .and_then(|parent| ssh::sftp::list_remote_directory(session, &parent))
+                })
+                .map_err(|e| e.user_message()),
             Err(error) => SessionAttempt::checkout_failed(error),
         },
         || true,
