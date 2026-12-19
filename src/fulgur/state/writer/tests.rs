@@ -219,8 +219,31 @@ fn writer_throttled_async_save_lands_once_the_period_elapses() {
         "first",
         "the async save must be held back by the throttle"
     );
-    thread::sleep(Duration::from_millis(900));
-    assert_eq!(persisted_title(&path), "second");
+    assert_eq!(
+        wait_for_persisted_title(&path, "second", Duration::from_secs(5)),
+        "second",
+        "the held-back snapshot must land once the throttle period elapses"
+    );
+}
+
+/// Poll the persisted tab title until it equals `expected` or `deadline` passes.
+///
+/// ### Arguments
+/// - `path`: The state database file.
+/// - `expected`: The title the writer thread is expected to commit.
+/// - `deadline`: How long to keep polling before giving up.
+///
+/// ### Returns
+/// - `String`: The last title read, `expected` unless the deadline passed first
+fn wait_for_persisted_title(path: &Path, expected: &str, deadline: Duration) -> String {
+    let started = std::time::Instant::now();
+    loop {
+        let title = persisted_title(path);
+        if title == expected || started.elapsed() >= deadline {
+            return title;
+        }
+        thread::sleep(Duration::from_millis(20));
+    }
 }
 
 #[test]
