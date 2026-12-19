@@ -17,6 +17,9 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 pub struct BeginOutcome {
     /// The name the server has registered for this device.
     pub device_name: String,
+    /// Every pending share id the begin response announced, fetched or not.
+    /// The list is complete: a response over the client limit is refused.
+    pub announced_share_ids: Vec<String>,
     /// The shares announced by the begin response that were successfully fetched.
     pub shares: Vec<SharedFileResponse>,
     /// Download errors of announced shares rejected for a permanent failure;
@@ -282,6 +285,7 @@ pub fn initial_synchronization(
     Ok(InitialSyncOutcome {
         begin: BeginOutcome {
             device_name: begin.device_name,
+            announced_share_ids: begin.share_ids,
             shares,
             rejected_shares: rejected,
             max_file_size_bytes: begin.max_file_size_bytes,

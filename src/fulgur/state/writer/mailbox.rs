@@ -1,18 +1,22 @@
-use crate::fulgur::state::persistence::{DeviceKeyPins, RemoteHistory, WindowsState};
+use crate::fulgur::state::persistence::{
+    DeviceKeyPins, RemoteHistory, UnacknowledgedShares, WindowsState,
+};
 use parking_lot::Mutex;
 
-/// Coalescing hand-off for asynchronous snapshots, remote histories and device key pins.
+/// Coalescing hand-off for asynchronous snapshots, remote histories, device key
+/// pins and unacknowledged shares.
 ///
 /// Only the newest snapshot matters, since each one describes the whole session,
 /// so a burst collapses into a single write instead of queueing one snapshot per
 /// request. The remote history follows the same rule in its own slot, so a
 /// window snapshot never overwrites a history waiting to be written. Device
-/// key pins get a third slot under the same rule.
+/// key pins and unacknowledged shares get their own slots under the same rule.
 #[derive(Default)]
 pub(super) struct SnapshotMailbox {
     pending: Mutex<Option<WindowsState>>,
     remote_history: Mutex<Option<RemoteHistory>>,
     device_key_pins: Mutex<Option<DeviceKeyPins>>,
+    unacknowledged_shares: Mutex<Option<UnacknowledgedShares>>,
 }
 
 impl SnapshotMailbox {
@@ -73,5 +77,22 @@ impl SnapshotMailbox {
     /// - `None`: No pins were waiting
     pub(super) fn take_device_key_pins(&self) -> Option<DeviceKeyPins> {
         self.device_key_pins.lock().take()
+    }
+
+    /// Store unacknowledged shares, replacing any set already waiting.
+    ///
+    /// ### Arguments
+    /// - `shares`: The shares to hand to the writer thread.
+    pub(super) fn put_unacknowledged_shares(&self, shares: UnacknowledgedShares) {
+        *self.unacknowledged_shares.lock() = Some(shares);
+    }
+
+    /// Take the waiting unacknowledged shares, leaving their slot empty.
+    ///
+    /// ### Returns
+    /// - `Some(UnacknowledgedShares)`: The shares that were waiting
+    /// - `None`: No shares were waiting
+    pub(super) fn take_unacknowledged_shares(&self) -> Option<UnacknowledgedShares> {
+        self.unacknowledged_shares.lock().take()
     }
 }

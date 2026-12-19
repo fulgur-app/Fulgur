@@ -831,6 +831,7 @@ notification:
     session_save_failed: "Session state could not be saved: unsaved buffers changed since the last successful save will be lost if Fulgur crashes. %{error}"
     remote_history_save_failed: "The remote file history could not be saved. %{error}"
     device_keys_save_failed: "Trusted share device keys could not be saved: they will be trusted on first sight again after a restart. %{error}"
+    unacknowledged_shares_save_failed: "Received shares not yet confirmed to the server could not be saved: after a restart they may open a second time. %{error}"
     recovered: "Fulgur can save its session state again."
     recovery_unavailable: "Session recovery is unavailable. Open tabs and unsaved buffers will be lost when Fulgur closes. %{error}"
   sync:

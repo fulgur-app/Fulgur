@@ -9,6 +9,7 @@ mod schema;
 mod session_lock;
 #[cfg(test)]
 mod tests;
+mod unacknowledged_shares;
 mod write;
 
 pub use legacy::{LEGACY_STATE_FILE_NAME, import_legacy_json};

@@ -821,6 +821,7 @@ notification:
     session_save_failed: "セッションの状態を保存できませんでした: Fulgur がクラッシュした場合、最後に保存に成功した後に変更された未保存のバッファは失われます。%{error}"
     remote_history_save_failed: "リモートファイルの履歴を保存できませんでした。%{error}"
     device_keys_save_failed: "共有デバイスの信頼済みの鍵を保存できませんでした: 再起動後は、最初に確認したときに改めて信頼されます。%{error}"
+    unacknowledged_shares_save_failed: "サーバーへの受信確認がまだ済んでいない共有ファイルを保存できませんでした: 再起動後に、もう一度開かれる可能性があります。%{error}"
     recovered: "Fulgur は再びセッションの状態を保存できるようになりました。"
     recovery_unavailable: "セッションの復元を利用できません。Fulgur を閉じると、開いているタブと未保存のバッファは失われます。%{error}"
   sync:

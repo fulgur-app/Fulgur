@@ -143,6 +143,9 @@ impl Fulgur {
         }
         let _ = Fulgur::shared_state(cx).remove_sync_state(profile_id);
         Fulgur::forget_profile_device_keys(profile_id, cx);
+        Fulgur::shared_state(cx)
+            .share_ack_ledger
+            .forget_profile(profile_id);
         self.settings
             .app_settings
             .synchronization_settings

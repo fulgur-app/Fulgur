@@ -830,6 +830,7 @@ notification:
     session_save_failed: "L'état de la session n'a pas pu être enregistré : les documents non enregistrés modifiés depuis le dernier enregistrement réussi seront perdus si Fulgur plante. %{error}"
     remote_history_save_failed: "L'historique des fichiers distants n'a pas pu être enregistré. %{error}"
     device_keys_save_failed: "Les clés de confiance des appareils de partage n'ont pas pu être enregistrées : elles seront de nouveau approuvées à la première vue après un redémarrage. %{error}"
+    unacknowledged_shares_save_failed: "Les partages reçus pas encore confirmés par le serveur n'ont pas pu être enregistrés : après un redémarrage, ils pourraient s'ouvrir une seconde fois. %{error}"
     recovered: "Fulgur peut de nouveau enregistrer l'état de sa session."
     recovery_unavailable: "La récupération de session n'est pas disponible. Les onglets ouverts et les documents non enregistrés seront perdus à la fermeture de Fulgur. %{error}"
   sync:

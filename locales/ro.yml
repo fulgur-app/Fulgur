@@ -838,6 +838,7 @@ notification:
     session_save_failed: "Starea sesiunii nu a putut fi salvată: bufferele nesalvate modificate de la ultima salvare reușită se vor pierde dacă Fulgur se blochează. %{error}"
     remote_history_save_failed: "Istoricul fișierelor la distanță nu a putut fi salvat. %{error}"
     device_keys_save_failed: "Cheile de încredere ale dispozitivelor de partajare nu au putut fi salvate: după o repornire vor primi din nou încredere la primul contact. %{error}"
+    unacknowledged_shares_save_failed: "Partajările primite care nu au fost încă confirmate serverului nu au putut fi salvate: după o repornire s-ar putea deschide a doua oară. %{error}"
     recovered: "Fulgur poate salva din nou starea sesiunii."
     recovery_unavailable: "Recuperarea sesiunii nu este disponibilă. Filele deschise și bufferele nesalvate se vor pierde la închiderea Fulgur. %{error}"
   sync:

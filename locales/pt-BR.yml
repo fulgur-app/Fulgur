@@ -829,6 +829,7 @@ notification:
     session_save_failed: "Não foi possível salvar o estado da sessão: os buffers não salvos alterados desde o último salvamento bem-sucedido serão perdidos se o Fulgur travar. %{error}"
     remote_history_save_failed: "Não foi possível salvar o histórico de arquivos remotos. %{error}"
     device_keys_save_failed: "Não foi possível salvar as chaves confiáveis dos dispositivos de compartilhamento: elas voltarão a ser confiáveis no primeiro contato após reiniciar. %{error}"
+    unacknowledged_shares_save_failed: "Não foi possível salvar os compartilhamentos recebidos ainda não confirmados ao servidor: após reiniciar, eles podem abrir uma segunda vez. %{error}"
     recovered: "O Fulgur voltou a conseguir salvar o estado da sessão."
     recovery_unavailable: "A recuperação da sessão não está disponível. As abas abertas e os buffers não salvos serão perdidos quando o Fulgur for fechado. %{error}"
   sync:

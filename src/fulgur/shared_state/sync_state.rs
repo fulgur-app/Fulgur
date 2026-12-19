@@ -1,4 +1,5 @@
 use super::AppNotification;
+use crate::fulgur::sync::share::ShareAckLedger;
 use crate::fulgur::sync::sse::SseState;
 use crate::fulgur::sync::synchronization::SynchronizationStatus;
 use fulgur_common::api::shares::SharedFileResponse;
@@ -24,6 +25,10 @@ pub struct SyncState {
     /// so shares whose acknowledgement failed, quarantined shares, and shares rejected as too large
     /// or malformed stay claimed and are never fetched again (see `share::fetch_unclaimed_share`).
     pub pending_ack_share_ids: Arc<Mutex<HashSet<String>>>,
+    /// App-wide, persisted record of the shares whose acknowledgement failed, retried on
+    /// later decryption passes and at each (re)connection, and claimed before the begin
+    /// call so a relaunch acknowledges them instead of delivering them again.
+    pub ack_ledger: Arc<ShareAckLedger>,
     /// Shares already decrypted off the UI thread, awaiting tab creation in the render loop.
     pub pending_decrypted_files: Arc<Mutex<Vec<crate::fulgur::sync::share::DecryptedShare>>>,
     /// Per-share decryption retry bookkeeping keyed by share id (attempt count
@@ -62,6 +67,7 @@ impl SyncState {
     /// ### Arguments
     /// - `connection_status`: The initial sync server connection status.
     /// - `notification_tx`: The app-wide notification sender (cloned from `SharedAppState`).
+    /// - `ack_ledger`: The app-wide record of unacknowledged shares (shared from `SharedAppState`).
     ///
     /// ### Returns
     /// - `Self`: The new sync state.
@@ -69,6 +75,7 @@ impl SyncState {
     pub fn new(
         connection_status: SynchronizationStatus,
         notification_tx: UnboundedSender<AppNotification>,
+        ack_ledger: Arc<ShareAckLedger>,
     ) -> Self {
         Self {
             connection_status: Arc::new(Mutex::new(connection_status)),
@@ -76,6 +83,7 @@ impl SyncState {
             device_name: Arc::new(Mutex::new(None)),
             pending_shared_files: Arc::new(Mutex::new(Vec::new())),
             pending_ack_share_ids: Arc::new(Mutex::new(HashSet::new())),
+            ack_ledger,
             pending_decrypted_files: Arc::new(Mutex::new(Vec::new())),
             share_retry_state: Arc::new(Mutex::new(HashMap::new())),
             decrypt_in_flight: Arc::new(AtomicBool::new(false)),

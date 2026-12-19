@@ -821,6 +821,7 @@ notification:
     session_save_failed: "无法保存会话状态：如果 Fulgur 崩溃，自上次成功保存以来更改的未保存缓冲区将会丢失。%{error}"
     remote_history_save_failed: "无法保存远程文件历史记录。%{error}"
     device_keys_save_failed: "无法保存已信任的共享设备密钥：重新启动后，它们将在首次出现时再次被信任。%{error}"
+    unacknowledged_shares_save_failed: "无法保存尚未向服务器确认的已接收共享：重新启动后，它们可能会再次打开。%{error}"
     recovered: "Fulgur 已恢复保存会话状态的能力。"
     recovery_unavailable: "会话恢复不可用。关闭 Fulgur 时，打开的标签页和未保存的缓冲区将会丢失。%{error}"
   sync:

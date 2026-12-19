@@ -3,6 +3,7 @@ mod device_key_pins;
 mod remote_history;
 mod tabs;
 mod timestamps;
+mod unacknowledged_shares;
 mod windows;
 
 pub use bounds::SerializedWindowBounds;
@@ -13,4 +14,5 @@ pub use timestamps::{
     file_modified_system_time, format_modified_time, get_file_modified_time, is_file_newer,
     parse_modified_time,
 };
+pub use unacknowledged_shares::UnacknowledgedShares;
 pub use windows::{WindowState, WindowsState};
