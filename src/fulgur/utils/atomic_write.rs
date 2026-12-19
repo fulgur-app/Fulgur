@@ -283,6 +283,8 @@ fn replace_with_temp_file(
                 open_options.mode(0o600);
             }
         }
+        #[cfg(not(unix))]
+        let _ = permissions;
         let mut tmp_file = match open_options.open(&tmp_path) {
             Ok(file) => file,
             Err(e) if e.kind() == ErrorKind::PermissionDenied && kept.is_some() => {
