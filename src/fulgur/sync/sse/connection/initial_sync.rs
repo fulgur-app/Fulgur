@@ -18,6 +18,7 @@ use std::sync::{
     mpsc,
 };
 
+use super::fetch::signal_queued_shares;
 use super::status::publish_connection_status;
 
 /// Outcome of the first initial synchronization attempt, for a caller that
@@ -181,6 +182,7 @@ impl InitialSyncStage {
         let (device_name, notifications) =
             apply_initial_sync_outcome(&sync_state, &profile.name, outcome);
         publish(SynchronizationStatus::Connected);
+        signal_queued_shares(&sync_state.pending_shared_files, event_tx);
         retry_unacknowledged_shares(profile, &sync_state, http_agent);
         match first_attempt_tx {
             Some(tx) => {

@@ -265,6 +265,9 @@ fn spawn_new_window(
 
 /// Open a Fulgur window, register it with the `WindowManager` and activate it.
 ///
+/// Once the window is mounted, share delivery runs for every profile, so shares
+/// decrypted while no window was open are opened in it.
+///
 /// ### Arguments
 /// - `init`: How the new window populates its tabs
 /// - `placement`: The bounds and display of a restored window; `None` lets the platform
@@ -293,5 +296,6 @@ pub async fn open_registered_window(
     window.update(cx, |_, window, _| {
         window.activate_window();
     })?;
+    cx.update(Fulgur::deliver_all_profile_shares);
     Ok(())
 }

@@ -1,7 +1,7 @@
 use crate::fulgur::utils::worker::Worker;
 use futures::channel::mpsc::{UnboundedReceiver, UnboundedSender, unbounded};
 use serde::Serialize;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 /// Maximum time a dropped SSE worker is joined before being detached.
 pub const SSE_WORKER_JOIN_TIMEOUT: Duration = Duration::from_secs(5);
@@ -10,7 +10,6 @@ pub const SSE_WORKER_JOIN_TIMEOUT: Duration = Duration::from_secs(5);
 pub struct SseState {
     pub sse_events: Option<UnboundedReceiver<SseEvent>>,
     pub sse_event_tx: Option<UnboundedSender<SseEvent>>,
-    pub last_sse_event: Option<Instant>,
     pub worker: Option<Worker>,
 }
 
@@ -34,7 +33,6 @@ impl SseState {
         Self {
             sse_events: None,
             sse_event_tx: None,
-            last_sse_event: None,
             worker: None,
         }
     }
@@ -49,7 +47,6 @@ impl SseState {
         Self {
             sse_events: Some(sse_rx),
             sse_event_tx: Some(sse_tx),
-            last_sse_event: None,
             worker: None,
         }
     }
@@ -78,6 +75,9 @@ pub enum SseEvent {
     PendingSharesSnapshot,
     /// The worker changed the profile's connection status.
     ConnectionStatusChanged,
+    /// Shares were queued outside a doorbell (initial sync, reconnect catch-up)
+    /// or a decryption pass ended: share delivery has work to look at.
+    ShareQueueChanged,
     /// Error event for connection or parsing errors
     Error(String),
 }

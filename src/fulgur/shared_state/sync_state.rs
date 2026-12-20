@@ -1,6 +1,6 @@
 use super::AppNotification;
 use crate::fulgur::sync::share::ShareAckLedger;
-use crate::fulgur::sync::sse::SseState;
+use crate::fulgur::sync::sse::{SseEvent, SseState};
 use crate::fulgur::sync::synchronization::SynchronizationStatus;
 use fulgur_common::api::shares::SharedFileResponse;
 use futures::channel::mpsc::UnboundedSender;
@@ -29,7 +29,8 @@ pub struct SyncState {
     /// later decryption passes and at each (re)connection, and claimed before the begin
     /// call so a relaunch acknowledges them instead of delivering them again.
     pub ack_ledger: Arc<ShareAckLedger>,
-    /// Shares already decrypted off the UI thread, awaiting tab creation in the render loop.
+    /// Shares already decrypted off the UI thread, awaiting tab creation by
+    /// `Fulgur::deliver_profile_shares` in the last focused window.
     pub pending_decrypted_files: Arc<Mutex<Vec<crate::fulgur::sync::share::DecryptedShare>>>,
     /// Per-share decryption retry bookkeeping keyed by share id (attempt count
     /// and backoff deadline). Entries are removed on success or quarantine.
@@ -105,6 +106,24 @@ impl SyncState {
     pub fn notify(&self, notification: AppNotification) {
         if self.notification_tx.unbounded_send(notification).is_err() {
             log::warn!("Notification channel closed, dropping sync notification");
+        }
+    }
+
+    /// Wake this profile's share delivery on the UI thread.
+    ///
+    /// Sends `SseEvent::ShareQueueChanged` through the profile's event channel,
+    /// whose app-scope consumer opens the decrypted shares, starts the next
+    /// decryption pass and re-arms the retry timer.
+    pub fn wake_share_delivery(&self) {
+        let sse = self.sse.lock();
+        let Some(event_tx) = sse.sse_event_tx.as_ref() else {
+            return;
+        };
+        if event_tx
+            .unbounded_send(SseEvent::ShareQueueChanged)
+            .is_err()
+        {
+            log::debug!("SSE event channel closed, share delivery not woken");
         }
     }
 }
