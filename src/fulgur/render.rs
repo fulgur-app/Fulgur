@@ -40,7 +40,6 @@ impl Render for Fulgur {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         self.process_pending_initial_active_tab_activation(window, cx);
         self.process_window_state_updates(window, cx);
-        self.process_shared_files_from_sync(window, cx);
         self.process_pending_remote_files(window, cx);
         if self.tabs.is_empty() {
             self.active_tab_id = None;

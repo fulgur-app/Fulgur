@@ -119,7 +119,9 @@ enum ShareDecodeError {
 /// shares are due for an attempt and no pass is already running.
 ///
 /// Shares in their retry-backoff window do not trigger a pass, so a queue
-/// holding only failing shares stays cheap to poll from the render loop.
+/// holding only failing shares stays cheap to check on every share delivery.
+/// The pass wakes share delivery when it ends, after releasing its in-flight
+/// guard, so the next delivery can open its results and start another pass.
 ///
 /// ### Arguments
 /// - `profile`: The server profile whose pending shares should be decoded;
@@ -145,8 +147,10 @@ pub fn start_decryption_if_idle(
     let sync_state = Arc::clone(sync_state);
     let http_agent = Arc::clone(http_agent);
     thread::spawn(move || {
-        let _in_flight =
-            DropGuard::new(|| sync_state.decrypt_in_flight.store(false, Ordering::Release));
+        let _in_flight = DropGuard::new(|| {
+            sync_state.decrypt_in_flight.store(false, Ordering::Release);
+            sync_state.wake_share_delivery();
+        });
         run_decryption_pass(&profile, &sync_state, &http_agent);
     });
 }
@@ -171,6 +175,27 @@ fn any_share_due(sync_state: &SyncState, now: Instant) -> bool {
             .get(&share.id)
             .is_none_or(|retry| retry.next_retry_at <= now)
     })
+}
+
+/// Find when the earliest backed-off pending share becomes due again.
+///
+/// ### Arguments
+/// - `sync_state`: The shared sync state holding the queue and retry bookkeeping.
+/// - `now`: The instant before which a retry deadline counts as pending.
+///
+/// ### Returns
+/// - `Some(Instant)`: The earliest retry deadline still in the future.
+/// - `None`: No pending share is waiting for a later retry.
+#[must_use]
+pub fn earliest_retry_deadline(sync_state: &SyncState, now: Instant) -> Option<Instant> {
+    let pending = sync_state.pending_shared_files.lock();
+    let retry_state = sync_state.share_retry_state.lock();
+    pending
+        .iter()
+        .filter_map(|share| retry_state.get(&share.id))
+        .map(|retry| retry.next_retry_at)
+        .filter(|deadline| *deadline > now)
+        .min()
 }
 
 /// Decode every currently due pending share for a profile on a background thread.
@@ -623,6 +648,45 @@ mod tests {
         set_retry(&sync_state, "a", 2, now + Duration::from_secs(60));
         set_retry(&sync_state, "b", 1, past_deadline);
         assert!(any_share_due(&sync_state, now));
+    }
+
+    #[test]
+    fn test_earliest_retry_deadline_is_none_without_backed_off_shares() {
+        let sync_state = make_sync_state();
+        assert_eq!(earliest_retry_deadline(&sync_state, Instant::now()), None);
+        sync_state
+            .pending_shared_files
+            .lock()
+            .push(make_share("fresh"));
+        assert_eq!(
+            earliest_retry_deadline(&sync_state, Instant::now()),
+            None,
+            "a share without retry state is due now, not later"
+        );
+    }
+
+    #[test]
+    fn test_earliest_retry_deadline_picks_the_soonest_future_deadline() {
+        let sync_state = make_sync_state();
+        let now = Instant::now();
+        let soon = now + Duration::from_secs(2);
+        sync_state.pending_shared_files.lock().extend([
+            make_share("late"),
+            make_share("soon"),
+            make_share("past"),
+        ]);
+        set_retry(&sync_state, "late", 3, now + Duration::from_secs(8));
+        set_retry(&sync_state, "soon", 1, soon);
+        set_retry(&sync_state, "past", 2, now);
+        assert_eq!(earliest_retry_deadline(&sync_state, now), Some(soon));
+    }
+
+    #[test]
+    fn test_earliest_retry_deadline_ignores_retry_state_of_shares_no_longer_queued() {
+        let sync_state = make_sync_state();
+        let now = Instant::now();
+        set_retry(&sync_state, "gone", 1, now + Duration::from_secs(2));
+        assert_eq!(earliest_retry_deadline(&sync_state, now), None);
     }
 
     #[test]

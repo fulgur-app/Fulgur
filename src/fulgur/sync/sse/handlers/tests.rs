@@ -1,35 +1,24 @@
 use super::super::{ShareNotification, SseEvent, SseState, types::SSE_WORKER_JOIN_TIMEOUT};
 use crate::fulgur::{
     Fulgur,
-    settings::{ServerProfile, Settings},
-    shared_state::SharedAppState,
-    sync::synchronization::SynchronizationStatus,
+    settings::ServerProfile,
+    sync::{
+        share::{DecryptedShare, ShareOrigin},
+        synchronization::SynchronizationStatus,
+    },
     utils::worker::Worker,
-    window_manager::WindowManager,
 };
-use gpui_kit::TestAppContext;
-use parking_lot::Mutex;
+use crate::test_support::{
+    open_window_with_fulgur, register_window_in_global_manager, setup_test_globals,
+    setup_test_globals_with,
+};
+use gpui_kit::{Entity, TestAppContext};
 use std::{
-    sync::Arc,
     thread,
     time::{Duration, Instant},
 };
 
 use crate::test_support::setup_fulgur_with_root as setup_fulgur;
-
-/// Install the globals event routing needs, without opening a window.
-///
-/// ### Arguments
-/// - `cx`: The test application context to install the globals into.
-fn setup_globals(cx: &mut TestAppContext) {
-    cx.update(|cx| {
-        let mut settings = Settings::new();
-        settings.editor_settings.watch_files = false;
-        let pending_files = Arc::new(Mutex::new(Vec::new()));
-        cx.set_global(SharedAppState::new(settings, pending_files, None, None));
-        cx.set_global(WindowManager::new());
-    });
-}
 
 /// Build a minimal valid `ShareNotification` for use in tests.
 fn make_share_notification(share_id: &str) -> ShareNotification {
@@ -49,7 +38,6 @@ fn test_sse_state_new_is_fully_empty() {
     let state = SseState::new();
     assert!(state.sse_events.is_none());
     assert!(state.sse_event_tx.is_none());
-    assert!(state.last_sse_event.is_none());
     assert!(state.worker.is_none());
 }
 
@@ -137,99 +125,128 @@ fn test_handle_heartbeat_when_connected_keeps_connected_status(cx: &mut TestAppC
     });
 }
 
-// --- handle_sse_event_for_profile: debounce ---
+// --- handle_sse_event_for_profile: share delivery ---
 
-/// Read the instant the debounce window was last opened for the test profile.
-fn debounce_window_opened_at(cx: &gpui_kit::App) -> Option<Instant> {
+/// Install the test globals with an active profile and one registered window.
+///
+/// ### Arguments
+/// - `cx`: The test application context.
+///
+/// ### Returns
+/// - `(String, Entity<Fulgur>)`: The active profile's id and the window's `Fulgur`.
+fn setup_active_profile_with_window(cx: &mut TestAppContext) -> (String, Entity<Fulgur>) {
+    let mut profile = ServerProfile::new("Doorbell server");
+    profile.is_active = true;
+    let profile_id = profile.id.clone();
+    setup_test_globals_with(cx, |settings| {
+        settings
+            .app_settings
+            .synchronization_settings
+            .profiles
+            .push(profile);
+    });
+    let (window_id, fulgur) = open_window_with_fulgur(cx);
+    register_window_in_global_manager(cx, window_id, &fulgur);
+    (profile_id, fulgur)
+}
+
+/// Queue a decrypted share, as a finished decryption pass does.
+///
+/// ### Arguments
+/// - `profile_id`: The profile the share was received on.
+/// - `file_name`: The name of the shared file.
+/// - `cx`: The application context.
+fn queue_decrypted_share(profile_id: &str, file_name: &str, cx: &gpui_kit::App) {
     Fulgur::shared_state(cx)
-        .sync_state_for(&test_profile_id())
-        .sse
+        .sync_state_for(profile_id)
+        .pending_decrypted_files
         .lock()
-        .last_sse_event
+        .push(DecryptedShare {
+            file_name: file_name.to_string(),
+            content: "shared".to_string(),
+            origin: ShareOrigin {
+                source_device_name: None,
+                shared_at: None,
+                size_bytes: 6,
+            },
+        });
+}
+
+/// Count the tabs open in a window.
+///
+/// ### Arguments
+/// - `fulgur`: The window's `Fulgur` entity.
+/// - `cx`: The test application context.
+///
+/// ### Returns
+/// - `usize`: The number of tabs in the window.
+fn tab_count(fulgur: &Entity<Fulgur>, cx: &mut TestAppContext) -> usize {
+    fulgur.read_with(cx, |this, _| this.tabs.len())
 }
 
 #[gpui_kit::test]
-fn test_share_doorbell_debounce_collapses_a_rapid_second_doorbell(cx: &mut TestAppContext) {
-    // Collapsing doorbell storms is what the debounce exists for, and the only
-    // event it may apply to.
-    setup_globals(cx);
+fn test_back_to_back_doorbells_are_each_delivered(cx: &mut TestAppContext) {
+    // A 500 ms debounce used to swallow the second of two close doorbells,
+    // leaving its share unopened until something else re-rendered a window.
+    let (profile_id, fulgur) = setup_active_profile_with_window(cx);
+    let tabs_before = tab_count(&fulgur, cx);
+
     cx.update(|cx| {
+        queue_decrypted_share(&profile_id, "first.txt", cx);
         Fulgur::handle_sse_event_for_profile(
-            &test_profile_id(),
+            &profile_id,
             SseEvent::ShareAvailable(make_share_notification("share-1")),
             cx,
         );
-        let window_opened_at = debounce_window_opened_at(cx);
-        assert!(
-            window_opened_at.is_some(),
-            "a share doorbell must open the debounce window"
-        );
-
+        queue_decrypted_share(&profile_id, "second.txt", cx);
         Fulgur::handle_sse_event_for_profile(
-            &test_profile_id(),
+            &profile_id,
             SseEvent::ShareAvailable(make_share_notification("share-2")),
             cx,
         );
-        assert_eq!(
-            debounce_window_opened_at(cx),
-            window_opened_at,
-            "a second doorbell inside the window must be collapsed into the first"
-        );
     });
+    cx.run_until_parked();
+
+    assert_eq!(
+        tab_count(&fulgur, cx),
+        tabs_before + 2,
+        "each doorbell must deliver the share queued before it"
+    );
 }
 
 #[gpui_kit::test]
-fn test_a_heartbeat_is_never_swallowed_by_the_debounce(cx: &mut TestAppContext) {
-    // A heartbeat is the profile's liveness signal, so honouring it must not
-    // depend on how recently an unrelated event happened to arrive.
-    setup_globals(cx);
-    cx.update(|cx| {
-        Fulgur::handle_sse_event_for_profile(
-            &test_profile_id(),
-            SseEvent::ShareAvailable(make_share_notification("share-1")),
-            cx,
-        );
-        *Fulgur::shared_state(cx)
-            .primary_sync_state()
-            .connection_status
-            .lock() = SynchronizationStatus::Disconnected;
+fn test_share_queue_changed_delivers_decrypted_shares(cx: &mut TestAppContext) {
+    let (profile_id, fulgur) = setup_active_profile_with_window(cx);
+    let tabs_before = tab_count(&fulgur, cx);
 
-        // Immediately after the doorbell, well inside the debounce window.
-        Fulgur::handle_sse_event_for_profile(
-            &test_profile_id(),
-            SseEvent::Heartbeat {
-                timestamp: "ts".to_string(),
-            },
-            cx,
-        );
-        assert!(
-            Fulgur::shared_state(cx)
-                .primary_sync_state()
-                .connection_status
-                .lock()
-                .is_connected(),
-            "a heartbeat inside the debounce window must still restore Connected"
-        );
+    cx.update(|cx| {
+        queue_decrypted_share(&profile_id, "queued.txt", cx);
+        Fulgur::handle_sse_event_for_profile(&profile_id, SseEvent::ShareQueueChanged, cx);
     });
+    cx.run_until_parked();
+
+    assert_eq!(
+        tab_count(&fulgur, cx),
+        tabs_before + 1,
+        "the end of a decryption pass must open what it decrypted"
+    );
 }
 
 #[gpui_kit::test]
-fn test_pending_shares_snapshot_does_not_consume_the_debounce_window(cx: &mut TestAppContext) {
-    // The server sends the pending-shares snapshot and a heartbeat in the same
-    // burst after every reconnect. Sharing one window between them meant one of
-    // the two was always silently discarded.
-    setup_globals(cx);
+fn test_wake_share_delivery_sends_share_queue_changed(cx: &mut TestAppContext) {
+    setup_test_globals(cx);
     cx.update(|cx| {
-        Fulgur::handle_sse_event_for_profile(
-            &test_profile_id(),
-            SseEvent::PendingSharesSnapshot,
-            cx,
-        );
-        assert_eq!(
-            debounce_window_opened_at(cx),
-            None,
-            "the snapshot must not open a debounce window the heartbeat then falls into"
-        );
+        let tx = install_test_sse_channel(cx);
+        drop(tx);
+        let sync_state = Fulgur::shared_state(cx).sync_state_for("");
+        sync_state.wake_share_delivery();
+        let mut events = sync_state
+            .sse
+            .lock()
+            .sse_events
+            .take()
+            .expect("the test channel receiver must be installed");
+        assert!(matches!(events.try_recv(), Ok(SseEvent::ShareQueueChanged)));
     });
 }
 
@@ -374,43 +391,6 @@ fn test_sse_consumer_spawn_is_idempotent(cx: &mut TestAppContext) {
         );
     });
     visual_cx.run_until_parked();
-}
-
-// --- Connection status changes reaching the UI ---
-
-#[gpui_kit::test]
-fn test_status_change_is_not_swallowed_by_the_event_debounce(cx: &mut TestAppContext) {
-    // The worker writes the status into an Arc<Mutex<_>> gpui cannot observe,
-    // so the status-change event is the only thing that repaints the windows.
-    // The 500ms debounce that guards share storms must not apply to it,
-    // otherwise a reconnect leaves a stale status on screen.
-    setup_globals(cx);
-    cx.update(|cx| {
-        // Open the debounce window with the one event that owns it, so the
-        // status change below really is arriving inside a live window.
-        Fulgur::handle_sse_event_for_profile(
-            &test_profile_id(),
-            SseEvent::ShareAvailable(make_share_notification("share-1")),
-            cx,
-        );
-        let window_opened_at = debounce_window_opened_at(cx);
-        assert!(
-            window_opened_at.is_some(),
-            "the doorbell must have opened a debounce window for this test to mean anything"
-        );
-
-        Fulgur::handle_sse_event_for_profile(
-            &test_profile_id(),
-            SseEvent::ConnectionStatusChanged,
-            cx,
-        );
-
-        assert_eq!(
-            debounce_window_opened_at(cx),
-            window_opened_at,
-            "a status change must bypass the debounce instead of consuming its window"
-        );
-    });
 }
 
 // --- Stopping a profile's SSE connection ---

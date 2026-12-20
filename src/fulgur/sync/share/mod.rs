@@ -9,7 +9,8 @@ pub(super) mod types;
 pub use ack_ledger::ShareAckLedger;
 pub use compression::decompress_content;
 pub use decrypt::{
-    DecryptedShare, ShareRetryState, retry_unacknowledged_shares, start_decryption_if_idle,
+    DecryptedShare, ShareRetryState, earliest_retry_deadline, retry_unacknowledged_shares,
+    start_decryption_if_idle,
 };
 pub use devices::{Device, get_devices, get_icon, published_keys};
 pub use fetch::{
