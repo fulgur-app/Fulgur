@@ -132,7 +132,7 @@ settings:
         title: "既定のフォルダー"
         description: "一度も保存していないファイルで「名前を付けて保存」ダイアログが開くフォルダーです。"
         not_set: "未設定"
-        browse: "参照..."
+        browse: "参照…"
         clear: "クリア"
     remote:
       title: "リモート"
@@ -174,22 +174,22 @@ menu:
     check_updates: "アップデートを確認"
     update_available: "アップデートがあります"
     settings: "設定"
-    select_theme: "テーマを選択"
-    get_themes: "テーマを探す..."
+    select_theme: "テーマを選択…"
+    get_themes: "テーマを探す…"
     quit: "終了"
   file:
     title: "ファイル"
     new: "新規"
     new_window: "新規ウインドウ"
-    open: "開く..."
-    open_path: "パスから開く..."
-    open_remote: "リモートファイルを開く..."
+    open: "開く…"
+    open_path: "パスから開く…"
+    open_remote: "リモートファイルを開く…"
     recent_files: "最近使ったファイル"
     no_recent_files: "最近使ったファイルはありません"
     clear_recent_files: "最近使ったファイルを消去"
     save: "保存"
-    save_as: "名前を付けて保存..."
-    print: "プリント..."
+    save_as: "名前を付けて保存…"
+    print: "プリント…"
     close_file: "ファイルを閉じる"
     close_all_files: "すべてのファイルを閉じる"
     close_window: "ウインドウを閉じる"
@@ -224,7 +224,7 @@ menu:
     title: "移動"
     next_tab: "次のタブ"
     previous_tab: "前のタブ"
-    jump_to_line: "指定行へ移動"
+    jump_to_line: "指定行へ移動…"
   # Dock menu (macOS) and jump list (Windows)
   system:
     new_tab: "新規タブ"
@@ -233,7 +233,7 @@ menu:
     open_tabs: "開いているタブ"
 
 palette:
-  placeholder: "コマンドを入力..."
+  placeholder: "コマンドを入力…"
   footer:
     navigate: "上/下キーで移動"
     run: "Enter で実行"
@@ -254,25 +254,25 @@ palette:
       label: "新規ウインドウ"
       keywords: "作成, 分割"
     open_file:
-      label: "ファイルを開く..."
+      label: "ファイルを開く…"
       keywords: "読み込み, 参照, インポート"
     open_from_path:
-      label: "パスから開く..."
+      label: "パスから開く…"
       keywords: "読み込み, 場所, ディレクトリ, フォルダ"
     open_remote_file:
-      label: "リモートファイルを開く..."
+      label: "リモートファイルを開く…"
       keywords: "ssh, sftp, サーバー, ホスト"
     save_file:
       label: "保存"
       keywords: "書き込み, 保管, 保持"
     save_file_as:
-      label: "名前を付けて保存..."
+      label: "名前を付けて保存…"
       keywords: "書き込み, コピー, 複製, 名前の変更"
     print_file:
-      label: "プリント..."
+      label: "プリント…"
       keywords: "印刷, 紙, pdf"
     share_file:
-      label: "ファイルを共有..."
+      label: "ファイルを共有…"
       keywords: "送信, 同期, デバイス, 暗号化"
     close_file:
       label: "ファイルを閉じる"
@@ -332,10 +332,10 @@ palette:
       label: "検索と置換"
       keywords: "検索, 置き換え, 入れ替え"
     jump_to_line:
-      label: "指定行へ移動..."
+      label: "指定行へ移動…"
       keywords: "goto, 移動, 行番号"
     select_language:
-      label: "言語モードを選択..."
+      label: "言語モードを選択…"
       keywords: "構文, ハイライト, 文法, モード"
     toggle_markdown_preview:
       label: "Markdown プレビューを切り替え"
@@ -365,10 +365,10 @@ palette:
       label: "設定フォルダを開く"
       keywords: "設定, データ, 状態, ディレクトリ, 表示, finder, explorer"
     select_theme:
-      label: "テーマを選択..."
+      label: "テーマを選択…"
       keywords: "配色, 外観, ダーク, ライト"
     get_more_themes:
-      label: "テーマを探す..."
+      label: "テーマを探す…"
       keywords: "ダウンロード, リポジトリ, インストール"
     next_tab:
       label: "次のタブ"
@@ -377,7 +377,7 @@ palette:
       label: "前のタブ"
       keywords: "戻る, 左, 切り替え"
     rename_active_tab:
-      label: "タブ名を変更..."
+      label: "タブ名を変更…"
       keywords: "タイトル, ラベル"
     duplicate_active_tab:
       label: "タブを複製"
@@ -433,11 +433,11 @@ dialog:
     exists: "「%{file}」という名前のテーマファイルはすでに存在します。"
     warning: "置き換えると、編集内容を含む現在の内容は破棄されます。"
   jump_to_line:
-    title: "指定行へ移動..."
+    title: "指定行へ移動"
     placeholder: "行番号、または 行:文字"
     confirm: "移動"
   rename_tab:
-    title: "タブ名を変更..."
+    title: "タブ名を変更"
     placeholder: "タブ名"
     confirm: "名前を変更"
   unsaved_changes:
@@ -488,16 +488,16 @@ dialog:
       lossy_decode: "それでも UTF-8 で保存しますか? 保存されたファイルには元のバイトではなく置換文字が残ります。"
     confirm: "UTF-8 で保存"
   open_path:
-    title: "パスからファイルを開く..."
-    placeholder: "ファイルのパスを入力..."
+    title: "パスからファイルを開く"
+    placeholder: "ファイルのパスを入力…"
   open_remote:
-    title: "リモートファイルを開く..."
+    title: "リモートファイルを開く"
     placeholder: "ssh://user@host/path/to/file"
     history: "最近使ったリモート URL"
     forget: "履歴から削除"
   remote_browser:
-    title: "リモートファイルを参照..."
-    placeholder: "リモートのパスを入力..."
+    title: "リモートファイルを参照"
+    placeholder: "リモートのパスを入力…"
   file_browser:
     parent_folder: "親フォルダ"
   ssh:
@@ -507,7 +507,7 @@ dialog:
     key_file_placeholder: "秘密鍵ファイル (任意)"
     key_preferred_hint: "鍵ファイルを指定すると、パスワードの代わりにそれが使用されます。"
     key_only_hint: "このサーバーは鍵認証のみを受け付けます。"
-    browse_key: "参照..."
+    browse_key: "参照…"
     select_key: "秘密鍵を選択"
     connect: "接続"
     submit: "送信"
@@ -534,12 +534,12 @@ sheet:
     title: "テーマを選択"
     dark: "ダークテーマ"
     light: "ライトテーマ"
-    add: "新しいテーマを追加..."
+    add: "新しいテーマを追加…"
     file_prompt: "テーマを選択"
   share:
-    title: "共有先..."
+    title: "共有先"
     confirm: "共有"
-    loading: "デバイスを読み込んでいます..."
+    loading: "デバイスを読み込んでいます"
     unreachable: "このプロファイルに接続できませんでした: %{error}"
     no_devices: "利用できるデバイスはありません。"
     no_url: "(URL なし)"
@@ -610,8 +610,8 @@ tab_bar:
   menu:
     copy_path: "パスをコピー"
     duplicate: "タブを複製"
-    rename: "タブ名を変更..."
-    send_to: "送る..."
+    rename: "タブ名を変更…"
+    send_to: "送る"
     send_to_window: "ウインドウ %{name}"
     color_tag: "カラータグ"
     no_color: "なし"
@@ -705,7 +705,7 @@ notification:
     fallback_name: "ファイル"
     already_open_editable: "このファイルはすでに開いており、編集可能なままです"
     already_open_elsewhere: "ファイル「%{name}」はすでに別のウインドウで開いています"
-    large: "大きなファイル「%{name}」を開いています。しばらくお待ちください..."
+    large: "大きなファイル「%{name}」を開いています。しばらくお待ちください。"
     binary:
       open: "「%{name}」を開けません: バイナリファイルのようです"
       reload: "「%{name}」を再読み込みできません: バイナリファイルのようです"
@@ -797,7 +797,7 @@ notification:
     no_device_selected: "共有するデバイスを 1 つ以上選択してください。"
     untrusted_keys: "%{names} とは共有されませんでした: 信頼した後に鍵が変更されています。先に新しい鍵を確認して信頼してください。"
     no_devices: "共有できるデバイスがありません。デバイスの一覧が読み込まれるのを待ってから、もう一度お試しください。"
-    in_progress: "%{name} を共有しています..."
+    in_progress: "%{name} を共有しています"
     rejected: "%{name}: 共有ファイルをダウンロードできませんでした (%{error})。再試行はしません。"
     received:
       from_on: "新しいファイルを受信しました: %{source} からの %{name} (共有日 %{date})"
@@ -844,10 +844,10 @@ notification:
     recovered: "Fulgur は再びセッションの状態を保存できるようになりました。"
     recovery_unavailable: "セッションの復元を利用できません。Fulgur を閉じると、開いているタブと未保存のバッファは失われます。%{error}"
   sync:
-    testing: "%{name} への接続をテストしています..."
+    testing: "%{name} への接続をテストしています"
     reachable: "%{name}: サーバーに到達できます"
     ping_failed: "%{name}: ping に失敗しました: %{error}"
-    connecting: "%{name} に接続しています..."
+    connecting: "%{name} に接続しています"
     connected: "%{name}: %{device} として接続しました"
     connection_failed: "%{name}: 接続に失敗しました: %{error}。"
     connection_failed_retrying: "%{name}: 接続に失敗しました: %{error}。バックグラウンドで再試行しています。"

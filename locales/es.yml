@@ -133,7 +133,7 @@ settings:
         title: "Carpeta predeterminada"
         description: "Carpeta en la que se abre el diálogo “Guardar como” para los archivos que nunca se han guardado."
         not_set: "Sin definir"
-        browse: "Explorar..."
+        browse: "Explorar…"
         clear: "Borrar"
     remote:
       title: "Remoto"
@@ -175,22 +175,22 @@ menu:
     check_updates: "Buscar actualizaciones"
     update_available: "Actualización disponible"
     settings: "Ajustes"
-    select_theme: "Seleccionar tema"
-    get_themes: "Obtener más temas..."
+    select_theme: "Seleccionar tema…"
+    get_themes: "Obtener más temas…"
     quit: "Salir"
   file:
     title: "Archivo"
     new: "Nuevo"
     new_window: "Nueva ventana"
-    open: "Abrir..."
-    open_path: "Abrir desde ruta..."
-    open_remote: "Abrir archivo remoto..."
+    open: "Abrir…"
+    open_path: "Abrir desde ruta…"
+    open_remote: "Abrir archivo remoto…"
     recent_files: "Archivos recientes"
     no_recent_files: "No hay archivos recientes"
     clear_recent_files: "Borrar archivos recientes"
     save: "Guardar"
-    save_as: "Guardar como..."
-    print: "Imprimir..."
+    save_as: "Guardar como…"
+    print: "Imprimir…"
     close_file: "Cerrar archivo"
     close_all_files: "Cerrar todos los archivos"
     close_window: "Cerrar ventana"
@@ -225,7 +225,7 @@ menu:
     title: "Ir"
     next_tab: "Pestaña siguiente"
     previous_tab: "Pestaña anterior"
-    jump_to_line: "Ir a la línea"
+    jump_to_line: "Ir a la línea…"
   # Dock menu (macOS) and jump list (Windows)
   system:
     new_tab: "Nueva pestaña"
@@ -234,7 +234,7 @@ menu:
     open_tabs: "Pestañas abiertas"
 
 palette:
-  placeholder: "Escribe un comando..."
+  placeholder: "Escribe un comando…"
   footer:
     navigate: "Arriba/Abajo para navegar"
     run: "Intro para ejecutar"
@@ -255,25 +255,25 @@ palette:
       label: "Nueva ventana"
       keywords: "crear, dividir"
     open_file:
-      label: "Abrir archivo..."
+      label: "Abrir archivo…"
       keywords: "cargar, explorar, importar"
     open_from_path:
-      label: "Abrir desde ruta..."
+      label: "Abrir desde ruta…"
       keywords: "cargar, ubicación, directorio, carpeta"
     open_remote_file:
-      label: "Abrir archivo remoto..."
+      label: "Abrir archivo remoto…"
       keywords: "ssh, sftp, servidor, host"
     save_file:
       label: "Guardar"
       keywords: "escribir, almacenar, conservar"
     save_file_as:
-      label: "Guardar como..."
+      label: "Guardar como…"
       keywords: "escribir, copia, duplicar, renombrar"
     print_file:
-      label: "Imprimir..."
+      label: "Imprimir…"
       keywords: "papel, pdf"
     share_file:
-      label: "Compartir archivo..."
+      label: "Compartir archivo…"
       keywords: "enviar, sincronizar, dispositivo, cifrar"
     close_file:
       label: "Cerrar archivo"
@@ -333,10 +333,10 @@ palette:
       label: "Buscar y reemplazar"
       keywords: "búsqueda, sustituir, cambiar"
     jump_to_line:
-      label: "Ir a la línea..."
+      label: "Ir a la línea…"
       keywords: "goto, ir a, número de línea"
     select_language:
-      label: "Seleccionar lenguaje..."
+      label: "Seleccionar lenguaje…"
       keywords: "sintaxis, resaltado, gramática, modo"
     toggle_markdown_preview:
       label: "Alternar vista previa de Markdown"
@@ -366,10 +366,10 @@ palette:
       label: "Abrir carpeta de configuración"
       keywords: "ajustes, datos, estado, directorio, mostrar, finder, explorer"
     select_theme:
-      label: "Seleccionar tema..."
+      label: "Seleccionar tema…"
       keywords: "esquema de colores, apariencia, oscuro, claro"
     get_more_themes:
-      label: "Obtener más temas..."
+      label: "Obtener más temas…"
       keywords: "descargar, repositorio, instalar"
     next_tab:
       label: "Pestaña siguiente"
@@ -378,7 +378,7 @@ palette:
       label: "Pestaña anterior"
       keywords: "atrás, izquierda, recorrer"
     rename_active_tab:
-      label: "Renombrar pestaña..."
+      label: "Renombrar pestaña…"
       keywords: "título, etiqueta"
     duplicate_active_tab:
       label: "Duplicar pestaña"
@@ -434,11 +434,11 @@ dialog:
     exists: "Ya existe un archivo de tema llamado “%{file}”."
     warning: "Al reemplazarlo se descarta su contenido actual, incluidas tus modificaciones."
   jump_to_line:
-    title: "Ir a la línea..."
+    title: "Ir a la línea"
     placeholder: "Línea o línea:carácter"
     confirm: "Ir"
   rename_tab:
-    title: "Renombrar pestaña..."
+    title: "Renombrar pestaña"
     placeholder: "Nombre de la pestaña"
     confirm: "Renombrar"
   unsaved_changes:
@@ -489,16 +489,16 @@ dialog:
       lossy_decode: "¿Guardarlo en UTF-8 de todos modos? El archivo guardado conserva los caracteres de reemplazo, no los bytes originales."
     confirm: "Guardar en UTF-8"
   open_path:
-    title: "Abrir archivo desde ruta..."
-    placeholder: "Introduce una ruta de archivo..."
+    title: "Abrir archivo desde ruta"
+    placeholder: "Introduce una ruta de archivo…"
   open_remote:
-    title: "Abrir archivo remoto..."
+    title: "Abrir archivo remoto"
     placeholder: "ssh://usuario@host/ruta/al/archivo"
     history: "URL remotas recientes"
     forget: "Quitar del historial"
   remote_browser:
-    title: "Explorar archivos remotos..."
-    placeholder: "Introduce una ruta remota..."
+    title: "Explorar archivos remotos"
+    placeholder: "Introduce una ruta remota…"
   file_browser:
     parent_folder: "Carpeta superior"
   ssh:
@@ -508,7 +508,7 @@ dialog:
     key_file_placeholder: "Archivo de clave privada (opcional)"
     key_preferred_hint: "Si se indica un archivo de clave, se usa en lugar de la contraseña."
     key_only_hint: "Este servidor solo acepta autenticación por clave."
-    browse_key: "Explorar..."
+    browse_key: "Explorar…"
     select_key: "Seleccionar clave privada"
     connect: "Conectar"
     submit: "Enviar"
@@ -535,12 +535,12 @@ sheet:
     title: "Seleccionar tema"
     dark: "Temas oscuros"
     light: "Temas claros"
-    add: "Añadir tema nuevo..."
+    add: "Añadir tema nuevo…"
     file_prompt: "Seleccionar tema"
   share:
-    title: "Compartir con..."
+    title: "Compartir con"
     confirm: "Compartir"
-    loading: "Cargando dispositivos..."
+    loading: "Cargando dispositivos"
     unreachable: "No se pudo conectar con este perfil: %{error}"
     no_devices: "No hay dispositivos disponibles."
     no_url: "(sin URL)"
@@ -611,8 +611,8 @@ tab_bar:
   menu:
     copy_path: "Copiar ruta"
     duplicate: "Duplicar pestaña"
-    rename: "Renombrar pestaña..."
-    send_to: "Enviar a..."
+    rename: "Renombrar pestaña…"
+    send_to: "Enviar a"
     send_to_window: "Ventana %{name}"
     color_tag: "Etiqueta de color"
     no_color: "Ninguna"
@@ -709,7 +709,7 @@ notification:
     fallback_name: "archivo"
     already_open_editable: "Este archivo ya está abierto y sigue siendo editable"
     already_open_elsewhere: "El archivo “%{name}” ya está abierto en otra ventana"
-    large: "Abriendo el archivo grande “%{name}”, esto puede tardar un momento..."
+    large: "Abriendo el archivo grande “%{name}”, esto puede tardar un momento."
     binary:
       open: "No se puede abrir “%{name}”: parece un archivo binario"
       reload: "No se puede recargar “%{name}”: parece un archivo binario"
@@ -803,7 +803,7 @@ notification:
     no_device_selected: "Selecciona al menos un dispositivo con el que compartir."
     untrusted_keys: "No compartido con %{names}: la clave cambió desde que confiaste en ella. Verifica la clave nueva y confía en ella primero."
     no_devices: "No hay dispositivos con los que compartir. Espera a que se cargue la lista de dispositivos e inténtalo de nuevo."
-    in_progress: "Compartiendo %{name}..."
+    in_progress: "Compartiendo %{name}"
     rejected: "%{name}: no se pudo descargar un archivo compartido (%{error}). No se volverá a intentar."
     received:
       from_on: "Nuevo archivo recibido: %{name} de %{source}, compartido el %{date}"
@@ -853,10 +853,10 @@ notification:
     recovered: "Fulgur vuelve a poder guardar el estado de la sesión."
     recovery_unavailable: "La recuperación de la sesión no está disponible. Las pestañas abiertas y los búferes sin guardar se perderán al cerrar Fulgur. %{error}"
   sync:
-    testing: "Probando la conexión con %{name}..."
+    testing: "Probando la conexión con %{name}"
     reachable: "%{name}: el servidor está accesible"
     ping_failed: "%{name}: falló el ping: %{error}"
-    connecting: "Conectando con %{name}..."
+    connecting: "Conectando con %{name}"
     connected: "%{name}: conexión correcta como %{device}"
     connection_failed: "%{name}: falló la conexión: %{error}."
     connection_failed_retrying: "%{name}: falló la conexión: %{error}. Reintentando en segundo plano."

@@ -1,6 +1,7 @@
 //! Headless interaction tests for the tab bar.
 
 use crate::fulgur::Fulgur;
+use crate::fulgur::i18n::ts;
 use crate::fulgur::ui::tabs::tab::TabId;
 use crate::fulgur::window_manager::WindowManager;
 use crate::test_support::{
@@ -238,7 +239,7 @@ fn test_send_to_moves_the_tab_into_the_other_window(cx: &mut TestAppContext) {
     source_cx.update(|window, cx| {
         window.render_frame(cx);
         let mut menu = window.within(("tab", sent.0));
-        let send_to = menu_item_index(&menu, "Send to...");
+        let send_to = menu_item_index(&menu, &ts!("tab_bar.menu.send_to"));
         menu.hover(send_to, cx);
     });
     source_cx.run_until_parked();
