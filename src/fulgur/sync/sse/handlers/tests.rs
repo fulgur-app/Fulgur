@@ -1,39 +1,24 @@
 use super::super::{ShareNotification, SseEvent, SseState, types::SSE_WORKER_JOIN_TIMEOUT};
 use crate::fulgur::{
     Fulgur,
-    settings::{ServerProfile, Settings},
-    shared_state::SharedAppState,
+    settings::ServerProfile,
     sync::{
         share::{DecryptedShare, ShareOrigin},
         synchronization::SynchronizationStatus,
     },
     utils::worker::Worker,
-    window_manager::WindowManager,
 };
-use crate::test_support::{open_window_with_fulgur, register_window_in_global_manager};
-use gpui_kit::{BorrowAppContext, Entity, TestAppContext};
-use parking_lot::Mutex;
+use crate::test_support::{
+    open_window_with_fulgur, register_window_in_global_manager, setup_test_globals,
+    setup_test_globals_with,
+};
+use gpui_kit::{Entity, TestAppContext};
 use std::{
-    sync::Arc,
     thread,
     time::{Duration, Instant},
 };
 
 use crate::test_support::setup_fulgur_with_root as setup_fulgur;
-
-/// Install the globals event routing needs, without opening a window.
-///
-/// ### Arguments
-/// - `cx`: The test application context to install the globals into.
-fn setup_globals(cx: &mut TestAppContext) {
-    cx.update(|cx| {
-        let mut settings = Settings::new();
-        settings.editor_settings.watch_files = false;
-        let pending_files = Arc::new(Mutex::new(Vec::new()));
-        cx.set_global(SharedAppState::new(settings, pending_files, None, None));
-        cx.set_global(WindowManager::new());
-    });
-}
 
 /// Build a minimal valid `ShareNotification` for use in tests.
 fn make_share_notification(share_id: &str) -> ShareNotification {
@@ -150,19 +135,15 @@ fn test_handle_heartbeat_when_connected_keeps_connected_status(cx: &mut TestAppC
 /// ### Returns
 /// - `(String, Entity<Fulgur>)`: The active profile's id and the window's `Fulgur`.
 fn setup_active_profile_with_window(cx: &mut TestAppContext) -> (String, Entity<Fulgur>) {
-    setup_globals(cx);
     let mut profile = ServerProfile::new("Doorbell server");
     profile.is_active = true;
     let profile_id = profile.id.clone();
-    cx.update(|cx| {
-        cx.update_global::<SharedAppState, _>(|shared, _| {
-            shared
-                .settings
-                .app_settings
-                .synchronization_settings
-                .profiles
-                .push(profile);
-        });
+    setup_test_globals_with(cx, |settings| {
+        settings
+            .app_settings
+            .synchronization_settings
+            .profiles
+            .push(profile);
     });
     let (window_id, fulgur) = open_window_with_fulgur(cx);
     register_window_in_global_manager(cx, window_id, &fulgur);
@@ -253,7 +234,7 @@ fn test_share_queue_changed_delivers_decrypted_shares(cx: &mut TestAppContext) {
 
 #[gpui_kit::test]
 fn test_wake_share_delivery_sends_share_queue_changed(cx: &mut TestAppContext) {
-    setup_globals(cx);
+    setup_test_globals(cx);
     cx.update(|cx| {
         let tx = install_test_sse_channel(cx);
         drop(tx);
