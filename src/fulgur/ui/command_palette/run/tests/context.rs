@@ -24,6 +24,7 @@ fn an_untitled_buffer_offers_an_editor_without_a_path(cx: &mut TestAppContext) {
             tab_count: 1,
             active_tab_index: Some(0),
             has_editor_tab: true,
+            word_count_available: true,
             convertible_line_ending: Some(LineEnding::Lf),
             ..PaletteContext::default()
         }
@@ -87,6 +88,18 @@ fn the_large_file_guard_reaches_the_context(cx: &mut TestAppContext) {
 
     assert!(context.is_large_file);
     assert!(context.is_markdown);
+    assert!(!context.word_count_available);
+}
+
+#[gpui_kit::test]
+fn a_log_view_cannot_count_its_words(cx: &mut TestAppContext) {
+    let (fulgur, mut visual_cx) = setup_fulgur(cx);
+
+    let context = context_with_active_editor(&fulgur, &mut visual_cx, |editor| {
+        editor.log_view = true;
+    });
+
+    assert!(!context.word_count_available);
 }
 
 #[gpui_kit::test]

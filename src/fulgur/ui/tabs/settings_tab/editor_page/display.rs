@@ -122,5 +122,25 @@ pub(super) fn display_group(
                 "settings.editor.display.cursor_blink.description",
                 seconds = CURSOR_BLINK_IDLE_TIMEOUT.as_secs()
             )),
+            SettingItem::new(
+                ts!("settings.editor.display.word_count.title"),
+                SettingField::switch(
+                    {
+                        let entity = entity.clone();
+                        move |cx: &App| entity.read(cx).settings.editor_settings.show_word_count
+                    },
+                    {
+                        let entity = entity.clone();
+                        move |val: bool, cx: &mut App| {
+                            entity.update(cx, |this, cx| {
+                                this.settings.editor_settings.show_word_count = val;
+                                let _ = this.update_and_propagate_settings(cx);
+                            });
+                        }
+                    },
+                )
+                .default_value(default_editor_settings.show_word_count),
+            )
+            .description(ts!("settings.editor.display.word_count.description")),
         ])
 }

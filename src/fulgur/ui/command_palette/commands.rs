@@ -134,6 +134,7 @@ pub enum PaletteCommand {
     ToggleCsvView,
     ToggleLogView,
     ToggleColorPicker,
+    ToggleWordCount,
     /// Show or hide the debug performance HUD, only built with the `fps-hud` feature.
     #[cfg(feature = "fps-hud")]
     ToggleFpsHud,
@@ -160,7 +161,7 @@ impl PaletteCommand {
     ///
     /// Grouping is derived from [`Self::group`], so a command added here lands in its
     /// group automatically and cannot go missing from the palette.
-    pub const ALL: [Self; 57 + cfg!(feature = "fps-hud") as usize] = [
+    pub const ALL: [Self; 58 + cfg!(feature = "fps-hud") as usize] = [
         Self::NewFile,
         Self::NewWindow,
         Self::OpenFile,
@@ -202,6 +203,7 @@ impl PaletteCommand {
         Self::ToggleCsvView,
         Self::ToggleLogView,
         Self::ToggleColorPicker,
+        Self::ToggleWordCount,
         #[cfg(feature = "fps-hud")]
         Self::ToggleFpsHud,
         Self::ViewLog,
@@ -261,6 +263,7 @@ impl PaletteCommand {
             | Self::ToggleCsvView
             | Self::ToggleLogView
             | Self::ToggleColorPicker
+            | Self::ToggleWordCount
             | Self::ViewLog
             | Self::OpenConfigFolder
             | Self::SelectTheme
@@ -325,6 +328,7 @@ impl PaletteCommand {
             Self::ToggleCsvView => ts!("palette.command.toggle_csv_view.label"),
             Self::ToggleLogView => ts!("palette.command.toggle_log_view.label"),
             Self::ToggleColorPicker => ts!("palette.command.toggle_color_picker.label"),
+            Self::ToggleWordCount => ts!("palette.command.toggle_word_count.label"),
             #[cfg(feature = "fps-hud")]
             Self::ToggleFpsHud => ts!("palette.command.toggle_fps_hud.label"),
             Self::ViewLog => ts!("palette.command.view_log.label"),
@@ -407,6 +411,7 @@ impl PaletteCommand {
             Self::ToggleColorPicker => {
                 rust_i18n::t!("palette.command.toggle_color_picker.keywords")
             }
+            Self::ToggleWordCount => rust_i18n::t!("palette.command.toggle_word_count.keywords"),
             #[cfg(feature = "fps-hud")]
             Self::ToggleFpsHud => rust_i18n::t!("palette.command.toggle_fps_hud.keywords"),
             Self::ViewLog => rust_i18n::t!("palette.command.view_log.keywords"),
@@ -472,6 +477,7 @@ impl PaletteCommand {
             Self::ToggleMarkdownPreview => CustomIcon::FileCode,
             Self::ToggleMarkdownToolbar | Self::OpenSettings => CustomIcon::Menu,
             Self::ToggleCsvView => CustomIcon::Table,
+            Self::ToggleWordCount => CustomIcon::WholeWord,
             Self::ToggleColorPicker | Self::SelectTheme => CustomIcon::Palette,
             Self::GetMoreThemes => CustomIcon::Globe,
             Self::NextTab | Self::CloseTabsToRight => CustomIcon::ChevronRight,
@@ -538,6 +544,7 @@ impl PaletteCommand {
             | Self::ToggleMarkdownToolbar
             | Self::ToggleCsvView
             | Self::ToggleLogView
+            | Self::ToggleWordCount
             | Self::RenameActiveTab
             | Self::DuplicateActiveTab
             | Self::CopyActiveTabPath
@@ -608,6 +615,7 @@ impl PaletteCommand {
             Self::ToggleMarkdownToolbar => context.is_markdown,
             Self::ToggleCsvView => context.is_csv && !context.is_large_file,
             Self::ToggleLogView => context.log_toggle_available,
+            Self::ToggleWordCount => context.word_count_available,
             Self::NextTab | Self::PreviousTab | Self::CloseOtherTabs => context.tab_count > 1,
             Self::CopyActiveTabPath | Self::ShowActiveTabInFileManager => context.has_local_path,
             Self::CloseTabsToLeft => match context.active_tab_index {

@@ -50,6 +50,7 @@ impl Fulgur {
             log_toggle_available: file_path
                 .map(std::path::PathBuf::as_path)
                 .is_some_and(log_toggle_available),
+            word_count_available: editor_tab.is_some_and(EditorTab::word_count_available),
             has_recent_files: !self.settings.recent_files.get_files().is_empty(),
             has_remote_history: !Self::shared_state(cx).remote_history.is_empty(),
             has_active_sync_profile: !self.collect_active_profiles().is_empty(),
@@ -171,6 +172,7 @@ impl Fulgur {
                 self.on_status_bar_event(StatusBarEvent::ToggleLogView, window, cx);
             }
             PaletteCommand::ToggleColorPicker => self.toggle_color_picker(window, cx),
+            PaletteCommand::ToggleWordCount => self.toggle_word_count(cx),
             #[cfg(feature = "fps-hud")]
             PaletteCommand::ToggleFpsHud => self.toggle_fps_hud(window, cx),
             PaletteCommand::ViewLog => self.open_application_log(window, cx),

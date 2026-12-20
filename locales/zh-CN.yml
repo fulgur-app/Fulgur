@@ -63,6 +63,9 @@ settings:
       cursor_blink:
         title: "光标闪烁"
         description: "让文本光标闪烁。%{seconds} 秒内没有输入或移动光标时，光标停止闪烁并保持可见。"
+      word_count:
+        title: "字数统计"
+        description: "统计每个文件的单词数并在状态栏中显示总数。点击计数器可仅为该文件开启或关闭。大文件和日志视图不可用。"
     markdown:
       title: "Markdown"
       preview_mode:
@@ -214,6 +217,7 @@ menu:
     title: "视图"
     command_palette: "命令面板"
     color_picker: "颜色选择器"
+    word_count: "字数统计"
     view_log: "查看日志"
     open_config_folder: "打开配置文件夹"
   go:
@@ -348,6 +352,9 @@ palette:
     toggle_color_picker:
       label: "切换颜色选择器"
       keywords: "颜色, hex, rgb, 色板"
+    toggle_word_count:
+      label: "切换字数统计"
+      keywords: "单词, 字数, 统计"
     toggle_fps_hud:
       label: "切换 FPS 监视器"
       keywords: "fps, 帧时间, 性能, hud, gpu, cpu, 内存"
@@ -652,6 +659,10 @@ status_bar:
   log: "日志"
   follow: "跟随"
   color: "颜色"
+  words: "字数"
+  word_count:
+    other: "%{count} 个单词"
+  toggle_word_count: "切换此文件的字数统计"
   convert_line_endings: "将换行符转换为 %{style}"
   sync:
     connected: "同步已连接，打开共享"

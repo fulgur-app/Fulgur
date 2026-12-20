@@ -7,6 +7,7 @@ mod multi_selection;
 mod navigation;
 mod operations;
 mod title;
+mod word_count;
 
 #[cfg(all(test, feature = "gpui-test-support"))]
 mod multi_cursor_interaction_tests;
@@ -16,6 +17,8 @@ mod read_only_tests;
 mod tests;
 #[cfg(all(test, feature = "gpui-test-support"))]
 mod undo_grouping_tests;
+#[cfg(all(test, feature = "gpui-test-support"))]
+mod word_count_tests;
 
 pub use csv_table::CsvTableDelegate;
 pub use folding::{FoldCommand, MAX_FOLD_LEVEL, apply_fold_command};
@@ -26,6 +29,7 @@ pub use multi_selection::{
 pub use navigation::{Jump, extract_line_number};
 pub use operations::{replace_editor_range, replace_editor_text, replace_editor_text_undoable};
 pub use title::TabTitle;
+pub(crate) use word_count::{WORD_COUNT_DEBOUNCE, WordCounter};
 
 use crate::fulgur::i18n::tp;
 use gpui_kit::component::input::{EditorState, Rope, TabSize};
@@ -169,6 +173,9 @@ pub struct EditorTab {
     /// The tab's own search bar, created on the first Find and dropped with the
     /// tab. Never persisted; a window transfer carries it as a `SearchBarSnapshot`.
     pub(crate) search_bar: Option<TabSearchBar>,
+    /// The tab's word counter: its own on/off choice, the last count and the
+    /// pending recount. Never persisted; a window transfer carries the choice.
+    pub(crate) word_counter: WordCounter,
     /// Number of `InputEvent::Change` events the content subscription has seen,
     /// read through `content_revision`.
     edit_generation: u64,
@@ -218,6 +225,8 @@ pub struct TabTransferData {
     pub awaiting_content: bool,
     /// The search bar state, restored on arrival without moving the caret.
     pub search: Option<SearchBarSnapshot>,
+    /// The tab's own word counter choice, `None` to follow the setting.
+    pub word_count_choice: Option<bool>,
 }
 
 /// Parameters for creating an editor tab as a duplicate of another

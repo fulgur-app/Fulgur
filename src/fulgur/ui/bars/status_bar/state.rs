@@ -7,7 +7,10 @@ use crate::fulgur::{
     settings::{MarkdownPreviewMode, ServerProfile},
     sync::synchronization::SynchronizationStatus,
     tab::Tab,
-    ui::components_utils::{EMPTY, UTF_8},
+    ui::{
+        components_utils::{EMPTY, UTF_8},
+        tabs::editor_tab::EditorTab,
+    },
 };
 use gpui_kit::component::input::{EditorState, Position};
 use gpui_kit::{App, Context, EventEmitter, SharedString, WeakEntity, Window};
@@ -77,6 +80,40 @@ fn position_label(position: Position, summary: Option<SelectionSummary>) -> Stri
     label.to_string()
 }
 
+/// The word counter shown for the active editor tab
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(super) struct WordCountItem {
+    /// The count once delivered, or a plain "Words" while counting is off or
+    /// the first count has not arrived
+    pub(super) label: SharedString,
+    /// Whether the tab counts its words, rendered as the toggle's checked state
+    pub(super) active: bool,
+}
+
+/// Describe the word counter of an editor tab.
+///
+/// ### Arguments
+/// - `editor_tab`: The tab to describe
+/// - `default_enabled`: The `show_word_count` setting
+///
+/// ### Returns
+/// - `Some(WordCountItem)`: The counter's label and checked state
+/// - `None`: The tab never counts its words (large file, log view)
+pub(super) fn word_count_item(
+    editor_tab: &EditorTab,
+    default_enabled: bool,
+) -> Option<WordCountItem> {
+    if !editor_tab.word_count_available() {
+        return None;
+    }
+    let active = editor_tab.word_count_active(default_enabled);
+    let label = match editor_tab.word_count().filter(|_| active) {
+        Some(count) => tp!("status_bar.word_count", count),
+        None => ts!("status_bar.words"),
+    };
+    Some(WordCountItem { label, active })
+}
+
 /// The status bar at the bottom of the window, rendered as its own entity
 pub(crate) struct StatusBar {
     pub(super) fulgur: WeakEntity<Fulgur>,
@@ -95,6 +132,7 @@ pub(crate) enum StatusBarEvent {
     OpenShareSheet,
     ToggleColorPicker,
     ToggleLineEnding,
+    ToggleWordCount,
 }
 
 impl EventEmitter<StatusBarEvent> for StatusBar {}
@@ -318,7 +356,20 @@ impl Fulgur {
                     self.convert_active_line_endings(current.toggled(), window, cx);
                 }
             }
+            StatusBarEvent::ToggleWordCount => self.toggle_word_count(cx),
         }
+    }
+
+    /// Switch word counting on or off for the active editor tab alone.
+    ///
+    /// ### Arguments
+    /// - `cx`: The application context
+    pub(crate) fn toggle_word_count(&mut self, cx: &mut Context<Self>) {
+        self.update_active_editor_tab(cx, |editor_tab, cx| {
+            if editor_tab.word_count_available() {
+                editor_tab.toggle_word_count(cx);
+            }
+        });
     }
 
     /// Convert the active editor tab's line endings, as a user edit.
@@ -348,7 +399,9 @@ impl Fulgur {
 
 #[cfg(all(test, feature = "gpui-test-support"))]
 mod tests {
-    use super::{Fulgur, StatusBar, StatusBarEvent, SyncButtonState};
+    use super::{
+        Fulgur, StatusBar, StatusBarEvent, SyncButtonState, WordCountItem, word_count_item,
+    };
     use crate::fulgur::WindowInit;
     use crate::fulgur::{
         languages::supported_languages::SupportedLanguage,
@@ -510,6 +563,58 @@ mod tests {
                 assert_eq!(labels.line_col, "Ln 2, Col 5");
             });
         });
+    }
+
+    #[gpui_kit::test]
+    fn test_word_count_item_shows_the_toggle_then_the_count(cx: &mut TestAppContext) {
+        let (fulgur, mut visual_cx) = setup_fulgur(cx);
+
+        let item = visual_cx.update(|window, cx| {
+            fulgur.update(cx, |this, cx| {
+                this.update_active_editor_tab(cx, |editor, cx| {
+                    editor.content.update(cx, |content, cx| {
+                        content.set_value("one two", window, cx);
+                    });
+                });
+                word_count_item(this.get_active_editor_tab(cx).expect("editor tab"), false)
+            })
+        });
+        assert_eq!(
+            item,
+            Some(WordCountItem {
+                label: SharedString::from("Words"),
+                active: false,
+            })
+        );
+
+        visual_cx.update(|_window, cx| fulgur.update(cx, Fulgur::toggle_word_count));
+        visual_cx.run_until_parked();
+        let item = visual_cx.update(|_window, cx| {
+            let this = fulgur.read(cx);
+            word_count_item(this.get_active_editor_tab(cx).expect("editor tab"), false)
+        });
+        assert_eq!(
+            item,
+            Some(WordCountItem {
+                label: SharedString::from("2 words"),
+                active: true,
+            })
+        );
+    }
+
+    #[gpui_kit::test]
+    fn test_word_count_item_is_hidden_for_large_files(cx: &mut TestAppContext) {
+        let (fulgur, mut visual_cx) = setup_fulgur(cx);
+
+        let item = visual_cx.update(|window, cx| {
+            fulgur.update(cx, |this, cx| {
+                this.update_active_editor_tab(cx, |editor, cx| {
+                    editor.enter_large_file_mode(window, cx);
+                });
+                word_count_item(this.get_active_editor_tab(cx).expect("editor tab"), true)
+            })
+        });
+        assert_eq!(item, None);
     }
 
     #[gpui_kit::test]

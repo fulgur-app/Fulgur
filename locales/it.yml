@@ -64,6 +64,9 @@ settings:
       cursor_blink:
         title: "Cursore lampeggiante"
         description: "Fa lampeggiare il cursore di testo. Smette di lampeggiare e resta visibile dopo %{seconds} secondi senza digitare né spostarlo."
+      word_count:
+        title: "Conteggio parole"
+        description: "Conta le parole di ogni file e mostra il totale nella barra di stato. Fai clic sul contatore per attivarlo o disattivarlo solo per quel file. Non disponibile per i file di grandi dimensioni e le viste log."
     markdown:
       title: "Markdown"
       preview_mode:
@@ -215,6 +218,7 @@ menu:
     title: "Vista"
     command_palette: "Tavolozza comandi"
     color_picker: "Selettore colore"
+    word_count: "Conteggio parole"
     view_log: "Mostra log"
     open_config_folder: "Apri cartella di configurazione"
   go:
@@ -349,6 +353,9 @@ palette:
     toggle_color_picker:
       label: "Mostra/nascondi selettore colore"
       keywords: "colore, hex, rgb, campione"
+    toggle_word_count:
+      label: "Mostra/nascondi conteggio parole"
+      keywords: "parole, contare, statistiche"
     toggle_fps_hud:
       label: "Mostra/nascondi monitor FPS"
       keywords: "fps, tempo di frame, prestazioni, hud, gpu, cpu, memoria"
@@ -655,6 +662,11 @@ status_bar:
   log: "Log"
   follow: "Segui"
   color: "Colore"
+  words: "Parole"
+  word_count:
+    one: "%{count} parola"
+    other: "%{count} parole"
+  toggle_word_count: "Mostra/nascondi conteggio parole per questo file"
   convert_line_endings: "Converti fine riga in %{style}"
   sync:
     connected: "Sincronizzazione connessa, apri la condivisione"

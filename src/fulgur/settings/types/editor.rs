@@ -74,6 +74,10 @@ pub struct EditorSettings {
     /// Whether the caret blinks until the editor goes idle, instead of staying steady.
     #[serde(default = "default_cursor_blink")]
     pub cursor_blink: bool,
+    /// Whether tabs count their words by default, in the status bar. Each tab
+    /// can override it for itself from the counter.
+    #[serde(default)]
+    pub show_word_count: bool,
 }
 
 /// Default value for `watch_files` setting
@@ -173,6 +177,7 @@ impl EditorSettings {
             auto_close_pairs: default_auto_close_pairs(),
             smart_indent: default_smart_indent(),
             cursor_blink: default_cursor_blink(),
+            show_word_count: false,
         }
     }
 }

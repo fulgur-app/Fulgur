@@ -65,6 +65,7 @@ fn make_transfer_data() -> TabTransferData {
         read_only: false,
         awaiting_content: false,
         search: None,
+        word_count_choice: None,
     }
 }
 
@@ -583,6 +584,7 @@ fn test_from_transfer_untitled_no_file_metadata(cx: &mut TestAppContext) {
         read_only: false,
         awaiting_content: false,
         search: None,
+        word_count_choice: None,
     };
     open_test_window(cx, WindowOptions::default(), move |window, cx| {
         let tab = EditorTab::from_transfer(TabId(1), data, window, cx, &settings);
@@ -625,6 +627,7 @@ fn test_from_transfer_modified_state_preserved(cx: &mut TestAppContext) {
         read_only: false,
         awaiting_content: false,
         search: None,
+        word_count_choice: None,
     };
     open_test_window(cx, WindowOptions::default(), move |window, cx| {
         let tab = EditorTab::from_transfer(TabId(2), data, window, cx, &settings);
@@ -670,6 +673,7 @@ fn test_from_transfer_preserves_language(cx: &mut TestAppContext) {
         read_only: false,
         awaiting_content: false,
         search: None,
+        word_count_choice: None,
     };
     open_test_window(cx, WindowOptions::default(), move |window, cx| {
         let tab = EditorTab::from_transfer(TabId(3), data, window, cx, &settings);
@@ -709,6 +713,7 @@ fn test_from_transfer_preserves_markdown_flags(cx: &mut TestAppContext) {
         read_only: false,
         awaiting_content: false,
         search: None,
+        word_count_choice: None,
     };
     open_test_window(cx, WindowOptions::default(), move |window, cx| {
         let tab = EditorTab::from_transfer(TabId(4), data, window, cx, &settings);
