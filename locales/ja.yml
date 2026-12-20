@@ -107,6 +107,9 @@ settings:
       persist_unsaved:
         title: "未保存の変更を保持"
         description: "再起動後に未保存の編集を復元します。オフの場合はファイルパスだけを保持し、無題のタブは破棄します。"
+      new_tab_on_startup:
+        title: "起動時に新しいタブ"
+        description: "Fulgur の起動時に、復元されたタブの後ろに新しい空のタブを開きます。"
       system_notifications:
         title: "システム通知"
         description: "同期やファイルの受信などのバックグラウンドのイベントを、システムの通知センターにも表示します。"

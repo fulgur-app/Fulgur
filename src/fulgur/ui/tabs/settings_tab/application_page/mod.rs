@@ -89,6 +89,28 @@ pub fn create_application_page(entity: &Entity<Fulgur>) -> SettingPage {
         )
         .description(ts!("settings.app.general.persist_unsaved.description")),
         SettingItem::new(
+            ts!("settings.app.general.new_tab_on_startup.title"),
+            SettingField::switch(
+                {
+                    let entity = entity.clone();
+                    move |cx: &App| entity.read(cx).settings.app_settings.new_tab_on_startup
+                },
+                {
+                    let entity = entity.clone();
+                    move |val: bool, cx: &mut App| {
+                        entity.update(cx, |this, cx| {
+                            this.settings.app_settings.new_tab_on_startup = val;
+                            if let Err(e) = this.update_and_propagate_settings(cx) {
+                                log::error!("Failed to save settings: {e}");
+                            }
+                        });
+                    }
+                },
+            )
+            .default_value(default_app_settings.new_tab_on_startup),
+        )
+        .description(ts!("settings.app.general.new_tab_on_startup.description")),
+        SettingItem::new(
             ts!("settings.app.general.system_notifications.title"),
             SettingField::switch(
                 {

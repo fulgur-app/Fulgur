@@ -111,6 +111,9 @@ settings:
       persist_unsaved:
         title: "Zachowuj niezapisane zmiany"
         description: "Przywracaj niezapisane zmiany po ponownym uruchomieniu. Gdy wyłączone, zachowywane są tylko ścieżki plików, a karty bez tytułu są odrzucane."
+      new_tab_on_startup:
+        title: "Nowa karta przy uruchomieniu"
+        description: "Otwórz nową pustą kartę po przywróconych kartach podczas uruchamiania Fulgur."
       system_notifications:
         title: "Powiadomienia systemowe"
         description: "Pokazuj także zdarzenia w tle, takie jak synchronizacja i odebrane pliki, w centrum powiadomień systemu."
