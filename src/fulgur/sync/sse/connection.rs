@@ -32,7 +32,7 @@ use std::{
 };
 
 use super::types::SseEvent;
-use fetch::{fetch_pending_shares_into, fetch_single_share_into};
+use fetch::{fetch_pending_shares_into, fetch_single_share_into, signal_queued_shares};
 pub use initial_sync::{InitialSyncReport, InitialSyncStage};
 use reader::{MAX_SSE_EVENT_DATA_BYTES, ReadError, read_sse_line};
 use status::{
@@ -350,6 +350,7 @@ fn spawn_sse_worker(
                 &http_agent_clone,
                 &share_state_clone,
             );
+            signal_queued_shares(&share_state_clone.pending_shared_files, &event_tx);
             let mut reader = std::io::BufReader::new(response.body_mut().as_reader());
             let mut current_event_type = String::new();
             let mut current_data = String::new();

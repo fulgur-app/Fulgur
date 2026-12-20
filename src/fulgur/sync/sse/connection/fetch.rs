@@ -8,9 +8,32 @@ use crate::fulgur::{
         synchronization::list_pending_share_ids,
     },
 };
+use fulgur_common::api::shares::SharedFileResponse;
+use futures::channel::mpsc::UnboundedSender;
+use parking_lot::Mutex;
 use std::sync::{Arc, atomic::Ordering};
 
-use super::SseShareState;
+use super::{SseEvent, SseShareState};
+
+/// Wake the UI-thread share delivery when shares are waiting to be decrypted.
+///
+/// ### Arguments
+/// - `pending_shared_files`: The profile's queue of shares awaiting decryption.
+/// - `event_tx`: Channel to the profile's UI-thread event consumer.
+pub(super) fn signal_queued_shares(
+    pending_shared_files: &Mutex<Vec<SharedFileResponse>>,
+    event_tx: &UnboundedSender<SseEvent>,
+) {
+    if pending_shared_files.lock().is_empty() {
+        return;
+    }
+    if event_tx
+        .unbounded_send(SseEvent::ShareQueueChanged)
+        .is_err()
+    {
+        log::debug!("SSE event channel closed, queued shares not signaled");
+    }
+}
 
 /// Decide whether a fetched share's encrypted payload is too large to queue,
 /// based on the server-advertised max file size.
@@ -126,7 +149,42 @@ pub(super) fn fetch_pending_shares_into(
 
 #[cfg(test)]
 mod tests {
-    use super::share_payload_exceeds_limit;
+    use super::{SseEvent, share_payload_exceeds_limit, signal_queued_shares};
+    use fulgur_common::api::shares::SharedFileResponse;
+    use futures::channel::mpsc::unbounded;
+    use parking_lot::Mutex;
+
+    fn make_share(id: &str) -> SharedFileResponse {
+        SharedFileResponse {
+            id: id.to_string(),
+            source_device_id: "device".to_string(),
+            file_name: format!("{id}.txt"),
+            file_size: 0,
+            content: String::new(),
+            created_at: String::new(),
+            expires_at: String::new(),
+            source_device_name: None,
+        }
+    }
+
+    #[test]
+    fn queued_shares_wake_the_share_delivery() {
+        let pending = Mutex::new(vec![make_share("caught-up")]);
+        let (event_tx, mut event_rx) = unbounded();
+        signal_queued_shares(&pending, &event_tx);
+        assert!(matches!(
+            event_rx.try_recv(),
+            Ok(SseEvent::ShareQueueChanged)
+        ));
+    }
+
+    #[test]
+    fn an_empty_queue_sends_no_wake() {
+        let pending = Mutex::new(Vec::new());
+        let (event_tx, mut event_rx) = unbounded();
+        signal_queued_shares(&pending, &event_tx);
+        assert!(event_rx.try_recv().is_err(), "no event may be queued");
+    }
 
     #[test]
     fn unlimited_server_never_drops() {

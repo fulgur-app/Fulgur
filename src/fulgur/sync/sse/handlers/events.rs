@@ -4,7 +4,7 @@ use crate::fulgur::{
 };
 use futures::StreamExt;
 use gpui_kit::App;
-use std::time::{Duration, Instant};
+use std::time::Instant;
 
 use super::super::types::SseEvent;
 
@@ -44,29 +44,25 @@ impl Fulgur {
     /// Handle a single SSE event for a specific profile on the UI thread.
     ///
     /// Runs at application scope: state updates go to the profile's shared sync
-    /// state, user-facing notifications go through the app notification channel,
-    /// and windows are re-rendered when the event changed something they display.
+    /// state, windows are re-rendered when the connection status they display
+    /// changed, and share events hand over to `deliver_profile_shares`. No event
+    /// is debounced, so a doorbell arriving right after another one is never
+    /// dropped.
     ///
     /// ### Arguments
     /// - `profile_id`: The profile that produced the event.
     /// - `event`: The SSE event to handle.
     /// - `cx`: The application context.
     pub fn handle_sse_event_for_profile(profile_id: &ProfileId, event: SseEvent, cx: &mut App) {
-        // The debounce below exists to collapse share-doorbell storms.
-        let now = Instant::now();
-        let sync_state = Fulgur::shared_state(cx).sync_state_for(profile_id);
         match event {
-            SseEvent::ConnectionStatusChanged => {
-                Self::notify_all_windows(cx);
-                return;
-            }
+            SseEvent::ConnectionStatusChanged => Self::notify_all_windows(cx),
             SseEvent::PendingSharesSnapshot => {
                 log::debug!("Pending-shares snapshot received for profile '{profile_id}'");
-                return;
             }
-            SseEvent::Heartbeat { ref timestamp } => {
+            SseEvent::Heartbeat { timestamp } => {
                 log::debug!("SSE heartbeat received for profile '{profile_id}': {timestamp}");
-                *sync_state.last_heartbeat.lock() = Some(now);
+                let sync_state = Fulgur::shared_state(cx).sync_state_for(profile_id);
+                *sync_state.last_heartbeat.lock() = Some(Instant::now());
                 let was_disconnected = !sync_state.connection_status.lock().is_connected();
                 if was_disconnected {
                     *sync_state.connection_status.lock() = SynchronizationStatus::Connected;
@@ -75,29 +71,18 @@ impl Fulgur {
                     );
                     Self::notify_all_windows(cx);
                 }
-                return;
             }
-            SseEvent::Error(ref err) => {
+            SseEvent::Error(err) => {
                 log::error!("SSE error for profile '{profile_id}': {err}");
-                return;
             }
-            SseEvent::ShareAvailable(_) => {}
-        }
-        {
-            let mut sse = sync_state.sse.lock();
-            if let Some(last_time) = sse.last_sse_event
-                && now.duration_since(last_time) < Duration::from_millis(500)
-            {
-                return;
+            SseEvent::ShareAvailable(notification) => {
+                log::debug!(
+                    "Share doorbell received on consumer task (share_id={})",
+                    notification.share_id
+                );
+                Self::deliver_profile_shares(profile_id, cx);
             }
-            sse.last_sse_event = Some(now);
-        }
-        if let SseEvent::ShareAvailable(notification) = event {
-            log::debug!(
-                "Share doorbell received on consumer task (share_id={})",
-                notification.share_id
-            );
-            Self::notify_all_windows(cx);
+            SseEvent::ShareQueueChanged => Self::deliver_profile_shares(profile_id, cx),
         }
     }
 

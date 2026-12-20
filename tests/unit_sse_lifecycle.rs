@@ -68,7 +68,6 @@ fn test_sse_state_new_all_fields_none() {
     let state = SseState::new();
     assert!(state.sse_events.is_none());
     assert!(state.sse_event_tx.is_none());
-    assert!(state.last_sse_event.is_none());
     assert!(state.worker.is_none());
 }
 
@@ -79,7 +78,6 @@ fn test_sse_state_default_matches_new() {
     // Both should be in the same empty state.
     assert!(a.sse_events.is_none() && b.sse_events.is_none());
     assert!(a.worker.is_none() && b.worker.is_none());
-    assert!(a.last_sse_event.is_none() && b.last_sse_event.is_none());
 }
 
 #[test]
