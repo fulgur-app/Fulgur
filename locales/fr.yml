@@ -500,6 +500,9 @@ dialog:
   remote_browser:
     title: "Parcourir les fichiers distants..."
     placeholder: "Saisissez un chemin distant..."
+    more_entries:
+      one: "%{count} autre entrée non affichée. Saisissez un nom pour affiner la liste."
+      other: "%{count} autres entrées non affichées. Saisissez un nom pour affiner la liste."
   file_browser:
     parent_folder: "Dossier parent"
   ssh:

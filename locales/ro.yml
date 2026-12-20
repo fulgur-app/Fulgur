@@ -501,6 +501,10 @@ dialog:
   remote_browser:
     title: "Răsfoiește fișierele la distanță..."
     placeholder: "Introduceți o cale la distanță..."
+    more_entries:
+      one: "Încă %{count} intrare nu este afișată. Tastați un nume pentru a restrânge lista."
+      few: "Încă %{count} intrări nu sunt afișate. Tastați un nume pentru a restrânge lista."
+      other: "Încă %{count} de intrări nu sunt afișate. Tastați un nume pentru a restrânge lista."
   file_browser:
     parent_folder: "Dosarul părinte"
   ssh:

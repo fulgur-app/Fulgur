@@ -499,6 +499,9 @@ dialog:
   remote_browser:
     title: "Sfoglia file remoti..."
     placeholder: "Inserisci un percorso remoto..."
+    more_entries:
+      one: "%{count} altra voce non mostrata. Digita un nome per restringere l'elenco."
+      other: "Altre %{count} voci non mostrate. Digita un nome per restringere l'elenco."
   file_browser:
     parent_folder: "Cartella superiore"
   ssh:

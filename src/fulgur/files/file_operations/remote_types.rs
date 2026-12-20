@@ -4,7 +4,7 @@ use crate::fulgur::files::line_ending::LineEnding;
 use crate::fulgur::sync::ssh::{
     save_queue::RemoteSavePermit,
     session::HostKeyDecision,
-    sftp::{RemoteBaseline, RemoteDirectoryEntry, RemoteFileVersion},
+    sftp::{RemoteBaseline, RemoteDirectoryListing, RemoteFileVersion},
     url::RemoteSpec,
 };
 use crate::fulgur::ui::tabs::editor_tab::ContentRevision;
@@ -42,7 +42,7 @@ pub struct RemoteFileResult {
 #[derive(Clone)]
 pub struct RemoteBrowseResult {
     pub directory_spec: RemoteSpec,
-    pub entries: Vec<RemoteDirectoryEntry>,
+    pub listing: RemoteDirectoryListing,
     pub notice: Option<String>,
 }
 

@@ -498,6 +498,8 @@ dialog:
   remote_browser:
     title: "浏览远程文件..."
     placeholder: "输入远程路径..."
+    more_entries:
+      other: "还有 %{count} 个条目未显示。输入名称以缩小列表范围。"
   file_browser:
     parent_folder: "上级文件夹"
   ssh:
