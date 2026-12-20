@@ -133,7 +133,7 @@ settings:
         title: "Pasta padrão"
         description: "Pasta em que a caixa “Salvar como” abre para arquivos que nunca foram salvos."
         not_set: "Não definida"
-        browse: "Procurar..."
+        browse: "Procurar…"
         clear: "Limpar"
     remote:
       title: "Remoto"
@@ -175,22 +175,22 @@ menu:
     check_updates: "Verificar atualizações"
     update_available: "Atualização disponível"
     settings: "Configurações"
-    select_theme: "Selecionar tema"
-    get_themes: "Obter mais temas..."
+    select_theme: "Selecionar tema…"
+    get_themes: "Obter mais temas…"
     quit: "Sair"
   file:
     title: "Arquivo"
     new: "Novo"
     new_window: "Nova janela"
-    open: "Abrir..."
-    open_path: "Abrir a partir do caminho..."
-    open_remote: "Abrir arquivo remoto..."
+    open: "Abrir…"
+    open_path: "Abrir a partir do caminho…"
+    open_remote: "Abrir arquivo remoto…"
     recent_files: "Arquivos recentes"
     no_recent_files: "Nenhum arquivo recente"
     clear_recent_files: "Limpar arquivos recentes"
     save: "Salvar"
-    save_as: "Salvar como..."
-    print: "Imprimir..."
+    save_as: "Salvar como…"
+    print: "Imprimir…"
     close_file: "Fechar arquivo"
     close_all_files: "Fechar todos os arquivos"
     close_window: "Fechar janela"
@@ -225,7 +225,7 @@ menu:
     title: "Ir"
     next_tab: "Próxima aba"
     previous_tab: "Aba anterior"
-    jump_to_line: "Ir para a linha"
+    jump_to_line: "Ir para a linha…"
   # Dock menu (macOS) and jump list (Windows)
   system:
     new_tab: "Nova aba"
@@ -234,7 +234,7 @@ menu:
     open_tabs: "Abas abertas"
 
 palette:
-  placeholder: "Digite um comando..."
+  placeholder: "Digite um comando…"
   footer:
     navigate: "Cima/Baixo para navegar"
     run: "Enter para executar"
@@ -255,25 +255,25 @@ palette:
       label: "Nova janela"
       keywords: "criar, dividir"
     open_file:
-      label: "Abrir arquivo..."
+      label: "Abrir arquivo…"
       keywords: "carregar, procurar, importar"
     open_from_path:
-      label: "Abrir a partir do caminho..."
+      label: "Abrir a partir do caminho…"
       keywords: "carregar, local, diretório, pasta"
     open_remote_file:
-      label: "Abrir arquivo remoto..."
+      label: "Abrir arquivo remoto…"
       keywords: "ssh, sftp, servidor, host"
     save_file:
       label: "Salvar"
       keywords: "gravar, armazenar, guardar"
     save_file_as:
-      label: "Salvar como..."
+      label: "Salvar como…"
       keywords: "gravar, cópia, duplicar, renomear"
     print_file:
-      label: "Imprimir..."
+      label: "Imprimir…"
       keywords: "papel, pdf"
     share_file:
-      label: "Compartilhar arquivo..."
+      label: "Compartilhar arquivo…"
       keywords: "enviar, sincronizar, dispositivo, criptografar"
     close_file:
       label: "Fechar arquivo"
@@ -333,10 +333,10 @@ palette:
       label: "Localizar e substituir"
       keywords: "pesquisar, substituir, trocar"
     jump_to_line:
-      label: "Ir para a linha..."
+      label: "Ir para a linha…"
       keywords: "goto, ir para, número da linha"
     select_language:
-      label: "Selecionar linguagem..."
+      label: "Selecionar linguagem…"
       keywords: "sintaxe, realce, gramática, modo"
     toggle_markdown_preview:
       label: "Alternar pré-visualização do Markdown"
@@ -366,10 +366,10 @@ palette:
       label: "Abrir pasta de configuração"
       keywords: "configurações, dados, estado, diretório, mostrar, finder, explorer"
     select_theme:
-      label: "Selecionar tema..."
+      label: "Selecionar tema…"
       keywords: "esquema de cores, aparência, escuro, claro"
     get_more_themes:
-      label: "Obter mais temas..."
+      label: "Obter mais temas…"
       keywords: "baixar, repositório, instalar"
     next_tab:
       label: "Próxima aba"
@@ -378,7 +378,7 @@ palette:
       label: "Aba anterior"
       keywords: "voltar, esquerda, alternar"
     rename_active_tab:
-      label: "Renomear aba..."
+      label: "Renomear aba…"
       keywords: "título, rótulo"
     duplicate_active_tab:
       label: "Duplicar aba"
@@ -434,11 +434,11 @@ dialog:
     exists: "Já existe um arquivo de tema chamado “%{file}”."
     warning: "Substituí-lo descarta o conteúdo atual, incluindo suas edições."
   jump_to_line:
-    title: "Ir para a linha..."
+    title: "Ir para a linha"
     placeholder: "Linha ou linha:caractere"
     confirm: "Ir"
   rename_tab:
-    title: "Renomear aba..."
+    title: "Renomear aba"
     placeholder: "Nome da aba"
     confirm: "Renomear"
   unsaved_changes:
@@ -489,16 +489,16 @@ dialog:
       lossy_decode: "Salvar em UTF-8 mesmo assim? O arquivo salvo mantém os caracteres de substituição, não os bytes originais."
     confirm: "Salvar em UTF-8"
   open_path:
-    title: "Abrir arquivo a partir do caminho..."
-    placeholder: "Digite o caminho de um arquivo..."
+    title: "Abrir arquivo a partir do caminho"
+    placeholder: "Digite o caminho de um arquivo…"
   open_remote:
-    title: "Abrir arquivo remoto..."
+    title: "Abrir arquivo remoto"
     placeholder: "ssh://usuario@host/caminho/do/arquivo"
     history: "URLs remotas recentes"
     forget: "Remover do histórico"
   remote_browser:
-    title: "Procurar arquivos remotos..."
-    placeholder: "Digite um caminho remoto..."
+    title: "Procurar arquivos remotos"
+    placeholder: "Digite um caminho remoto…"
   file_browser:
     parent_folder: "Pasta superior"
   ssh:
@@ -508,7 +508,7 @@ dialog:
     key_file_placeholder: "Arquivo de chave privada (opcional)"
     key_preferred_hint: "Quando um arquivo de chave é definido, ele é usado no lugar da senha."
     key_only_hint: "Este servidor só aceita autenticação por chave."
-    browse_key: "Procurar..."
+    browse_key: "Procurar…"
     select_key: "Selecionar chave privada"
     connect: "Conectar"
     submit: "Enviar"
@@ -535,12 +535,12 @@ sheet:
     title: "Selecionar tema"
     dark: "Temas escuros"
     light: "Temas claros"
-    add: "Adicionar novo tema..."
+    add: "Adicionar novo tema…"
     file_prompt: "Selecionar tema"
   share:
-    title: "Compartilhar com..."
+    title: "Compartilhar com"
     confirm: "Compartilhar"
-    loading: "Carregando dispositivos..."
+    loading: "Carregando dispositivos"
     unreachable: "Não foi possível acessar este perfil: %{error}"
     no_devices: "Nenhum dispositivo disponível."
     no_url: "(sem URL)"
@@ -611,8 +611,8 @@ tab_bar:
   menu:
     copy_path: "Copiar caminho"
     duplicate: "Duplicar aba"
-    rename: "Renomear aba..."
-    send_to: "Enviar para..."
+    rename: "Renomear aba…"
+    send_to: "Enviar para"
     send_to_window: "Janela %{name}"
     color_tag: "Etiqueta de cor"
     no_color: "Nenhuma"
@@ -709,7 +709,7 @@ notification:
     fallback_name: "arquivo"
     already_open_editable: "Este arquivo já está aberto e continua editável"
     already_open_elsewhere: "O arquivo “%{name}” já está aberto em outra janela"
-    large: "Abrindo o arquivo grande “%{name}”, isso pode levar um momento..."
+    large: "Abrindo o arquivo grande “%{name}”, isso pode levar um momento."
     binary:
       open: "Não é possível abrir “%{name}”: parece ser um arquivo binário"
       reload: "Não é possível recarregar “%{name}”: parece ser um arquivo binário"
@@ -803,7 +803,7 @@ notification:
     no_device_selected: "Selecione pelo menos um dispositivo para compartilhar."
     untrusted_keys: "Não compartilhado com %{names}: a chave mudou desde que você confiou nela. Verifique a nova chave e confie nela primeiro."
     no_devices: "Nenhum dispositivo disponível para compartilhar. Aguarde o carregamento da lista de dispositivos e tente novamente."
-    in_progress: "Compartilhando %{name}..."
+    in_progress: "Compartilhando %{name}"
     rejected: "%{name}: não foi possível baixar um arquivo compartilhado (%{error}). Não haverá nova tentativa."
     received:
       from_on: "Novo arquivo recebido: %{name} de %{source}, compartilhado em %{date}"
@@ -853,10 +853,10 @@ notification:
     recovered: "O Fulgur voltou a conseguir salvar o estado da sessão."
     recovery_unavailable: "A recuperação da sessão não está disponível. As abas abertas e os buffers não salvos serão perdidos quando o Fulgur for fechado. %{error}"
   sync:
-    testing: "Testando a conexão com %{name}..."
+    testing: "Testando a conexão com %{name}"
     reachable: "%{name}: o servidor está acessível"
     ping_failed: "%{name}: falha no ping: %{error}"
-    connecting: "Conectando a %{name}..."
+    connecting: "Conectando a %{name}"
     connected: "%{name}: conectado como %{device}"
     connection_failed: "%{name}: falha na conexão: %{error}."
     connection_failed_retrying: "%{name}: falha na conexão: %{error}. Tentando novamente em segundo plano."
