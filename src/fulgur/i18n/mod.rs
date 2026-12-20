@@ -7,6 +7,7 @@
 //! `en-XA` pseudo-locale (see `pseudo.rs`).
 
 mod locale;
+mod number;
 mod plural;
 mod pseudo;
 
@@ -18,6 +19,7 @@ pub use locale::{
     apply_locale, init_locale, is_supported_locale, locale_for_preference, locale_native_name,
     resolve_locale, selectable_locales, system_locale,
 };
+pub use number::format_count;
 pub use plural::{PluralCategory, plural_category, plural_key};
 pub use pseudo::{is_pseudo_locale_active, pseudo_localize};
 
@@ -55,7 +57,8 @@ macro_rules! ts {
 ///
 /// The key names a group whose sub-keys are plural categories (`one`, `other`);
 /// the active locale's rule picks one. The count also fills the `%{count}`
-/// placeholder, and extra `name = value` arguments fill the others.
+/// placeholder, grouped by the locale's thousands separator (`12,345`), and extra
+/// `name = value` arguments fill the others.
 ///
 /// ```ignore
 /// tp!("search.match_count", matches.len())
@@ -63,8 +66,10 @@ macro_rules! ts {
 macro_rules! tp {
     ($key:literal, $count:expr $(, $name:ident = $value:expr)* $(,)?) => {{
         let count: usize = $count;
-        let key = $crate::fulgur::i18n::plural_key($key, &rust_i18n::locale(), count);
-        $crate::fulgur::i18n::translate!(key.as_str(), count = count $(, $name = $value)*)
+        let locale = rust_i18n::locale();
+        let key = $crate::fulgur::i18n::plural_key($key, &locale, count);
+        let formatted_count = $crate::fulgur::i18n::format_count(&locale, count);
+        $crate::fulgur::i18n::translate!(key.as_str(), count = formatted_count $(, $name = $value)*)
     }};
 }
 

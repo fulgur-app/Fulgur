@@ -790,3 +790,12 @@ fn pseudo_locale_reads_the_unfilled_english_template() {
         "%{count} match"
     );
 }
+
+#[test]
+fn plural_counts_are_shown_with_grouped_digits() {
+    assert_eq!(
+        super::tp!("status_bar.word_count", 12_345).as_ref(),
+        "12,345 words"
+    );
+    assert_eq!(super::tp!("status_bar.word_count", 1).as_ref(), "1 word");
+}
