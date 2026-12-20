@@ -64,6 +64,9 @@ settings:
       cursor_blink:
         title: "Blinkender Cursor"
         description: "Den Textcursor blinken lassen. Er hört auf zu blinken und bleibt sichtbar, wenn %{seconds} Sekunden lang weder getippt noch der Cursor bewegt wird."
+      word_count:
+        title: "Wortanzahl"
+        description: "Zählt die Wörter jeder Datei und zeigt die Summe in der Statusleiste. Klicken Sie auf den Zähler, um ihn nur für diese Datei ein- oder auszuschalten. Nicht verfügbar für große Dateien und Protokollansichten."
     markdown:
       title: "Markdown"
       preview_mode:
@@ -215,6 +218,7 @@ menu:
     title: "Darstellung"
     command_palette: "Befehlspalette"
     color_picker: "Farbauswahl"
+    word_count: "Wortanzahl"
     view_log: "Protokoll anzeigen"
     open_config_folder: "Konfigurationsordner öffnen"
   go:
@@ -349,6 +353,9 @@ palette:
     toggle_color_picker:
       label: "Farbauswahl umschalten"
       keywords: "farbe, hex, rgb, farbfeld"
+    toggle_word_count:
+      label: "Wortanzahl umschalten"
+      keywords: "wörter, zählen, statistik"
     toggle_fps_hud:
       label: "FPS-Monitor umschalten"
       keywords: "fps, framezeit, leistung, hud, gpu, cpu, speicher"
@@ -655,6 +662,11 @@ status_bar:
   log: "Protokoll"
   follow: "Folgen"
   color: "Farbe"
+  words: "Wörter"
+  word_count:
+    one: "%{count} Wort"
+    other: "%{count} Wörter"
+  toggle_word_count: "Wortanzahl für diese Datei umschalten"
   convert_line_endings: "Zeilenenden in %{style} umwandeln"
   sync:
     connected: "Synchronisierung verbunden, Freigabe öffnen"

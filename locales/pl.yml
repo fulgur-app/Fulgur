@@ -67,6 +67,9 @@ settings:
       cursor_blink:
         title: "Migający kursor"
         description: "Kursor tekstowy miga. Przestaje migać i pozostaje widoczny po %{seconds} s bez pisania ani przesuwania go."
+      word_count:
+        title: "Liczba słów"
+        description: "Liczy słowa w każdym pliku i pokazuje sumę na pasku stanu. Kliknij licznik, aby włączyć lub wyłączyć go tylko dla tego pliku. Niedostępne dla dużych plików i widoku logu."
     markdown:
       title: "Markdown"
       preview_mode:
@@ -218,6 +221,7 @@ menu:
     title: "Widok"
     command_palette: "Paleta poleceń"
     color_picker: "Próbnik kolorów"
+    word_count: "Liczba słów"
     view_log: "Pokaż log"
     open_config_folder: "Otwórz folder konfiguracji"
   go:
@@ -352,6 +356,9 @@ palette:
     toggle_color_picker:
       label: "Przełącz próbnik kolorów"
       keywords: "kolor, hex, rgb, próbka"
+    toggle_word_count:
+      label: "Przełącz liczbę słów"
+      keywords: "słowa, liczenie, statystyki"
     toggle_fps_hud:
       label: "Przełącz monitor FPS"
       keywords: "fps, czas klatki, wydajność, hud, gpu, cpu, pamięć"
@@ -660,6 +667,12 @@ status_bar:
   log: "Log"
   follow: "Śledź"
   color: "Kolor"
+  words: "Słowa"
+  word_count:
+    one: "%{count} słowo"
+    few: "%{count} słowa"
+    many: "%{count} słów"
+  toggle_word_count: "Przełącz liczbę słów dla tego pliku"
   convert_line_endings: "Konwertuj końce wierszy na %{style}"
   sync:
     connected: "Synchronizacja połączona, otwórz udostępnianie"

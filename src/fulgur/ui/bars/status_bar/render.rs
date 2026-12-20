@@ -1,5 +1,5 @@
 use super::{
-    state::{StatusBar, StatusBarEvent},
+    state::{StatusBar, StatusBarEvent, word_count_item},
     widgets::{
         SyncButtonStyle, status_bar_button_factory, status_bar_right_item_factory,
         status_bar_sync_button, status_bar_toggle_button_factory,
@@ -19,7 +19,8 @@ use crate::fulgur::{
 use gpui_kit::component::{ActiveTheme, Icon, StyledExt, h_flex, tooltip::Tooltip, v_flex};
 use gpui_kit::{
     Context, InteractiveElement, IntoElement, MouseButton, MouseDownEvent, ParentElement, Render,
-    Role, StatefulInteractiveElement, Styled, TestSupportExt, Window, div, prelude::FluentBuilder,
+    Role, StatefulInteractiveElement, Styled, TestSupportExt, Window, accesskit::Toggled, div,
+    prelude::FluentBuilder,
 };
 
 impl Render for StatusBar {
@@ -257,6 +258,26 @@ impl Render for StatusBar {
             )
             .into_any_element()
         });
+        let word_count_button = active_editor_tab
+            .and_then(|tab| word_count_item(tab, fulgur.settings.editor_settings.show_word_count))
+            .map(|item| {
+                let toggle_label = ts!("status_bar.toggle_word_count");
+                // The count itself shows that counting is on, so no checked background
+                status_bar_button_factory(
+                    "status-word-count",
+                    item.label,
+                    cx.theme().border,
+                    cx.theme().muted,
+                )
+                .aria_toggled(Toggled::from(item.active))
+                .tooltip(move |window, cx| Tooltip::new(toggle_label.clone()).build(window, cx))
+                .on_mouse_down(
+                    MouseButton::Left,
+                    cx.listener(|_, _event: &MouseDownEvent, _window, cx| {
+                        cx.emit(StatusBarEvent::ToggleWordCount);
+                    }),
+                )
+            });
         let color_picker_active = fulgur.color_picker_bar.read(cx).is_visible();
         let color_button = status_bar_toggle_button_factory(
             "status-color-picker",
@@ -318,6 +339,7 @@ impl Render for StatusBar {
                         ))
                     })
                     .child(color_button)
+                    .children(word_count_button)
                     .child(jump_to_line_button)
                     .child(status_bar_right_item_factory(
                         labels.encoding_label,

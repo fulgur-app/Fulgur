@@ -4,7 +4,7 @@ use super::actions::{
     NewWindow, NextTab, NoneAction, OpenConfigFolder, OpenFile, OpenPath, OpenRecentFile,
     OpenRemote, PreviousTab, PrintFile, Quit, SaveFile, SaveFileAs, SelectAllOccurrences,
     SelectTheme, SettingsTab, SplitSelectionIntoLines, ToggleColorPicker, ToggleCommandPalette,
-    ToggleFold, UnfoldAll, ViewLog,
+    ToggleFold, ToggleWordCount, UnfoldAll, ViewLog,
 };
 use crate::fulgur::Fulgur;
 use crate::fulgur::editor_tab::MAX_FOLD_LEVEL;
@@ -121,6 +121,7 @@ pub fn build_menus(recent_files: &[PathBuf], update_available: bool) -> Vec<Menu
             items: vec![
                 MenuItem::action(ts!("menu.view.command_palette"), ToggleCommandPalette),
                 MenuItem::action(ts!("menu.view.color_picker"), ToggleColorPicker),
+                MenuItem::action(ts!("menu.view.word_count"), ToggleWordCount),
                 MenuItem::separator(),
                 MenuItem::action(ts!("menu.view.view_log"), ViewLog),
                 MenuItem::action(ts!("menu.view.open_config_folder"), OpenConfigFolder),

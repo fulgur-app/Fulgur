@@ -64,6 +64,9 @@ settings:
       cursor_blink:
         title: "Cursor piscante"
         description: "Fazer o cursor de texto piscar. Ele para de piscar e continua visível após %{seconds} segundos sem digitar nem movê-lo."
+      word_count:
+        title: "Contagem de palavras"
+        description: "Conta as palavras de cada arquivo e mostra o total na barra de status. Clique no contador para ativá-lo ou desativá-lo só nesse arquivo. Indisponível para arquivos grandes e visualizações de log."
     markdown:
       title: "Markdown"
       preview_mode:
@@ -215,6 +218,7 @@ menu:
     title: "Exibir"
     command_palette: "Paleta de comandos"
     color_picker: "Seletor de cores"
+    word_count: "Contagem de palavras"
     view_log: "Ver log"
     open_config_folder: "Abrir pasta de configuração"
   go:
@@ -349,6 +353,9 @@ palette:
     toggle_color_picker:
       label: "Alternar seletor de cores"
       keywords: "cor, hex, rgb, amostra"
+    toggle_word_count:
+      label: "Alternar contagem de palavras"
+      keywords: "palavras, contar, estatísticas"
     toggle_fps_hud:
       label: "Alternar monitor de FPS"
       keywords: "fps, tempo de quadro, desempenho, hud, gpu, cpu, memória"
@@ -655,6 +662,11 @@ status_bar:
   log: "Log"
   follow: "Acompanhar"
   color: "Cor"
+  words: "Palavras"
+  word_count:
+    one: "%{count} palavra"
+    other: "%{count} palavras"
+  toggle_word_count: "Alternar contagem de palavras deste arquivo"
   convert_line_endings: "Converter fins de linha para %{style}"
   sync:
     connected: "Sincronização conectada, abrir compartilhamento"

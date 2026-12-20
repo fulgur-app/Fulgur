@@ -47,6 +47,7 @@ impl EditorTab {
         }
         self.set_highlight_colors(cx, false);
         self.large_file = true;
+        self.clear_word_count();
         self.original_content_hash = 0;
         self.csv_view_mode = CsvViewMode::Text;
         self.csv_table = None;

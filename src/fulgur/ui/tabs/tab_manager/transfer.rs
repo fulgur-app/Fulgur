@@ -53,6 +53,7 @@ impl Fulgur {
                 .search_bar
                 .as_ref()
                 .map(|tab_bar| tab_bar.bar.read(cx).snapshot(cx)),
+            word_count_choice: editor.word_count_choice(),
         })
     }
 

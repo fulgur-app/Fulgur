@@ -3,7 +3,7 @@ use crate::fulgur::{
     settings::EditorSettings,
     state::schedule_session_autosave,
     ui::tabs::{
-        editor_tab::{EditorTab, TabTitle},
+        editor_tab::{EditorTab, TabTitle, WORD_COUNT_DEBOUNCE},
         markdown_preview_tab::MarkdownPreviewTab,
         settings_tab::SettingsTab,
     },
@@ -11,6 +11,7 @@ use crate::fulgur::{
 use gpui_kit::component::input::{EditorState, InputEvent};
 use gpui_kit::{App, AppContext, Context, Entity, SharedString, Window};
 use std::path::Path;
+use std::time::Duration;
 
 /// Stable identifier of a tab, unique within a window for the process lifetime
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -142,6 +143,9 @@ impl Tab {
         cx.new(|cx| {
             let mut tab = self;
             tab.attach_content_subscription(cx);
+            if let Tab::Editor(editor_tab) = &mut tab {
+                editor_tab.refresh_word_count(Duration::ZERO, cx);
+            }
             tab
         })
     }
@@ -176,6 +180,7 @@ impl Tab {
                     }
                     return;
                 }
+                editor_tab.refresh_word_count(WORD_COUNT_DEBOUNCE, cx);
                 let old_modified = editor_tab.modified;
                 editor_tab.check_modified(cx);
                 if editor_tab.modified != old_modified {
@@ -205,6 +210,7 @@ impl Tab {
             return;
         };
         editor_tab.update_settings(window, cx, settings);
+        editor_tab.sync_word_count(settings.show_word_count, cx);
     }
 
     /// Update the language from the file extension
@@ -253,7 +259,12 @@ impl Tab {
         let Tab::Editor(editor_tab) = self else {
             return;
         };
+        if editor_tab.language == language {
+            return;
+        }
         editor_tab.force_language(cx, language);
+        // CSV tabs split words at their delimiter, so the count may change
+        editor_tab.refresh_word_count(Duration::ZERO, cx);
     }
 }
 

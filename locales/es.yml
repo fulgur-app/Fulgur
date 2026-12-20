@@ -64,6 +64,9 @@ settings:
       cursor_blink:
         title: "Cursor parpadeante"
         description: "Hacer parpadear el cursor de texto. Deja de parpadear y permanece visible tras %{seconds} segundos sin escribir ni moverlo."
+      word_count:
+        title: "Recuento de palabras"
+        description: "Cuenta las palabras de cada archivo y muestra el total en la barra de estado. Haz clic en el contador para activarlo o desactivarlo solo en ese archivo. No disponible para archivos grandes ni vistas de registro."
     markdown:
       title: "Markdown"
       preview_mode:
@@ -215,6 +218,7 @@ menu:
     title: "Visualización"
     command_palette: "Paleta de comandos"
     color_picker: "Selector de color"
+    word_count: "Recuento de palabras"
     view_log: "Ver registro"
     open_config_folder: "Abrir carpeta de configuración"
   go:
@@ -349,6 +353,9 @@ palette:
     toggle_color_picker:
       label: "Alternar selector de color"
       keywords: "color, hex, rgb, muestra"
+    toggle_word_count:
+      label: "Alternar recuento de palabras"
+      keywords: "palabras, contar, estadísticas"
     toggle_fps_hud:
       label: "Alternar monitor de FPS"
       keywords: "fps, tiempo de fotograma, rendimiento, hud, gpu, cpu, memoria"
@@ -655,6 +662,11 @@ status_bar:
   log: "Registro"
   follow: "Seguir"
   color: "Color"
+  words: "Palabras"
+  word_count:
+    one: "%{count} palabra"
+    other: "%{count} palabras"
+  toggle_word_count: "Alternar recuento de palabras de este archivo"
   convert_line_endings: "Convertir finales de línea a %{style}"
   sync:
     connected: "Sincronización conectada, abrir uso compartido"

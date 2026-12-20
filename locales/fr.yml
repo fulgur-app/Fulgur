@@ -65,6 +65,9 @@ settings:
       cursor_blink:
         title: "Curseur clignotant"
         description: "Faire clignoter le curseur de texte. Il cesse de clignoter et reste visible après %{seconds} secondes sans saisie ni déplacement."
+      word_count:
+        title: "Nombre de mots"
+        description: "Compte les mots de chaque fichier et affiche le total dans la barre d'état. Cliquez sur le compteur pour l'activer ou le désactiver pour un seul fichier. Indisponible pour les gros fichiers et les vues de journal."
     markdown:
       title: "Markdown"
       preview_mode:
@@ -216,6 +219,7 @@ menu:
     title: "Présentation"
     command_palette: "Palette de commandes"
     color_picker: "Sélecteur de couleur"
+    word_count: "Nombre de mots"
     view_log: "Afficher le journal"
     open_config_folder: "Ouvrir le dossier de configuration"
   go:
@@ -350,6 +354,9 @@ palette:
     toggle_color_picker:
       label: "Afficher ou masquer le sélecteur de couleur"
       keywords: "couleur, hex, rgb, nuancier"
+    toggle_word_count:
+      label: "Afficher ou masquer le nombre de mots"
+      keywords: "mots, compter, statistiques"
     toggle_fps_hud:
       label: "Afficher ou masquer le moniteur FPS"
       keywords: "fps, temps de trame, performances, hud, gpu, cpu, mémoire"
@@ -656,6 +663,11 @@ status_bar:
   log: "Journal"
   follow: "Suivre"
   color: "Couleur"
+  words: "Mots"
+  word_count:
+    one: "%{count} mot"
+    other: "%{count} mots"
+  toggle_word_count: "Afficher ou masquer le nombre de mots de ce fichier"
   convert_line_endings: "Convertir les fins de ligne en %{style}"
   sync:
     connected: "Synchronisation connectée, ouvrir le partage"

@@ -1,6 +1,6 @@
 use super::{
     EditorTab, FromDuplicateParams, FromFileParams, TabLocation, TabTitle, TabTransferData,
-    initial_csv_state,
+    WordCounter, initial_csv_state,
 };
 use crate::fulgur::files::file_operations::RemoteFileResult;
 use crate::fulgur::files::line_ending::LineEnding;
@@ -77,6 +77,7 @@ impl EditorTab {
             read_only: false,
             awaiting_content: false,
             search_bar: None,
+            word_counter: WordCounter::default(),
             edit_generation: 0,
             highlight_colors: settings.highlight_colors,
             content_subscription: None,
@@ -186,6 +187,7 @@ impl EditorTab {
             read_only: false,
             awaiting_content: false,
             search_bar: None,
+            word_counter: WordCounter::default(),
             edit_generation: 0,
             highlight_colors: settings.highlight_colors && !large_file,
             content_subscription: None,
@@ -260,6 +262,7 @@ impl EditorTab {
             read_only: false,
             awaiting_content: false,
             search_bar: None,
+            word_counter: WordCounter::default(),
             edit_generation: 0,
             highlight_colors: settings.highlight_colors && !large_file,
             content_subscription: None,
@@ -375,6 +378,7 @@ impl EditorTab {
             read_only: false,
             awaiting_content: false,
             search_bar: None,
+            word_counter: WordCounter::default(),
             edit_generation: 0,
             highlight_colors: settings.highlight_colors && !large_file,
             content_subscription: None,
@@ -443,6 +447,7 @@ impl EditorTab {
             read_only: false,
             awaiting_content: false,
             search_bar: None,
+            word_counter: WordCounter::default(),
             edit_generation: 0,
             highlight_colors: settings.highlight_colors,
             content_subscription: None,
@@ -513,6 +518,7 @@ impl EditorTab {
             read_only: false,
             awaiting_content: false,
             search_bar: None,
+            word_counter: WordCounter::default(),
             edit_generation: 0,
             highlight_colors: settings.highlight_colors && !large_file,
             content_subscription: None,
@@ -586,6 +592,7 @@ impl EditorTab {
             read_only: false,
             awaiting_content: false,
             search_bar: None,
+            word_counter: WordCounter::with_choice(data.word_count_choice),
             edit_generation: 0,
             highlight_colors: settings.highlight_colors && !large_file,
             content_subscription: None,

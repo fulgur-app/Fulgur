@@ -66,6 +66,9 @@ settings:
       cursor_blink:
         title: "Blinking Cursor"
         description: "Blink the text cursor. It stops blinking and stays visible after %{seconds} seconds without typing or moving it."
+      word_count:
+        title: "Word Count"
+        description: "Count the words of each file and show the total in the status bar. Click the counter to turn it on or off for one file only. Not available for large files and log views."
     markdown:
       title: "Markdown"
       preview_mode:
@@ -217,6 +220,7 @@ menu:
     title: "View"
     command_palette: "Command palette"
     color_picker: "Color picker"
+    word_count: "Word count"
     view_log: "View log"
     open_config_folder: "Open config folder"
   go:
@@ -351,6 +355,9 @@ palette:
     toggle_color_picker:
       label: "Toggle color picker"
       keywords: "colour, hex, rgb, swatch"
+    toggle_word_count:
+      label: "Toggle word count"
+      keywords: "words, count, statistics"
     toggle_fps_hud:
       label: "Toggle FPS monitor"
       keywords: "fps, frame time, performance, hud, gpu, cpu, memory"
@@ -657,6 +664,11 @@ status_bar:
   log: "Log"
   follow: "Follow"
   color: "Color"
+  words: "Words"
+  word_count:
+    one: "%{count} word"
+    other: "%{count} words"
+  toggle_word_count: "Toggle word count for this file"
   convert_line_endings: "Convert line endings to %{style}"
   sync:
     connected: "Synchronization connected, open sharing"

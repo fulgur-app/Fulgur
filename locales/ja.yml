@@ -63,6 +63,9 @@ settings:
       cursor_blink:
         title: "カーソルの点滅"
         description: "テキストカーソルを点滅させます。入力も移動もせずに %{seconds} 秒経つと、点滅をやめて表示されたままになります。"
+      word_count:
+        title: "単語数"
+        description: "各ファイルの単語数を数えてステータスバーに表示します。カウンターをクリックすると、そのファイルだけでオン/オフを切り替えられます。大きなファイルとログ表示では使用できません。"
     markdown:
       title: "Markdown"
       preview_mode:
@@ -214,6 +217,7 @@ menu:
     title: "表示"
     command_palette: "コマンドパレット"
     color_picker: "カラーピッカー"
+    word_count: "単語数"
     view_log: "ログを表示"
     open_config_folder: "設定フォルダを開く"
   go:
@@ -348,6 +352,9 @@ palette:
     toggle_color_picker:
       label: "カラーピッカーを切り替え"
       keywords: "色, hex, rgb, スウォッチ"
+    toggle_word_count:
+      label: "単語数を切り替え"
+      keywords: "単語, 数える, 統計"
     toggle_fps_hud:
       label: "FPS モニターを切り替え"
       keywords: "fps, フレーム時間, パフォーマンス, hud, gpu, cpu, メモリ"
@@ -652,6 +659,10 @@ status_bar:
   log: "ログ"
   follow: "追従"
   color: "色"
+  words: "単語数"
+  word_count:
+    other: "%{count} 語"
+  toggle_word_count: "このファイルの単語数を切り替え"
   convert_line_endings: "改行コードを %{style} に変換"
   sync:
     connected: "同期: 接続済み、共有を開く"

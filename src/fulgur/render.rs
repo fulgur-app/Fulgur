@@ -94,6 +94,7 @@ impl Fulgur {
         register_action!(app_content, cx, ui::menus::SearchNext => find_next(cx_only));
         register_action!(app_content, cx, ui::menus::SearchPrevious => find_previous(cx_only));
         register_action!(app_content, cx, ui::menus::ToggleColorPicker => toggle_color_picker);
+        register_action!(app_content, cx, ui::menus::ToggleWordCount => toggle_word_count(cx_only));
         register_action!(app_content, cx, ui::menus::ToggleCommandPalette => toggle_command_palette);
         #[cfg(feature = "fps-hud")]
         register_action!(app_content, cx, ui::menus::ToggleFpsHud => toggle_fps_hud);

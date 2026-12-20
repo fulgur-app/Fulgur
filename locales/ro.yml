@@ -66,6 +66,9 @@ settings:
       cursor_blink:
         title: "Cursor intermitent"
         description: "Cursorul de text clipește. Se oprește din clipit și rămâne vizibil după %{seconds} secunde fără tastare sau mutare."
+      word_count:
+        title: "Număr de cuvinte"
+        description: "Numără cuvintele fiecărui fișier și afișează totalul în bara de stare. Faceți clic pe contor pentru a-l activa sau dezactiva doar pentru acel fișier. Indisponibil pentru fișiere mari și vizualizări de jurnal."
     markdown:
       title: "Markdown"
       preview_mode:
@@ -217,6 +220,7 @@ menu:
     title: "Vizualizare"
     command_palette: "Paleta de comenzi"
     color_picker: "Selector de culori"
+    word_count: "Număr de cuvinte"
     view_log: "Vezi jurnalul"
     open_config_folder: "Deschide dosarul de configurare"
   go:
@@ -351,6 +355,9 @@ palette:
     toggle_color_picker:
       label: "Comută selectorul de culori"
       keywords: "culoare, hex, rgb, mostră"
+    toggle_word_count:
+      label: "Comută numărul de cuvinte"
+      keywords: "cuvinte, numărare, statistici"
     toggle_fps_hud:
       label: "Comută monitorul FPS"
       keywords: "fps, timp de cadru, performanță, hud, gpu, cpu, memorie"
@@ -659,6 +666,12 @@ status_bar:
   log: "Jurnal"
   follow: "Urmărește"
   color: "Culoare"
+  words: "Cuvinte"
+  word_count:
+    one: "%{count} cuvânt"
+    few: "%{count} cuvinte"
+    other: "%{count} de cuvinte"
+  toggle_word_count: "Comută numărul de cuvinte pentru acest fișier"
   convert_line_endings: "Convertește capetele de rând în %{style}"
   sync:
     connected: "Sincronizare conectată, deschide partajarea"

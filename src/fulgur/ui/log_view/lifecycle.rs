@@ -6,6 +6,7 @@ use crate::fulgur::ui::tabs::tab::TabId;
 use gpui_kit::component::input::RopeExt;
 use gpui_kit::component::{WindowExt, notification::NotificationType};
 use gpui_kit::{Context, Window};
+use std::time::Duration;
 
 use super::LogTailState;
 use super::polling::snap_to_last_line;
@@ -163,6 +164,7 @@ impl Fulgur {
             });
             editor.set_highlight_colors(cx, highlight_colors);
             editor.mark_as_saved(cx);
+            editor.refresh_word_count(Duration::ZERO, cx);
         });
         snap_to_last_line(&content, window, cx);
         self.log_tail_state.insert(tab_id, tail_state);
@@ -186,6 +188,7 @@ impl Fulgur {
             });
             editor.set_highlight_colors(cx, highlight_colors);
             editor.mark_as_saved(cx);
+            editor.refresh_word_count(Duration::ZERO, cx);
         });
         cx.notify();
     }

@@ -33,6 +33,7 @@ actions!(
         PrintFile,
         ToggleColorPicker,
         ToggleCommandPalette,
+        ToggleWordCount,
         ViewLog,
         OpenConfigFolder,
         ShowRemoteUrlHistory,
