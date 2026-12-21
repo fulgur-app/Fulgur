@@ -1,7 +1,7 @@
-use super::load_problem::{Preservation, Replacement, SettingsLoadProblem};
-use super::{MAX_PROFILES, Settings, normalize_server_url};
+use crate::fulgur::settings::Settings;
+use crate::fulgur::settings::load_problem::{Preservation, Replacement, SettingsLoadProblem};
 use crate::fulgur::utils::{
-    atomic_write::{atomic_write_file, backup_path_for},
+    atomic_write::backup_path_for,
     portable::{self, PortableLayout},
 };
 use std::{
@@ -9,12 +9,6 @@ use std::{
     path::{Path, PathBuf},
 };
 use time::{OffsetDateTime, macros::format_description};
-
-const FONT_SIZE_MIN: f32 = 6.0;
-const FONT_SIZE_MAX: f32 = 72.0;
-const TAB_SIZE_MIN: usize = 1;
-const TAB_SIZE_MAX: usize = 16;
-const MAX_RECENT_FILES_MAX: usize = 100;
 
 /// Settings resolved at startup, together with what the user must be told about them
 pub struct StartupSettings {
@@ -50,75 +44,6 @@ enum LoadOutcome {
 }
 
 impl Settings {
-    /// Get the path to the settings file
-    ///
-    /// ### Returns
-    /// - `Ok(PathBuf)`: The path to the settings file
-    /// - `Err(anyhow::Error)`: If there was an error getting the path
-    fn settings_file_path() -> anyhow::Result<PathBuf> {
-        let mut path = crate::fulgur::utils::paths::config_dir()?;
-        path.push("settings.json");
-        Ok(path)
-    }
-
-    /// Save the settings to a specific path
-    ///
-    /// ### Description
-    /// Core implementation for saving settings. Can be used with custom paths
-    /// for testing or alternative storage locations. Uses atomic file writes to
-    /// prevent corruption when multiple windows write simultaneously.
-    ///
-    /// ### Arguments
-    /// - `path`: The path to save the settings to
-    ///
-    /// ### Errors
-    /// Returns an error if serialization to JSON fails or if the atomic write
-    /// to the target path fails.
-    ///
-    /// ### Returns
-    /// - `Ok(())`: The result of the operation
-    /// - `Err(anyhow::Error)`: If there was an error saving the settings
-    pub fn save_to_path(&self, path: &Path) -> anyhow::Result<()> {
-        let json = self.to_settings_json(portable::layout())?;
-        if path.exists() {
-            let backup = backup_path_for(path);
-            if let Err(e) = fs::copy(path, &backup) {
-                log::warn!(
-                    "Failed to back up settings to '{}': {}",
-                    backup.display(),
-                    e
-                );
-            }
-        }
-        atomic_write_file(path, json.as_bytes()).map(|_| ())
-    }
-
-    /// Serialize the settings as stored in the settings file
-    ///
-    /// ### Arguments
-    /// - `layout`: The portable layout recent files are persisted relative to, if any
-    ///
-    /// ### Errors
-    /// - Returns an error if serialization to JSON fails.
-    ///
-    /// ### Returns
-    /// - `Ok(String)`: The pretty-printed JSON
-    /// - `Err(anyhow::Error)`: The settings could not be serialized
-    pub(in crate::fulgur::settings) fn to_settings_json(
-        &self,
-        layout: Option<&PortableLayout>,
-    ) -> anyhow::Result<String> {
-        let json = match layout {
-            Some(layout) => {
-                let mut persisted = self.clone();
-                persisted.recent_files = self.recent_files.to_persisted(layout);
-                serde_json::to_string_pretty(&persisted)
-            }
-            None => serde_json::to_string_pretty(self),
-        };
-        json.map_err(|e| anyhow::anyhow!("Failed to serialize settings: {e}"))
-    }
-
     /// Parse the content of a settings file
     ///
     /// ### Arguments
@@ -219,113 +144,6 @@ impl Settings {
         }
     }
 
-    /// Clamp numeric fields into safe ranges and discard malformed optional strings
-    pub fn validate(&mut self) {
-        let es = &mut self.editor_settings;
-        if es.font_size < FONT_SIZE_MIN || es.font_size > FONT_SIZE_MAX || !es.font_size.is_finite()
-        {
-            log::warn!(
-                "font_size {} is out of range [{}, {}], clamping",
-                es.font_size,
-                FONT_SIZE_MIN,
-                FONT_SIZE_MAX
-            );
-            es.font_size = es.font_size.clamp(FONT_SIZE_MIN, FONT_SIZE_MAX);
-            if !es.font_size.is_finite() {
-                es.font_size = 14.0;
-            }
-        }
-        if es.tab_size < TAB_SIZE_MIN || es.tab_size > TAB_SIZE_MAX {
-            log::warn!(
-                "tab_size {} is out of range [{}, {}], clamping",
-                es.tab_size,
-                TAB_SIZE_MIN,
-                TAB_SIZE_MAX
-            );
-            es.tab_size = es.tab_size.clamp(TAB_SIZE_MIN, TAB_SIZE_MAX);
-        }
-
-        if self.recent_files.max_files > MAX_RECENT_FILES_MAX {
-            log::warn!(
-                "max_recent_files {} exceeds maximum {}, clamping",
-                self.recent_files.max_files,
-                MAX_RECENT_FILES_MAX
-            );
-            self.recent_files.max_files = MAX_RECENT_FILES_MAX;
-        }
-
-        let ui_language = &mut self.app_settings.ui_language;
-        if ui_language
-            .as_deref()
-            .is_some_and(|code| code.trim().is_empty())
-        {
-            log::warn!("Empty ui_language, following the system language");
-            *ui_language = None;
-        }
-        if let Some(code) = ui_language.as_deref()
-            && !crate::fulgur::i18n::is_supported_locale(code)
-        {
-            log::warn!("Unsupported ui_language '{code}', following the system language");
-        }
-
-        let default_folder = &mut self.app_settings.default_folder;
-        if default_folder
-            .as_deref()
-            .is_some_and(|folder| folder.as_os_str().is_empty())
-        {
-            log::warn!("Empty default_folder, Save As starts in the working directory");
-            *default_folder = None;
-        }
-
-        let sync = &mut self.app_settings.synchronization_settings;
-        if sync.profiles.len() > MAX_PROFILES {
-            log::warn!(
-                "synchronization_settings.profiles count {} exceeds maximum {}, truncating",
-                sync.profiles.len(),
-                MAX_PROFILES
-            );
-            sync.profiles.truncate(MAX_PROFILES);
-        }
-        for profile in &mut sync.profiles {
-            if let Some(url_str) = profile.server_url.take() {
-                profile.server_url = match normalize_server_url(&url_str) {
-                    Ok(normalized) => Some(normalized),
-                    Err(e) => {
-                        log::warn!(
-                            "Invalid server_url for profile '{}', clearing: {url_str} ({e})",
-                            profile.name
-                        );
-                        None
-                    }
-                };
-            }
-            if let Some(ref email) = profile.email.clone()
-                && !is_valid_email(email.trim())
-            {
-                log::warn!(
-                    "Invalid email for profile '{}', clearing: {}",
-                    profile.name,
-                    email
-                );
-                profile.email = None;
-            }
-        }
-    }
-
-    /// Save the settings to the default state file location
-    ///
-    /// ### Errors
-    /// Returns an error if the settings file path cannot be resolved or if the
-    /// underlying write fails.
-    ///
-    /// ### Returns
-    /// - `Ok(())`: The result of the operation
-    /// - `Err(anyhow::Error)`: If there was an error saving the settings
-    pub fn save(&self) -> anyhow::Result<()> {
-        let path = Self::settings_file_path()?;
-        self.save_to_path(&path)
-    }
-
     /// Load the settings to start the application with from the default location
     ///
     /// ### Returns
@@ -346,28 +164,6 @@ impl Settings {
                 }
             }
         }
-    }
-
-    /// Get the recent files
-    ///
-    /// ### Returns
-    /// - `Vec<PathBuf>`: The recent files
-    #[must_use]
-    pub fn get_recent_files(&self) -> Vec<PathBuf> {
-        let mut files = self.recent_files.get_files().clone();
-        files.reverse();
-        files
-    }
-
-    /// Move a file to the top of the recent files, in memory only
-    ///
-    /// ### Arguments
-    /// - `file`: The file to add
-    pub fn add_recent_file(&mut self, file: PathBuf) {
-        if self.recent_files.get_files().contains(&file) {
-            self.recent_files.remove_file(&file);
-        }
-        self.recent_files.add_file(file);
     }
 }
 
@@ -529,31 +325,9 @@ fn unusable_path_for(path: &Path, now: OffsetDateTime) -> PathBuf {
     path.with_file_name(format!("{name}.corrupt-{stamp}"))
 }
 
-/// Check whether a string is a plausibly-valid email address.
-///
-/// ### Arguments
-/// - `email`: The candidate email address (already trimmed by the caller).
-///
-/// ### Returns
-/// - `true`: The address passes the structural checks.
-/// - `false`: The address is empty, malformed, or contains whitespace.
-fn is_valid_email(email: &str) -> bool {
-    if email.chars().any(char::is_whitespace) {
-        return false;
-    }
-    let Some((local, domain)) = email.split_once('@') else {
-        return false;
-    };
-    if local.is_empty() || domain.contains('@') {
-        return false;
-    }
-    let mut labels = domain.split('.');
-    labels.clone().count() >= 2 && labels.all(|label| !label.is_empty())
-}
-
 #[cfg(test)]
 mod tests {
-    use super::{is_valid_email, unusable_path_for};
+    use super::unusable_path_for;
     use std::path::Path;
     use time::macros::datetime;
 
@@ -564,27 +338,5 @@ mod tests {
             unusable_path_for(path, datetime!(2026-10-25 14:30:12 UTC)),
             Path::new("/config/settings.json.corrupt-20261025-143012")
         );
-    }
-
-    #[test]
-    fn accepts_well_formed_addresses() {
-        assert!(is_valid_email("user@example.com"));
-        assert!(is_valid_email("first.last@sub.example.co.uk"));
-        assert!(is_valid_email("a@b.io"));
-    }
-
-    #[test]
-    fn rejects_malformed_addresses() {
-        assert!(!is_valid_email(""));
-        assert!(!is_valid_email("plainaddress"));
-        assert!(!is_valid_email("@example.com"));
-        assert!(!is_valid_email("user@"));
-        assert!(!is_valid_email("user@.com"));
-        assert!(!is_valid_email("user@exam."));
-        assert!(!is_valid_email("user@example"));
-        assert!(!is_valid_email("user@exam ple.com"));
-        assert!(!is_valid_email("us er@example.com"));
-        assert!(!is_valid_email("user@@example.com"));
-        assert!(!is_valid_email("user@host@example.com"));
     }
 }
