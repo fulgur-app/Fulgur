@@ -5,11 +5,11 @@ mod worker;
 pub(crate) use paths::normalize_remote_browser_path;
 pub use title::BrowserDialogTitle;
 
-use crate::fulgur::i18n::ts;
+use crate::fulgur::i18n::{tp, ts};
 use crate::fulgur::sync::ssh::{
     credentials::{SshCredKey, SshCredentialCache},
     pool::SshSessionPool,
-    sftp::RemoteDirectoryEntry,
+    sftp::{RemoteDirectoryEntry, RemoteDirectoryListing},
 };
 use gpui_kit::component::{
     ActiveTheme,
@@ -53,6 +53,7 @@ pub struct RemotePathBrowserConnection {
 pub struct RemotePathBrowser {
     input: Entity<InputState>,
     entries: Vec<RemoteDirectoryEntry>,
+    omitted_entries: usize,
     notice: Option<String>,
     worker_tx: mpsc::Sender<BrowserListRequest>,
     debounce_generation: u64,
@@ -82,7 +83,7 @@ impl RemotePathBrowser {
     /// - `window`: Parent window.
     /// - `cx`: Component context.
     /// - `initial_path`: Initial path displayed in the input field.
-    /// - `initial_entries`: Optional preloaded entries for the initial directory.
+    /// - `initial_listing`: Preloaded listing of the initial directory, empty to fetch it.
     /// - `notice`: Optional informational message for the user.
     /// - `connection`: Remote connection metadata + credential-cache access.
     ///
@@ -92,7 +93,7 @@ impl RemotePathBrowser {
         window: &mut Window,
         cx: &mut Context<Self>,
         initial_path: &str,
-        initial_entries: Vec<RemoteDirectoryEntry>,
+        initial_listing: RemoteDirectoryListing,
         notice: Option<String>,
         connection: &RemotePathBrowserConnection,
     ) -> Self {
@@ -111,7 +112,8 @@ impl RemotePathBrowser {
 
         let mut this = Self {
             input,
-            entries: initial_entries,
+            entries: initial_listing.entries,
+            omitted_entries: initial_listing.omitted,
             notice,
             worker_tx,
             debounce_generation: 0,
@@ -208,12 +210,14 @@ impl RemotePathBrowser {
                 }
                 this.is_loading = false;
                 match result {
-                    Ok(entries) => {
-                        this.entries = entries;
+                    Ok(listing) => {
+                        this.entries = listing.entries;
+                        this.omitted_entries = listing.omitted;
                         this.error_message = None;
                     }
                     Err(message) => {
                         this.entries.clear();
+                        this.omitted_entries = 0;
                         this.error_message = Some(message);
                     }
                 }
@@ -274,6 +278,18 @@ impl Render for RemotePathBrowser {
             cx.theme().muted_foreground,
         ) {
             container = container.child(list);
+        }
+
+        if self.omitted_entries > 0 {
+            container = container.child(
+                div()
+                    .text_xs()
+                    .text_color(cx.theme().muted_foreground)
+                    .child(tp!(
+                        "dialog.remote_browser.more_entries",
+                        self.omitted_entries
+                    )),
+            );
         }
 
         container

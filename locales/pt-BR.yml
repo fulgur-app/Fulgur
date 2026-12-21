@@ -499,6 +499,9 @@ dialog:
   remote_browser:
     title: "Procurar arquivos remotos"
     placeholder: "Digite um caminho remoto…"
+    more_entries:
+      one: "Mais %{count} entrada não exibida. Digite um nome para filtrar a lista."
+      other: "Mais %{count} entradas não exibidas. Digite um nome para filtrar a lista."
   file_browser:
     parent_folder: "Pasta superior"
   ssh:

@@ -499,6 +499,9 @@ dialog:
   remote_browser:
     title: "Remote-Dateien durchsuchen"
     placeholder: "Remote-Pfad eingeben…"
+    more_entries:
+      one: "%{count} weiterer Eintrag nicht angezeigt. Geben Sie einen Namen ein, um die Liste einzugrenzen."
+      other: "%{count} weitere Einträge nicht angezeigt. Geben Sie einen Namen ein, um die Liste einzugrenzen."
   file_browser:
     parent_folder: "Übergeordneter Ordner"
   ssh:

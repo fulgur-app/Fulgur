@@ -501,6 +501,9 @@ dialog:
   remote_browser:
     title: "Browse remote files"
     placeholder: "Enter a remote path…"
+    more_entries:
+      one: "%{count} more entry not shown. Type a name to narrow the list."
+      other: "%{count} more entries not shown. Type a name to narrow the list."
   file_browser:
     parent_folder: "Parent folder"
   ssh:

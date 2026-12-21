@@ -498,6 +498,8 @@ dialog:
   remote_browser:
     title: "リモートファイルを参照"
     placeholder: "リモートのパスを入力…"
+    more_entries:
+      other: "ほかに %{count} 件の項目が表示されていません。名前を入力して絞り込んでください。"
   file_browser:
     parent_folder: "親フォルダ"
   ssh:

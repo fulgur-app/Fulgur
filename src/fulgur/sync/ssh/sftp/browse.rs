@@ -12,6 +12,9 @@ use std::path::Path;
 /// Largest remote file, in bytes, that Fulgur reads into an editor buffer.
 pub const MAX_REMOTE_FILE_BYTES: u64 = 1024 * 1024 * 1024;
 
+/// Largest number of entries a remote directory listing returns.
+pub const MAX_REMOTE_DIRECTORY_ENTRIES: usize = 500;
+
 /// SFTP status code of a path that does not exist.
 const SFTP_NO_SUCH_FILE: i32 = 2;
 
@@ -169,6 +172,15 @@ pub struct RemoteDirectoryEntry {
     pub full_path: String,
 }
 
+/// A remote directory listing, capped at `MAX_REMOTE_DIRECTORY_ENTRIES`.
+#[derive(Clone, Debug, Default)]
+pub struct RemoteDirectoryListing {
+    /// Matching entries, directories first, then by case-insensitive name.
+    pub entries: Vec<RemoteDirectoryEntry>,
+    /// Matching entries left out by the cap.
+    pub omitted: usize,
+}
+
 /// Classify a remote path as file, directory, or missing.
 ///
 /// ### Arguments
@@ -273,27 +285,30 @@ pub fn closest_existing_remote_directory(
     }
 }
 
-/// Read and sort a remote directory listing.
+/// Read, filter and sort a remote directory listing.
 ///
 /// ### Arguments
 /// - `session`: Established SSH session with SFTP subsystem.
 /// - `directory`: Existing remote directory path.
+/// - `name_prefix`: Case-insensitive prefix the entry names must start with, empty to
+///   keep every entry.
 ///
 /// ### Errors
 /// - Returns an `SshError::SftpError` if the remote home directory cannot be
 ///   resolved, or if the remote directory cannot be read.
 ///
 /// ### Returns
-/// - `Ok(Vec<RemoteDirectoryEntry>)`: Directory entries sorted with directories first,
-///   each with an absolute `full_path`.
+/// - `Ok(RemoteDirectoryListing)`: The matching entries, sorted with directories first,
+///   each with an absolute `full_path`, capped at `MAX_REMOTE_DIRECTORY_ENTRIES`.
 /// - `Err(SshError::SftpError)`: Directory read failed.
 pub fn list_remote_directory(
     session: &SshSession,
     directory: &str,
-) -> Result<Vec<RemoteDirectoryEntry>, SshError> {
+    name_prefix: &str,
+) -> Result<RemoteDirectoryListing, SshError> {
     let directory = resolve_home_relative_path(session, &normalize_remote_path(directory))?;
     let path = Path::new(&directory);
-    let mut entries = session
+    let entries = session
         .sftp
         .readdir(path)
         .map_err(|e| {
@@ -317,22 +332,92 @@ pub fn list_remote_directory(
                 is_dir,
                 full_path,
             })
-        })
-        .collect::<Vec<_>>();
+        });
+    Ok(build_directory_listing(
+        entries,
+        name_prefix,
+        MAX_REMOTE_DIRECTORY_ENTRIES,
+    ))
+}
 
+/// Filter, sort and cap directory entries into a listing.
+///
+/// ### Arguments
+/// - `entries`: Every entry of the directory.
+/// - `name_prefix`: Case-insensitive prefix the entry names must start with, empty to
+///   keep every entry.
+/// - `limit`: Largest number of entries kept.
+///
+/// ### Returns
+/// - `RemoteDirectoryListing`: The first `limit` matching entries, directories first,
+///   then by case-insensitive name, with the count of matching entries left out.
+fn build_directory_listing(
+    entries: impl IntoIterator<Item = RemoteDirectoryEntry>,
+    name_prefix: &str,
+    limit: usize,
+) -> RemoteDirectoryListing {
+    let prefix_lower = name_prefix.to_lowercase();
+    let mut entries = entries
+        .into_iter()
+        .filter(|entry| entry.name.to_lowercase().starts_with(&prefix_lower))
+        .collect::<Vec<_>>();
     entries.sort_by(|a, b| {
         b.is_dir
             .cmp(&a.is_dir)
             .then_with(|| a.name.to_lowercase().cmp(&b.name.to_lowercase()))
     });
-    entries.truncate(500);
-    Ok(entries)
+    let omitted = entries.len().saturating_sub(limit);
+    entries.truncate(limit);
+    RemoteDirectoryListing { entries, omitted }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{RemotePathKind, read_bounded, remote_path_kind_from_mode};
+    use super::{
+        RemoteDirectoryEntry, RemotePathKind, build_directory_listing, read_bounded,
+        remote_path_kind_from_mode,
+    };
     use std::io::{Cursor, Read};
+
+    fn entry(name: &str, is_dir: bool) -> RemoteDirectoryEntry {
+        RemoteDirectoryEntry {
+            name: name.to_string(),
+            is_dir,
+            full_path: format!("/dir/{name}"),
+        }
+    }
+
+    fn names(entries: &[RemoteDirectoryEntry]) -> Vec<&str> {
+        entries.iter().map(|entry| entry.name.as_str()).collect()
+    }
+
+    #[test]
+    fn test_build_directory_listing_filters_before_capping() {
+        let entries = (0..10).map(|i| entry(&format!("file{i:02}"), false));
+        let listing = build_directory_listing(entries.chain([entry("zeta", false)]), "Z", 3);
+        assert_eq!(names(&listing.entries), ["zeta"]);
+        assert_eq!(listing.omitted, 0);
+    }
+
+    #[test]
+    fn test_build_directory_listing_counts_omitted_matches() {
+        let entries = (0..10).map(|i| entry(&format!("file{i:02}"), false));
+        let listing = build_directory_listing(entries, "", 4);
+        assert_eq!(listing.entries.len(), 4);
+        assert_eq!(listing.omitted, 6);
+    }
+
+    #[test]
+    fn test_build_directory_listing_sorts_directories_first_case_insensitively() {
+        let entries = [
+            entry("b.txt", false),
+            entry("Zdir", true),
+            entry("A.txt", false),
+            entry("adir", true),
+        ];
+        let listing = build_directory_listing(entries, "", 10);
+        assert_eq!(names(&listing.entries), ["adir", "Zdir", "A.txt", "b.txt"]);
+    }
 
     #[test]
     fn test_remote_path_kind_from_mode_accepts_only_regular_files_as_files() {

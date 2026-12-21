@@ -408,20 +408,22 @@ impl Fulgur {
         let mut directory_spec = base_spec.clone();
         directory_spec.path.clone_from(&directory);
 
-        let mut entries: Vec<ssh::sftp::RemoteDirectoryEntry> = Vec::new();
+        let mut listing = ssh::sftp::list_remote_directory(session, &directory, "")?;
         if directory != ssh::REMOTE_ROOT_PATH {
             let parent = ssh::sftp::parent_remote_path(&directory);
-            entries.push(ssh::sftp::RemoteDirectoryEntry {
-                name: "..".to_string(),
-                is_dir: true,
-                full_path: parent,
-            });
+            listing.entries.insert(
+                0,
+                ssh::sftp::RemoteDirectoryEntry {
+                    name: "..".to_string(),
+                    is_dir: true,
+                    full_path: parent,
+                },
+            );
         }
-        entries.extend(ssh::sftp::list_remote_directory(session, &directory)?);
 
         Ok(RemoteOpenResult::Browse(RemoteBrowseResult {
             directory_spec,
-            entries,
+            listing,
             notice,
         }))
     }
