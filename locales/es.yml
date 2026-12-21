@@ -108,6 +108,9 @@ settings:
       persist_unsaved:
         title: "Conservar cambios sin guardar"
         description: "Restaurar las ediciones sin guardar tras un reinicio. Si está desactivado, solo se conservan las rutas de los archivos y se descartan las pestañas sin título."
+      new_tab_on_startup:
+        title: "Nueva pestaña al iniciar"
+        description: "Abrir una nueva pestaña vacía después de las pestañas restauradas al iniciar Fulgur."
       system_notifications:
         title: "Notificaciones del sistema"
         description: "Mostrar también los eventos en segundo plano, como la sincronización y los archivos recibidos, en el centro de notificaciones del sistema."

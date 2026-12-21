@@ -108,6 +108,9 @@ settings:
       persist_unsaved:
         title: "Ungespeicherte Änderungen behalten"
         description: "Ungespeicherte Änderungen nach einem Neustart wiederherstellen. Wenn deaktiviert, werden nur Dateipfade behalten und unbenannte Tabs verworfen."
+      new_tab_on_startup:
+        title: "Neuer Tab beim Start"
+        description: "Beim Start von Fulgur nach den wiederhergestellten Tabs einen neuen leeren Tab öffnen."
       system_notifications:
         title: "Systembenachrichtigungen"
         description: "Hintergrundereignisse wie Synchronisierung und empfangene Dateien auch in der Mitteilungszentrale des Systems anzeigen."

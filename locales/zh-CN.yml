@@ -107,6 +107,9 @@ settings:
       persist_unsaved:
         title: "保留未保存的更改"
         description: "重新启动后恢复未保存的编辑。关闭时仅保留文件路径，未命名的标签页将被丢弃。"
+      new_tab_on_startup:
+        title: "启动时新建标签页"
+        description: "启动 Fulgur 时，在恢复的标签页之后打开一个新的空白标签页。"
       system_notifications:
         title: "系统通知"
         description: "同时在系统通知中心显示后台事件，例如同步和收到的文件。"

@@ -109,6 +109,9 @@ settings:
       persist_unsaved:
         title: "Conserver les modifications non enregistrées"
         description: "Restaurer les modifications non enregistrées après un redémarrage. Si désactivé, seuls les chemins des fichiers sont conservés et les onglets sans titre sont abandonnés."
+      new_tab_on_startup:
+        title: "Nouvel onglet au démarrage"
+        description: "Ouvrir un nouvel onglet vide après les onglets restaurés au démarrage de Fulgur."
       system_notifications:
         title: "Notifications système"
         description: "Afficher aussi les événements en arrière-plan, comme la synchronisation et les fichiers reçus, dans le centre de notifications du système."

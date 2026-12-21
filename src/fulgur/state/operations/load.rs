@@ -74,8 +74,12 @@ impl Fulgur {
             self.next_tab_id = TabId(highest_tab_id.saturating_add(1));
             self.insert_preview_tabs_for_markdown(cx);
             self.queue_restore_conflicts(changed_on_disk_tabs, cx);
-            self.active_tab_id =
-                saved_active_editor_id.or_else(|| self.tabs.first().map(|t| t.read(cx).id()));
+            let startup_tab_id = (self.settings.app_settings.new_tab_on_startup
+                && !self.tabs.is_empty())
+            .then(|| self.trailing_scratch_tab(window, cx));
+            self.active_tab_id = startup_tab_id
+                .or(saved_active_editor_id)
+                .or_else(|| self.tabs.first().map(|t| t.read(cx).id()));
 
             // A placeholder log tab turns its log view on once its read lands.
             let active_log_tab_id = self

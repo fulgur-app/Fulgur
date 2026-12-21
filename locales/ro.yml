@@ -110,6 +110,9 @@ settings:
       persist_unsaved:
         title: "Păstrează modificările nesalvate"
         description: "Restaurează editările nesalvate după o repornire. Când este dezactivat, se păstrează doar căile fișierelor, iar filele fără titlu sunt eliminate."
+      new_tab_on_startup:
+        title: "Filă nouă la pornire"
+        description: "Deschide o filă nouă goală după filele restaurate la pornirea Fulgur."
       system_notifications:
         title: "Notificări de sistem"
         description: "Afișează și evenimentele din fundal, cum ar fi sincronizarea și fișierele primite, în centrul de notificări al sistemului."

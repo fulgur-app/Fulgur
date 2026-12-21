@@ -108,6 +108,9 @@ settings:
       persist_unsaved:
         title: "Conserva le modifiche non salvate"
         description: "Ripristina le modifiche non salvate dopo un riavvio. Se disattivato, vengono conservati solo i percorsi dei file e le schede senza titolo vengono eliminate."
+      new_tab_on_startup:
+        title: "Nuova scheda all'avvio"
+        description: "Apri una nuova scheda vuota dopo le schede ripristinate all'avvio di Fulgur."
       system_notifications:
         title: "Notifiche di sistema"
         description: "Mostra anche gli eventi in background, come la sincronizzazione e i file ricevuti, nel centro notifiche del sistema."

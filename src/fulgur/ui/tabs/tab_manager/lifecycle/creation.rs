@@ -16,6 +16,20 @@ impl Fulgur {
     /// - `window`: The window to create the tab in
     /// - `cx`: The application context
     pub fn new_tab(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let id = self.push_untitled_tab(window, cx);
+        self.activate_tab(id, window, cx);
+        self.save_state_async(cx, window);
+    }
+
+    /// Append a new empty untitled editor tab without activating it
+    ///
+    /// ### Arguments
+    /// - `window`: The window to create the tab in
+    /// - `cx`: The application context
+    ///
+    /// ### Returns
+    /// - `TabId`: The id of the appended tab
+    fn push_untitled_tab(&mut self, window: &mut Window, cx: &mut Context<Self>) -> TabId {
         let id = self.allocate_tab_id();
         let tab = Tab::Editor(EditorTab::new(
             id,
@@ -25,8 +39,29 @@ impl Fulgur {
             &self.settings.editor_settings,
         ));
         self.tabs.push(tab.into_entity(cx));
-        self.activate_tab(id, window, cx);
-        self.save_state_async(cx, window);
+        id
+    }
+
+    /// Return the trailing empty scratch tab, appending one when the last tab is not
+    ///
+    /// The tab is not activated, so callers that run before the first render can
+    /// select it themselves.
+    ///
+    /// ### Arguments
+    /// - `window`: The window to create the tab in
+    /// - `cx`: The application context
+    ///
+    /// ### Returns
+    /// - `TabId`: The id of the reused or appended scratch tab
+    pub(crate) fn trailing_scratch_tab(
+        &mut self,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> TabId {
+        match self.reusable_scratch_tab_id(cx) {
+            Some(id) => id,
+            None => self.push_untitled_tab(window, cx),
+        }
     }
 
     /// Return the id of the last tab when it is an empty, unsaved scratch buffer

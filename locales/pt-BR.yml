@@ -108,6 +108,9 @@ settings:
       persist_unsaved:
         title: "Manter alterações não salvas"
         description: "Restaurar as edições não salvas após reiniciar. Quando desativado, somente os caminhos dos arquivos são mantidos e as abas sem título são descartadas."
+      new_tab_on_startup:
+        title: "Nova aba ao iniciar"
+        description: "Abrir uma nova aba vazia após as abas restauradas quando o Fulgur iniciar."
       system_notifications:
         title: "Notificações do sistema"
         description: "Mostrar também os eventos em segundo plano, como a sincronização e os arquivos recebidos, na central de notificações do sistema."

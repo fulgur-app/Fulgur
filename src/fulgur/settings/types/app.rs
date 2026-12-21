@@ -42,6 +42,9 @@ pub struct AppSettings {
     pub tab_color_style: TabColorStyle,
     #[serde(default = "default_persist_unsaved_buffers")]
     pub persist_unsaved_buffers: bool,
+    /// Whether every restored window opens a new empty tab after its restored tabs.
+    #[serde(default)]
+    pub new_tab_on_startup: bool,
     /// How the title bar and the tab bar are laid out.
     #[serde(default)]
     pub title_bar_style: TitleBarStyle,
@@ -102,6 +105,7 @@ impl AppSettings {
             debug_mode: false,
             tab_color_style: TabColorStyle::TextColor,
             persist_unsaved_buffers: default_persist_unsaved_buffers(),
+            new_tab_on_startup: false,
             title_bar_style: TitleBarStyle::default(),
             system_notifications: default_system_notifications(),
             ui_language: None,

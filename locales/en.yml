@@ -110,6 +110,9 @@ settings:
       persist_unsaved:
         title: "Persist Unsaved Changes"
         description: "Restore unsaved edits after a restart. When off, only file paths are kept and untitled tabs are discarded."
+      new_tab_on_startup:
+        title: "New Tab on Startup"
+        description: "Open a new empty tab after the restored tabs when Fulgur starts."
       system_notifications:
         title: "System Notifications"
         description: "Also show background events, such as sync and received files, in the system notification center."
