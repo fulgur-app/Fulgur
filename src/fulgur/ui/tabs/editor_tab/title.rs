@@ -8,8 +8,8 @@ use gpui_kit::SharedString;
 /// The title of an editor tab
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum TabTitle {
-    /// A default title, worded at display time, optionally numbered
-    Untitled(Option<u64>),
+    /// A default title, worded at display time
+    Untitled,
     /// A title chosen by the user or taken from a file name
     Named(SharedString),
 }
@@ -34,20 +34,14 @@ impl TabTitle {
     ///
     /// ### Returns
     /// - `TabTitle`: `Untitled` when `stored` is the canonical default
-    ///   (`"Untitled"` or `"Untitled <number>"`), `Named` otherwise
+    ///   (`"Untitled"`, or the `"Untitled <number>"` written by older
+    ///   releases), `Named` otherwise
     pub fn from_persisted(stored: &str) -> Self {
-        if stored == UNTITLED {
-            return Self::Untitled(None);
+        if stored == UNTITLED || is_legacy_numbered_default(stored) {
+            Self::Untitled
+        } else {
+            Self::named(stored.to_string())
         }
-        stored
-            .strip_prefix(UNTITLED)
-            .and_then(|rest| rest.strip_prefix(' '))
-            .filter(|digits| !digits.is_empty() && digits.bytes().all(|b| b.is_ascii_digit()))
-            .and_then(|digits| digits.parse().ok())
-            .map_or_else(
-                || Self::named(stored.to_string()),
-                |n| Self::Untitled(Some(n)),
-            )
     }
 
     /// The language-independent form written to the session database
@@ -56,8 +50,7 @@ impl TabTitle {
     /// - `String`: The canonical English default title, or the name verbatim
     pub fn persisted(&self) -> String {
         match self {
-            Self::Untitled(None) => UNTITLED.to_string(),
-            Self::Untitled(Some(number)) => format!("{UNTITLED} {number}"),
+            Self::Untitled => UNTITLED.to_string(),
             Self::Named(name) => name.to_string(),
         }
     }
@@ -68,8 +61,7 @@ impl TabTitle {
     /// - `SharedString`: The translated default title, or the name verbatim
     pub fn display(&self) -> SharedString {
         match self {
-            Self::Untitled(None) => ts!("tab.untitled"),
-            Self::Untitled(Some(number)) => ts!("tab.untitled_numbered", number = number),
+            Self::Untitled => ts!("tab.untitled"),
             Self::Named(name) => name.clone(),
         }
     }
@@ -79,7 +71,7 @@ impl TabTitle {
     /// ### Returns
     /// - `bool`: `true` for `Untitled`, `false` for `Named`
     pub fn is_untitled(&self) -> bool {
-        matches!(self, Self::Untitled(_))
+        matches!(self, Self::Untitled)
     }
 
     /// The name of a named title
@@ -90,9 +82,23 @@ impl TabTitle {
     pub fn name(&self) -> Option<&SharedString> {
         match self {
             Self::Named(name) => Some(name),
-            Self::Untitled(_) => None,
+            Self::Untitled => None,
         }
     }
+}
+
+/// Whether a stored title is the numbered default title of an older release
+///
+/// ### Arguments
+/// - `stored`: The persisted title
+///
+/// ### Returns
+/// - `bool`: `true` for `"Untitled <digits>"`, `false` otherwise
+fn is_legacy_numbered_default(stored: &str) -> bool {
+    stored
+        .strip_prefix(UNTITLED)
+        .and_then(|rest| rest.strip_prefix(' '))
+        .is_some_and(|digits| !digits.is_empty() && digits.bytes().all(|b| b.is_ascii_digit()))
 }
 
 #[cfg(test)]
@@ -100,14 +106,19 @@ mod tests {
     use super::TabTitle;
 
     #[test]
-    fn canonical_default_titles_round_trip_as_untitled() {
-        for title in [TabTitle::Untitled(None), TabTitle::Untitled(Some(12))] {
-            assert_eq!(TabTitle::from_persisted(&title.persisted()), title);
-        }
+    fn default_title_round_trips_as_untitled() {
+        assert_eq!(TabTitle::Untitled.persisted(), "Untitled");
         assert_eq!(
-            TabTitle::from_persisted("Untitled 3"),
-            TabTitle::Untitled(Some(3))
+            TabTitle::from_persisted(&TabTitle::Untitled.persisted()),
+            TabTitle::Untitled
         );
+    }
+
+    #[test]
+    fn legacy_numbered_default_titles_become_untitled() {
+        for stored in ["Untitled 3", "Untitled 12"] {
+            assert_eq!(TabTitle::from_persisted(stored), TabTitle::Untitled);
+        }
     }
 
     #[test]
@@ -127,8 +138,8 @@ mod tests {
     #[test]
     fn display_words_default_titles_and_keeps_names() {
         assert_eq!(
-            TabTitle::Untitled(Some(4)).display().as_ref(),
-            rust_i18n::t!("tab.untitled_numbered", locale = "en", number = 4)
+            TabTitle::Untitled.display().as_ref(),
+            rust_i18n::t!("tab.untitled", locale = "en")
         );
         assert_eq!(TabTitle::named("todo.txt").display(), "todo.txt");
     }

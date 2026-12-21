@@ -104,7 +104,7 @@ impl Fulgur {
             log::debug!("No tabs restored, creating initial empty tab");
             let initial_tab = Tab::Editor(EditorTab::new(
                 TabId(0),
-                TabTitle::Untitled(None),
+                TabTitle::Untitled,
                 window,
                 cx,
                 &self.settings.editor_settings,

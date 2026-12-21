@@ -202,7 +202,7 @@ impl Fulgur {
                 WindowInit::Empty => {
                     let initial_tab = Tab::Editor(editor_tab::EditorTab::new(
                         TabId(0),
-                        editor_tab::TabTitle::Untitled(None),
+                        editor_tab::TabTitle::Untitled,
                         window,
                         cx,
                         &this.settings.editor_settings,

@@ -131,7 +131,7 @@ impl Fulgur {
         register_action!(app_content, cx, ui::menus::CloseFile => close_active_tab);
         register_action!(app_content, cx, ui::menus::PrintFile => print_file);
         register_action!(app_content, cx, ui::menus::DockActivateTab => handle_dock_activate_tab(&action));
-        register_action!(app_content, cx, ui::menus::DockActivateTabByTitle => handle_dock_activate_tab_by_title(&action));
+        register_action!(app_content, cx, ui::menus::DockActivateTabById => handle_dock_activate_tab_by_id(&action));
         app_content =
             app_content.on_drop(cx.listener(|this, paths: &ExternalPaths, window, cx| {
                 this.handle_external_paths_drop(paths, window, cx);

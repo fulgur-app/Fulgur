@@ -33,7 +33,7 @@ impl Fulgur {
         let id = self.allocate_tab_id();
         let tab = Tab::Editor(EditorTab::new(
             id,
-            TabTitle::Untitled(Some(id.0)),
+            TabTitle::Untitled,
             window,
             cx,
             &self.settings.editor_settings,

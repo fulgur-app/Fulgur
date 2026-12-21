@@ -598,7 +598,6 @@ title_bar:
 
 tab:
   untitled: "Unbenannt"
-  untitled_numbered: "Unbenannt %{number}"
   preview: "Vorschau"
   preview_of: "Vorschau - %{title}"
 

@@ -598,7 +598,6 @@ title_bar:
 
 tab:
   untitled: "Senza titolo"
-  untitled_numbered: "Senza titolo %{number}"
   preview: "Anteprima"
   preview_of: "Anteprima - %{title}"
 

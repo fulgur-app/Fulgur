@@ -3,6 +3,7 @@ use crate::fulgur::WindowInit;
 use crate::fulgur::shared_state::AppNotification;
 use crate::fulgur::ui::command_palette::{CommandPaletteEvent, PaletteCommand};
 use crate::fulgur::ui::dialogs::application_close::CloseScope;
+use crate::fulgur::ui::tabs::tab::TabId;
 use crate::fulgur::{
     Fulgur,
     editor_tab::TabLocation,
@@ -15,7 +16,7 @@ use gpui_kit::base::actions::{Cancel, Confirm};
 use gpui_kit::component::{WindowExt, input::InputEvent, notification::NotificationType};
 use gpui_kit::{
     Action, AnyWindowHandle, BorrowAppContext, Bounds, Entity, EntityId, Modifiers, Pixels,
-    SharedString, TestAppContext, VisualTestContext, WeakEntity, WindowId, WindowOptions,
+    TestAppContext, VisualTestContext, WeakEntity, WindowId, WindowOptions,
 };
 use parking_lot::Mutex;
 use std::{
@@ -256,18 +257,18 @@ fn invoke_dock_activate_tab(
     });
 }
 
-/// Invoke `handle_dock_activate_tab_by_title` against a specific window in tests.
+/// Invoke `handle_dock_activate_tab_by_id` against a specific window in tests.
 ///
 /// ### Arguments
 /// - `cx`: The GPUI test application context.
 /// - `window_id`: The target window ID where the dock action should run.
 /// - `fulgur`: The `Fulgur` entity that owns the dock handler.
-/// - `title`: The tab title carried by `DockActivateTabByTitle`.
-fn invoke_dock_activate_tab_by_title(
+/// - `action`: The `DockActivateTabById` action to run.
+fn invoke_dock_activate_tab_by_id(
     cx: &mut TestAppContext,
     window_id: WindowId,
     fulgur: &Entity<Fulgur>,
-    title: &SharedString,
+    action: &crate::fulgur::ui::menus::DockActivateTabById,
 ) {
     cx.update(|cx| {
         for handle in cx.windows() {
@@ -275,12 +276,10 @@ fn invoke_dock_activate_tab_by_title(
                 handle
                     .update(cx, |_, window, cx| {
                         fulgur.update(cx, |this, cx| {
-                            let action =
-                                crate::fulgur::ui::menus::DockActivateTabByTitle(title.clone());
-                            this.handle_dock_activate_tab_by_title(&action, window, cx);
+                            this.handle_dock_activate_tab_by_id(action, window, cx);
                         });
                     })
-                    .expect("failed to run DockActivateTabByTitle on test window");
+                    .expect("failed to run DockActivateTabById on test window");
                 return;
             }
         }
@@ -1464,46 +1463,84 @@ fn test_dock_activate_tab_transfers_active_tab_to_other_window(cx: &mut TestAppC
     });
 }
 
-#[gpui_kit::test]
-fn test_dock_activate_tab_by_title_transfers_active_tab_to_other_window(cx: &mut TestAppContext) {
-    setup_test_globals(cx);
-    let (current_window_id, current_fulgur) = open_window_with_fulgur(cx);
-    let (other_window_id, other_fulgur) = open_window_with_fulgur(cx);
-    let target_title: SharedString = "cross-window-title-target".into();
+/// Open a second untitled tab in a window and select the first one again.
+///
+/// ### Arguments
+/// - `cx`: The GPUI test application context.
+/// - `window_id`: The window to prepare.
+/// - `fulgur`: The `Fulgur` entity of that window.
+///
+/// ### Returns
+/// - `TabId`: The id of the second tab, titled like the first
+fn add_same_titled_second_tab(
+    cx: &mut TestAppContext,
+    window_id: WindowId,
+    fulgur: &Entity<Fulgur>,
+) -> TabId {
+    let handle = find_window_handle(cx, window_id).expect("the window to prepare");
     cx.update(|cx| {
-        for handle in cx.windows() {
-            if handle.window_id() == other_window_id {
-                handle
-                    .update(cx, |_, window, cx| {
-                        other_fulgur.update(cx, |this, cx| {
-                            this.new_tab(window, cx);
-                            this.active_tab_id = this.tabs.first().map(|t| t.read(cx).id());
-                            if let Some(tab) = this.tabs.get(1).cloned() {
-                                tab.update(cx, |tab, _| {
-                                    if let Some(editor) = tab.as_editor_mut() {
-                                        editor.title =
-                                            crate::fulgur::ui::tabs::editor_tab::TabTitle::named(
-                                                target_title.clone(),
-                                            );
-                                    }
-                                });
-                            }
-                        });
-                    })
-                    .expect("failed to prepare target window title state");
-                break;
-            }
-        }
-    });
-    invoke_dock_activate_tab_by_title(cx, current_window_id, &current_fulgur, &target_title);
+        handle
+            .update(cx, |_, window, cx| {
+                fulgur.update(cx, |this, cx| {
+                    this.new_tab(window, cx);
+                    this.set_active_tab(0, window, cx);
+                    let [first, second] = [0, 1].map(|index| this.tabs[index].read(cx));
+                    assert_eq!(
+                        first.title(cx),
+                        second.title(cx),
+                        "both tabs must share the default title"
+                    );
+                    second.id()
+                })
+            })
+            .expect("failed to prepare the same-titled tabs")
+    })
+}
+
+#[gpui_kit::test]
+fn test_dock_activate_tab_by_id_picks_the_exact_same_titled_tab(cx: &mut TestAppContext) {
+    setup_test_globals(cx);
+    let (window_id, fulgur) = open_window_with_fulgur(cx);
+    let second_tab_id = add_same_titled_second_tab(cx, window_id, &fulgur);
+    let action = crate::fulgur::ui::menus::DockActivateTabById {
+        window_id,
+        tab_id: second_tab_id,
+    };
+    invoke_dock_activate_tab_by_id(cx, window_id, &fulgur, &action);
     cx.run_until_parked();
 
     cx.update(|cx| {
-        let other = other_fulgur.read(cx);
         assert_eq!(
-            other.active_tab_index(cx),
+            fulgur.read(cx).active_tab_index(cx),
             Some(1),
-            "dock activation by title should activate the matching tab in the other window"
+            "dock activation must select the tab it names, not the first one with its title"
+        );
+    });
+}
+
+#[gpui_kit::test]
+fn test_dock_activate_tab_by_id_transfers_active_tab_to_other_window(cx: &mut TestAppContext) {
+    setup_test_globals(cx);
+    let (current_window_id, current_fulgur) = open_window_with_fulgur(cx);
+    let (other_window_id, other_fulgur) = open_window_with_fulgur(cx);
+    let second_tab_id = add_same_titled_second_tab(cx, other_window_id, &other_fulgur);
+    let action = crate::fulgur::ui::menus::DockActivateTabById {
+        window_id: other_window_id,
+        tab_id: second_tab_id,
+    };
+    invoke_dock_activate_tab_by_id(cx, current_window_id, &current_fulgur, &action);
+    cx.run_until_parked();
+
+    cx.update(|cx| {
+        assert_eq!(
+            other_fulgur.read(cx).active_tab_index(cx),
+            Some(1),
+            "dock activation by id should activate the named tab in the other window"
+        );
+        assert_eq!(
+            current_fulgur.read(cx).active_tab_index(cx),
+            Some(0),
+            "the current window must keep its own selection"
         );
     });
 }
@@ -1517,6 +1554,7 @@ fn test_publish_window_menu_tabs_stores_only_changes(cx: &mut TestAppContext) {
     cx.update(|_| {
         let mut manager = WindowManager::new();
         let snapshot = vec![WindowMenuTab {
+            tab_id: TabId(0),
             path: Some(std::path::PathBuf::from("/tmp/menu-tab.rs")),
             title: "menu-tab.rs".into(),
         }];
@@ -1534,6 +1572,7 @@ fn test_publish_window_menu_tabs_stores_only_changes(cx: &mut TestAppContext) {
             "publishing an unchanged snapshot must report no change"
         );
         let changed_snapshot = vec![WindowMenuTab {
+            tab_id: TabId(1),
             path: None,
             title: "Untitled".into(),
         }];
@@ -1548,7 +1587,7 @@ fn test_publish_window_menu_tabs_stores_only_changes(cx: &mut TestAppContext) {
         );
         assert_eq!(
             manager.ordered_window_menu_tabs(),
-            vec![changed_snapshot],
+            vec![(window_id, changed_snapshot)],
             "ordered snapshots should contain the published window"
         );
         manager.unregister(window_id);
@@ -1860,6 +1899,7 @@ fn test_window_removed_outside_the_close_lifecycle_is_unregistered(cx: &mut Test
             manager.publish_window_menu_tabs(
                 removed_window_id,
                 vec![WindowMenuTab {
+                    tab_id: TabId(0),
                     path: None,
                     title: "phantom.md".into(),
                 }],

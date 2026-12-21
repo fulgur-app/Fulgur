@@ -1,20 +1,23 @@
 #[cfg(target_os = "macos")]
-use super::actions::{DockActivateTab, DockActivateTabByTitle, NewFile, NewWindow, OpenRecentFile};
+use super::actions::{DockActivateTab, DockActivateTabById, NewFile, NewWindow, OpenRecentFile};
 #[cfg(target_os = "macos")]
 use crate::fulgur::i18n::ts;
-use gpui_kit::SharedString;
+use crate::fulgur::ui::tabs::tab::TabId;
 #[cfg(target_os = "macos")]
 use gpui_kit::{Menu, MenuItem};
+use gpui_kit::{SharedString, WindowId};
 use std::path::PathBuf;
 
 /// A single tab entry for the dock/taskbar menu, carrying the display name and the action to fire
 pub enum DockMenuTab {
     /// File-backed editor tab, use path for reliable cross-window lookup
     File { name: SharedString, path: PathBuf },
-    /// Non-file tab (settings, untitled editor, markdown preview), use title for lookup
+    /// Non-file tab (settings, untitled editor, markdown preview), looked up by its
+    /// window and tab id because several of them can share a title
     Titled {
         name: SharedString,
-        title: SharedString,
+        window_id: WindowId,
+        tab_id: TabId,
     },
 }
 
@@ -56,9 +59,17 @@ pub fn build_dock_menu(windows: &[Vec<DockMenuTab>], recent_files: &[PathBuf]) -
                     DockMenuTab::File { name, path } => {
                         MenuItem::action(name.clone(), DockActivateTab(path.clone()))
                     }
-                    DockMenuTab::Titled { name, title } => {
-                        MenuItem::action(name.clone(), DockActivateTabByTitle(title.clone()))
-                    }
+                    DockMenuTab::Titled {
+                        name,
+                        window_id,
+                        tab_id,
+                    } => MenuItem::action(
+                        name.clone(),
+                        DockActivateTabById {
+                            window_id: *window_id,
+                            tab_id: *tab_id,
+                        },
+                    ),
                 };
                 items.push(menu_item);
             }
@@ -83,7 +94,8 @@ mod tests {
         let windows = vec![
             vec![DockMenuTab::Titled {
                 name: SharedString::from("Untitled"),
-                title: SharedString::from("Untitled"),
+                window_id: gpui_kit::WindowId::from(1),
+                tab_id: crate::fulgur::ui::tabs::tab::TabId(0),
             }],
             vec![],
             vec![DockMenuTab::File {

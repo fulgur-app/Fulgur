@@ -1,5 +1,6 @@
+use crate::fulgur::ui::tabs::tab::TabId;
 use gpui_kit::Action;
-use gpui_kit::{SharedString, actions};
+use gpui_kit::{WindowId, actions};
 use std::path::PathBuf;
 
 actions!(
@@ -58,9 +59,15 @@ pub struct OpenRecentFile(pub PathBuf);
 #[action(namespace = fulgur, no_json)]
 pub struct DockActivateTab(pub PathBuf);
 
+/// Activate a tab without a file (untitled editor, settings, preview) from the dock menu
 #[derive(Action, Clone, PartialEq)]
 #[action(namespace = fulgur, no_json)]
-pub struct DockActivateTabByTitle(pub SharedString);
+pub struct DockActivateTabById {
+    /// The window holding the tab
+    pub window_id: WindowId,
+    /// The tab to activate, unique within its window
+    pub tab_id: TabId,
+}
 
 /// Fold the blocks at one nesting level of the active editor (1 is the outermost)
 #[derive(Action, Clone, PartialEq)]
