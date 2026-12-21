@@ -135,7 +135,7 @@ settings:
         title: "Dosar implicit"
         description: "Dosarul în care se deschide fereastra „Salvează ca” pentru fișierele care nu au fost salvate niciodată."
         not_set: "Nesetat"
-        browse: "Răsfoiește..."
+        browse: "Răsfoiește…"
         clear: "Șterge"
     remote:
       title: "La distanță"
@@ -177,22 +177,22 @@ menu:
     check_updates: "Caută actualizări"
     update_available: "Actualizare disponibilă"
     settings: "Setări"
-    select_theme: "Selectează tema"
-    get_themes: "Mai multe teme..."
+    select_theme: "Selectează tema…"
+    get_themes: "Mai multe teme…"
     quit: "Ieșire"
   file:
     title: "Fișier"
     new: "Nou"
     new_window: "Fereastră nouă"
-    open: "Deschide..."
-    open_path: "Deschide din cale..."
-    open_remote: "Deschide fișier la distanță..."
+    open: "Deschide…"
+    open_path: "Deschide din cale…"
+    open_remote: "Deschide fișier la distanță…"
     recent_files: "Fișiere recente"
     no_recent_files: "Niciun fișier recent"
     clear_recent_files: "Golește fișierele recente"
     save: "Salvează"
-    save_as: "Salvează ca..."
-    print: "Imprimă..."
+    save_as: "Salvează ca…"
+    print: "Imprimă…"
     close_file: "Închide fișierul"
     close_all_files: "Închide toate fișierele"
     close_window: "Închide fereastra"
@@ -227,7 +227,7 @@ menu:
     title: "Salt"
     next_tab: "Fila următoare"
     previous_tab: "Fila anterioară"
-    jump_to_line: "Salt la rând"
+    jump_to_line: "Salt la rând…"
   # Dock menu (macOS) and jump list (Windows)
   system:
     new_tab: "Filă nouă"
@@ -236,7 +236,7 @@ menu:
     open_tabs: "File deschise"
 
 palette:
-  placeholder: "Tastați o comandă..."
+  placeholder: "Tastați o comandă…"
   footer:
     navigate: "Sus/Jos pentru navigare"
     run: "Enter pentru executare"
@@ -257,25 +257,25 @@ palette:
       label: "Fereastră nouă"
       keywords: "creează, împarte"
     open_file:
-      label: "Deschide fișier..."
+      label: "Deschide fișier…"
       keywords: "încarcă, răsfoiește, importă"
     open_from_path:
-      label: "Deschide din cale..."
+      label: "Deschide din cale…"
       keywords: "încarcă, locație, director, dosar"
     open_remote_file:
-      label: "Deschide fișier la distanță..."
+      label: "Deschide fișier la distanță…"
       keywords: "ssh, sftp, server, gazdă"
     save_file:
       label: "Salvează"
       keywords: "scrie, stochează, păstrează"
     save_file_as:
-      label: "Salvează ca..."
+      label: "Salvează ca…"
       keywords: "scrie, copie, duplică, redenumește"
     print_file:
-      label: "Imprimă..."
+      label: "Imprimă…"
       keywords: "hârtie, pdf"
     share_file:
-      label: "Partajează fișierul..."
+      label: "Partajează fișierul…"
       keywords: "trimite, sincronizează, dispozitiv, criptează"
     close_file:
       label: "Închide fișierul"
@@ -335,10 +335,10 @@ palette:
       label: "Caută și înlocuiește"
       keywords: "căutare, substituie, schimbă"
     jump_to_line:
-      label: "Salt la rând..."
+      label: "Salt la rând…"
       keywords: "goto, mergi la, număr rând"
     select_language:
-      label: "Selectează limbajul..."
+      label: "Selectează limbajul…"
       keywords: "sintaxă, evidențiere, gramatică, mod"
     toggle_markdown_preview:
       label: "Comută previzualizarea Markdown"
@@ -368,10 +368,10 @@ palette:
       label: "Deschide dosarul de configurare"
       keywords: "setări, date, stare, director, afișează, finder, explorer"
     select_theme:
-      label: "Selectează tema..."
+      label: "Selectează tema…"
       keywords: "schemă de culori, aspect, întunecat, luminos"
     get_more_themes:
-      label: "Mai multe teme..."
+      label: "Mai multe teme…"
       keywords: "descarcă, depozit, instalează"
     next_tab:
       label: "Fila următoare"
@@ -380,7 +380,7 @@ palette:
       label: "Fila anterioară"
       keywords: "înapoi, stânga, ciclu"
     rename_active_tab:
-      label: "Redenumește fila..."
+      label: "Redenumește fila…"
       keywords: "titlu, etichetă"
     duplicate_active_tab:
       label: "Duplică fila"
@@ -436,11 +436,11 @@ dialog:
     exists: "Există deja un fișier de temă numit „%{file}”."
     warning: "Înlocuirea elimină conținutul actual, inclusiv modificările dvs."
   jump_to_line:
-    title: "Salt la rând..."
+    title: "Salt la rând"
     placeholder: "Rând sau rând:caracter"
     confirm: "Salt"
   rename_tab:
-    title: "Redenumește fila..."
+    title: "Redenumește fila"
     placeholder: "Numele filei"
     confirm: "Redenumește"
   unsaved_changes:
@@ -491,16 +491,16 @@ dialog:
       lossy_decode: "Îl salvați totuși în UTF-8? Fișierul salvat păstrează caracterele de înlocuire, nu octeții originali."
     confirm: "Salvează în UTF-8"
   open_path:
-    title: "Deschide fișier din cale..."
-    placeholder: "Introduceți calea unui fișier..."
+    title: "Deschide fișier din cale"
+    placeholder: "Introduceți calea unui fișier…"
   open_remote:
-    title: "Deschide fișier la distanță..."
+    title: "Deschide fișier la distanță"
     placeholder: "ssh://utilizator@gazda/cale/catre/fisier"
     history: "URL-uri la distanță recente"
     forget: "Elimină din istoric"
   remote_browser:
-    title: "Răsfoiește fișierele la distanță..."
-    placeholder: "Introduceți o cale la distanță..."
+    title: "Răsfoiește fișierele la distanță"
+    placeholder: "Introduceți o cale la distanță…"
     more_entries:
       one: "Încă %{count} intrare nu este afișată. Tastați un nume pentru a restrânge lista."
       few: "Încă %{count} intrări nu sunt afișate. Tastați un nume pentru a restrânge lista."
@@ -514,7 +514,7 @@ dialog:
     key_file_placeholder: "Fișier cu cheie privată (opțional)"
     key_preferred_hint: "Când este setat un fișier cu cheie, acesta este folosit în locul parolei."
     key_only_hint: "Acest server acceptă doar autentificarea cu cheie."
-    browse_key: "Răsfoiește..."
+    browse_key: "Răsfoiește…"
     select_key: "Selectați cheia privată"
     connect: "Conectează"
     submit: "Trimite"
@@ -541,12 +541,12 @@ sheet:
     title: "Selectează tema"
     dark: "Teme întunecate"
     light: "Teme luminoase"
-    add: "Adaugă o temă nouă..."
+    add: "Adaugă o temă nouă…"
     file_prompt: "Selectează tema"
   share:
-    title: "Partajează cu..."
+    title: "Partajează cu"
     confirm: "Partajează"
-    loading: "Se încarcă dispozitivele..."
+    loading: "Se încarcă dispozitivele"
     unreachable: "Acest profil nu a putut fi contactat: %{error}"
     no_devices: "Niciun dispozitiv disponibil."
     no_url: "(fără URL)"
@@ -617,8 +617,8 @@ tab_bar:
   menu:
     copy_path: "Copiază calea"
     duplicate: "Duplică fila"
-    rename: "Redenumește fila..."
-    send_to: "Trimite la..."
+    rename: "Redenumește fila…"
+    send_to: "Trimite la"
     send_to_window: "Fereastra %{name}"
     color_tag: "Etichetă de culoare"
     no_color: "Niciuna"
@@ -718,7 +718,7 @@ notification:
     fallback_name: "fișier"
     already_open_editable: "Acest fișier este deja deschis și rămâne editabil"
     already_open_elsewhere: "Fișierul „%{name}” este deja deschis în altă fereastră"
-    large: "Se deschide fișierul mare „%{name}”, poate dura un moment..."
+    large: "Se deschide fișierul mare „%{name}”, poate dura un moment."
     binary:
       open: "„%{name}” nu poate fi deschis: pare a fi un fișier binar"
       reload: "„%{name}” nu poate fi reîncărcat: pare a fi un fișier binar"
@@ -814,7 +814,7 @@ notification:
     no_device_selected: "Selectați cel puțin un dispozitiv cu care să partajați."
     untrusted_keys: "Nepartajat cu %{names}: cheia s-a schimbat de când ați avut încredere în ea. Verificați mai întâi cheia nouă și acordați-i încredere."
     no_devices: "Niciun dispozitiv disponibil pentru partajare. Așteptați încărcarea listei de dispozitive și încercați din nou."
-    in_progress: "Se partajează %{name}..."
+    in_progress: "Se partajează %{name}"
     rejected: "%{name}: un fișier partajat nu a putut fi descărcat (%{error}). Nu se va reîncerca."
     received:
       from_on: "Fișier nou primit: %{name} de la %{source}, partajat pe %{date}"
@@ -867,10 +867,10 @@ notification:
     recovered: "Fulgur poate salva din nou starea sesiunii."
     recovery_unavailable: "Recuperarea sesiunii nu este disponibilă. Filele deschise și bufferele nesalvate se vor pierde la închiderea Fulgur. %{error}"
   sync:
-    testing: "Se testează conexiunea la %{name}..."
+    testing: "Se testează conexiunea la %{name}"
     reachable: "%{name}: serverul este accesibil"
     ping_failed: "%{name}: ping eșuat: %{error}"
-    connecting: "Conectare la %{name}..."
+    connecting: "Conectare la %{name}"
     connected: "%{name}: conectat cu succes ca %{device}"
     connection_failed: "%{name}: conexiunea a eșuat: %{error}."
     connection_failed_retrying: "%{name}: conexiunea a eșuat: %{error}. Se reîncearcă în fundal."

@@ -133,7 +133,7 @@ settings:
         title: "Standardordner"
         description: "Ordner, in dem sich der Dialog „Speichern unter“ für noch nie gespeicherte Dateien öffnet."
         not_set: "Nicht festgelegt"
-        browse: "Durchsuchen..."
+        browse: "Durchsuchen…"
         clear: "Zurücksetzen"
     remote:
       title: "Remote"
@@ -175,22 +175,22 @@ menu:
     check_updates: "Nach Updates suchen"
     update_available: "Update verfügbar"
     settings: "Einstellungen"
-    select_theme: "Design auswählen"
-    get_themes: "Weitere Designs..."
+    select_theme: "Design auswählen…"
+    get_themes: "Weitere Designs…"
     quit: "Beenden"
   file:
     title: "Datei"
     new: "Neu"
     new_window: "Neues Fenster"
-    open: "Öffnen..."
-    open_path: "Aus Pfad öffnen..."
-    open_remote: "Remote-Datei öffnen..."
+    open: "Öffnen…"
+    open_path: "Aus Pfad öffnen…"
+    open_remote: "Remote-Datei öffnen…"
     recent_files: "Zuletzt verwendet"
     no_recent_files: "Keine zuletzt verwendeten Dateien"
     clear_recent_files: "Liste leeren"
     save: "Speichern"
-    save_as: "Speichern unter..."
-    print: "Drucken..."
+    save_as: "Speichern unter…"
+    print: "Drucken…"
     close_file: "Datei schließen"
     close_all_files: "Alle Dateien schließen"
     close_window: "Fenster schließen"
@@ -225,7 +225,7 @@ menu:
     title: "Gehe zu"
     next_tab: "Nächster Tab"
     previous_tab: "Vorheriger Tab"
-    jump_to_line: "Zu Zeile springen"
+    jump_to_line: "Zu Zeile springen…"
   # Dock menu (macOS) and jump list (Windows)
   system:
     new_tab: "Neuer Tab"
@@ -234,7 +234,7 @@ menu:
     open_tabs: "Geöffnete Tabs"
 
 palette:
-  placeholder: "Befehl eingeben..."
+  placeholder: "Befehl eingeben…"
   footer:
     navigate: "Auf/Ab zum Navigieren"
     run: "Eingabe zum Ausführen"
@@ -255,25 +255,25 @@ palette:
       label: "Neues Fenster"
       keywords: "erstellen, teilen"
     open_file:
-      label: "Datei öffnen..."
+      label: "Datei öffnen…"
       keywords: "laden, durchsuchen, importieren"
     open_from_path:
-      label: "Aus Pfad öffnen..."
+      label: "Aus Pfad öffnen…"
       keywords: "laden, speicherort, verzeichnis, ordner"
     open_remote_file:
-      label: "Remote-Datei öffnen..."
+      label: "Remote-Datei öffnen…"
       keywords: "ssh, sftp, server, host"
     save_file:
       label: "Speichern"
       keywords: "schreiben, sichern, ablegen"
     save_file_as:
-      label: "Speichern unter..."
+      label: "Speichern unter…"
       keywords: "schreiben, kopie, duplizieren, umbenennen"
     print_file:
-      label: "Drucken..."
+      label: "Drucken…"
       keywords: "papier, pdf"
     share_file:
-      label: "Datei teilen..."
+      label: "Datei teilen…"
       keywords: "senden, synchronisieren, gerät, verschlüsseln"
     close_file:
       label: "Datei schließen"
@@ -333,10 +333,10 @@ palette:
       label: "Suchen und Ersetzen"
       keywords: "suche, ersetzen, austauschen"
     jump_to_line:
-      label: "Zu Zeile springen..."
+      label: "Zu Zeile springen…"
       keywords: "goto, gehe zu, zeilennummer"
     select_language:
-      label: "Sprache auswählen..."
+      label: "Sprache auswählen…"
       keywords: "syntax, hervorhebung, grammatik, modus"
     toggle_markdown_preview:
       label: "Markdown-Vorschau umschalten"
@@ -366,10 +366,10 @@ palette:
       label: "Konfigurationsordner öffnen"
       keywords: "einstellungen, daten, zustand, verzeichnis, anzeigen, finder, explorer"
     select_theme:
-      label: "Design auswählen..."
+      label: "Design auswählen…"
       keywords: "farbschema, erscheinungsbild, dunkel, hell"
     get_more_themes:
-      label: "Weitere Designs..."
+      label: "Weitere Designs…"
       keywords: "herunterladen, repository, installieren"
     next_tab:
       label: "Nächster Tab"
@@ -378,7 +378,7 @@ palette:
       label: "Vorheriger Tab"
       keywords: "zurück, links, wechseln"
     rename_active_tab:
-      label: "Tab umbenennen..."
+      label: "Tab umbenennen…"
       keywords: "titel, bezeichnung"
     duplicate_active_tab:
       label: "Tab duplizieren"
@@ -434,11 +434,11 @@ dialog:
     exists: "Eine Designdatei namens „%{file}“ existiert bereits."
     warning: "Beim Ersetzen geht ihr aktueller Inhalt verloren, einschließlich Ihrer Änderungen."
   jump_to_line:
-    title: "Zu Zeile springen..."
+    title: "Zu Zeile springen"
     placeholder: "Zeile oder Zeile:Zeichen"
     confirm: "Springen"
   rename_tab:
-    title: "Tab umbenennen..."
+    title: "Tab umbenennen"
     placeholder: "Tab-Name"
     confirm: "Umbenennen"
   unsaved_changes:
@@ -489,16 +489,16 @@ dialog:
       lossy_decode: "Trotzdem als UTF-8 speichern? Die gespeicherte Datei enthält die Ersatzzeichen, nicht die ursprünglichen Bytes."
     confirm: "Als UTF-8 speichern"
   open_path:
-    title: "Datei aus Pfad öffnen..."
-    placeholder: "Dateipfad eingeben..."
+    title: "Datei aus Pfad öffnen"
+    placeholder: "Dateipfad eingeben…"
   open_remote:
-    title: "Remote-Datei öffnen..."
+    title: "Remote-Datei öffnen"
     placeholder: "ssh://benutzer@host/pfad/zur/datei"
     history: "Zuletzt verwendete Remote-URLs"
     forget: "Aus dem Verlauf entfernen"
   remote_browser:
-    title: "Remote-Dateien durchsuchen..."
-    placeholder: "Remote-Pfad eingeben..."
+    title: "Remote-Dateien durchsuchen"
+    placeholder: "Remote-Pfad eingeben…"
     more_entries:
       one: "%{count} weiterer Eintrag nicht angezeigt. Geben Sie einen Namen ein, um die Liste einzugrenzen."
       other: "%{count} weitere Einträge nicht angezeigt. Geben Sie einen Namen ein, um die Liste einzugrenzen."
@@ -511,7 +511,7 @@ dialog:
     key_file_placeholder: "Private Schlüsseldatei (optional)"
     key_preferred_hint: "Wenn eine Schlüsseldatei angegeben ist, wird sie anstelle des Passworts verwendet."
     key_only_hint: "Dieser Server akzeptiert nur Schlüsselauthentifizierung."
-    browse_key: "Durchsuchen..."
+    browse_key: "Durchsuchen…"
     select_key: "Privaten Schlüssel auswählen"
     connect: "Verbinden"
     submit: "Senden"
@@ -538,12 +538,12 @@ sheet:
     title: "Design auswählen"
     dark: "Dunkle Designs"
     light: "Helle Designs"
-    add: "Neues Design hinzufügen..."
+    add: "Neues Design hinzufügen…"
     file_prompt: "Design auswählen"
   share:
-    title: "Teilen mit..."
+    title: "Teilen mit"
     confirm: "Teilen"
-    loading: "Geräte werden geladen..."
+    loading: "Geräte werden geladen"
     unreachable: "Dieses Profil ist nicht erreichbar: %{error}"
     no_devices: "Keine Geräte verfügbar."
     no_url: "(keine URL)"
@@ -614,8 +614,8 @@ tab_bar:
   menu:
     copy_path: "Pfad kopieren"
     duplicate: "Tab duplizieren"
-    rename: "Tab umbenennen..."
-    send_to: "Senden an..."
+    rename: "Tab umbenennen…"
+    send_to: "Senden an"
     send_to_window: "Fenster %{name}"
     color_tag: "Farbmarkierung"
     no_color: "Keine"
@@ -712,7 +712,7 @@ notification:
     fallback_name: "Datei"
     already_open_editable: "Diese Datei ist bereits geöffnet und bleibt bearbeitbar"
     already_open_elsewhere: "Die Datei „%{name}“ ist bereits in einem anderen Fenster geöffnet"
-    large: "Große Datei „%{name}“ wird geöffnet, dies kann einen Moment dauern..."
+    large: "Große Datei „%{name}“ wird geöffnet, dies kann einen Moment dauern."
     binary:
       open: "„%{name}“ kann nicht geöffnet werden: anscheinend eine Binärdatei"
       reload: "„%{name}“ kann nicht neu geladen werden: anscheinend eine Binärdatei"
@@ -806,7 +806,7 @@ notification:
     no_device_selected: "Bitte wählen Sie mindestens ein Gerät zum Teilen aus."
     untrusted_keys: "Nicht geteilt mit %{names}: Der Schlüssel hat sich geändert, seit Sie ihm vertraut haben. Überprüfen Sie zuerst den neuen Schlüssel und vertrauen Sie ihm."
     no_devices: "Keine Geräte zum Teilen verfügbar. Warten Sie, bis die Geräteliste geladen ist, und versuchen Sie es erneut."
-    in_progress: "%{name} wird geteilt..."
+    in_progress: "%{name} wird geteilt"
     rejected: "%{name}: Eine geteilte Datei konnte nicht heruntergeladen werden (%{error}). Es wird kein neuer Versuch unternommen."
     received:
       from_on: "Neue Datei empfangen: %{name} von %{source}, geteilt am %{date}"
@@ -856,10 +856,10 @@ notification:
     recovered: "Fulgur kann seinen Sitzungszustand wieder speichern."
     recovery_unavailable: "Die Sitzungswiederherstellung ist nicht verfügbar. Geöffnete Tabs und ungespeicherte Puffer gehen beim Schließen von Fulgur verloren. %{error}"
   sync:
-    testing: "Verbindung zu %{name} wird getestet..."
+    testing: "Verbindung zu %{name} wird getestet"
     reachable: "%{name}: Server ist erreichbar"
     ping_failed: "%{name}: Ping fehlgeschlagen: %{error}"
-    connecting: "Verbindung zu %{name} wird hergestellt..."
+    connecting: "Verbindung zu %{name} wird hergestellt"
     connected: "%{name}: Verbindung erfolgreich als %{device}"
     connection_failed: "%{name}: Verbindung fehlgeschlagen: %{error}."
     connection_failed_retrying: "%{name}: Verbindung fehlgeschlagen: %{error}. Neuer Versuch im Hintergrund."

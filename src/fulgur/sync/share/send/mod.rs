@@ -9,10 +9,12 @@ use crate::fulgur::{
         access_token::{TokenStateManager, get_valid_token, with_valid_token},
         synchronization::{MAX_HTTP_SMALL_RESPONSE_BYTES, SynchronizationError, handle_ureq_error},
     },
-    utils::crypto_helper::{self, is_valid_public_key},
+    utils::crypto_helper::{
+        self, is_valid_public_key, load_private_key_from_keychain, path_deduplication_id,
+    },
 };
 use fulgur_common::api::shares::ShareFilePayload;
-use sha2::{Digest, Sha256};
+use std::path::Path;
 use std::sync::Arc;
 
 pub const MAX_SYNC_SHARE_PAYLOAD_BYTES: usize = 1024 * 1024;
@@ -95,7 +97,7 @@ fn encrypt_content_for_device(
 /// - `encrypted_content`: The encrypted content
 /// - `file_name`: The file name
 /// - `device_id`: The device ID
-/// - `deduplication_hash`: Optional SHA256 hash of the file path for server-side deduplication
+/// - `deduplication_hash`: Optional keyed hash of the file path for server-side deduplication
 /// - `http_agent`: Shared HTTP agent for connection pooling
 ///
 /// ### Returns
@@ -142,6 +144,43 @@ fn send_share_request(
         .ok_or(SynchronizationError::MissingExpirationDate)?;
     log::info!("File shared successfully to device {device_id} until {expiration_date}");
     Ok(expiration_date.to_string())
+}
+
+/// Compute the deduplication id of a shared path, keyed by the profile's private key
+///
+/// ### Arguments
+/// - `profile`: The server profile whose keychain entry keys the id
+/// - `path`: The local path of the shared file
+///
+/// ### Returns
+/// - `Some(String)`: The hex-encoded keyed deduplication id
+/// - `None`: The profile's private key is missing or unusable
+fn keyed_deduplication_id(profile: &ServerProfile, path: &Path) -> Option<String> {
+    let stored = match load_private_key_from_keychain(&profile.id) {
+        Ok(Some(stored)) => stored,
+        Ok(None) => {
+            log::warn!(
+                "Profile '{}': no private key, sharing without deduplication",
+                profile.name
+            );
+            return None;
+        }
+        Err(e) => {
+            log::warn!(
+                "Profile '{}': private key unavailable, sharing without deduplication: {e}",
+                profile.name
+            );
+            return None;
+        }
+    };
+    path_deduplication_id(&stored, path)
+        .inspect_err(|e| {
+            log::warn!(
+                "Profile '{}': cannot compute the deduplication id, sharing without it: {e}",
+                profile.name
+            );
+        })
+        .ok()
 }
 
 /// Share a file with multiple devices (per-device encryption)
@@ -209,10 +248,10 @@ pub fn share_file(
     get_valid_token(profile, token_state, http_agent)?;
     let share_url = format!("{server_url}/api/share");
     let deduplication_hash = if profile.is_deduplication {
-        request.file_path.as_ref().map(|path| {
-            let hash = Sha256::digest(path.to_string_lossy().as_bytes());
-            hex::encode(hash)
-        })
+        request
+            .file_path
+            .as_deref()
+            .and_then(|path| keyed_deduplication_id(profile, path))
     } else {
         None
     };

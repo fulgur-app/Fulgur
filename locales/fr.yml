@@ -134,7 +134,7 @@ settings:
         title: "Dossier par défaut"
         description: "Dossier où s'ouvre la boîte de dialogue Enregistrer sous pour les fichiers jamais enregistrés."
         not_set: "Non défini"
-        browse: "Parcourir..."
+        browse: "Parcourir…"
         clear: "Effacer"
     remote:
       title: "Fichiers distants"
@@ -176,22 +176,22 @@ menu:
     check_updates: "Rechercher des mises à jour"
     update_available: "Mise à jour disponible"
     settings: "Paramètres"
-    select_theme: "Choisir un thème"
-    get_themes: "Obtenir d'autres thèmes..."
+    select_theme: "Choisir un thème…"
+    get_themes: "Obtenir d'autres thèmes…"
     quit: "Quitter"
   file:
     title: "Fichier"
     new: "Nouveau"
     new_window: "Nouvelle fenêtre"
-    open: "Ouvrir..."
-    open_path: "Ouvrir depuis un chemin..."
-    open_remote: "Ouvrir un fichier distant..."
+    open: "Ouvrir…"
+    open_path: "Ouvrir depuis un chemin…"
+    open_remote: "Ouvrir un fichier distant…"
     recent_files: "Fichiers récents"
     no_recent_files: "Aucun fichier récent"
     clear_recent_files: "Effacer les fichiers récents"
     save: "Enregistrer"
-    save_as: "Enregistrer sous..."
-    print: "Imprimer..."
+    save_as: "Enregistrer sous…"
+    print: "Imprimer…"
     close_file: "Fermer le fichier"
     close_all_files: "Fermer tous les fichiers"
     close_window: "Fermer la fenêtre"
@@ -226,7 +226,7 @@ menu:
     title: "Aller"
     next_tab: "Onglet suivant"
     previous_tab: "Onglet précédent"
-    jump_to_line: "Aller à la ligne"
+    jump_to_line: "Aller à la ligne…"
   # Dock menu (macOS) and jump list (Windows)
   system:
     new_tab: "Nouvel onglet"
@@ -235,7 +235,7 @@ menu:
     open_tabs: "Onglets ouverts"
 
 palette:
-  placeholder: "Saisissez une commande..."
+  placeholder: "Saisissez une commande…"
   footer:
     navigate: "Haut/Bas pour naviguer"
     run: "Entrée pour exécuter"
@@ -256,25 +256,25 @@ palette:
       label: "Nouvelle fenêtre"
       keywords: "créer, séparer"
     open_file:
-      label: "Ouvrir un fichier..."
+      label: "Ouvrir un fichier…"
       keywords: "charger, parcourir, importer"
     open_from_path:
-      label: "Ouvrir depuis un chemin..."
+      label: "Ouvrir depuis un chemin…"
       keywords: "charger, emplacement, répertoire, dossier"
     open_remote_file:
-      label: "Ouvrir un fichier distant..."
+      label: "Ouvrir un fichier distant…"
       keywords: "ssh, sftp, serveur, hôte"
     save_file:
       label: "Enregistrer"
       keywords: "écrire, sauvegarder, stocker"
     save_file_as:
-      label: "Enregistrer sous..."
+      label: "Enregistrer sous…"
       keywords: "écrire, copier, dupliquer, renommer"
     print_file:
-      label: "Imprimer..."
+      label: "Imprimer…"
       keywords: "papier, pdf, impression"
     share_file:
-      label: "Partager le fichier..."
+      label: "Partager le fichier…"
       keywords: "envoyer, synchroniser, appareil, chiffrer"
     close_file:
       label: "Fermer le fichier"
@@ -334,10 +334,10 @@ palette:
       label: "Rechercher et remplacer"
       keywords: "chercher, substituer, échanger"
     jump_to_line:
-      label: "Aller à la ligne..."
+      label: "Aller à la ligne…"
       keywords: "atteindre, aller à, numéro de ligne, goto"
     select_language:
-      label: "Choisir le langage..."
+      label: "Choisir le langage…"
       keywords: "syntaxe, coloration, grammaire, mode"
     toggle_markdown_preview:
       label: "Afficher ou masquer l'aperçu Markdown"
@@ -367,10 +367,10 @@ palette:
       label: "Ouvrir le dossier de configuration"
       keywords: "paramètres, données, état, répertoire, afficher, finder, explorateur"
     select_theme:
-      label: "Choisir un thème..."
+      label: "Choisir un thème…"
       keywords: "jeu de couleurs, apparence, sombre, clair"
     get_more_themes:
-      label: "Obtenir d'autres thèmes..."
+      label: "Obtenir d'autres thèmes…"
       keywords: "télécharger, dépôt, installer"
     next_tab:
       label: "Onglet suivant"
@@ -379,7 +379,7 @@ palette:
       label: "Onglet précédent"
       keywords: "arrière, gauche, parcourir"
     rename_active_tab:
-      label: "Renommer l'onglet..."
+      label: "Renommer l'onglet…"
       keywords: "titre, nom"
     duplicate_active_tab:
       label: "Dupliquer l'onglet"
@@ -435,11 +435,11 @@ dialog:
     exists: "Un fichier de thème nommé « %{file} » existe déjà."
     warning: "Le remplacer efface son contenu actuel, y compris vos modifications."
   jump_to_line:
-    title: "Aller à la ligne..."
+    title: "Aller à la ligne"
     placeholder: "Ligne ou ligne:caractère"
     confirm: "Aller"
   rename_tab:
-    title: "Renommer l'onglet..."
+    title: "Renommer l'onglet"
     placeholder: "Nom de l'onglet"
     confirm: "Renommer"
   unsaved_changes:
@@ -490,16 +490,16 @@ dialog:
       lossy_decode: "L'enregistrer quand même en UTF-8 ? Le fichier enregistré garde les caractères de remplacement, pas les octets d'origine."
     confirm: "Enregistrer en UTF-8"
   open_path:
-    title: "Ouvrir un fichier depuis un chemin..."
-    placeholder: "Saisissez un chemin de fichier..."
+    title: "Ouvrir un fichier depuis un chemin"
+    placeholder: "Saisissez un chemin de fichier…"
   open_remote:
-    title: "Ouvrir un fichier distant..."
+    title: "Ouvrir un fichier distant"
     placeholder: "ssh://utilisateur@hote/chemin/du/fichier"
     history: "URL distantes récentes"
     forget: "Retirer de l'historique"
   remote_browser:
-    title: "Parcourir les fichiers distants..."
-    placeholder: "Saisissez un chemin distant..."
+    title: "Parcourir les fichiers distants"
+    placeholder: "Saisissez un chemin distant…"
     more_entries:
       one: "%{count} autre entrée non affichée. Saisissez un nom pour affiner la liste."
       other: "%{count} autres entrées non affichées. Saisissez un nom pour affiner la liste."
@@ -512,7 +512,7 @@ dialog:
     key_file_placeholder: "Fichier de clé privée (facultatif)"
     key_preferred_hint: "Si un fichier de clé est indiqué, il est utilisé à la place du mot de passe."
     key_only_hint: "Ce serveur n'accepte que l'authentification par clé."
-    browse_key: "Parcourir..."
+    browse_key: "Parcourir…"
     select_key: "Choisir une clé privée"
     connect: "Se connecter"
     submit: "Valider"
@@ -539,12 +539,12 @@ sheet:
     title: "Choisir un thème"
     dark: "Thèmes sombres"
     light: "Thèmes clairs"
-    add: "Ajouter un thème..."
+    add: "Ajouter un thème…"
     file_prompt: "Choisir un thème"
   share:
-    title: "Partager avec..."
+    title: "Partager avec"
     confirm: "Partager"
-    loading: "Chargement des appareils..."
+    loading: "Chargement des appareils"
     unreachable: "Impossible de joindre ce profil : %{error}"
     no_devices: "Aucun appareil disponible."
     no_url: "(aucune URL)"
@@ -615,8 +615,8 @@ tab_bar:
   menu:
     copy_path: "Copier le chemin"
     duplicate: "Dupliquer l'onglet"
-    rename: "Renommer l'onglet..."
-    send_to: "Envoyer vers..."
+    rename: "Renommer l'onglet…"
+    send_to: "Envoyer vers"
     send_to_window: "Fenêtre %{name}"
     color_tag: "Étiquette de couleur"
     no_color: "Aucune"
@@ -713,7 +713,7 @@ notification:
     fallback_name: "fichier"
     already_open_editable: "Ce fichier est déjà ouvert et reste modifiable"
     already_open_elsewhere: "Le fichier « %{name} » est déjà ouvert dans une autre fenêtre"
-    large: "Ouverture du gros fichier « %{name} », cela peut prendre un moment..."
+    large: "Ouverture du gros fichier « %{name} », cela peut prendre un moment."
     binary:
       open: "Impossible d'ouvrir « %{name} » : il semble s'agir d'un fichier binaire"
       reload: "Impossible de recharger « %{name} » : il semble s'agir d'un fichier binaire"
@@ -807,7 +807,7 @@ notification:
     no_device_selected: "Veuillez sélectionner au moins un appareil avec lequel partager."
     untrusted_keys: "Non partagé avec %{names} : la clé a changé depuis que vous lui avez fait confiance. Vérifiez la nouvelle clé et faites-lui d'abord confiance."
     no_devices: "Aucun appareil disponible pour le partage. Attendez le chargement de la liste des appareils et réessayez."
-    in_progress: "Partage de %{name}..."
+    in_progress: "Partage de %{name}"
     rejected: "%{name} : impossible de télécharger un fichier partagé (%{error}). Il ne sera pas retenté."
     received:
       from_on: "Nouveau fichier reçu : %{name} de %{source}, partagé le %{date}"
@@ -857,10 +857,10 @@ notification:
     recovered: "Fulgur peut de nouveau enregistrer l'état de sa session."
     recovery_unavailable: "La récupération de session n'est pas disponible. Les onglets ouverts et les documents non enregistrés seront perdus à la fermeture de Fulgur. %{error}"
   sync:
-    testing: "Test de la connexion à %{name}..."
+    testing: "Test de la connexion à %{name}"
     reachable: "%{name} : le serveur est joignable"
     ping_failed: "%{name} : échec du ping : %{error}"
-    connecting: "Connexion à %{name}..."
+    connecting: "Connexion à %{name}"
     connected: "%{name} : connecté en tant que %{device}"
     connection_failed: "%{name} : échec de la connexion : %{error}."
     connection_failed_retrying: "%{name} : échec de la connexion : %{error}. Nouvelle tentative en arrière-plan."
