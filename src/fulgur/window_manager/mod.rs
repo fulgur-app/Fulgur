@@ -14,7 +14,7 @@ use gpui_kit::{
 use indexmap::IndexMap;
 use std::collections::HashMap;
 use std::path::Path;
-use system_menus::WindowMenuTab;
+use system_menus::{WindowMenuTab, WindowMenuTabs};
 
 #[cfg(all(test, feature = "gpui-test-support"))]
 mod tests;
@@ -287,12 +287,16 @@ impl WindowManager {
     /// Get the published menu tab snapshots of all windows, in registration order.
     ///
     /// ### Returns
-    /// - `Vec<Vec<WindowMenuTab>>`: One snapshot per window that has published one
+    /// - `Vec<WindowMenuTabs>`: One snapshot per window that has published one,
+    ///   paired with its window id
     #[must_use]
-    pub fn ordered_window_menu_tabs(&self) -> Vec<Vec<WindowMenuTab>> {
+    pub fn ordered_window_menu_tabs(&self) -> Vec<WindowMenuTabs> {
         self.windows
             .keys()
-            .filter_map(|window_id| self.window_menu_tabs.get(window_id).cloned())
+            .filter_map(|window_id| {
+                let tabs = self.window_menu_tabs.get(window_id)?;
+                Some((*window_id, tabs.clone()))
+            })
             .collect()
     }
 

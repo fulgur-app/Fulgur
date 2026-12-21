@@ -601,7 +601,6 @@ title_bar:
 
 tab:
   untitled: "Fără titlu"
-  untitled_numbered: "Fără titlu %{number}"
   preview: "Previzualizare"
   preview_of: "Previzualizare - %{title}"
 

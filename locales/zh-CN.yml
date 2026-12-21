@@ -596,7 +596,6 @@ title_bar:
 
 tab:
   untitled: "未命名"
-  untitled_numbered: "未命名 %{number}"
   preview: "预览"
   preview_of: "预览 - %{title}"
 

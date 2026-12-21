@@ -74,14 +74,12 @@ pub fn is_large_file(content_len: usize) -> bool {
 /// - `path`: The local file path
 ///
 /// ### Returns
-/// - `TabTitle`: The file name, or an unnumbered default title when the path
+/// - `TabTitle`: The file name, or the default title when the path
 ///   has no UTF-8 file name
 pub(crate) fn local_file_title(path: &Path) -> TabTitle {
     path.file_name()
         .and_then(|name| name.to_str())
-        .map_or(TabTitle::Untitled(None), |name| {
-            TabTitle::named(name.to_string())
-        })
+        .map_or(TabTitle::Untitled, |name| TabTitle::named(name.to_string()))
 }
 
 /// How a session snapshot learns that a local tab's file is gone.

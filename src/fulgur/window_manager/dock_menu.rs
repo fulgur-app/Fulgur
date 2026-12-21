@@ -29,11 +29,13 @@ fn menu_tab_path(tab: &Tab) -> Option<&Path> {
 /// - `cx`: The application context, used to read a preview's source tab
 ///
 /// ### Returns
-/// - `true`: The entry's path and title match the tab
-/// - `false`: The tab's path or title changed since the snapshot
+/// - `true`: The entry's id, path and title match the tab
+/// - `false`: The tab's id, path or title changed since the snapshot
 #[cfg(any(target_os = "macos", target_os = "windows"))]
 fn menu_tab_matches(menu_tab: &super::system_menus::WindowMenuTab, tab: &Tab, cx: &App) -> bool {
-    menu_tab.path.as_deref() == menu_tab_path(tab) && menu_tab.title == tab.title(cx)
+    menu_tab.tab_id == tab.id()
+        && menu_tab.path.as_deref() == menu_tab_path(tab)
+        && menu_tab.title == tab.title(cx)
 }
 
 impl Fulgur {
@@ -64,6 +66,7 @@ impl Fulgur {
             .map(|tab| {
                 let tab = tab.read(cx);
                 WindowMenuTab {
+                    tab_id: tab.id(),
                     path: menu_tab_path(tab).map(Path::to_path_buf),
                     title: tab.title(cx),
                 }
@@ -91,21 +94,39 @@ impl Fulgur {
         self.activate_tab_matching(move |tab, _cx| tab.has_file_path(&path), window, cx);
     }
 
-    /// Handle the `DockActivateTabByTitle` action: focus the tab with the given title,
-    /// switching to the correct window if necessary.
+    /// Handle the `DockActivateTabById` action: focus the given tab of the given window,
+    /// switching to that window if necessary.
     ///
     /// ### Arguments
-    /// - `action`: The `DockActivateTabByTitle` action containing the tab title
+    /// - `action`: The `DockActivateTabById` action naming the window and the tab
     /// - `window`: The current window
     /// - `cx`: The application context
-    pub fn handle_dock_activate_tab_by_title(
+    pub fn handle_dock_activate_tab_by_id(
         &mut self,
-        action: &crate::fulgur::ui::menus::DockActivateTabByTitle,
+        action: &crate::fulgur::ui::menus::DockActivateTabById,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let title = action.0.clone();
-        self.activate_tab_matching(move |tab, cx| tab.title(cx) == title, window, cx);
+        let tab_id = action.tab_id;
+        if action.window_id == self.window_id {
+            self.activate_tab(tab_id, window, cx);
+            cx.notify();
+            return;
+        }
+        let Some(target_entity) = cx
+            .global::<WindowManager>()
+            .get_window(action.window_id)
+            .and_then(|weak| weak.upgrade())
+        else {
+            return;
+        };
+        Self::activate_in_other_window(
+            action.window_id,
+            target_entity,
+            move |fulgur, target_window, cx| fulgur.activate_tab(tab_id, target_window, cx),
+            window,
+            cx,
+        );
     }
 
     /// Activate the first tab satisfying a predicate, searching this window first
@@ -130,6 +151,34 @@ impl Fulgur {
         else {
             return;
         };
+        Self::activate_in_other_window(
+            target_wid,
+            target_entity,
+            move |fulgur, target_window, cx| {
+                if let Some(tab_index) = fulgur.find_tab_matching(&matches, cx) {
+                    fulgur.set_active_tab(tab_index, target_window, cx);
+                }
+            },
+            window,
+            cx,
+        );
+    }
+
+    /// Bring another window to the front after running a tab activation in it
+    ///
+    /// ### Arguments
+    /// - `target_wid`: The id of the window to activate
+    /// - `target_entity`: The `Fulgur` entity of that window
+    /// - `activate`: Selects the wanted tab in the target window
+    /// - `window`: The current window, used to schedule the switch
+    /// - `cx`: The application context
+    fn activate_in_other_window(
+        target_wid: WindowId,
+        target_entity: Entity<Fulgur>,
+        activate: impl FnOnce(&mut Fulgur, &mut Window, &mut Context<Fulgur>) + 'static,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         cx.spawn_in(window, async move |_this, async_window| {
             async_window
                 .update(|_window, cx| {
@@ -143,9 +192,7 @@ impl Fulgur {
                     handle
                         .update(cx, |_, target_window, cx| {
                             target_entity.update(cx, |fulgur, cx| {
-                                if let Some(tab_index) = fulgur.find_tab_matching(&matches, cx) {
-                                    fulgur.set_active_tab(tab_index, target_window, cx);
-                                }
+                                activate(fulgur, target_window, cx);
                             });
                             target_window.activate_window();
                         })

@@ -494,13 +494,7 @@ fn test_share_file_name_uses_renamed_title_for_untitled_tab(cx: &mut TestAppCont
         assert!(renamed.file_path().is_none());
         assert_eq!(renamed.share_file_name(), "notes.md");
 
-        let default_tab = EditorTab::new(
-            TabId(54),
-            TabTitle::Untitled(Some(2)),
-            window,
-            cx,
-            &settings,
-        );
+        let default_tab = EditorTab::new(TabId(54), TabTitle::Untitled, window, cx, &settings);
         assert_eq!(default_tab.share_file_name(), "Untitled");
 
         cx.new(|_| EmptyView)
@@ -558,7 +552,7 @@ fn test_from_transfer_untitled_no_file_metadata(cx: &mut TestAppContext) {
     cx.update(gpui_kit::init);
     let settings = EditorSettings::new();
     let data = TabTransferData {
-        title: TabTitle::Untitled(None),
+        title: TabTitle::Untitled,
         content: "scratch content".to_string(),
         location: TabLocation::Untitled,
         modified: false,

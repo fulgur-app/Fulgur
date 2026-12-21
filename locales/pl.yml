@@ -602,7 +602,6 @@ title_bar:
 
 tab:
   untitled: "Bez tytułu"
-  untitled_numbered: "Bez tytułu %{number}"
   preview: "Podgląd"
   preview_of: "Podgląd - %{title}"
 
