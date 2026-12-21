@@ -139,7 +139,7 @@ settings:
         title: "Folder domyślny"
         description: "Folder, w którym otwiera się okno „Zapisz jako” dla plików, które nie zostały jeszcze zapisane."
         not_set: "Nie ustawiono"
-        browse: "Przeglądaj..."
+        browse: "Przeglądaj…"
         clear: "Wyczyść"
     remote:
       title: "Zdalne"
@@ -181,22 +181,22 @@ menu:
     check_updates: "Sprawdź aktualizacje"
     update_available: "Dostępna aktualizacja"
     settings: "Ustawienia"
-    select_theme: "Wybierz motyw"
-    get_themes: "Więcej motywów..."
+    select_theme: "Wybierz motyw…"
+    get_themes: "Więcej motywów…"
     quit: "Zakończ"
   file:
     title: "Plik"
     new: "Nowy"
     new_window: "Nowe okno"
-    open: "Otwórz..."
-    open_path: "Otwórz ze ścieżki..."
-    open_remote: "Otwórz plik zdalny..."
+    open: "Otwórz…"
+    open_path: "Otwórz ze ścieżki…"
+    open_remote: "Otwórz plik zdalny…"
     recent_files: "Ostatnie pliki"
     no_recent_files: "Brak ostatnich plików"
     clear_recent_files: "Wyczyść ostatnie pliki"
     save: "Zapisz"
-    save_as: "Zapisz jako..."
-    print: "Drukuj..."
+    save_as: "Zapisz jako…"
+    print: "Drukuj…"
     close_file: "Zamknij plik"
     close_all_files: "Zamknij wszystkie pliki"
     close_window: "Zamknij okno"
@@ -231,7 +231,7 @@ menu:
     title: "Przejdź"
     next_tab: "Następna karta"
     previous_tab: "Poprzednia karta"
-    jump_to_line: "Przejdź do wiersza"
+    jump_to_line: "Przejdź do wiersza…"
   # Dock menu (macOS) and jump list (Windows)
   system:
     new_tab: "Nowa karta"
@@ -240,7 +240,7 @@ menu:
     open_tabs: "Otwarte karty"
 
 palette:
-  placeholder: "Wpisz polecenie..."
+  placeholder: "Wpisz polecenie…"
   footer:
     navigate: "Góra/Dół, aby nawigować"
     run: "Enter, aby wykonać"
@@ -261,25 +261,25 @@ palette:
       label: "Nowe okno"
       keywords: "utwórz, podziel"
     open_file:
-      label: "Otwórz plik..."
+      label: "Otwórz plik…"
       keywords: "wczytaj, przeglądaj, importuj"
     open_from_path:
-      label: "Otwórz ze ścieżki..."
+      label: "Otwórz ze ścieżki…"
       keywords: "wczytaj, lokalizacja, katalog, folder"
     open_remote_file:
-      label: "Otwórz plik zdalny..."
+      label: "Otwórz plik zdalny…"
       keywords: "ssh, sftp, serwer, host"
     save_file:
       label: "Zapisz"
       keywords: "zapisz, przechowaj, utrwal"
     save_file_as:
-      label: "Zapisz jako..."
+      label: "Zapisz jako…"
       keywords: "zapisz, kopia, duplikuj, zmień nazwę"
     print_file:
-      label: "Drukuj..."
+      label: "Drukuj…"
       keywords: "papier, pdf"
     share_file:
-      label: "Udostępnij plik..."
+      label: "Udostępnij plik…"
       keywords: "wyślij, synchronizuj, urządzenie, szyfruj"
     close_file:
       label: "Zamknij plik"
@@ -339,10 +339,10 @@ palette:
       label: "Znajdź i zamień"
       keywords: "szukaj, zastąp, podmień"
     jump_to_line:
-      label: "Przejdź do wiersza..."
+      label: "Przejdź do wiersza…"
       keywords: "goto, idź do, numer wiersza"
     select_language:
-      label: "Wybierz język..."
+      label: "Wybierz język…"
       keywords: "składnia, podświetlanie, gramatyka, tryb"
     toggle_markdown_preview:
       label: "Przełącz podgląd Markdown"
@@ -372,10 +372,10 @@ palette:
       label: "Otwórz folder konfiguracji"
       keywords: "ustawienia, dane, stan, katalog, pokaż, finder, explorer"
     select_theme:
-      label: "Wybierz motyw..."
+      label: "Wybierz motyw…"
       keywords: "schemat kolorów, wygląd, ciemny, jasny"
     get_more_themes:
-      label: "Więcej motywów..."
+      label: "Więcej motywów…"
       keywords: "pobierz, repozytorium, zainstaluj"
     next_tab:
       label: "Następna karta"
@@ -384,7 +384,7 @@ palette:
       label: "Poprzednia karta"
       keywords: "wstecz, w lewo, przełączaj"
     rename_active_tab:
-      label: "Zmień nazwę karty..."
+      label: "Zmień nazwę karty…"
       keywords: "tytuł, etykieta"
     duplicate_active_tab:
       label: "Duplikuj kartę"
@@ -440,11 +440,11 @@ dialog:
     exists: "Plik motywu o nazwie „%{file}” już istnieje."
     warning: "Zastąpienie go usunie jego obecną zawartość, w tym Twoje zmiany."
   jump_to_line:
-    title: "Przejdź do wiersza..."
+    title: "Przejdź do wiersza"
     placeholder: "Wiersz lub wiersz:znak"
     confirm: "Przejdź"
   rename_tab:
-    title: "Zmień nazwę karty..."
+    title: "Zmień nazwę karty"
     placeholder: "Nazwa karty"
     confirm: "Zmień nazwę"
   unsaved_changes:
@@ -495,16 +495,20 @@ dialog:
       lossy_decode: "Mimo to zapisać w UTF-8? Zapisany plik zachowa znaki zastępcze, a nie oryginalne bajty."
     confirm: "Zapisz w UTF-8"
   open_path:
-    title: "Otwórz plik ze ścieżki..."
-    placeholder: "Wpisz ścieżkę pliku..."
+    title: "Otwórz plik ze ścieżki"
+    placeholder: "Wpisz ścieżkę pliku…"
   open_remote:
-    title: "Otwórz plik zdalny..."
+    title: "Otwórz plik zdalny"
     placeholder: "ssh://uzytkownik@host/sciezka/do/pliku"
     history: "Ostatnie zdalne adresy URL"
     forget: "Usuń z historii"
   remote_browser:
-    title: "Przeglądaj pliki zdalne..."
-    placeholder: "Wpisz ścieżkę zdalną..."
+    title: "Przeglądaj pliki zdalne"
+    placeholder: "Wpisz ścieżkę zdalną…"
+    more_entries:
+      one: "%{count} pozycja więcej nie jest wyświetlana. Wpisz nazwę, aby zawęzić listę."
+      few: "%{count} kolejne pozycje nie są wyświetlane. Wpisz nazwę, aby zawęzić listę."
+      many: "%{count} kolejnych pozycji nie jest wyświetlanych. Wpisz nazwę, aby zawęzić listę."
   file_browser:
     parent_folder: "Folder nadrzędny"
   ssh:
@@ -514,7 +518,7 @@ dialog:
     key_file_placeholder: "Plik klucza prywatnego (opcjonalnie)"
     key_preferred_hint: "Jeśli podano plik klucza, jest on używany zamiast hasła."
     key_only_hint: "Ten serwer akceptuje tylko uwierzytelnianie kluczem."
-    browse_key: "Przeglądaj..."
+    browse_key: "Przeglądaj…"
     select_key: "Wybierz klucz prywatny"
     connect: "Połącz"
     submit: "Wyślij"
@@ -541,12 +545,12 @@ sheet:
     title: "Wybierz motyw"
     dark: "Ciemne motywy"
     light: "Jasne motywy"
-    add: "Dodaj nowy motyw..."
+    add: "Dodaj nowy motyw…"
     file_prompt: "Wybierz motyw"
   share:
-    title: "Udostępnij..."
+    title: "Udostępnij"
     confirm: "Udostępnij"
-    loading: "Wczytywanie urządzeń..."
+    loading: "Wczytywanie urządzeń"
     unreachable: "Nie można połączyć się z tym profilem: %{error}"
     no_devices: "Brak dostępnych urządzeń."
     no_url: "(brak URL)"
@@ -617,8 +621,8 @@ tab_bar:
   menu:
     copy_path: "Kopiuj ścieżkę"
     duplicate: "Duplikuj kartę"
-    rename: "Zmień nazwę karty..."
-    send_to: "Wyślij do..."
+    rename: "Zmień nazwę karty…"
+    send_to: "Wyślij do"
     send_to_window: "Okno %{name}"
     color_tag: "Kolor karty"
     no_color: "Brak"
@@ -718,7 +722,7 @@ notification:
     fallback_name: "plik"
     already_open_editable: "Ten plik jest już otwarty i pozostaje edytowalny"
     already_open_elsewhere: "Plik „%{name}” jest już otwarty w innym oknie"
-    large: "Otwieranie dużego pliku „%{name}”, może to chwilę potrwać..."
+    large: "Otwieranie dużego pliku „%{name}”, może to chwilę potrwać."
     binary:
       open: "Nie można otworzyć „%{name}”: wygląda na plik binarny"
       reload: "Nie można ponownie wczytać „%{name}”: wygląda na plik binarny"
@@ -814,7 +818,7 @@ notification:
     no_device_selected: "Wybierz co najmniej jedno urządzenie, któremu chcesz udostępnić plik."
     untrusted_keys: "Nie udostępniono dla %{names}: klucz zmienił się, odkąd mu zaufano. Najpierw zweryfikuj nowy klucz i mu zaufaj."
     no_devices: "Brak urządzeń, którym można udostępnić plik. Poczekaj na wczytanie listy urządzeń i spróbuj ponownie."
-    in_progress: "Udostępnianie %{name}..."
+    in_progress: "Udostępnianie %{name}"
     rejected: "%{name}: nie udało się pobrać udostępnionego pliku (%{error}). Nie zostanie podjęta kolejna próba."
     received:
       from_on: "Odebrano nowy plik: %{name} od %{source}, udostępniony %{date}"
@@ -867,10 +871,10 @@ notification:
     recovered: "Fulgur znów może zapisywać stan sesji."
     recovery_unavailable: "Odzyskiwanie sesji jest niedostępne. Otwarte karty i niezapisane bufory zostaną utracone po zamknięciu Fulgur. %{error}"
   sync:
-    testing: "Testowanie połączenia z %{name}..."
+    testing: "Testowanie połączenia z %{name}"
     reachable: "%{name}: serwer jest osiągalny"
     ping_failed: "%{name}: ping nie powiódł się: %{error}"
-    connecting: "Łączenie z %{name}..."
+    connecting: "Łączenie z %{name}"
     connected: "%{name}: połączono jako %{device}"
     connection_failed: "%{name}: połączenie nie powiodło się: %{error}."
     connection_failed_retrying: "%{name}: połączenie nie powiodło się: %{error}. Ponawianie w tle."

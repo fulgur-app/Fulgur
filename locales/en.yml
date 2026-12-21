@@ -138,7 +138,7 @@ settings:
         title: "Default Folder"
         description: "Folder the Save As dialog opens in for files that have never been saved."
         not_set: "Not set"
-        browse: "Browse..."
+        browse: "Browse…"
         clear: "Clear"
     remote:
       title: "Remote"
@@ -180,22 +180,22 @@ menu:
     check_updates: "Check for updates"
     update_available: "Update available"
     settings: "Settings"
-    select_theme: "Select theme"
-    get_themes: "Get more themes..."
+    select_theme: "Select theme…"
+    get_themes: "Get more themes…"
     quit: "Quit"
   file:
     title: "File"
     new: "New"
     new_window: "New Window"
-    open: "Open..."
-    open_path: "Open from path..."
-    open_remote: "Open remote file..."
+    open: "Open…"
+    open_path: "Open from path…"
+    open_remote: "Open remote file…"
     recent_files: "Recent Files"
     no_recent_files: "No recent files"
     clear_recent_files: "Clear recent files"
     save: "Save"
-    save_as: "Save as..."
-    print: "Print..."
+    save_as: "Save as…"
+    print: "Print…"
     close_file: "Close file"
     close_all_files: "Close all files"
     close_window: "Close Window"
@@ -230,7 +230,7 @@ menu:
     title: "Go"
     next_tab: "Next Tab"
     previous_tab: "Previous Tab"
-    jump_to_line: "Jump to line"
+    jump_to_line: "Jump to line…"
   # Dock menu (macOS) and jump list (Windows)
   system:
     new_tab: "New Tab"
@@ -239,7 +239,7 @@ menu:
     open_tabs: "Open Tabs"
 
 palette:
-  placeholder: "Type a command..."
+  placeholder: "Type a command…"
   footer:
     navigate: "Up/Down to navigate"
     run: "Enter to run"
@@ -260,25 +260,25 @@ palette:
       label: "New window"
       keywords: "create, split"
     open_file:
-      label: "Open file..."
+      label: "Open file…"
       keywords: "load, browse, import"
     open_from_path:
-      label: "Open from path..."
+      label: "Open from path…"
       keywords: "load, location, directory, folder"
     open_remote_file:
-      label: "Open remote file..."
+      label: "Open remote file…"
       keywords: "ssh, sftp, server, host"
     save_file:
       label: "Save"
       keywords: "write, store, persist"
     save_file_as:
-      label: "Save as..."
+      label: "Save as…"
       keywords: "write, copy, duplicate, rename"
     print_file:
-      label: "Print..."
+      label: "Print…"
       keywords: "paper, pdf"
     share_file:
-      label: "Share file..."
+      label: "Share file…"
       keywords: "send, sync, device, encrypt"
     close_file:
       label: "Close file"
@@ -338,10 +338,10 @@ palette:
       label: "Find and replace"
       keywords: "search, substitute, swap"
     jump_to_line:
-      label: "Jump to line..."
+      label: "Jump to line…"
       keywords: "goto, go to, line number"
     select_language:
-      label: "Select language..."
+      label: "Select language…"
       keywords: "syntax, highlighting, grammar, mode"
     toggle_markdown_preview:
       label: "Toggle Markdown preview"
@@ -371,10 +371,10 @@ palette:
       label: "Open config folder"
       keywords: "settings, data, state, directory, reveal, finder, explorer"
     select_theme:
-      label: "Select theme..."
+      label: "Select theme…"
       keywords: "colour scheme, appearance, dark, light"
     get_more_themes:
-      label: "Get more themes..."
+      label: "Get more themes…"
       keywords: "download, repository, install"
     next_tab:
       label: "Next tab"
@@ -383,7 +383,7 @@ palette:
       label: "Previous tab"
       keywords: "back, left, cycle"
     rename_active_tab:
-      label: "Rename tab..."
+      label: "Rename tab…"
       keywords: "title, label"
     duplicate_active_tab:
       label: "Duplicate tab"
@@ -439,11 +439,11 @@ dialog:
     exists: "A theme file named '%{file}' already exists."
     warning: "Replacing it discards its current content, including your edits."
   jump_to_line:
-    title: "Jump to line..."
+    title: "Jump to line"
     placeholder: "Jump to line or line:character"
     confirm: "Jump"
   rename_tab:
-    title: "Rename tab..."
+    title: "Rename tab"
     placeholder: "Tab name"
     confirm: "Rename"
   unsaved_changes:
@@ -494,16 +494,19 @@ dialog:
       lossy_decode: "Save it as UTF-8 anyway? The saved file keeps the replacement characters, not the original bytes."
     confirm: "Save as UTF-8"
   open_path:
-    title: "Open file from path..."
-    placeholder: "Enter a file path..."
+    title: "Open file from path"
+    placeholder: "Enter a file path…"
   open_remote:
-    title: "Open remote file..."
+    title: "Open remote file"
     placeholder: "ssh://user@host/path/to/file"
     history: "Recent remote URLs"
     forget: "Remove from history"
   remote_browser:
-    title: "Browse remote files..."
-    placeholder: "Enter a remote path..."
+    title: "Browse remote files"
+    placeholder: "Enter a remote path…"
+    more_entries:
+      one: "%{count} more entry not shown. Type a name to narrow the list."
+      other: "%{count} more entries not shown. Type a name to narrow the list."
   file_browser:
     parent_folder: "Parent folder"
   ssh:
@@ -513,7 +516,7 @@ dialog:
     key_file_placeholder: "Private key file (optional)"
     key_preferred_hint: "When a key file is set, it is used instead of the password."
     key_only_hint: "This server only accepts key authentication."
-    browse_key: "Browse..."
+    browse_key: "Browse…"
     select_key: "Select private key"
     connect: "Connect"
     submit: "Submit"
@@ -540,12 +543,12 @@ sheet:
     title: "Select Theme"
     dark: "Dark themes"
     light: "Light themes"
-    add: "Add new theme..."
+    add: "Add new theme…"
     file_prompt: "Select theme"
   share:
-    title: "Share with..."
+    title: "Share with"
     confirm: "Share"
-    loading: "Loading devices..."
+    loading: "Loading devices"
     unreachable: "Could not reach this profile: %{error}"
     no_devices: "No devices available."
     no_url: "(no URL)"
@@ -616,8 +619,8 @@ tab_bar:
   menu:
     copy_path: "Copy path"
     duplicate: "Duplicate Tab"
-    rename: "Rename Tab..."
-    send_to: "Send to..."
+    rename: "Rename Tab…"
+    send_to: "Send to"
     send_to_window: "Window %{name}"
     color_tag: "Color Tag"
     no_color: "None"
@@ -714,7 +717,7 @@ notification:
     fallback_name: "file"
     already_open_editable: "This file is already open and stays editable"
     already_open_elsewhere: "File '%{name}' is already open in another window"
-    large: "Opening large file '%{name}', this may take a moment..."
+    large: "Opening large file '%{name}', this may take a moment."
     binary:
       open: "Cannot open '%{name}': appears to be a binary file"
       reload: "Cannot reload '%{name}': appears to be a binary file"
@@ -808,7 +811,7 @@ notification:
     no_device_selected: "Please select at least one device to share with."
     untrusted_keys: "Not shared with %{names}: the key changed since you trusted it. Verify and trust the new key first."
     no_devices: "No devices available to share with. Wait for the device list to load and try again."
-    in_progress: "Sharing %{name}..."
+    in_progress: "Sharing %{name}"
     rejected: "%{name}: Could not download a shared file (%{error}). It will not be retried."
     received:
       from_on: "New file received: %{name} from %{source}, shared on %{date}"
@@ -858,10 +861,10 @@ notification:
     recovered: "Fulgur can save its session state again."
     recovery_unavailable: "Session recovery is unavailable. Open tabs and unsaved buffers will be lost when Fulgur closes. %{error}"
   sync:
-    testing: "Testing connection to %{name}..."
+    testing: "Testing connection to %{name}"
     reachable: "%{name}: Server is reachable"
     ping_failed: "%{name}: Ping failed: %{error}"
-    connecting: "Connecting to %{name}..."
+    connecting: "Connecting to %{name}"
     connected: "%{name}: Connection successful as %{device}"
     connection_failed: "%{name}: Connection failed: %{error}."
     connection_failed_retrying: "%{name}: Connection failed: %{error}. Retrying in the background."

@@ -136,7 +136,7 @@ settings:
         title: "Cartella predefinita"
         description: "Cartella in cui si apre la finestra «Salva con nome» per i file mai salvati."
         not_set: "Non impostata"
-        browse: "Sfoglia..."
+        browse: "Sfoglia…"
         clear: "Cancella"
     remote:
       title: "Remoto"
@@ -178,22 +178,22 @@ menu:
     check_updates: "Controlla aggiornamenti"
     update_available: "Aggiornamento disponibile"
     settings: "Impostazioni"
-    select_theme: "Seleziona tema"
-    get_themes: "Altri temi..."
+    select_theme: "Seleziona tema…"
+    get_themes: "Altri temi…"
     quit: "Esci"
   file:
     title: "File"
     new: "Nuovo"
     new_window: "Nuova finestra"
-    open: "Apri..."
-    open_path: "Apri da percorso..."
-    open_remote: "Apri file remoto..."
+    open: "Apri…"
+    open_path: "Apri da percorso…"
+    open_remote: "Apri file remoto…"
     recent_files: "File recenti"
     no_recent_files: "Nessun file recente"
     clear_recent_files: "Cancella file recenti"
     save: "Salva"
-    save_as: "Salva con nome..."
-    print: "Stampa..."
+    save_as: "Salva con nome…"
+    print: "Stampa…"
     close_file: "Chiudi file"
     close_all_files: "Chiudi tutti i file"
     close_window: "Chiudi finestra"
@@ -228,7 +228,7 @@ menu:
     title: "Vai"
     next_tab: "Scheda successiva"
     previous_tab: "Scheda precedente"
-    jump_to_line: "Vai alla riga"
+    jump_to_line: "Vai alla riga…"
   # Dock menu (macOS) and jump list (Windows)
   system:
     new_tab: "Nuova scheda"
@@ -237,7 +237,7 @@ menu:
     open_tabs: "Schede aperte"
 
 palette:
-  placeholder: "Digita un comando..."
+  placeholder: "Digita un comando…"
   footer:
     navigate: "Su/Giù per navigare"
     run: "Invio per eseguire"
@@ -258,25 +258,25 @@ palette:
       label: "Nuova finestra"
       keywords: "crea, dividi"
     open_file:
-      label: "Apri file..."
+      label: "Apri file…"
       keywords: "carica, sfoglia, importa"
     open_from_path:
-      label: "Apri da percorso..."
+      label: "Apri da percorso…"
       keywords: "carica, posizione, directory, cartella"
     open_remote_file:
-      label: "Apri file remoto..."
+      label: "Apri file remoto…"
       keywords: "ssh, sftp, server, host"
     save_file:
       label: "Salva"
       keywords: "scrivi, memorizza, conserva"
     save_file_as:
-      label: "Salva con nome..."
+      label: "Salva con nome…"
       keywords: "scrivi, copia, duplica, rinomina"
     print_file:
-      label: "Stampa..."
+      label: "Stampa…"
       keywords: "carta, pdf"
     share_file:
-      label: "Condividi file..."
+      label: "Condividi file…"
       keywords: "invia, sincronizza, dispositivo, cifra"
     close_file:
       label: "Chiudi file"
@@ -336,10 +336,10 @@ palette:
       label: "Trova e sostituisci"
       keywords: "cerca, sostituisci, scambia"
     jump_to_line:
-      label: "Vai alla riga..."
+      label: "Vai alla riga…"
       keywords: "goto, vai a, numero di riga"
     select_language:
-      label: "Seleziona linguaggio..."
+      label: "Seleziona linguaggio…"
       keywords: "sintassi, evidenziazione, grammatica, modalità"
     toggle_markdown_preview:
       label: "Mostra/nascondi anteprima Markdown"
@@ -369,10 +369,10 @@ palette:
       label: "Apri cartella di configurazione"
       keywords: "impostazioni, dati, stato, directory, mostra, finder, explorer"
     select_theme:
-      label: "Seleziona tema..."
+      label: "Seleziona tema…"
       keywords: "schema colori, aspetto, scuro, chiaro"
     get_more_themes:
-      label: "Altri temi..."
+      label: "Altri temi…"
       keywords: "scarica, repository, installa"
     next_tab:
       label: "Scheda successiva"
@@ -381,7 +381,7 @@ palette:
       label: "Scheda precedente"
       keywords: "indietro, sinistra, ciclo"
     rename_active_tab:
-      label: "Rinomina scheda..."
+      label: "Rinomina scheda…"
       keywords: "titolo, etichetta"
     duplicate_active_tab:
       label: "Duplica scheda"
@@ -437,11 +437,11 @@ dialog:
     exists: "Esiste già un file di tema chiamato «%{file}»."
     warning: "Sostituendolo se ne perde il contenuto attuale, comprese le tue modifiche."
   jump_to_line:
-    title: "Vai alla riga..."
+    title: "Vai alla riga"
     placeholder: "Riga o riga:carattere"
     confirm: "Vai"
   rename_tab:
-    title: "Rinomina scheda..."
+    title: "Rinomina scheda"
     placeholder: "Nome della scheda"
     confirm: "Rinomina"
   unsaved_changes:
@@ -492,16 +492,19 @@ dialog:
       lossy_decode: "Salvarlo comunque in UTF-8? Il file salvato conserva i caratteri sostitutivi, non i byte originali."
     confirm: "Salva in UTF-8"
   open_path:
-    title: "Apri file da percorso..."
-    placeholder: "Inserisci un percorso di file..."
+    title: "Apri file da percorso"
+    placeholder: "Inserisci un percorso di file…"
   open_remote:
-    title: "Apri file remoto..."
+    title: "Apri file remoto"
     placeholder: "ssh://utente@host/percorso/del/file"
     history: "URL remoti recenti"
     forget: "Rimuovi dalla cronologia"
   remote_browser:
-    title: "Sfoglia file remoti..."
-    placeholder: "Inserisci un percorso remoto..."
+    title: "Sfoglia file remoti"
+    placeholder: "Inserisci un percorso remoto…"
+    more_entries:
+      one: "%{count} altra voce non mostrata. Digita un nome per restringere l'elenco."
+      other: "Altre %{count} voci non mostrate. Digita un nome per restringere l'elenco."
   file_browser:
     parent_folder: "Cartella superiore"
   ssh:
@@ -511,7 +514,7 @@ dialog:
     key_file_placeholder: "File della chiave privata (facoltativo)"
     key_preferred_hint: "Se è indicato un file di chiave, viene usato al posto della password."
     key_only_hint: "Questo server accetta solo l'autenticazione con chiave."
-    browse_key: "Sfoglia..."
+    browse_key: "Sfoglia…"
     select_key: "Seleziona la chiave privata"
     connect: "Connetti"
     submit: "Invia"
@@ -538,12 +541,12 @@ sheet:
     title: "Seleziona tema"
     dark: "Temi scuri"
     light: "Temi chiari"
-    add: "Aggiungi nuovo tema..."
+    add: "Aggiungi nuovo tema…"
     file_prompt: "Seleziona tema"
   share:
-    title: "Condividi con..."
+    title: "Condividi con"
     confirm: "Condividi"
-    loading: "Caricamento dei dispositivi..."
+    loading: "Caricamento dei dispositivi"
     unreachable: "Impossibile raggiungere questo profilo: %{error}"
     no_devices: "Nessun dispositivo disponibile."
     no_url: "(nessun URL)"
@@ -614,8 +617,8 @@ tab_bar:
   menu:
     copy_path: "Copia percorso"
     duplicate: "Duplica scheda"
-    rename: "Rinomina scheda..."
-    send_to: "Invia a..."
+    rename: "Rinomina scheda…"
+    send_to: "Invia a"
     send_to_window: "Finestra %{name}"
     color_tag: "Etichetta colore"
     no_color: "Nessuna"
@@ -712,7 +715,7 @@ notification:
     fallback_name: "file"
     already_open_editable: "Questo file è già aperto e resta modificabile"
     already_open_elsewhere: "Il file «%{name}» è già aperto in un'altra finestra"
-    large: "Apertura del file di grandi dimensioni «%{name}», potrebbe richiedere un momento..."
+    large: "Apertura del file di grandi dimensioni «%{name}», potrebbe richiedere un momento."
     binary:
       open: "Impossibile aprire «%{name}»: sembra un file binario"
       reload: "Impossibile ricaricare «%{name}»: sembra un file binario"
@@ -806,7 +809,7 @@ notification:
     no_device_selected: "Seleziona almeno un dispositivo con cui condividere."
     untrusted_keys: "Non condiviso con %{names}: la chiave è cambiata da quando l'hai considerata attendibile. Verifica prima la nuova chiave e considerala attendibile."
     no_devices: "Nessun dispositivo disponibile per la condivisione. Attendi il caricamento dell'elenco dei dispositivi e riprova."
-    in_progress: "Condivisione di %{name}..."
+    in_progress: "Condivisione di %{name}"
     rejected: "%{name}: impossibile scaricare un file condiviso (%{error}). Non verrà ritentato."
     received:
       from_on: "Nuovo file ricevuto: %{name} da %{source}, condiviso il %{date}"
@@ -856,10 +859,10 @@ notification:
     recovered: "Fulgur può di nuovo salvare lo stato della sessione."
     recovery_unavailable: "Il ripristino della sessione non è disponibile. Le schede aperte e i buffer non salvati andranno persi alla chiusura di Fulgur. %{error}"
   sync:
-    testing: "Verifica della connessione a %{name}..."
+    testing: "Verifica della connessione a %{name}"
     reachable: "%{name}: server raggiungibile"
     ping_failed: "%{name}: ping non riuscito: %{error}"
-    connecting: "Connessione a %{name}..."
+    connecting: "Connessione a %{name}"
     connected: "%{name}: connesso come %{device}"
     connection_failed: "%{name}: connessione non riuscita: %{error}."
     connection_failed_retrying: "%{name}: connessione non riuscita: %{error}. Nuovo tentativo in background."

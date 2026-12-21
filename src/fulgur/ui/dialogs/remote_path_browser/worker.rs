@@ -2,7 +2,7 @@ use crate::fulgur::sync::ssh::{
     self,
     auth::NoPrompt,
     pool::{PooledSession, SessionAttempt, retry_once_on_reused_session},
-    sftp::RemoteDirectoryEntry,
+    sftp::RemoteDirectoryListing,
     url::RemoteSpec,
 };
 use futures::channel::oneshot;
@@ -13,7 +13,7 @@ use super::{RemotePathBrowserConnection, paths::parse_remote_browser_input};
 /// Background-worker request for one remote browser listing.
 pub(super) struct BrowserListRequest {
     pub(super) raw_input: String,
-    pub(super) response_tx: oneshot::Sender<Result<Vec<RemoteDirectoryEntry>, String>>,
+    pub(super) response_tx: oneshot::Sender<Result<RemoteDirectoryListing, String>>,
 }
 
 /// Fetch and filter remote directory entries for one browser input value.
@@ -23,31 +23,27 @@ pub(super) struct BrowserListRequest {
 /// - `raw_input`: Path string from the browser input.
 ///
 /// ### Returns
-/// - `Ok(Vec<RemoteDirectoryEntry>)`: Entries matching the current prefix filter.
+/// - `Ok(RemoteDirectoryListing)`: Entries matching the current prefix filter.
 /// - `Err(String)`: If credentials are missing or remote listing failed.
 fn list_entries_for_input(
     connection: &RemotePathBrowserConnection,
     raw_input: &str,
-) -> Result<Vec<RemoteDirectoryEntry>, String> {
+) -> Result<RemoteDirectoryListing, String> {
     let (directory, filter) = parse_remote_browser_input(raw_input);
 
-    let mut entries = retry_once_on_reused_session(
+    retry_once_on_reused_session(
         || match checkout_browser_session(connection, &directory) {
             Ok(pooled) => pooled
                 .run(|session| {
-                    ssh::sftp::closest_existing_remote_directory(session, &directory)
-                        .and_then(|parent| ssh::sftp::list_remote_directory(session, &parent))
+                    ssh::sftp::closest_existing_remote_directory(session, &directory).and_then(
+                        |parent| ssh::sftp::list_remote_directory(session, &parent, &filter),
+                    )
                 })
                 .map_err(|e| e.user_message()),
             Err(error) => SessionAttempt::checkout_failed(error),
         },
         || true,
-    )?;
-    if !filter.is_empty() {
-        let filter_lower = filter.to_lowercase();
-        entries.retain(|entry| entry.name.to_lowercase().starts_with(&filter_lower));
-    }
-    Ok(entries)
+    )
 }
 
 /// Check out an SSH session for one browser listing call.

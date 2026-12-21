@@ -135,7 +135,7 @@ settings:
         title: "默认文件夹"
         description: "从未保存过的文件在“另存为”对话框中打开的文件夹。"
         not_set: "未设置"
-        browse: "浏览..."
+        browse: "浏览…"
         clear: "清除"
     remote:
       title: "远程"
@@ -177,22 +177,22 @@ menu:
     check_updates: "检查更新"
     update_available: "有可用更新"
     settings: "设置"
-    select_theme: "选择主题"
-    get_themes: "获取更多主题..."
+    select_theme: "选择主题…"
+    get_themes: "获取更多主题…"
     quit: "退出"
   file:
     title: "文件"
     new: "新建"
     new_window: "新建窗口"
-    open: "打开..."
-    open_path: "从路径打开..."
-    open_remote: "打开远程文件..."
+    open: "打开…"
+    open_path: "从路径打开…"
+    open_remote: "打开远程文件…"
     recent_files: "最近使用的文件"
     no_recent_files: "没有最近使用的文件"
     clear_recent_files: "清除最近使用的文件"
     save: "保存"
-    save_as: "另存为..."
-    print: "打印..."
+    save_as: "另存为…"
+    print: "打印…"
     close_file: "关闭文件"
     close_all_files: "关闭所有文件"
     close_window: "关闭窗口"
@@ -227,7 +227,7 @@ menu:
     title: "转到"
     next_tab: "下一个标签页"
     previous_tab: "上一个标签页"
-    jump_to_line: "转到行"
+    jump_to_line: "转到行…"
   # Dock menu (macOS) and jump list (Windows)
   system:
     new_tab: "新建标签页"
@@ -236,7 +236,7 @@ menu:
     open_tabs: "已打开的标签页"
 
 palette:
-  placeholder: "输入命令..."
+  placeholder: "输入命令…"
   footer:
     navigate: "上/下键导航"
     run: "Enter 键执行"
@@ -257,25 +257,25 @@ palette:
       label: "新建窗口"
       keywords: "创建, 拆分"
     open_file:
-      label: "打开文件..."
+      label: "打开文件…"
       keywords: "加载, 浏览, 导入"
     open_from_path:
-      label: "从路径打开..."
+      label: "从路径打开…"
       keywords: "加载, 位置, 目录, 文件夹"
     open_remote_file:
-      label: "打开远程文件..."
+      label: "打开远程文件…"
       keywords: "ssh, sftp, 服务器, 主机"
     save_file:
       label: "保存"
       keywords: "写入, 存储, 保留"
     save_file_as:
-      label: "另存为..."
+      label: "另存为…"
       keywords: "写入, 副本, 复制, 重命名"
     print_file:
-      label: "打印..."
+      label: "打印…"
       keywords: "纸张, pdf"
     share_file:
-      label: "共享文件..."
+      label: "共享文件…"
       keywords: "发送, 同步, 设备, 加密"
     close_file:
       label: "关闭文件"
@@ -335,10 +335,10 @@ palette:
       label: "查找和替换"
       keywords: "搜索, 替换, 交换"
     jump_to_line:
-      label: "转到行..."
+      label: "转到行…"
       keywords: "goto, 转到, 行号"
     select_language:
-      label: "选择语言模式..."
+      label: "选择语言模式…"
       keywords: "语法, 高亮, 文法, 模式"
     toggle_markdown_preview:
       label: "切换 Markdown 预览"
@@ -368,10 +368,10 @@ palette:
       label: "打开配置文件夹"
       keywords: "设置, 数据, 状态, 目录, 显示, finder, explorer"
     select_theme:
-      label: "选择主题..."
+      label: "选择主题…"
       keywords: "配色方案, 外观, 深色, 浅色"
     get_more_themes:
-      label: "获取更多主题..."
+      label: "获取更多主题…"
       keywords: "下载, 仓库, 安装"
     next_tab:
       label: "下一个标签页"
@@ -380,7 +380,7 @@ palette:
       label: "上一个标签页"
       keywords: "后退, 左, 循环"
     rename_active_tab:
-      label: "重命名标签页..."
+      label: "重命名标签页…"
       keywords: "标题, 标签"
     duplicate_active_tab:
       label: "复制标签页"
@@ -436,11 +436,11 @@ dialog:
     exists: "名为“%{file}”的主题文件已存在。"
     warning: "替换后，其当前内容 (包括你的修改) 将被丢弃。"
   jump_to_line:
-    title: "转到行..."
+    title: "转到行"
     placeholder: "行号或 行号:字符"
     confirm: "转到"
   rename_tab:
-    title: "重命名标签页..."
+    title: "重命名标签页"
     placeholder: "标签页名称"
     confirm: "重命名"
   unsaved_changes:
@@ -491,16 +491,18 @@ dialog:
       lossy_decode: "仍然以 UTF-8 保存？保存的文件将保留替换字符，而不是原始字节。"
     confirm: "以 UTF-8 保存"
   open_path:
-    title: "从路径打开文件..."
-    placeholder: "输入文件路径..."
+    title: "从路径打开文件"
+    placeholder: "输入文件路径…"
   open_remote:
-    title: "打开远程文件..."
+    title: "打开远程文件"
     placeholder: "ssh://user@host/path/to/file"
     history: "最近使用的远程 URL"
     forget: "从历史记录中移除"
   remote_browser:
-    title: "浏览远程文件..."
-    placeholder: "输入远程路径..."
+    title: "浏览远程文件"
+    placeholder: "输入远程路径…"
+    more_entries:
+      other: "还有 %{count} 个条目未显示。输入名称以缩小列表范围。"
   file_browser:
     parent_folder: "上级文件夹"
   ssh:
@@ -510,7 +512,7 @@ dialog:
     key_file_placeholder: "私钥文件 (可选)"
     key_preferred_hint: "设置了密钥文件时，将使用它代替密码。"
     key_only_hint: "此服务器仅接受密钥认证。"
-    browse_key: "浏览..."
+    browse_key: "浏览…"
     select_key: "选择私钥"
     connect: "连接"
     submit: "提交"
@@ -537,12 +539,12 @@ sheet:
     title: "选择主题"
     dark: "深色主题"
     light: "浅色主题"
-    add: "添加新主题..."
+    add: "添加新主题…"
     file_prompt: "选择主题"
   share:
-    title: "共享给..."
+    title: "共享给"
     confirm: "共享"
-    loading: "正在加载设备..."
+    loading: "正在加载设备"
     unreachable: "无法连接此配置：%{error}"
     no_devices: "没有可用的设备。"
     no_url: "(无 URL)"
@@ -613,8 +615,8 @@ tab_bar:
   menu:
     copy_path: "复制路径"
     duplicate: "复制标签页"
-    rename: "重命名标签页..."
-    send_to: "发送到..."
+    rename: "重命名标签页…"
+    send_to: "发送到"
     send_to_window: "窗口 %{name}"
     color_tag: "颜色标记"
     no_color: "无"
@@ -708,7 +710,7 @@ notification:
     fallback_name: "文件"
     already_open_editable: "此文件已打开，且仍可编辑"
     already_open_elsewhere: "文件“%{name}”已在另一个窗口中打开"
-    large: "正在打开大文件“%{name}”，可能需要一些时间..."
+    large: "正在打开大文件“%{name}”，可能需要一些时间。"
     binary:
       open: "无法打开“%{name}”：似乎是二进制文件"
       reload: "无法重新加载“%{name}”：似乎是二进制文件"
@@ -800,7 +802,7 @@ notification:
     no_device_selected: "请至少选择一个要共享的设备。"
     untrusted_keys: "未与 %{names} 共享：自你信任该密钥以来，密钥已更改。请先验证并信任新密钥。"
     no_devices: "没有可共享的设备。请等待设备列表加载完成后重试。"
-    in_progress: "正在共享 %{name}..."
+    in_progress: "正在共享 %{name}"
     rejected: "%{name}：无法下载共享文件 (%{error})。不会重试。"
     received:
       from_on: "收到新文件：来自 %{source} 的 %{name}，共享于 %{date}"
@@ -847,10 +849,10 @@ notification:
     recovered: "Fulgur 已恢复保存会话状态的能力。"
     recovery_unavailable: "会话恢复不可用。关闭 Fulgur 时，打开的标签页和未保存的缓冲区将会丢失。%{error}"
   sync:
-    testing: "正在测试与 %{name} 的连接..."
+    testing: "正在测试与 %{name} 的连接"
     reachable: "%{name}：服务器可访问"
     ping_failed: "%{name}：Ping 失败：%{error}"
-    connecting: "正在连接到 %{name}..."
+    connecting: "正在连接到 %{name}"
     connected: "%{name}：已以 %{device} 身份连接"
     connection_failed: "%{name}：连接失败：%{error}。"
     connection_failed_retrying: "%{name}：连接失败：%{error}。正在后台重试。"

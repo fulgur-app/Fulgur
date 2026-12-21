@@ -126,14 +126,14 @@ impl Fulgur {
             ssh_session_pool: Fulgur::shared_state(cx).ssh_session_pool.clone(),
         };
         let initial_path = browser_directory_input(&spec.path);
-        let initial_entries = browse.entries.clone();
+        let initial_listing = browse.listing.clone();
         let notice = browse.notice.clone();
         let browser = cx.new(|cx| {
             RemotePathBrowser::new(
                 window,
                 cx,
                 &initial_path,
-                initial_entries,
+                initial_listing,
                 notice,
                 &connection,
             )

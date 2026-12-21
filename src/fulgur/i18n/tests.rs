@@ -347,6 +347,28 @@ fn placeholders(text: &str) -> BTreeSet<&str> {
         .collect()
 }
 
+/// Three periods standing in for the ellipsis character (`…`) in interface text.
+const THREE_PERIODS: &str = "...";
+
+/// List the texts that write an ellipsis as three periods.
+///
+/// ### Arguments
+/// - `files`: Every loaded locale file
+///
+/// ### Returns
+/// - `Vec<String>`: One `locale: 'key'` entry per offending text, empty when none
+fn texts_with_three_periods(files: &LocaleFiles) -> Vec<String> {
+    files
+        .iter()
+        .flat_map(|(locale, texts)| {
+            texts
+                .iter()
+                .filter(|(_, text)| text.contains(THREE_PERIODS))
+                .map(move |(key, text)| format!("{locale}: '{key}' = {text:?}"))
+        })
+        .collect()
+}
+
 /// The English texts, the source of truth.
 ///
 /// ### Arguments
@@ -498,6 +520,30 @@ fn translations_match_english_keys_and_placeholders() {
         println!("{locale}: {untranslated} key(s) fall back to English");
     }
     assert!(problems.is_empty(), "{}", problems.join("\n"));
+}
+
+#[test]
+fn texts_use_the_ellipsis_character() {
+    let offending = texts_with_three_periods(&load_locale_files());
+    assert!(
+        offending.is_empty(),
+        "write the ellipsis as a single '…' (U+2026), not three periods:\n{}",
+        offending.join("\n")
+    );
+}
+
+#[test]
+fn three_period_scanner_flags_only_three_periods() {
+    let texts = BTreeMap::from([
+        ("menu.open".to_string(), "Open...".to_string()),
+        ("menu.save_as".to_string(), "Save as…".to_string()),
+        ("notice.version".to_string(), "Version 1.2.".to_string()),
+    ]);
+    let files = LocaleFiles::from([("xx".to_string(), texts)]);
+    assert_eq!(
+        texts_with_three_periods(&files),
+        vec!["xx: 'menu.open' = \"Open...\"".to_string()]
+    );
 }
 
 #[test]
