@@ -1,4 +1,5 @@
 mod cipher;
+mod dedup;
 mod profile_keys;
 
 use age::secrecy::ExposeSecret;
