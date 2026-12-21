@@ -5,9 +5,13 @@ use super::super::notices::{
 use super::open_core::{FileReadOutcome, read_and_classify_file};
 use crate::fulgur::{
     Fulgur,
+    i18n::ts,
     languages::supported_languages::SupportedLanguage,
     tab::Tab,
-    ui::tabs::{editor_tab::initial_csv_state, tab::TabId},
+    ui::tabs::{
+        editor_tab::{TabLocation, initial_csv_state},
+        tab::TabId,
+    },
 };
 use gpui_kit::component::{WindowExt, notification::NotificationType};
 use gpui_kit::{Context, Entity, SharedString, Window};
@@ -15,6 +19,75 @@ use std::fs::Metadata;
 use std::path::{Path, PathBuf};
 
 impl Fulgur {
+    /// Start reading the file of the active tab if it is still a placeholder.
+    ///
+    /// Does nothing for any other tab, or when that read is already running. A
+    /// modified buffer is left alone, because the read would replace its text.
+    /// A restored local tab normally starts its read at restore; this covers a
+    /// placeholder that reached another window through a tab transfer.
+    ///
+    /// ### Arguments
+    /// - `window`: The window context
+    /// - `cx`: The application context
+    pub(crate) fn load_active_tab_pending_content(
+        &mut self,
+        window: &mut gpui_kit::Window,
+        cx: &mut gpui_kit::Context<Self>,
+    ) {
+        let Some(editor_tab) = self.get_active_editor_tab(cx) else {
+            return;
+        };
+        if !editor_tab.awaiting_content
+            || editor_tab.modified
+            || self.inflight_content_loads.contains(&editor_tab.id)
+        {
+            return;
+        }
+        let tab_id = editor_tab.id;
+        match editor_tab.location.clone() {
+            TabLocation::Remote(spec) => self.ensure_remote_tab_loaded(window, cx, tab_id, spec),
+            TabLocation::Local(path) => {
+                self.load_placeholder_file_content(tab_id, path, window, cx);
+            }
+            TabLocation::Untitled | TabLocation::Shared(_) => {}
+        }
+    }
+
+    /// Refuse to write the active tab while it is a placeholder for a file.
+    ///
+    /// Its buffer is not the file's content, so a Save would replace the file
+    /// with it and a Save As would write an empty copy. The read is started
+    /// instead, so that the user can save again once the content has arrived.
+    ///
+    /// ### Arguments
+    /// - `window`: The window context
+    /// - `cx`: The application context
+    ///
+    /// ### Returns
+    /// - `true`: The active tab is a placeholder and must not be written
+    /// - `false`: The active tab can be saved
+    pub(crate) fn refuse_save_of_unloaded_tab(
+        &mut self,
+        window: &mut gpui_kit::Window,
+        cx: &mut gpui_kit::Context<Self>,
+    ) -> bool {
+        let is_placeholder = self
+            .get_active_editor_tab(cx)
+            .is_some_and(|editor_tab| editor_tab.awaiting_content);
+        if !is_placeholder {
+            return false;
+        }
+        self.load_active_tab_pending_content(window, cx);
+        window.push_notification(
+            (
+                NotificationType::Warning,
+                ts!("notification.remote.not_loaded_yet"),
+            ),
+            cx,
+        );
+        true
+    }
+
     /// Start reading the file of a local placeholder tab on the background executor.
     ///
     /// Does nothing when a read for this tab is already running. The tab is
