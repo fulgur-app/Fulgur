@@ -104,9 +104,10 @@ impl Fulgur {
     /// decoded with the tab's encoding, and replaces the buffer, so the buffer
     /// and the offset agree.
     ///
-    /// A tab whose encoding cannot be tailed (see `tail_encoding`) stays in
-    /// the editor: its `log_view` flag, set by a restore or a transfer, is
-    /// cleared instead.
+    /// A tab whose encoding cannot be tailed (see `tail_encoding`), or whose
+    /// buffer holds unsaved changes the tail would overwrite, stays in the
+    /// editor: its `log_view` flag, set by a restore or a transfer, is cleared
+    /// instead.
     ///
     /// ### Arguments
     /// - `tab_id`: The tab to activate log view on
@@ -118,18 +119,27 @@ impl Fulgur {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let Some((path, content, encoding_label, line_ending)) =
+        let Some((path, content, encoding_label, line_ending, modified)) =
             self.editor_tab(tab_id, cx).and_then(|editor| {
                 Some((
                     editor.file_path().cloned()?,
                     editor.content.clone(),
                     editor.encoding.clone(),
                     editor.line_ending,
+                    editor.modified,
                 ))
             })
         else {
             return;
         };
+        if modified {
+            log::info!(
+                "Log view unavailable for {} (unsaved changes), keeping the editor",
+                path.display()
+            );
+            self.deactivate_log_view(tab_id, cx);
+            return;
+        }
         let Some(encoding) = tail_encoding(&encoding_label) else {
             log::info!(
                 "Log view unavailable for {} ({encoding_label}), keeping the editor",
@@ -173,6 +183,9 @@ impl Fulgur {
 
     /// Fully deactivate log view for a tab, returning to the editable surface.
     ///
+    /// A modified tab stays modified: its buffer holds restored edits, or the
+    /// only copy of a log whose file was deleted.
+    ///
     /// ### Arguments
     /// - `tab_id`: The tab to deactivate log view on
     /// - `cx`: The application context
@@ -187,7 +200,9 @@ impl Fulgur {
                 state.set_readonly(stays_locked, cx);
             });
             editor.set_highlight_colors(cx, highlight_colors);
-            editor.mark_as_saved(cx);
+            if !editor.modified {
+                editor.mark_as_saved(cx);
+            }
             editor.refresh_word_count(Duration::ZERO, cx);
         });
         cx.notify();

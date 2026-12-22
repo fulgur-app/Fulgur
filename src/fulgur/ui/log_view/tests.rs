@@ -372,6 +372,67 @@ fn test_toggle_log_view_refuses_a_modified_tab(cx: &mut TestAppContext) {
     });
 }
 
+/// Mark a log tab's file as deleted, as the file watcher does.
+///
+/// ### Arguments
+/// - `fulgur`: The window entity under test
+/// - `visual_cx`: The visual test context
+/// - `dir`: The directory `setup_log_tab` created the log file in
+/// - `tab_id`: The log tab
+fn delete_log_file(
+    fulgur: &Entity<Fulgur>,
+    visual_cx: &mut VisualTestContext,
+    dir: &TempDir,
+    tab_id: TabId,
+) {
+    std::fs::remove_file(dir.path().join("tail.log")).expect("delete log file");
+    visual_cx.update(|_, cx| {
+        fulgur.update(cx, |this, cx| {
+            this.update_editor_tab(tab_id, cx, |editor_tab, _| editor_tab.mark_file_deleted());
+        });
+    });
+}
+
+#[gpui_kit::test]
+fn test_leaving_log_view_keeps_a_deleted_log_modified(cx: &mut TestAppContext) {
+    let (fulgur, mut visual_cx) = setup_fulgur(cx);
+    let (dir, tab_id) = setup_log_tab(&fulgur, &mut visual_cx, "line1\n");
+    delete_log_file(&fulgur, &mut visual_cx, &dir, tab_id);
+
+    visual_cx.update(|_, cx| {
+        fulgur.update(cx, |this, cx| this.deactivate_log_view(tab_id, cx));
+    });
+
+    let (text, modified) = read_tab(&fulgur, &mut visual_cx, tab_id);
+    assert_eq!(text, "line1\n");
+    assert!(modified, "the buffer is the only copy of a deleted log");
+}
+
+#[gpui_kit::test]
+fn test_transferred_log_tab_of_a_deleted_file_stays_modified(cx: &mut TestAppContext) {
+    let (fulgur, mut visual_cx) = setup_fulgur_with_root(cx);
+    let (dir, tab_id) = setup_log_tab(&fulgur, &mut visual_cx, "line1\n");
+    delete_log_file(&fulgur, &mut visual_cx, &dir, tab_id);
+
+    let received_id = visual_cx.update(|window, cx| {
+        fulgur.update(cx, |this, cx| {
+            this.pending_tab_transfer = this.extract_tab_transfer_data(tab_id, cx);
+            this.handle_pending_tab_transfer(window, cx);
+            let editor = this.get_active_editor_tab(cx).expect("editor tab");
+            assert_ne!(editor.id, tab_id);
+            assert!(!editor.log_view, "a modified tab must not enter log view");
+            assert!(editor.content.read(cx).is_editable());
+            assert!(!this.log_tail_state.contains_key(&editor.id));
+            assert!(!this.log_tail_cancel.contains_key(&editor.id));
+            editor.id
+        })
+    });
+
+    let (text, modified) = read_tab(&fulgur, &mut visual_cx, received_id);
+    assert_eq!(text, "line1\n");
+    assert!(modified, "the buffer is the only copy of a deleted log");
+}
+
 #[gpui_kit::test]
 fn test_log_view_suspends_color_highlighting(cx: &mut TestAppContext) {
     let (fulgur, mut visual_cx) = setup_fulgur(cx);
