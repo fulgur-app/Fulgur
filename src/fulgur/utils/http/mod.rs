@@ -1,10 +1,14 @@
 //! HTTP client used by the GPUI image loader for Markdown preview images.
 
 use crate::fulgur::utils::http_agent::new_http_agent;
+use crate::fulgur::utils::svg_isolation::isolate_unless_raster;
 use futures::AsyncReadExt as _;
 use futures::channel::oneshot;
 use futures::future::BoxFuture;
-use gpui_kit::http_client::http::{HeaderValue, header::USER_AGENT};
+use gpui_kit::http_client::http::{
+    HeaderValue,
+    header::{CONTENT_LENGTH, USER_AGENT},
+};
 use gpui_kit::http_client::{
     AsyncBody, HttpClient, RedirectPolicy, Request, RequestTimeout, Response, StatusCode, Url,
 };
@@ -107,7 +111,8 @@ fn redirect_limit(policy: Option<&RedirectPolicy>) -> u32 {
 /// Send a remote request on the calling thread and buffer its response.
 ///
 /// The response is returned whatever its status, so the caller can read an
-/// error body, and its body is read up to [`MAX_REMOTE_BODY_BYTES`].
+/// error body, and its body is read up to [`MAX_REMOTE_BODY_BYTES`]. A
+/// successful body that is not a raster image comes back as an isolated SVG.
 ///
 /// ### Arguments
 /// - `agent`: The agent the request runs on.
@@ -140,12 +145,16 @@ fn run_remote_request(
     let response = agent
         .run(request)
         .map_err(|e| anyhow::anyhow!("requesting {uri}: {e}"))?;
-    let (parts, body) = response.into_parts();
+    let (mut parts, body) = response.into_parts();
     let mut bytes = Vec::new();
     body.into_reader()
         .take(MAX_REMOTE_BODY_BYTES)
         .read_to_end(&mut bytes)
         .map_err(|e| anyhow::anyhow!("reading the response of {uri}: {e}"))?;
+    if parts.status.is_success() {
+        bytes = isolate_unless_raster(bytes);
+        parts.headers.remove(CONTENT_LENGTH);
+    }
     Ok(Response::from_parts(parts, AsyncBody::from(bytes)))
 }
 
@@ -179,7 +188,7 @@ pub(crate) fn is_network_or_verbatim_path(path: &Path) -> bool {
 /// - `uri`: A `file://` URI pointing at a local file.
 ///
 /// ### Returns
-/// - `Ok(Response<AsyncBody>)`: A `200 OK` response whose body is the file bytes.
+/// - `Ok(Response<AsyncBody>)`: A `200 OK` response whose body is the image.
 /// - `Err(anyhow::Error)`: The URI could not be parsed, names a remote host, a
 ///   network path, a non-regular or oversized file, or the file could not be read.
 fn read_file_uri(uri: &str) -> anyhow::Result<Response<AsyncBody>> {
@@ -224,7 +233,7 @@ fn read_file_uri(uri: &str) -> anyhow::Result<Response<AsyncBody>> {
 
     Response::builder()
         .status(StatusCode::OK)
-        .body(AsyncBody::from(bytes))
+        .body(AsyncBody::from(isolate_unless_raster(bytes)))
         .map_err(|e| anyhow::anyhow!("building file response for {uri}: {e}"))
 }
 

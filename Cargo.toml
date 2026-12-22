@@ -114,6 +114,10 @@ markdown = "1.0.0"
 # Text (Unicode word boundaries for the word counter, already in the tree)
 unicode-segmentation = "1.13.3"
 
+# Image format detection (same crate and version GPUI's image loader decides with,
+# already in the tree; see utils/svg_isolation.rs)
+image = { version = "0.25.10", default-features = false }
+
 # Filesystem
 notify = "9.0.0"
 open = "5.4.4"

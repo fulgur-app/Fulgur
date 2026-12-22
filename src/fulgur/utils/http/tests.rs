@@ -1,4 +1,8 @@
 use super::*;
+use crate::fulgur::utils::svg_isolation::{
+    isolate_svg,
+    test_helpers::{renders_blank, svg_reading_a_local_file},
+};
 use std::io::Write as _;
 
 /// Serve one canned response per connection, `responses.len()` times, and
@@ -52,12 +56,12 @@ fn send_get(
 #[test]
 fn send_returns_remote_body_and_user_agent() {
     let (base, server) = serve_responses(vec![
-        "HTTP/1.1 200 OK\r\nContent-Length: 5\r\nConnection: close\r\n\r\nhello",
+        "HTTP/1.1 200 OK\r\nContent-Length: 6\r\nConnection: close\r\n\r\nGIF89a",
     ]);
     let client = FileAwareHttpClient::new();
     let (status, body, _) = send_get(&client, &format!("{base}/a.png"), RedirectPolicy::FollowAll);
     assert_eq!(status, StatusCode::OK);
-    assert_eq!(body, b"hello");
+    assert_eq!(body, b"GIF89a");
     let heads = server.join().expect("server");
     let expected_agent = concat!("user-agent: Fulgur/", env!("CARGO_PKG_VERSION"));
     assert!(
@@ -87,7 +91,7 @@ fn send_follows_redirects_only_when_asked() {
         "HTTP/1.1 302 Found\r\nLocation: /b.png\r\nContent-Length: 0\r\nConnection: close\r\n\r\n";
     let (base, server) = serve_responses(vec![
         redirect,
-        "HTTP/1.1 200 OK\r\nContent-Length: 2\r\nConnection: close\r\n\r\nok",
+        "HTTP/1.1 200 OK\r\nContent-Length: 6\r\nConnection: close\r\n\r\nGIF89a",
         redirect,
     ]);
     let client = FileAwareHttpClient::new();
@@ -95,7 +99,7 @@ fn send_follows_redirects_only_when_asked() {
     let (status, body, _) = send_get(&client, &format!("{base}/a.png"), RedirectPolicy::FollowAll);
     assert_eq!(
         (status, body.as_slice()),
-        (StatusCode::OK, b"ok".as_slice())
+        (StatusCode::OK, b"GIF89a".as_slice())
     );
 
     let (status, _, location) =
@@ -108,12 +112,38 @@ fn send_follows_redirects_only_when_asked() {
 #[test]
 fn send_serves_localhost_file_urls_from_disk() {
     let mut file = tempfile::NamedTempFile::new().expect("temp file");
-    file.write_all(b"local-image-bytes").expect("write");
+    file.write_all(b"GIF89a-local-image").expect("write");
     let uri = loadable_file_url(Url::from_file_path(file.path()).expect("file url"));
     let client = FileAwareHttpClient::new();
     let (status, body, _) = send_get(&client, &uri, RedirectPolicy::FollowAll);
     assert_eq!(status, StatusCode::OK);
-    assert_eq!(body, b"local-image-bytes");
+    assert_eq!(body, b"GIF89a-local-image");
+}
+
+#[test]
+fn send_isolates_a_local_svg() {
+    let dir = tempfile::tempdir().expect("temp dir");
+    let svg = svg_reading_a_local_file(dir.path());
+    let path = dir.path().join("image.svg");
+    std::fs::write(&path, &svg).expect("write");
+    let uri = loadable_file_url(Url::from_file_path(&path).expect("file url"));
+    let client = FileAwareHttpClient::new();
+    let (status, body, _) = send_get(&client, &uri, RedirectPolicy::FollowAll);
+    assert_eq!(status, StatusCode::OK);
+    assert!(!renders_blank(svg.as_bytes()));
+    assert!(renders_blank(&body));
+}
+
+#[test]
+fn send_isolates_a_remote_svg() {
+    let (base, server) = serve_responses(vec![
+        "HTTP/1.1 200 OK\r\nContent-Type: image/png\r\nContent-Length: 6\r\nConnection: close\r\n\r\n<svg/>",
+    ]);
+    let client = FileAwareHttpClient::new();
+    let (status, body, _) = send_get(&client, &format!("{base}/a.png"), RedirectPolicy::FollowAll);
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(body, isolate_svg(b"<svg/>"));
+    server.join().expect("server");
 }
 
 #[test]
@@ -148,7 +178,7 @@ fn read_file_uri_error(uri: &str) -> String {
 #[test]
 fn read_file_uri_serves_local_bytes() {
     let mut file = tempfile::NamedTempFile::new().expect("temp file");
-    file.write_all(b"local-image-bytes").expect("write");
+    file.write_all(b"GIF89a-local-image").expect("write");
     let url = Url::from_file_path(file.path()).expect("file url");
 
     let response = read_file_uri(url.as_str()).expect("response");
@@ -156,7 +186,7 @@ fn read_file_uri_serves_local_bytes() {
 
     let mut body = Vec::new();
     futures::executor::block_on(response.into_body().read_to_end(&mut body)).expect("read body");
-    assert_eq!(body, b"local-image-bytes");
+    assert_eq!(body, b"GIF89a-local-image");
 }
 
 #[test]

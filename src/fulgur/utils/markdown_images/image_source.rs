@@ -1,5 +1,6 @@
 use crate::fulgur::utils::http::{is_network_or_verbatim_path, loadable_file_url};
 use crate::fulgur::utils::markdown_links::resolve_local_path;
+use crate::fulgur::utils::svg_isolation::isolate_svg;
 use data_url::DataUrl;
 use gpui_kit::http_client::Url;
 use gpui_kit::{Image, ImageFormat, ImageSource, SharedUri};
@@ -42,6 +43,11 @@ pub fn preview_image_source(
         ))
         && let Ok((bytes, _fragment)) = data.decode_to_vec()
     {
+        let bytes = if format == ImageFormat::Svg {
+            isolate_svg(&bytes)
+        } else {
+            bytes
+        };
         return ImageSource::Image(Arc::new(Image::from_bytes(format, bytes)));
     }
     if let Ok(url) = Url::parse(uri) {
@@ -102,6 +108,10 @@ fn is_non_local_reference(reference: &str) -> bool {
 mod tests {
     use super::super::test_helpers::{base, expected_url};
     use super::{BLOCKED_IMAGE, preview_image_source};
+    use crate::fulgur::utils::svg_isolation::{
+        isolate_svg,
+        test_helpers::{renders_blank, svg_reading_a_local_file},
+    };
     use gpui_kit::base::text::editor_host::{BlockNode, InlineNode, parse_markdown};
     use gpui_kit::{ImageSource, Resource, SharedUri};
     use std::path::Path;
@@ -272,11 +282,11 @@ mod tests {
         for (uri, expected) in [
             (
                 "data:image/png;base64,iVBORw0KGgo=",
-                b"\x89PNG\r\n\x1a\n".as_slice(),
+                b"\x89PNG\r\n\x1a\n".to_vec(),
             ),
             (
                 "data:image/svg+xml,%3Csvg%3E%3C/svg%3E",
-                b"<svg></svg>".as_slice(),
+                isolate_svg(b"<svg></svg>"),
             ),
         ] {
             let ImageSource::Image(image) = preview_image_source(&uri.into(), Some(&base()), false)
@@ -285,5 +295,18 @@ mod tests {
             };
             assert_eq!(image.bytes(), expected);
         }
+    }
+
+    #[test]
+    fn embedded_svg_does_not_read_a_referenced_file() {
+        let dir = tempfile::tempdir().expect("temp dir");
+        let svg = svg_reading_a_local_file(dir.path());
+        assert!(!renders_blank(svg.as_bytes()));
+        let uri = format!("data:image/svg+xml,{}", urlencoding::encode(&svg));
+        let ImageSource::Image(image) = preview_image_source(&uri.into(), Some(&base()), false)
+        else {
+            panic!("expected an embedded image");
+        };
+        assert!(renders_blank(image.bytes()));
     }
 }
