@@ -416,8 +416,10 @@ fn test_transferred_log_tab_of_a_deleted_file_stays_modified(cx: &mut TestAppCon
 
     let received_id = visual_cx.update(|window, cx| {
         fulgur.update(cx, |this, cx| {
-            this.pending_tab_transfer = this.extract_tab_transfer_data(tab_id, cx);
-            this.handle_pending_tab_transfer(window, cx);
+            let data = this
+                .extract_tab_transfer_data(tab_id, cx)
+                .expect("expected transfer data");
+            this.receive_transferred_tab(data, window, cx);
             let editor = this.get_active_editor_tab(cx).expect("editor tab");
             assert_ne!(editor.id, tab_id);
             assert!(!editor.log_view, "a modified tab must not enter log view");
