@@ -1,6 +1,5 @@
 use super::watcher::{FileWatchEvent, FileWatcher, PENDING_RENAME_TIMEOUT, PendingRenameSlot};
 use crate::fulgur::Fulgur;
-use crate::fulgur::files::file_operations::disk_changed_since;
 use crate::fulgur::tab::Tab;
 use futures::StreamExt;
 use futures::channel::mpsc::{Receiver, Sender};
@@ -90,9 +89,10 @@ impl Fulgur {
             .filter_map(|tab| {
                 let editor_tab = tab.read(cx).as_editor()?;
                 let path = editor_tab.file_path()?;
-                let baseline = editor_tab.file_last_modified?;
-                let deleted = !editor_tab.file_missing && !path.exists();
-                (deleted || disk_changed_since(path, Some(baseline))).then(|| path.clone())
+                let deleted = editor_tab.file_last_modified.is_some()
+                    && !editor_tab.file_missing
+                    && !path.exists();
+                (deleted || editor_tab.disk_baseline().changed_on_disk(path)).then(|| path.clone())
             })
             .collect();
         for path in stale_paths {

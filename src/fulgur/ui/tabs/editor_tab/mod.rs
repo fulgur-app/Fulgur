@@ -136,8 +136,8 @@ pub struct EditorTab {
     /// a later `stat`). For a remote file, the server's modification time of that
     /// version, informative only: saves compare `remote_baseline`.
     pub file_last_modified: Option<SystemTime>,
-    /// Whether the file watcher reported this local file deleted since the
-    /// buffer last matched a disk version, so the buffer is its only copy.
+    /// Whether this local file was found missing (reported by the file watcher,
+    /// or by the session restore) since the buffer last matched a disk version.
     /// Cleared by `record_disk_version`.
     pub file_missing: bool,
     /// For a remote file, the version the buffer is based on, which a save checks

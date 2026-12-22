@@ -1,6 +1,6 @@
 use super::super::{ContentRevision, EditorTab};
 use super::text_replacement::replace_editor_text_undoable;
-use crate::fulgur::files::line_ending::LineEnding;
+use crate::fulgur::files::{file_operations::DiskBaseline, line_ending::LineEnding};
 use gpui_kit::{App, Window};
 use std::time::SystemTime;
 
@@ -24,6 +24,20 @@ impl EditorTab {
     pub fn record_disk_version(&mut self, last_modified: Option<SystemTime>) {
         self.file_last_modified = last_modified;
         self.file_missing = false;
+    }
+
+    /// Describe the disk state the buffer is based on, which a local save checks
+    /// before it replaces the file.
+    ///
+    /// ### Returns
+    /// - `DiskBaseline`: The recorded version, `Missing` when the file was gone
+    ///   and no version is known, or `Any` when nothing was ever recorded
+    pub(crate) fn disk_baseline(&self) -> DiskBaseline {
+        match self.file_last_modified {
+            Some(version) => DiskBaseline::Version(version),
+            None if self.file_missing => DiskBaseline::Missing,
+            None => DiskBaseline::Any,
+        }
     }
 
     /// Check if the tab's content has been modified

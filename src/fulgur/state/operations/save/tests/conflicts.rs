@@ -7,7 +7,9 @@ use crate::fulgur::{
     editor_tab::TabLocation,
     state::persistence::{TabContent, TabState, file_modified_system_time, format_modified_time},
 };
-use crate::test_support::{setup_fulgur_with_root as setup_fulgur, write_with_mtime};
+use crate::test_support::{
+    has_active_dialog, setup_fulgur_with_root as setup_fulgur, write_with_mtime,
+};
 use gpui_kit::{Entity, TestAppContext, VisualTestContext};
 use std::{fs, path::Path, time::SystemTime};
 use tempfile::TempDir;
@@ -148,4 +150,140 @@ fn keeping_local_changes_accepts_the_disk_version_as_baseline(cx: &mut TestAppCo
         !conflict_queued_for(&fulgur, &visual_cx, &path),
         "a conflict the user resolved by keeping local changes must not come back"
     );
+}
+
+const RECOVERED_TEXT: &str = "recovered local edits";
+const EXTERNAL_TEXT: &str = "written while unreachable";
+
+/// Restore a dirty tab from its persisted state, before any file check of the window.
+///
+/// ### Arguments
+/// - `fulgur`: The application entity whose tabs are restored
+/// - `cx`: The visual test context containing the application window
+/// - `path`: The file backing the tab
+/// - `last_saved`: The persisted version the edits are based on
+fn restore_recovery(
+    fulgur: &Entity<Fulgur>,
+    cx: &mut VisualTestContext,
+    path: &Path,
+    last_saved: Option<String>,
+) {
+    let restored = TabState {
+        tab_id: 9,
+        title: "unreachable.txt".to_string(),
+        file_path: Some(path.to_path_buf()),
+        content: Some(TabContent::from(RECOVERED_TEXT)),
+        last_saved,
+        remote: None,
+        log_view: false,
+        color_tag: None,
+        share: None,
+        encoding: None,
+        lossy_decode: false,
+        line_ending: None,
+    };
+    restore_and_snapshot(fulgur, cx, startup_snapshot(restored));
+}
+
+/// Save the active tab, then assert whether the save was refused with the conflict dialog.
+///
+/// ### Arguments
+/// - `fulgur`: The application entity owning the tab
+/// - `cx`: The visual test context containing the application window
+/// - `path`: The file backing the tab
+/// - `expect_conflict`: Whether the save must be refused
+fn assert_save_outcome(
+    fulgur: &Entity<Fulgur>,
+    cx: &mut VisualTestContext,
+    path: &Path,
+    expect_conflict: bool,
+) {
+    cx.update(|window, cx| fulgur.update(cx, |this, cx| this.save_file(window, cx)));
+    cx.run_until_parked();
+    assert_eq!(has_active_dialog(cx), expect_conflict);
+    let expected_text = if expect_conflict {
+        EXTERNAL_TEXT
+    } else {
+        RECOVERED_TEXT
+    };
+    assert_eq!(
+        fs::read_to_string(path).expect("read saved file"),
+        expected_text
+    );
+}
+
+#[gpui_kit::test]
+fn saving_a_recovery_over_a_file_changed_while_unreachable_raises_a_conflict(
+    cx: &mut TestAppContext,
+) {
+    let temp_dir = TempDir::new().expect("create temp dir");
+    let path = temp_dir.path().join("unreachable.txt");
+    let (fulgur, mut visual_cx) = setup_fulgur(cx);
+    restore_recovery(
+        &fulgur,
+        &mut visual_cx,
+        &path,
+        Some("2001-01-01T00:00:00Z".to_string()),
+    );
+
+    write_with_mtime(&path, EXTERNAL_TEXT, 1_100_000_000);
+
+    assert_save_outcome(&fulgur, &mut visual_cx, &path, true);
+}
+
+#[gpui_kit::test]
+fn saving_a_recovery_without_known_version_over_a_reappeared_file_raises_a_conflict(
+    cx: &mut TestAppContext,
+) {
+    let temp_dir = TempDir::new().expect("create temp dir");
+    let path = temp_dir.path().join("unreachable.txt");
+    let (fulgur, mut visual_cx) = setup_fulgur(cx);
+    restore_recovery(&fulgur, &mut visual_cx, &path, None);
+
+    write_with_mtime(&path, EXTERNAL_TEXT, 1_100_000_000);
+
+    assert_save_outcome(&fulgur, &mut visual_cx, &path, true);
+}
+
+#[gpui_kit::test]
+fn saving_a_recovery_persisted_as_missing_over_a_file_back_at_launch_raises_a_conflict(
+    cx: &mut TestAppContext,
+) {
+    let temp_dir = TempDir::new().expect("create temp dir");
+    let path = temp_dir.path().join("unreachable.txt");
+    write_with_mtime(&path, EXTERNAL_TEXT, 1_100_000_000);
+    let (fulgur, mut visual_cx) = setup_fulgur(cx);
+
+    restore_recovery(&fulgur, &mut visual_cx, &path, None);
+
+    assert_save_outcome(&fulgur, &mut visual_cx, &path, true);
+}
+
+#[gpui_kit::test]
+fn saving_a_recovery_over_the_same_version_back_on_disk_does_not_prompt(cx: &mut TestAppContext) {
+    let temp_dir = TempDir::new().expect("create temp dir");
+    let path = temp_dir.path().join("unreachable.txt");
+    let unmounted_path = temp_dir.path().join("unmounted.txt");
+    let version = write_with_mtime(&unmounted_path, EXTERNAL_TEXT, 1_000_000_000);
+    let (fulgur, mut visual_cx) = setup_fulgur(cx);
+    restore_recovery(
+        &fulgur,
+        &mut visual_cx,
+        &path,
+        format_modified_time(version),
+    );
+
+    fs::rename(&unmounted_path, &path).expect("bring the file back");
+
+    assert_save_outcome(&fulgur, &mut visual_cx, &path, false);
+}
+
+#[gpui_kit::test]
+fn saving_a_recovery_of_a_file_still_missing_recreates_it(cx: &mut TestAppContext) {
+    let temp_dir = TempDir::new().expect("create temp dir");
+    let path = temp_dir.path().join("unreachable.txt");
+    let (fulgur, mut visual_cx) = setup_fulgur(cx);
+    restore_recovery(&fulgur, &mut visual_cx, &path, None);
+
+    assert_save_outcome(&fulgur, &mut visual_cx, &path, false);
 }

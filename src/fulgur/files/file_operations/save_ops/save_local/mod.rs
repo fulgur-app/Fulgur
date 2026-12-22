@@ -18,7 +18,7 @@ use crate::fulgur::ui::tabs::tab::TabId;
 use crate::fulgur::{Fulgur, editor_tab::TabLocation, tab::Tab};
 use gpui_kit::component::{WindowExt, notification::NotificationType};
 use gpui_kit::{Context, Window};
-pub(crate) use write::{DiskChangePolicy, disk_changed_since};
+pub(crate) use write::{DiskBaseline, DiskChangePolicy};
 use write::{LocalSaveTarget, LocalWriteOutcome, write_local_snapshot};
 
 impl Fulgur {
@@ -79,7 +79,7 @@ impl Fulgur {
                     editor_tab.encoding.clone(),
                     editor_tab.lossy_decode,
                     editor_tab.read_only,
-                    editor_tab.file_last_modified,
+                    editor_tab.disk_baseline(),
                 ),
                 Tab::Settings(_) | Tab::MarkdownPreview(_) => return,
             };
@@ -109,7 +109,7 @@ impl Fulgur {
                     path,
                     disk_baseline: match disk_change_policy {
                         DiskChangePolicy::Prompt => disk_baseline,
-                        DiskChangePolicy::Overwrite => None,
+                        DiskChangePolicy::Overwrite => DiskBaseline::Any,
                     },
                 };
                 let completion = SaveCompletion {

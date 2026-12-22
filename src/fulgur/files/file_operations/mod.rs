@@ -17,7 +17,7 @@ pub use remote_types::{
     RemoteSaveRequest, RemoteSavedContent, SaveContinuation,
 };
 pub(crate) use save_ops::{
-    DiskChangePolicy, EncodedSave, QueuedSave, SnapshotFingerprint, disk_changed_since,
+    DiskBaseline, DiskChangePolicy, EncodedSave, QueuedSave, SnapshotFingerprint,
 };
 
 #[cfg(test)]
