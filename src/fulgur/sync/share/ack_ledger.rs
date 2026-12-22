@@ -2,12 +2,12 @@ use crate::fulgur::state::{StateWriter, UnacknowledgedShares};
 use parking_lot::Mutex;
 use std::sync::{Arc, Weak};
 
-/// App-wide record of the shares decrypted and opened whose download
-/// acknowledgement failed, persisted so a relaunch acknowledges them instead
-/// of delivering them a second time.
+/// App-wide record of the shares open in tabs and saved in the session whose
+/// download acknowledgement is still owed, persisted so a relaunch acknowledges
+/// them instead of delivering them a second time.
 ///
-/// Shared by every profile's `SyncState` and updated from the decryption and
-/// SSE worker threads. Each change hands the whole set to the state writer
+/// Shared by every profile's `SyncState` and updated from the acknowledgement,
+/// decryption and SSE worker threads. Each change hands the whole set to the state writer
 /// while the lock is held, so concurrent changes reach the writer in order.
 /// The writer is held weakly: `SharedAppState` owns it, and a worker thread
 /// must never be the one that drops it.
@@ -46,7 +46,10 @@ impl ShareAckLedger {
         self.shares.lock().share_ids(profile_id)
     }
 
-    /// Remember a share whose acknowledgement failed, and persist it.
+    /// Remember a share whose acknowledgement is owed, and persist it.
+    ///
+    /// Only for a share whose tab is saved in the session: a recorded share is
+    /// never delivered again.
     ///
     /// ### Arguments
     /// - `profile_id`: The profile the share was received through

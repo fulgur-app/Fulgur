@@ -2,6 +2,8 @@ mod mailbox;
 mod write_health;
 mod writer_state;
 
+pub use mailbox::SaveReceipt;
+
 use super::db::StateDb;
 use super::persistence::{DeviceKeyPins, RemoteHistory, UnacknowledgedShares, WindowsState};
 use crate::fulgur::shared_state::AppNotification;
@@ -215,6 +217,24 @@ impl StateWriter {
             self.mailbox.take();
             log::error!("State writer thread has exited; dropped async save request");
         }
+    }
+
+    /// Hand a snapshot to the writer like `save_async`, and report when it is written.
+    ///
+    /// ### Arguments
+    /// - `state`: The fully-assembled windows state snapshot to persist.
+    ///
+    /// ### Returns
+    /// - `SaveReceipt`: Answered once this snapshot or a newer one is on disk.
+    ///   Wait on it from a background thread: the throttle may delay the write.
+    #[must_use]
+    pub fn save_async_with_receipt(&self, state: WindowsState) -> SaveReceipt {
+        let receipt = self.mailbox.put_with_receipt(state);
+        if !self.wake_writer() {
+            self.mailbox.take();
+            log::error!("State writer thread has exited; dropped async save request");
+        }
+        receipt
     }
 
     /// Hand the remote URL history to the writer without waiting for the write.

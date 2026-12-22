@@ -1,6 +1,6 @@
 use std::collections::BTreeSet;
 
-/// Shares decrypted and opened whose download acknowledgement failed, per sync profile.
+/// Shares opened and saved whose download acknowledgement is still owed, per sync profile.
 ///
 /// The server keeps announcing a share until it is acknowledged, so these ids
 /// are remembered across launches to be acknowledged instead of delivered a
@@ -52,7 +52,7 @@ impl UnacknowledgedShares {
             .collect()
     }
 
-    /// Remember a share whose acknowledgement failed.
+    /// Remember a share whose acknowledgement is owed.
     ///
     /// ### Arguments
     /// - `profile_id`: The profile the share was received through

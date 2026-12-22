@@ -2,6 +2,51 @@ use crate::fulgur::state::persistence::{
     DeviceKeyPins, RemoteHistory, UnacknowledgedShares, WindowsState,
 };
 use parking_lot::Mutex;
+use std::sync::mpsc;
+
+/// The answer to a caller waiting for its asynchronous snapshot to be written.
+///
+/// Dropped unanswered when the snapshot can no longer be written.
+pub struct SaveReceipt(mpsc::Receiver<Result<(), String>>);
+
+impl SaveReceipt {
+    /// Block until the snapshot, or a newer one that replaced it, is written.
+    ///
+    /// ### Errors
+    /// - Returns an error if the write failed, did not reach durable storage, or
+    ///   if the writer thread exited before writing.
+    ///
+    /// ### Returns
+    /// - `Ok(())`: The database holds the snapshot or a newer one
+    /// - `Err(anyhow::Error)`: Nothing guarantees the snapshot is on disk
+    pub fn wait(self) -> anyhow::Result<()> {
+        self.0
+            .recv()
+            .map_err(|_| anyhow::anyhow!("state writer thread exited before the write"))?
+            .map_err(|e| anyhow::anyhow!("session state write failed: {e}"))
+    }
+}
+
+/// A snapshot waiting to be written, with the callers waiting for it.
+pub(super) struct PendingSnapshot {
+    pub(super) state: WindowsState,
+    receipts: Vec<mpsc::Sender<Result<(), String>>>,
+}
+
+impl PendingSnapshot {
+    /// Tell every waiting caller how the write that covers its snapshot ended.
+    ///
+    /// ### Arguments
+    /// - `result`: The outcome of writing this snapshot or a newer one.
+    pub(super) fn answer_receipts(self, result: &anyhow::Result<()>) {
+        for receipt in self.receipts {
+            let answer = result.as_ref().copied().map_err(ToString::to_string);
+            if receipt.send(answer).is_err() {
+                log::debug!("Nobody waits for this save receipt anymore");
+            }
+        }
+    }
+}
 
 /// Coalescing hand-off for asynchronous snapshots, remote histories, device key
 /// pins and unacknowledged shares.
@@ -13,7 +58,7 @@ use parking_lot::Mutex;
 /// key pins and unacknowledged shares get their own slots under the same rule.
 #[derive(Default)]
 pub(super) struct SnapshotMailbox {
-    pending: Mutex<Option<WindowsState>>,
+    pending: Mutex<Option<PendingSnapshot>>,
     remote_history: Mutex<Option<RemoteHistory>>,
     device_key_pins: Mutex<Option<DeviceKeyPins>>,
     unacknowledged_shares: Mutex<Option<UnacknowledgedShares>>,
@@ -22,18 +67,51 @@ pub(super) struct SnapshotMailbox {
 impl SnapshotMailbox {
     /// Store a snapshot, replacing any snapshot already waiting.
     ///
+    /// The receipts of a replaced snapshot move to the new one, which is newer.
+    ///
     /// ### Arguments
     /// - `state`: The snapshot to hand to the writer thread.
     pub(super) fn put(&self, state: WindowsState) {
-        *self.pending.lock() = Some(state);
+        self.replace_pending(state, None);
+    }
+
+    /// Store a snapshot like `put`, and report when it is written.
+    ///
+    /// ### Arguments
+    /// - `state`: The snapshot to hand to the writer thread.
+    ///
+    /// ### Returns
+    /// - `SaveReceipt`: Answered once this snapshot or a newer one is written
+    pub(super) fn put_with_receipt(&self, state: WindowsState) -> SaveReceipt {
+        let (receipt_tx, receipt_rx) = mpsc::channel();
+        self.replace_pending(state, Some(receipt_tx));
+        SaveReceipt(receipt_rx)
+    }
+
+    /// Swap the waiting snapshot, carrying the receipts of the replaced one over.
+    ///
+    /// ### Arguments
+    /// - `state`: The new snapshot.
+    /// - `receipt`: The new snapshot's own receipt, when its caller wants one.
+    fn replace_pending(
+        &self,
+        state: WindowsState,
+        receipt: Option<mpsc::Sender<Result<(), String>>>,
+    ) {
+        let mut pending = self.pending.lock();
+        let mut receipts = pending
+            .take()
+            .map_or_else(Vec::new, |replaced| replaced.receipts);
+        receipts.extend(receipt);
+        *pending = Some(PendingSnapshot { state, receipts });
     }
 
     /// Take the waiting snapshot, leaving the mailbox empty.
     ///
     /// ### Returns
-    /// - `Some(WindowsState)`: The snapshot that was waiting
+    /// - `Some(PendingSnapshot)`: The snapshot that was waiting, with its receipts
     /// - `None`: The mailbox was empty
-    pub(super) fn take(&self) -> Option<WindowsState> {
+    pub(super) fn take(&self) -> Option<PendingSnapshot> {
         self.pending.lock().take()
     }
 

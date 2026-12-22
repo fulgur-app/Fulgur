@@ -1,6 +1,7 @@
 use crate::fulgur::Fulgur;
 use crate::fulgur::settings::ProfileId;
 use crate::fulgur::shared_state::SyncState;
+use crate::fulgur::state::SaveReceipt;
 use crate::fulgur::sync::share;
 use crate::fulgur::ui::tabs::editor_tab;
 use crate::fulgur::ui::tabs::tab::Tab;
@@ -21,6 +22,13 @@ struct ShareRetryTimers {
 }
 
 impl Global for ShareRetryTimers {}
+
+/// Shares just opened in tabs, still owed an acknowledgement.
+struct OpenedShares {
+    ids: Vec<String>,
+    /// Answered once the session including the new tabs is on disk.
+    session_saved: SaveReceipt,
+}
 
 impl Fulgur {
     /// Run share delivery for every profile that has a sync state.
@@ -61,7 +69,15 @@ impl Fulgur {
         };
         let sync_state = shared.sync_state_for(profile_id);
         let http_agent = Arc::clone(&shared.http_agent);
-        Self::open_decrypted_shares_in_target_window(&sync_state, cx);
+        if let Some(opened) = Self::open_decrypted_shares_in_target_window(&sync_state, cx) {
+            share::acknowledge_opened_shares(
+                &profile,
+                &sync_state,
+                &http_agent,
+                opened.ids,
+                opened.session_saved,
+            );
+        }
         share::start_decryption_if_idle(&profile, &sync_state, &http_agent);
         Self::arm_share_retry_timer(profile_id, &sync_state, cx);
     }
@@ -74,40 +90,54 @@ impl Fulgur {
     /// ### Arguments
     /// - `sync_state`: The profile's sync state holding the decrypted shares
     /// - `cx`: The application context
-    fn open_decrypted_shares_in_target_window(sync_state: &SyncState, cx: &mut App) {
+    ///
+    /// ### Returns
+    /// - `Some(OpenedShares)`: The shares now open in tabs
+    /// - `None`: Nothing was waiting, or no window could open the shares
+    fn open_decrypted_shares_in_target_window(
+        sync_state: &SyncState,
+        cx: &mut App,
+    ) -> Option<OpenedShares> {
         if sync_state.pending_decrypted_files.lock().is_empty() {
-            return;
+            return None;
         }
         let Some((handle, fulgur)) = WindowManager::target_window(cx) else {
             log::debug!("No window yet for decrypted shares, keeping them queued");
-            return;
+            return None;
         };
         let pending = Arc::clone(&sync_state.pending_decrypted_files);
-        if let Err(e) = handle.update(cx, |_, window, cx| {
-            let decrypted = std::mem::take(&mut *pending.lock());
-            fulgur.update(cx, |this, cx| {
-                this.open_decrypted_shares(decrypted, window, cx);
-            });
-        }) {
-            log::error!(
-                "Failed to open decrypted shares in window {:?}: {e}",
-                handle.window_id()
-            );
-        }
+        handle
+            .update(cx, |_, window, cx| {
+                let decrypted = std::mem::take(&mut *pending.lock());
+                fulgur.update(cx, |this, cx| {
+                    this.open_decrypted_shares(decrypted, window, cx)
+                })
+            })
+            .inspect_err(|e| {
+                log::error!(
+                    "Failed to open decrypted shares in window {:?}: {e}",
+                    handle.window_id()
+                );
+            })
+            .ok()
     }
 
-    /// Open decrypted shares as new tabs, activating each one.
+    /// Open decrypted shares as new tabs, activating each one, then save the session.
     ///
     /// ### Arguments
     /// - `decrypted_files`: The shares to open, in arrival order
     /// - `window`: The window to create the tabs in
     /// - `cx`: The application context
+    ///
+    /// ### Returns
+    /// - `OpenedShares`: The opened share ids and the receipt of the session save
     fn open_decrypted_shares(
         &mut self,
         decrypted_files: Vec<share::DecryptedShare>,
         window: &mut Window,
         cx: &mut Context<Self>,
-    ) {
+    ) -> OpenedShares {
+        let mut ids = Vec::with_capacity(decrypted_files.len());
         for decrypted in decrypted_files {
             let tab_id = self.allocate_tab_id();
             let mut new_tab = editor_tab::EditorTab::from_share(
@@ -125,6 +155,11 @@ impl Fulgur {
             self.tabs.push(Tab::Editor(new_tab).into_entity(cx));
             self.activate_tab(tab_id, window, cx);
             log::info!("Opened shared file: {}", decrypted.file_name);
+            ids.push(decrypted.id);
+        }
+        OpenedShares {
+            ids,
+            session_saved: self.save_state_with_receipt(cx, window),
         }
     }
 
@@ -173,6 +208,7 @@ impl Fulgur {
 #[cfg(all(test, feature = "gpui-test-support"))]
 mod tests {
     use super::ShareRetryTimers;
+    use crate::fulgur::state::{WindowsState, db::STATE_DB_FILE_NAME};
     use crate::fulgur::{
         Fulgur,
         settings::ServerProfile,
@@ -180,9 +216,10 @@ mod tests {
         sync::share::{DecryptedShare, ShareOrigin, ShareRetryState},
         window_manager::WindowManager,
     };
-    use crate::test_support::{open_window_with_fulgur, setup_test_globals};
+    use crate::test_support::{launch_session, open_window_with_fulgur, setup_test_globals};
     use fulgur_common::api::shares::SharedFileResponse;
     use gpui_kit::{App, BorrowAppContext, Entity, TestAppContext, WindowId};
+    use std::sync::Arc;
     use std::time::{Duration, Instant};
 
     /// Backoff given to the deferred share in the retry timer tests.
@@ -197,6 +234,17 @@ mod tests {
     /// - `String`: The id of the active profile
     fn setup_with_active_profile(cx: &mut TestAppContext) -> String {
         setup_test_globals(cx);
+        add_active_profile(cx)
+    }
+
+    /// Add an active sync profile, without a server, to the installed settings.
+    ///
+    /// ### Arguments
+    /// - `cx`: The test application context
+    ///
+    /// ### Returns
+    /// - `String`: The id of the active profile
+    fn add_active_profile(cx: &mut TestAppContext) -> String {
         let mut profile = ServerProfile::new("Test server");
         profile.is_active = true;
         let profile_id = profile.id.clone();
@@ -243,6 +291,7 @@ mod tests {
                 .pending_decrypted_files
                 .lock()
                 .push(DecryptedShare {
+                    id: file_name.to_string(),
                     file_name: file_name.to_string(),
                     content: "shared content".to_string(),
                     origin: ShareOrigin {
@@ -353,6 +402,43 @@ mod tests {
             "no other window may open the share"
         );
         cx.update(|cx| assert_eq!(queued_decrypted_shares(&profile_id, cx), 0));
+    }
+
+    #[gpui_kit::test]
+    fn test_a_delivered_share_is_on_disk_before_its_acknowledgement_is_owed(
+        cx: &mut TestAppContext,
+    ) {
+        let dir = tempfile::tempdir().expect("temp dir");
+        let _driver = launch_session(cx, dir.path());
+        let profile_id = add_active_profile(cx);
+        queue_decrypted_share(&profile_id, "delivered.txt", cx);
+        let ledger = cx.update(|cx| Arc::clone(&Fulgur::shared_state(cx).share_ack_ledger));
+
+        cx.update(|cx| Fulgur::deliver_profile_shares(&profile_id, cx));
+
+        // The profile has no server, so the failed acknowledgement stays recorded.
+        let deadline = Instant::now() + Duration::from_secs(10);
+        while ledger.share_ids(&profile_id).is_empty() {
+            assert!(
+                Instant::now() < deadline,
+                "a saved share must owe an acknowledgement"
+            );
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        let session = WindowsState::load_from_path(&dir.path().join(STATE_DB_FILE_NAME))
+            .expect("load the session");
+        let shared_tab = session
+            .windows
+            .iter()
+            .flat_map(|window| &window.tabs)
+            .find(|tab| tab.title == "delivered.txt")
+            .expect("the shared tab must be in the session with no other action");
+        assert!(
+            shared_tab
+                .content
+                .as_ref()
+                .is_some_and(|content| content == "shared content")
+        );
     }
 
     #[gpui_kit::test]

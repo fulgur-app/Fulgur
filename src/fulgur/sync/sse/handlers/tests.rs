@@ -162,6 +162,7 @@ fn queue_decrypted_share(profile_id: &str, file_name: &str, cx: &gpui_kit::App) 
         .pending_decrypted_files
         .lock()
         .push(DecryptedShare {
+            id: file_name.to_string(),
             file_name: file_name.to_string(),
             content: "shared".to_string(),
             origin: ShareOrigin {

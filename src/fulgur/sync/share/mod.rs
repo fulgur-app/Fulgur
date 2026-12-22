@@ -11,7 +11,7 @@ pub(super) mod types;
 mod test_support;
 
 pub use ack_ledger::ShareAckLedger;
-pub use acknowledge::retry_unacknowledged_shares;
+pub use acknowledge::{acknowledge_opened_shares, retry_unacknowledged_shares};
 pub use compression::decompress_content;
 pub use decrypt::{
     DecryptedShare, ShareRetryState, earliest_retry_deadline, start_decryption_if_idle,
