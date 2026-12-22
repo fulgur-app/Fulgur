@@ -149,6 +149,7 @@ impl Fulgur {
     /// - If the tab has unsaved content and its file is missing, the saved content is restored as modified and the tab keeps its path, encoding and lossy flag, marked as a missing file, since the file may only be unreachable for now.
     /// - If the tab has no unsaved content and its file is missing or unreadable, the tab is skipped.
     /// - If no path and no content is provided, the tab will be skipped.
+    /// - A log file restored without unsaved content opens in log view. One with unsaved content stays in the editor, as the log view would replace it with the file.
     ///
     /// ### Arguments
     /// - `tab_state`: The saved state of the tab
@@ -303,9 +304,8 @@ impl Fulgur {
         let opens_as_log = tab
             .file_path()
             .is_some_and(|path| crate::fulgur::ui::log_view::opens_as_log_by_default(path));
-        if tab_state.log_view || opens_as_log {
-            tab.log_view = true;
-        }
+        // Tailing replaces the buffer with the file, so recovered edits stay in the editor.
+        tab.log_view = !tab.modified && (tab_state.log_view || opens_as_log);
         tab.color_tag = color_tag;
         Some((tab, changed_on_disk))
     }

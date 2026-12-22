@@ -7,13 +7,16 @@ use crate::fulgur::{
     shared_state::SharedAppState,
     state::persistence::{
         SerializedRemoteSpec, SerializedWindowBounds, TabContent, TabState, WindowState,
-        WindowsState,
+        WindowsState, format_modified_time,
     },
+    tab::TabId,
     ui::components_utils::UNTITLED,
 };
-use crate::test_support::{notification_count, setup_fulgur_with_root as setup_fulgur};
+use crate::test_support::{
+    notification_count, setup_fulgur_with_root as setup_fulgur, write_with_mtime,
+};
 use gpui_kit::{Entity, TestAppContext, VisualTestContext};
-use std::{fs, path::Path};
+use std::{fs, path::Path, time::Duration};
 use tempfile::TempDir;
 
 #[gpui_kit::test]
@@ -623,4 +626,127 @@ fn restore_replaces_the_only_tab_whose_file_fails_to_read(cx: &mut TestAppContex
         "a window left without tabs gets an untitled one"
     );
     assert_eq!(notification_count(&mut visual_cx), 1);
+}
+
+const LOG_ON_DISK: &str = "line1\n";
+const LOG_WITH_EDITS: &str = "line1\nunsaved edit\n";
+
+/// Build the persisted state of a log tab holding unsaved edits, based on the
+/// version of the file currently on disk.
+///
+/// ### Arguments
+/// - `tab_id`: The persisted tab id
+/// - `path`: The log file to write and to point the tab at
+///
+/// ### Returns
+/// - `TabState`: A tab restored with `LOG_WITH_EDITS` over a file holding `LOG_ON_DISK`
+fn dirty_log_tab(tab_id: u64, path: &Path) -> TabState {
+    let disk_version = write_with_mtime(path, LOG_ON_DISK, 1_000_000_000);
+    TabState {
+        content: Some(TabContent::from(LOG_WITH_EDITS)),
+        last_saved: format_modified_time(disk_version),
+        ..clean_local_tab(tab_id, path)
+    }
+}
+
+/// Leave a log poll task the time to read its file, then assert that a restored
+/// log tab is still an editable, modified editor tab holding its edits.
+///
+/// ### Arguments
+/// - `fulgur`: The application entity holding the tab
+/// - `visual_cx`: The visual test context containing the application window
+/// - `tab_id`: The restored log tab
+fn assert_log_edits_survive(
+    fulgur: &Entity<Fulgur>,
+    visual_cx: &mut VisualTestContext,
+    tab_id: TabId,
+) {
+    visual_cx.run_until_parked();
+    visual_cx
+        .background_executor
+        .advance_clock(Duration::from_secs(1));
+    visual_cx.run_until_parked();
+    let next_snapshot = fulgur.read_with(visual_cx, |this, cx| {
+        let editor = this.editor_tab(tab_id, cx).expect("editor tab");
+        assert!(!editor.log_view, "unsaved edits must stay in the editor");
+        assert!(editor.modified);
+        assert!(editor.content.read(cx).is_editable());
+        assert_eq!(editor.content.read(cx).text().to_string(), LOG_WITH_EDITS);
+        this.build_window_state_without_bounds(cx, SnapshotKind::Blocking)
+    });
+    let persisted = next_snapshot
+        .tabs
+        .iter()
+        .find(|tab| tab.tab_id == tab_id.0)
+        .expect("the log tab must be persisted again");
+    assert_recovery_content(persisted, LOG_WITH_EDITS);
+}
+
+#[gpui_kit::test]
+fn restored_active_log_tab_keeps_its_unsaved_edits(cx: &mut TestAppContext) {
+    let temp_dir = TempDir::new().expect("create temp dir");
+    let restored = dirty_log_tab(7, &temp_dir.path().join("edited.log"));
+    let (fulgur, mut visual_cx) = setup_fulgur(cx);
+
+    restore_and_snapshot(&fulgur, &mut visual_cx, startup_snapshot(restored));
+
+    assert_log_edits_survive(&fulgur, &mut visual_cx, TabId(7));
+}
+
+#[gpui_kit::test]
+fn restored_inactive_log_tab_keeps_its_unsaved_edits_once_activated(cx: &mut TestAppContext) {
+    let temp_dir = TempDir::new().expect("create temp dir");
+    let active_path = temp_dir.path().join("active.txt");
+    fs::write(&active_path, "active").expect("write active file");
+    let mut state = startup_snapshot(clean_local_tab(7, &active_path));
+    // A session saved by an older release carries the flag with the edits.
+    state.windows[0].tabs.push(TabState {
+        log_view: true,
+        ..dirty_log_tab(8, &temp_dir.path().join("edited.log"))
+    });
+    let (fulgur, mut visual_cx) = setup_fulgur(cx);
+    restore_and_snapshot(&fulgur, &mut visual_cx, state);
+
+    visual_cx.update(|window, cx| {
+        fulgur.update(cx, |this, cx| this.activate_tab(TabId(8), window, cx));
+    });
+
+    assert_log_edits_survive(&fulgur, &mut visual_cx, TabId(8));
+}
+
+#[gpui_kit::test]
+fn restored_log_tab_of_a_deleted_file_stays_modified(cx: &mut TestAppContext) {
+    let temp_dir = TempDir::new().expect("create temp dir");
+    let path = temp_dir.path().join("deleted.log");
+    let restored = TabState {
+        log_view: true,
+        ..dirty_log_tab(7, &path)
+    };
+    fs::remove_file(&path).expect("delete log file");
+    let (fulgur, mut visual_cx) = setup_fulgur(cx);
+
+    restore_and_snapshot(&fulgur, &mut visual_cx, startup_snapshot(restored));
+
+    assert_log_edits_survive(&fulgur, &mut visual_cx, TabId(7));
+}
+
+#[gpui_kit::test]
+fn restored_clean_log_tab_opens_in_log_view(cx: &mut TestAppContext) {
+    let temp_dir = TempDir::new().expect("create temp dir");
+    let path = temp_dir.path().join("clean.log");
+    fs::write(&path, LOG_ON_DISK).expect("write log file");
+    let (fulgur, mut visual_cx) = setup_fulgur(cx);
+
+    restore_and_settle(
+        &fulgur,
+        &mut visual_cx,
+        startup_snapshot(clean_local_tab(7, &path)),
+    );
+
+    fulgur.read_with(&visual_cx, |this, cx| {
+        let editor = this.editor_tab(TabId(7), cx).expect("editor tab");
+        assert!(editor.log_view);
+        assert!(this.log_tail_state.contains_key(&TabId(7)));
+        assert_eq!(editor.content.read(cx).text().to_string(), LOG_ON_DISK);
+    });
 }
