@@ -19,6 +19,7 @@ pub mod sanitize;
 #[cfg(any(windows, unix))]
 pub mod single_instance;
 pub mod startup_error;
+pub mod svg_isolation;
 pub mod updater;
 pub mod utilities;
 #[cfg(target_os = "windows")]
