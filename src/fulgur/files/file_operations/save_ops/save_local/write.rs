@@ -32,26 +32,41 @@ pub(super) enum LocalWriteOutcome {
 pub(super) struct LocalSaveTarget {
     /// Destination path of the local file
     pub(super) path: PathBuf,
-    /// Modification time the file must still have for the write to go ahead,
-    /// or `None` to write whatever the file on disk is
-    pub(super) disk_baseline: Option<SystemTime>,
+    /// Disk state the file must still be in for the write to go ahead
+    pub(super) disk_baseline: DiskBaseline,
 }
 
-/// Check whether a local file changed on disk since the version a buffer is based on.
-///
-/// ### Arguments
-/// - `path`: The file about to be written
-/// - `baseline`: The modification time of the version the buffer is based on
-///   (the tab's `file_last_modified`)
-///
-/// ### Returns
-/// - `true`: The file exists and its modification time differs from `baseline`
-/// - `false`: The baseline is unknown, the file is missing, or it still matches
-pub(crate) fn disk_changed_since(path: &Path, baseline: Option<SystemTime>) -> bool {
-    let Some(baseline) = baseline else {
-        return false;
-    };
-    file_modified_system_time(path).is_some_and(|current| current != baseline)
+/// Disk state of a local file that a buffer is based on.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum DiskBaseline {
+    /// Nothing to compare with: whatever is on disk is accepted.
+    Any,
+    /// The version of the file with this modification time.
+    Version(SystemTime),
+    /// The file was missing and its last version is unknown, so any file found
+    /// there is one the buffer knows nothing about.
+    Missing,
+}
+
+impl DiskBaseline {
+    /// Check whether a local file no longer is in the state a buffer is based on.
+    /// A file that is missing now is never a change, as writing it loses nothing.
+    ///
+    /// ### Arguments
+    /// - `path`: The file to compare with this baseline
+    ///
+    /// ### Returns
+    /// - `true`: The file exists and is not the version this baseline describes
+    /// - `false`: The file is missing, still matches, or there is nothing to compare with
+    pub(crate) fn changed_on_disk(self, path: &Path) -> bool {
+        match self {
+            Self::Any => false,
+            Self::Version(baseline) => {
+                file_modified_system_time(path).is_some_and(|current| current != baseline)
+            }
+            Self::Missing => file_modified_system_time(path).is_some(),
+        }
+    }
 }
 
 /// Encode a save snapshot and write it to a local file, unless the file changed
@@ -78,7 +93,7 @@ pub(super) fn write_local_snapshot(
     let Ok(bytes) = prepared.encoded else {
         return Ok(LocalWriteOutcome::Unencodable(encoding));
     };
-    if disk_changed_since(&target.path, target.disk_baseline) {
+    if target.disk_baseline.changed_on_disk(&target.path) {
         return Ok(LocalWriteOutcome::ChangedOnDisk);
     }
     log::debug!(

@@ -272,13 +272,18 @@ impl Fulgur {
                 changed_on_disk = file_changed;
                 // The edits are still based on the version persisted with them,
                 // so an unresolved disk change keeps raising its conflict.
-                restore_local_recovery(path, content, persisted_baseline, window, cx)
+                let mut tab = restore_local_recovery(path, content, persisted_baseline, window, cx);
+                if persisted_baseline.is_none() {
+                    // Persisted while the file was missing: the file found now
+                    // is unknown to the edits, even if its conflict is never shown.
+                    tab.mark_file_deleted();
+                }
+                tab
             }
             TabRestoreDecision::UseSavedContentMissingFile { path, content } => {
-                // Same state as a file deleted during the session: no disk
-                // version, so a save recreates the file and a file found there
-                // at a later restore raises a conflict.
-                let mut tab = restore_local_recovery(path, content, None, window, cx);
+                // Same state as a file deleted during the session: a save
+                // recreates the file, unless another version is back by then.
+                let mut tab = restore_local_recovery(path, content, persisted_baseline, window, cx);
                 tab.mark_file_deleted();
                 tab
             }

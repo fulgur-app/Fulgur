@@ -8,5 +8,5 @@ mod save_local;
 mod snapshot;
 
 pub(crate) use queue::QueuedSave;
-pub(crate) use save_local::{DiskChangePolicy, disk_changed_since};
+pub(crate) use save_local::{DiskBaseline, DiskChangePolicy};
 pub(crate) use snapshot::{EncodedSave, SnapshotFingerprint};
