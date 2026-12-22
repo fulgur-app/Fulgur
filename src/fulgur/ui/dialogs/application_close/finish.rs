@@ -13,18 +13,9 @@ impl Fulgur {
     /// - `plan`: Completed warning decisions and confirmation state
     /// - `cx`: The application context
     pub(super) fn finish_close_plan(plan: ClosePlan, cx: &mut App) {
-        let manager = cx.global::<WindowManager>();
-        let handles = cx.windows();
-        let Some((entity, handle)) =
-            Self::close_plan_window_ids(&plan, cx)
-                .into_iter()
-                .find_map(|window_id| {
-                    let entity = manager.get_window(window_id)?.upgrade()?;
-                    let handle = handles
-                        .iter()
-                        .find(|handle| handle.window_id() == window_id)?;
-                    Some((entity, *handle))
-                })
+        let Some((handle, entity)) = Self::close_plan_window_ids(&plan, cx)
+            .into_iter()
+            .find_map(|window_id| WindowManager::resolve_window(window_id, cx))
         else {
             return;
         };

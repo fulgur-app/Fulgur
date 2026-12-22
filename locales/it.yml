@@ -450,6 +450,12 @@ dialog:
   quit:
     title: "Esci da Fulgur"
     body: "Vuoi davvero uscire da Fulgur?"
+  save_wait:
+    title: "Salvataggio in corso"
+    body: "La chiusura proseguirà quando questi file saranno salvati:"
+    warning: "Chiudere prima può lasciare un file incompleto o mancante."
+    quit_anyway: "Esci comunque"
+    close_anyway: "Chiudi comunque"
   large_file_close:
     title: "File di grandi dimensioni non salvato"
     too_large: "«%{file}» è troppo grande per essere conservato in memoria alla chiusura di Fulgur."

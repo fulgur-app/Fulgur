@@ -451,6 +451,12 @@ dialog:
   quit:
     title: "Quitter Fulgur"
     body: "Voulez-vous vraiment quitter Fulgur ?"
+  save_wait:
+    title: "Enregistrement en cours"
+    body: "La fermeture se poursuivra une fois ces fichiers enregistrés :"
+    warning: "Fermer avant la fin peut laisser un fichier incomplet ou manquant."
+    quit_anyway: "Quitter quand même"
+    close_anyway: "Fermer quand même"
   large_file_close:
     title: "Gros fichier non enregistré"
     too_large: "« %{file} » est trop volumineux pour être conservé en mémoire à la fermeture de Fulgur."

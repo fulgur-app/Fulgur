@@ -449,6 +449,12 @@ dialog:
   quit:
     title: "退出 Fulgur"
     body: "确定要退出 Fulgur 吗？"
+  save_wait:
+    title: "文件仍在保存"
+    body: "以下文件保存完成后将自动关闭："
+    warning: "提前关闭可能导致文件不完整或丢失。"
+    quit_anyway: "仍要退出"
+    close_anyway: "仍要关闭"
   large_file_close:
     title: "未保存的大文件"
     too_large: "“%{file}”太大，Fulgur 关闭时无法将其保留在内存中。"

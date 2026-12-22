@@ -120,7 +120,7 @@ impl Fulgur {
             "Refusing Save As to {}: another tab has unsaved changes for it",
             path.display()
         );
-        self.cancel_close_after_failed_local_save(tab_id, cx);
+        self.cancel_close_after_failed_save(tab_id, cx);
         let message = ts!(
             "notification.file.save_as_over_unsaved",
             name = notice_file_name(path)

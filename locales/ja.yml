@@ -449,6 +449,12 @@ dialog:
   quit:
     title: "Fulgur を終了"
     body: "Fulgur を終了してもよろしいですか?"
+  save_wait:
+    title: "ファイルを保存中"
+    body: "次のファイルの保存が完了すると、自動的に閉じます:"
+    warning: "完了前に閉じると、ファイルが不完全になったり失われたりする可能性があります。"
+    quit_anyway: "強制的に終了"
+    close_anyway: "強制的に閉じる"
   large_file_close:
     title: "未保存の大きなファイル"
     too_large: "「%{file}」は大きすぎるため、Fulgur の終了時にメモリに保持できません。"

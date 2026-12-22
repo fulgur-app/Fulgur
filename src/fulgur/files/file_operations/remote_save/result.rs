@@ -59,10 +59,12 @@ impl Fulgur {
                 updated
             }
             Ok(RemoteWriteOutcome::Refused(conflict)) => {
+                self.cancel_close_after_failed_save(tab_id, cx);
                 self.report_remote_save_conflict(tab_id, conflict, window, cx);
                 false
             }
             Err(msg) => {
+                self.cancel_close_after_failed_save(tab_id, cx);
                 window.push_notification(
                     (
                         NotificationType::Error,
@@ -73,6 +75,25 @@ impl Fulgur {
                 false
             }
         }
+    }
+
+    /// Stop tracking a remote save whose worker ended, then continue the close work
+    /// that was waiting for it.
+    ///
+    /// ### Arguments
+    /// - `tab_id`: Stable editor-tab id associated with the save request
+    /// - `request_id`: The save request whose worker ended, whatever its outcome
+    /// - `window`: The window that started the save
+    /// - `cx`: The application context
+    pub(super) fn finish_remote_save_worker(
+        &mut self,
+        tab_id: TabId,
+        request_id: u64,
+        window: &mut gpui_kit::Window,
+        cx: &mut gpui_kit::Context<Self>,
+    ) {
+        self.inflight_remote_saves.remove(&request_id);
+        self.resume_after_save(tab_id, window, cx);
     }
 
     /// Ask the user how to resolve a remote save refused because of the version the

@@ -1,4 +1,4 @@
-use crate::fulgur::{Fulgur, i18n::ts};
+use crate::fulgur::{Fulgur, PendingSaveCloseAction, i18n::ts};
 use gpui_kit::component::WindowExt;
 use gpui_kit::{Context, ParentElement, Styled, Window, WindowId, div, px};
 
@@ -51,7 +51,7 @@ impl Fulgur {
         });
     }
 
-    /// Quit the application once every window's local saves, large-file
+    /// Quit the application once every window's saves, large-file
     /// warnings and the optional exit confirmation are resolved.
     ///
     /// ### Arguments
@@ -62,13 +62,14 @@ impl Fulgur {
     }
 
     /// Start the application close plan, or queue it until no window has a
-    /// local save in flight.
+    /// save in flight, prompting if that takes too long.
     ///
     /// ### Arguments
     /// - `initiator`: Window whose quit request leads the close plan
     /// - `cx`: The application context
     pub(crate) fn request_application_quit(&mut self, initiator: WindowId, cx: &mut Context<Self>) {
         if self.defer_quit_for_pending_saves(initiator, cx) {
+            Self::start_quit_save_wait(PendingSaveCloseAction::Quit { initiator }, cx);
             return;
         }
         Self::start_application_close_plan(initiator, cx);
