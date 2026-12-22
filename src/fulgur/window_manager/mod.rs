@@ -221,6 +221,28 @@ impl WindowManager {
         self.windows.get(&window_id).cloned()
     }
 
+    /// Resolve an open window to its platform handle and `Fulgur` entity
+    ///
+    /// ### Arguments
+    /// - `window_id`: The ID of the window to resolve
+    /// - `cx`: The application context
+    ///
+    /// ### Returns
+    /// - `Some((AnyWindowHandle, Entity<Fulgur>))`: The window's handle and its Fulgur entity
+    /// - `None`: The window is not registered or is no longer open
+    #[must_use]
+    pub fn resolve_window(
+        window_id: WindowId,
+        cx: &App,
+    ) -> Option<(AnyWindowHandle, Entity<Fulgur>)> {
+        let fulgur = cx.try_global::<Self>()?.get_window(window_id)?.upgrade()?;
+        let handle = cx
+            .windows()
+            .into_iter()
+            .find(|handle| handle.window_id() == window_id)?;
+        Some((handle, fulgur))
+    }
+
     /// Resolve the window that app-level work targets: the last focused window, or any open one
     ///
     /// ### Arguments
@@ -232,19 +254,11 @@ impl WindowManager {
     #[must_use]
     pub fn target_window(cx: &App) -> Option<(AnyWindowHandle, Entity<Fulgur>)> {
         let window_manager = cx.try_global::<Self>()?;
-        let (window_id, fulgur) = window_manager
+        window_manager
             .get_last_focused()
             .into_iter()
             .chain(window_manager.get_all_window_ids())
-            .find_map(|window_id| {
-                let fulgur = window_manager.get_window(window_id)?.upgrade()?;
-                Some((window_id, fulgur))
-            })?;
-        let handle = cx
-            .windows()
-            .into_iter()
-            .find(|handle| handle.window_id() == window_id)?;
-        Some((handle, fulgur))
+            .find_map(|window_id| Self::resolve_window(window_id, cx))
     }
 
     /// Publish the menu-relevant tab snapshot for one window.

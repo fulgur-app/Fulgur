@@ -88,9 +88,6 @@ pub struct Fulgur {
     _tab_bar_subscription: Subscription, // Routes TabBarEvent from the tab bar to window-level handlers
     command_palette: Entity<CommandPalette>, // The command palette, opened on demand over the window
     _command_palette_subscription: Subscription, // Routes CommandPaletteEvent from the palette to window-level handlers
-    pub pending_tab_transfer: Option<editor_tab::TabTransferData>, // Incoming tab state from another window, processed on next render
-    pending_tab_removal: Option<TabId>, // Tab ID to remove after it has been sent to another window
-    pending_transfer_scroll: Option<editor_tab::EditorSelections>, // Deferred selection restore after tab transfer, so the scroll follows the caret (needs one render cycle for layout)
     pending_remote_open: Arc<parking_lot::Mutex<Vec<PendingRemoteOpenOutcome>>>, // Queue for SSH background threads to deliver loaded remote files
     next_remote_request_id: u64, // Monotonic identifier for remote open/save operations targeting existing tabs
     latest_remote_open_request_by_tab: HashMap<TabId, u64>, // Latest remote-open request id expected per tab id

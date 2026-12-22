@@ -1730,6 +1730,182 @@ fn test_app_quit_without_windows_keeps_the_persisted_session(cx: &mut TestAppCon
     );
 }
 
+/// Replace one tab's text and mark it modified without letting deferred work run.
+///
+/// ### Arguments
+/// - `cx`: The GPUI test application context
+/// - `window_id`: The window owning the tab
+/// - `fulgur`: The `Fulgur` entity of that window
+/// - `tab_id`: The tab to edit
+/// - `text`: The unsaved text to put in the tab
+fn dirty_tab_without_parking(
+    cx: &mut TestAppContext,
+    window_id: WindowId,
+    fulgur: &Entity<Fulgur>,
+    tab_id: TabId,
+    text: &'static str,
+) {
+    let handle = find_window_handle(cx, window_id).expect("test window should be open");
+    cx.update(|cx| {
+        handle
+            .update(cx, |_, window, cx| {
+                let content = fulgur
+                    .read(cx)
+                    .editor_tab(tab_id, cx)
+                    .expect("expected an editor tab")
+                    .content
+                    .clone();
+                content.update(cx, |content, cx| {
+                    content.set_value(text, window, cx);
+                    cx.emit(InputEvent::Change);
+                });
+            })
+            .expect("failed to edit the tab");
+    });
+}
+
+/// Open a source window holding three unsaved tabs, and an empty target window.
+///
+/// ### Arguments
+/// - `cx`: The GPUI test application context
+///
+/// ### Returns
+/// - `([(WindowId, Entity<Fulgur>); 2], Vec<TabId>)`: The source then the target, and the
+///   source's tab ids, whose texts are "first", "second" and "third"
+fn open_source_and_target(
+    cx: &mut TestAppContext,
+) -> ([(WindowId, Entity<Fulgur>); 2], Vec<TabId>) {
+    let (source_id, source) = open_window_with_fulgur(cx);
+    let (target_id, target) = open_window_with_fulgur(cx);
+    let source_handle = find_window_handle(cx, source_id).expect("source window");
+    let tab_ids: Vec<TabId> = cx.update(|cx| {
+        source_handle
+            .update(cx, |_, window, cx| {
+                source.update(cx, |this, cx| {
+                    this.new_tab(window, cx);
+                    this.new_tab(window, cx);
+                    this.tabs.iter().map(|tab| tab.read(cx).id()).collect()
+                })
+            })
+            .expect("failed to add tabs")
+    });
+    for (tab_id, text) in tab_ids.iter().zip(["first", "second", "third"]) {
+        dirty_tab_without_parking(cx, source_id, &source, *tab_id, text);
+    }
+    cx.run_until_parked();
+    ([(source_id, source), (target_id, target)], tab_ids)
+}
+
+/// Read the text of every editor tab of a window, in tab order.
+///
+/// ### Arguments
+/// - `fulgur`: The window to read
+/// - `cx`: The application context
+///
+/// ### Returns
+/// - `Vec<String>`: The buffer texts
+fn editor_texts(fulgur: &Entity<Fulgur>, cx: &gpui_kit::App) -> Vec<String> {
+    fulgur
+        .read(cx)
+        .tabs
+        .iter()
+        .filter_map(|tab| {
+            Some(
+                tab.read(cx)
+                    .as_editor()?
+                    .content
+                    .read(cx)
+                    .text()
+                    .to_string(),
+            )
+        })
+        .collect()
+}
+
+#[gpui_kit::test]
+fn test_moving_two_tabs_in_a_row_keeps_both_without_a_render(cx: &mut TestAppContext) {
+    setup_test_globals(cx);
+    let ([(source_id, source), (target_id, target)], tab_ids) = open_source_and_target(cx);
+
+    // gpui's test mode draws dirty windows when an update ends, so everything is checked
+    // inside a single update: no window can be drawn before the assertions.
+    cx.update(|cx| {
+        Fulgur::move_tab_between_windows(tab_ids[0], source_id, target_id, cx);
+        Fulgur::move_tab_between_windows(tab_ids[1], source_id, target_id, cx);
+
+        assert_eq!(editor_texts(&source, cx), vec!["third"]);
+        assert_eq!(editor_texts(&target, cx), vec!["", "first", "second"]);
+        let received = target.read(cx);
+        assert!(
+            received
+                .tabs
+                .iter()
+                .skip(1)
+                .all(|tab| tab.read(cx).is_modified()),
+            "moved tabs keep their unsaved state"
+        );
+    });
+}
+
+#[gpui_kit::test]
+fn test_a_moved_tab_is_in_the_session_before_any_render(cx: &mut TestAppContext) {
+    setup_test_globals(cx);
+    let dir = tempfile::tempdir().expect("create temp directory");
+    let state_path = dir.path().join("state.db");
+    install_file_backed_writer(cx, &state_path);
+    let ([(source_id, source), (target_id, _target)], tab_ids) = open_source_and_target(cx);
+    let source_handle = find_window_handle(cx, source_id).expect("source window");
+
+    cx.update(|cx| {
+        Fulgur::move_tab_between_windows(tab_ids[0], source_id, target_id, cx);
+        source_handle
+            .update(cx, |_, window, cx| source.read(cx).save_state(cx, window))
+            .expect("source window should be open")
+            .expect("save the session");
+    });
+
+    let persisted = StateDb::open(&state_path)
+        .expect("reopen the state database")
+        .load()
+        .expect("load the persisted session");
+    let mut texts: Vec<String> = persisted
+        .windows
+        .iter()
+        .flat_map(|window| &window.tabs)
+        .filter_map(|tab| Some(tab.content.as_ref()?.to_text().into_owned()))
+        .collect();
+    texts.sort();
+    assert_eq!(
+        texts,
+        vec!["first", "second", "third"],
+        "every buffer must be persisted exactly once"
+    );
+}
+
+#[gpui_kit::test]
+fn test_sending_a_tab_to_a_closed_window_keeps_it_in_the_source(cx: &mut TestAppContext) {
+    setup_test_globals(cx);
+    let ([(_source_id, source), (target_id, _target)], tab_ids) = open_source_and_target(cx);
+    let target_handle = find_window_handle(cx, target_id).expect("target window");
+    cx.update(|cx| {
+        target_handle
+            .update(cx, |_, window, _| window.remove_window())
+            .expect("close the target window");
+    });
+    cx.run_until_parked();
+
+    cx.update(|cx| {
+        source.update(cx, |this, cx| {
+            this.send_tab_to_window(tab_ids[0], target_id, cx);
+        });
+    });
+    cx.run_until_parked();
+
+    cx.update(|cx| {
+        assert_eq!(editor_texts(&source, cx), vec!["first", "second", "third"]);
+    });
+}
+
 #[gpui_kit::test]
 fn test_move_tab_to_new_window_drops_source_tab_only_once_the_window_opened(
     cx: &mut TestAppContext,
@@ -1749,8 +1925,15 @@ fn test_move_tab_to_new_window_drops_source_tab_only_once_the_window_opened(
 
     cx.update(|cx| source.update(cx, |this, cx| this.move_tab_to_new_window(moved_tab_id, cx)));
     assert!(
-        cx.update(|cx| source.read(cx).pending_tab_removal.is_none()),
+        cx.update(|cx| source.read(cx).tab_index_of(moved_tab_id, cx).is_some()),
         "the source must keep the tab until the new window is open"
+    );
+    dirty_tab_without_parking(
+        cx,
+        source_window_id,
+        &source,
+        moved_tab_id,
+        "typed meanwhile",
     );
 
     cx.run_until_parked();
@@ -1781,14 +1964,12 @@ fn test_move_tab_to_new_window_drops_source_tab_only_once_the_window_opened(
             .expect("the moved tab is an editor tab");
         (editor.content.read(cx).text().to_string(), editor.modified)
     });
-    assert_eq!(moved_text, "unsaved notes");
+    assert_eq!(
+        moved_text, "typed meanwhile",
+        "text typed while the new window opens must move too"
+    );
     assert!(moved_modified, "the moved tab keeps its unsaved state");
 
-    cx.update(|cx| {
-        source_handle
-            .update(cx, |_, window, cx| window.draw(cx).clear(cx))
-            .expect("failed to draw the source window");
-    });
     assert!(
         cx.update(|cx| source
             .read(cx)

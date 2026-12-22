@@ -44,9 +44,6 @@ impl Render for Fulgur {
         if self.tabs.is_empty() {
             self.active_tab_id = None;
         }
-        self.handle_pending_transfer_scroll(window, cx);
-        self.handle_pending_tab_transfer(window, cx);
-        self.handle_pending_tab_removal(window, cx);
         self.handle_pending_jump_to_line(window, cx);
         self.refresh_window_title(cx);
         let active_tab_index = self.active_tab_index(cx);

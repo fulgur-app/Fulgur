@@ -303,22 +303,14 @@ impl TabBar {
     /// - `cx`: The application context.
     ///
     /// ### Returns
-    /// - `Vec<(String, WeakEntity<Fulgur>)>`: The display name and handle of every other window.
-    pub(super) fn other_windows(
-        current_window_id: WindowId,
-        cx: &App,
-    ) -> Vec<(String, WeakEntity<Fulgur>)> {
+    /// - `Vec<(String, WindowId)>`: The display name and id of every other window.
+    pub(super) fn other_windows(current_window_id: WindowId, cx: &App) -> Vec<(String, WindowId)> {
         let manager = cx.global::<WindowManager>();
         manager
             .get_all_window_ids()
             .into_iter()
             .filter(|id| *id != current_window_id)
-            .filter_map(|id| {
-                manager
-                    .get_window_name(id)
-                    .map(std::string::ToString::to_string)
-                    .zip(manager.get_window(id))
-            })
+            .filter_map(|id| Some((manager.get_window_name(id)?.to_string(), id)))
             .collect()
     }
 }

@@ -223,9 +223,7 @@ fn test_transferred_placeholder_loads_in_the_target_window(cx: &mut TestAppConte
             let data = this
                 .extract_tab_transfer_data(tab_id, cx)
                 .expect("expected transfer data");
-            this.pending_tab_transfer = Some(data);
-
-            this.handle_pending_tab_transfer(window, cx);
+            this.receive_transferred_tab(data, window, cx);
 
             let received_id = this.active_tab_id.expect("expected the received tab");
             assert_ne!(received_id, tab_id);
