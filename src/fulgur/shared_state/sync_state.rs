@@ -20,12 +20,12 @@ pub struct SyncState {
     /// Pending shared files arrived from this profile's server (still encrypted).
     pub pending_shared_files: Arc<Mutex<Vec<SharedFileResponse>>>,
     /// Share IDs claimed for the v2 read/ack flow (`GET /api/v2/shares/:id`) that still need acknowledging
-    /// (`POST /api/v2/shares/:id/successful`) once decryption succeeds. An id is claimed before its
+    /// (`POST /api/v2/shares/:id/successful`) once their tab is saved in the session. An id is claimed before its
     /// download and released only by a transient download failure or a successful acknowledgement,
     /// so shares whose acknowledgement failed, quarantined shares, and shares rejected as too large
     /// or malformed stay claimed and are never fetched again (see `share::fetch_unclaimed_share`).
     pub pending_ack_share_ids: Arc<Mutex<HashSet<String>>>,
-    /// App-wide, persisted record of the shares whose acknowledgement failed, retried on
+    /// App-wide, persisted record of the saved shares whose acknowledgement is owed, retried on
     /// later decryption passes and at each (re)connection, and claimed before the begin
     /// call so a relaunch acknowledges them instead of delivering them again.
     pub ack_ledger: Arc<ShareAckLedger>,

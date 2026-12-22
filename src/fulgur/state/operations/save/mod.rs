@@ -2,7 +2,7 @@ mod snapshot;
 #[cfg(all(test, feature = "gpui-test-support"))]
 mod tests;
 
-use super::super::persistence::WindowsState;
+use super::super::{SaveReceipt, persistence::WindowsState};
 use crate::fulgur::{Fulgur, editor_tab::FileMissingProbe};
 use gpui_kit::{App, Window};
 
@@ -168,6 +168,21 @@ impl Fulgur {
         let windows_state = self.collect_windows_state(cx, Some(window), SnapshotKind::Background);
         let shared = cx.global::<crate::fulgur::shared_state::SharedAppState>();
         shared.state_writer.save_async(windows_state);
+    }
+
+    /// Save the current app state like `save_state_async`, and report when it is written.
+    ///
+    /// ### Arguments
+    /// - `cx`: The application context
+    /// - `window`: The window to save (needed for window bounds)
+    ///
+    /// ### Returns
+    /// - `SaveReceipt`: Answered once the session on disk includes this state
+    pub fn save_state_with_receipt(&self, cx: &App, window: &Window) -> SaveReceipt {
+        log::debug!("Saving application state (async, with receipt)...");
+        let windows_state = self.collect_windows_state(cx, Some(window), SnapshotKind::Background);
+        let shared = cx.global::<crate::fulgur::shared_state::SharedAppState>();
+        shared.state_writer.save_async_with_receipt(windows_state)
     }
 
     /// Assemble a multi-window state snapshot, optionally leaving this window out.

@@ -5,7 +5,7 @@ use crate::fulgur::settings::ServerProfile;
 use crate::fulgur::shared_state::AppNotification;
 use crate::fulgur::shared_state::SyncState;
 use crate::fulgur::sync::share;
-use crate::fulgur::sync::share::acknowledge::acknowledge_downloaded_shares;
+use crate::fulgur::sync::share::acknowledge::retry_unacknowledged_shares;
 use crate::fulgur::utils::crypto_helper::{self, load_private_key_from_keychain};
 use crate::fulgur::utils::drop_guard::DropGuard;
 use fulgur_common::api::shares::SharedFileResponse;
@@ -20,8 +20,10 @@ use std::time::Instant;
 pub use retry::{ShareRetryState, earliest_retry_deadline};
 
 /// A shared file that has been decrypted and decompressed into plaintext,
-/// ready for the render loop to open as a new tab.
+/// ready for share delivery to open as a new tab.
 pub struct DecryptedShare {
+    /// Server-side id, acknowledged once the tab is saved in the session.
+    pub id: String,
     pub file_name: String,
     pub content: String,
     /// Sender, date and size of the share, shown on its tab until it is saved.
@@ -47,9 +49,9 @@ enum ShareDecodeError {
 ///
 /// ### Arguments
 /// - `profile`: The server profile whose pending shares should be decoded;
-///   also used to acknowledge v2 shares once they decrypt successfully.
+///   also used to retry the acknowledgements still owed.
 /// - `sync_state`: The shared sync state holding the queues and guard flag.
-/// - `http_agent`: Shared HTTP agent used to acknowledge downloaded v2 shares.
+/// - `http_agent`: Shared HTTP agent used to retry the acknowledgements still owed.
 pub fn start_decryption_if_idle(
     profile: &ServerProfile,
     sync_state: &Arc<SyncState>,
@@ -81,9 +83,9 @@ pub fn start_decryption_if_idle(
 ///
 /// ### Arguments
 /// - `profile`: The server profile whose shares are being decoded; also used to
-///   acknowledge v2 shares that decrypt successfully.
+///   retry the acknowledgements still owed.
 /// - `sync_state`: The shared sync state holding the queues and notification slots.
-/// - `http_agent`: Shared HTTP agent used to acknowledge downloaded v2 shares.
+/// - `http_agent`: Shared HTTP agent used to retry the acknowledgements still owed.
 fn run_decryption_pass(profile: &ServerProfile, sync_state: &SyncState, http_agent: &ureq::Agent) {
     let profile_id = &profile.id;
     let profile_name = profile.name.as_str();
@@ -108,7 +110,6 @@ fn run_decryption_pass(profile: &ServerProfile, sync_state: &SyncState, http_age
 
     let mut retry_queue = Vec::new();
     let mut outcome = DecryptionOutcome::default();
-    let mut decrypted_ids: Vec<String> = Vec::new();
 
     match load_private_key_from_keychain(profile_id) {
         Ok(Some(encryption_key)) => {
@@ -142,6 +143,7 @@ fn run_decryption_pass(profile: &ServerProfile, sync_state: &SyncState, http_age
                             .pending_decrypted_files
                             .lock()
                             .push(DecryptedShare {
+                                id: shared_file.id.clone(),
                                 file_name: shared_file.file_name.clone(),
                                 content,
                                 origin,
@@ -150,7 +152,6 @@ fn run_decryption_pass(profile: &ServerProfile, sync_state: &SyncState, http_age
                         sync_state
                             .notify(AppNotification::background(NotificationType::Info, message));
                         outcome.decrypted_count += 1;
-                        decrypted_ids.push(shared_file.id.clone());
                         log::info!("Decrypted shared file: {}", shared_file.file_name);
                     }
                     Err(ShareDecodeError::Content(e)) => {
@@ -227,7 +228,70 @@ fn run_decryption_pass(profile: &ServerProfile, sync_state: &SyncState, http_age
         );
     }
 
-    acknowledge_downloaded_shares(profile, sync_state, http_agent, &decrypted_ids);
+    retry_unacknowledged_shares(profile, sync_state, http_agent);
 
     outcome.publish_notification(profile_name, sync_state);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::fulgur::sync::share::compression::compress_content;
+    use crate::fulgur::sync::share::test_support::{SHARE_ID, make_http_agent, make_sync_state};
+    use std::io::ErrorKind;
+    use std::net::TcpListener;
+    use std::time::Duration;
+
+    #[test]
+    fn a_decrypted_share_is_queued_without_being_acknowledged() {
+        // The server deletes an acknowledged share. Losing the queue here (quit,
+        // crash, deleted profile) must leave the server copy in place.
+        let listener = TcpListener::bind("127.0.0.1:0").expect("bind");
+        listener.set_nonblocking(true).expect("set nonblocking");
+        let mut profile = ServerProfile::new("Server");
+        profile.server_url = Some(format!("http://{}", listener.local_addr().expect("addr")));
+        crypto_helper::ensure_profile_keypair(&mut profile).expect("generate a keypair");
+        let public_key = profile.public_key.clone().expect("public key");
+        let compressed = compress_content("shared text").expect("compress");
+        let sync_state = make_sync_state();
+        sync_state
+            .token_state
+            .inject_token_for_test("token".to_string(), Duration::from_hours(1));
+        sync_state
+            .pending_ack_share_ids
+            .lock()
+            .insert(SHARE_ID.to_string());
+        sync_state
+            .pending_shared_files
+            .lock()
+            .push(SharedFileResponse {
+                id: SHARE_ID.to_string(),
+                source_device_id: "device".to_string(),
+                file_name: "notes.txt".to_string(),
+                file_size: 11,
+                content: crypto_helper::encrypt_bytes(&compressed, &public_key).expect("encrypt"),
+                created_at: String::new(),
+                expires_at: String::new(),
+                source_device_name: None,
+            });
+        let http_agent = make_http_agent();
+
+        run_decryption_pass(&profile, &sync_state, &http_agent);
+
+        let decrypted = std::mem::take(&mut *sync_state.pending_decrypted_files.lock());
+        assert_eq!(decrypted.len(), 1);
+        assert_eq!(decrypted[0].id, SHARE_ID);
+        assert_eq!(decrypted[0].content, "shared text");
+        drop(decrypted);
+        assert_eq!(
+            listener.accept().map(|_| ()).map_err(|e| e.kind()),
+            Err(ErrorKind::WouldBlock),
+            "no request may reach the server before the tab is saved"
+        );
+        assert_eq!(
+            sync_state.ack_ledger.share_ids(&profile.id),
+            Vec::<String>::new()
+        );
+        assert!(sync_state.pending_ack_share_ids.lock().contains(SHARE_ID));
+    }
 }
