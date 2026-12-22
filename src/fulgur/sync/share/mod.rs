@@ -1,4 +1,5 @@
 pub(super) mod ack_ledger;
+pub(super) mod acknowledge;
 pub(super) mod compression;
 pub(super) mod decrypt;
 pub(super) mod devices;
@@ -6,11 +7,14 @@ pub(super) mod fetch;
 pub(super) mod send;
 pub(super) mod types;
 
+#[cfg(test)]
+mod test_support;
+
 pub use ack_ledger::ShareAckLedger;
+pub use acknowledge::retry_unacknowledged_shares;
 pub use compression::decompress_content;
 pub use decrypt::{
-    DecryptedShare, ShareRetryState, earliest_retry_deadline, retry_unacknowledged_shares,
-    start_decryption_if_idle,
+    DecryptedShare, ShareRetryState, earliest_retry_deadline, start_decryption_if_idle,
 };
 pub use devices::{Device, get_devices, get_icon, published_keys};
 pub use fetch::{

@@ -1,5 +1,6 @@
 use super::{
-    state::{StatusBar, StatusBarEvent, word_count_item},
+    labels::word_count_item,
+    state::{StatusBar, StatusBarEvent},
     widgets::{
         SyncButtonStyle, status_bar_button_factory, status_bar_right_item_factory,
         status_bar_sync_button, status_bar_toggle_button_factory,

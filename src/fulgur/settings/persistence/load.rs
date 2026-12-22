@@ -1,0 +1,342 @@
+use crate::fulgur::settings::Settings;
+use crate::fulgur::settings::load_problem::{Preservation, Replacement, SettingsLoadProblem};
+use crate::fulgur::utils::{
+    atomic_write::backup_path_for,
+    portable::{self, PortableLayout},
+};
+use std::{
+    fs, io,
+    path::{Path, PathBuf},
+};
+use time::{OffsetDateTime, macros::format_description};
+
+/// Settings resolved at startup, together with what the user must be told about them
+pub struct StartupSettings {
+    /// The settings the application runs with
+    pub settings: Settings,
+    /// Whether no settings file existed yet, so first-run defaults such as the theme apply
+    pub is_first_run: bool,
+    /// Why the settings file could not be used, to show the user once a window exists
+    pub load_problem: Option<SettingsLoadProblem>,
+}
+
+/// Why a settings file did not yield settings
+enum ReadFailure {
+    /// The file does not exist
+    Missing,
+    /// The file exists but could not be read or parsed
+    Unusable(anyhow::Error),
+}
+
+/// What reading the settings file and, when needed, its backup produced
+enum LoadOutcome {
+    /// The settings file was read and parsed
+    Primary(Settings),
+    /// The settings file does not exist
+    Missing,
+    /// The settings file was unusable and its backup was read instead
+    FromBackup {
+        settings: Settings,
+        primary_error: anyhow::Error,
+    },
+    /// Neither the settings file nor its backup could be used
+    Failed(anyhow::Error),
+}
+
+impl Settings {
+    /// Parse the content of a settings file
+    ///
+    /// ### Arguments
+    /// - `json`: The settings file content
+    /// - `layout`: The portable layout relative recent files are resolved against, if any
+    ///
+    /// ### Errors
+    /// - Returns an error if the content is not valid settings JSON.
+    ///
+    /// ### Returns
+    /// - `Ok(Settings)`: The parsed settings, not validated yet
+    /// - `Err(serde_json::Error)`: The content could not be parsed
+    pub(in crate::fulgur::settings) fn from_settings_json(
+        json: &str,
+        layout: Option<&PortableLayout>,
+    ) -> serde_json::Result<Self> {
+        let mut settings = serde_json::from_str::<Settings>(json)?;
+        if let Some(layout) = layout {
+            settings.recent_files.resolve_persisted(layout);
+        }
+        Ok(settings)
+    }
+
+    /// Load the settings from a specific path
+    ///
+    /// ### Description
+    /// Core implementation for loading settings. Can be used with custom paths
+    /// for testing or alternative storage locations. Applies invariant validation
+    /// after deserialization to clamp numeric fields and discard malformed strings.
+    ///
+    /// ### Arguments
+    /// - `path`: The path to load the settings from
+    ///
+    /// ### Errors
+    /// Returns an error if the settings file does not exist, or if it cannot be
+    /// read or parsed and its backup is also missing, unreadable or corrupted.
+    ///
+    /// ### Returns
+    /// - `Ok(Settings)`: The loaded settings
+    /// - `Err(anyhow::Error)`: If there was an error loading the settings
+    pub fn load_from_path(path: &Path) -> anyhow::Result<Self> {
+        match load_outcome(path) {
+            LoadOutcome::Primary(settings) | LoadOutcome::FromBackup { settings, .. } => {
+                Ok(settings)
+            }
+            LoadOutcome::Missing => Err(anyhow::anyhow!(
+                "Settings file '{}' does not exist",
+                path.display()
+            )),
+            LoadOutcome::Failed(error) => Err(error),
+        }
+    }
+
+    /// Load the settings to start the application with from a specific path
+    ///
+    /// ### Arguments
+    /// - `path`: The path to load the settings from
+    ///
+    /// ### Returns
+    /// - `StartupSettings`: The settings from the file, its backup or the
+    ///   defaults, with the first-run flag and any problem to report
+    #[must_use]
+    pub fn load_for_startup_from_path(path: &Path) -> StartupSettings {
+        match load_outcome(path) {
+            LoadOutcome::Primary(settings) => StartupSettings {
+                settings,
+                is_first_run: false,
+                load_problem: None,
+            },
+            LoadOutcome::Missing => {
+                log::info!(
+                    "No settings file at '{}', starting with first-run defaults",
+                    path.display()
+                );
+                StartupSettings {
+                    settings: Settings::new(),
+                    is_first_run: true,
+                    load_problem: None,
+                }
+            }
+            LoadOutcome::FromBackup {
+                settings,
+                primary_error,
+            } => {
+                log::error!(
+                    "Settings file '{}' is unusable, restored from its backup: {primary_error}",
+                    path.display()
+                );
+                startup_settings_after_failure(path, settings, &primary_error, Replacement::Backup)
+            }
+            LoadOutcome::Failed(error) => {
+                log::error!(
+                    "Failed to load settings from '{}', using defaults: {error}",
+                    path.display()
+                );
+                startup_settings_after_failure(path, Settings::new(), &error, Replacement::Defaults)
+            }
+        }
+    }
+
+    /// Load the settings to start the application with from the default location
+    ///
+    /// ### Returns
+    /// - `StartupSettings`: The settings to run with, the first-run flag and any
+    ///   problem to report
+    #[must_use]
+    pub fn load_for_startup() -> StartupSettings {
+        match Self::settings_file_path() {
+            Ok(path) => Self::load_for_startup_from_path(&path),
+            Err(error) => {
+                log::error!("Failed to locate the settings file, using defaults: {error}");
+                StartupSettings {
+                    settings: Settings::new(),
+                    is_first_run: false,
+                    load_problem: Some(SettingsLoadProblem::Unlocatable {
+                        error: error.to_string(),
+                    }),
+                }
+            }
+        }
+    }
+}
+
+/// Read, parse and validate one settings file
+///
+/// ### Arguments
+/// - `path`: The settings file, or its backup
+///
+/// ### Errors
+/// - Returns `ReadFailure::Missing` when the file does not exist, and
+///   `ReadFailure::Unusable` when it cannot be read or is not valid settings JSON.
+///
+/// ### Returns
+/// - `Ok(Settings)`: The validated settings
+/// - `Err(ReadFailure)`: Why the file did not yield settings
+fn read_settings_file(path: &Path) -> Result<Settings, ReadFailure> {
+    let json = fs::read_to_string(path).map_err(|e| match e.kind() {
+        io::ErrorKind::NotFound => ReadFailure::Missing,
+        _ => ReadFailure::Unusable(anyhow::anyhow!("cannot read '{}': {e}", path.display())),
+    })?;
+    let mut settings = Settings::from_settings_json(&json, portable::layout()).map_err(|e| {
+        ReadFailure::Unusable(anyhow::anyhow!("cannot parse '{}': {e}", path.display()))
+    })?;
+    settings.validate();
+    Ok(settings)
+}
+
+/// Read the settings file, falling back to its backup when the file is unusable
+///
+/// ### Arguments
+/// - `path`: The settings file
+///
+/// ### Returns
+/// - `LoadOutcome`: The settings and where they came from, or why none could be read
+fn load_outcome(path: &Path) -> LoadOutcome {
+    let primary_error = match read_settings_file(path) {
+        Ok(settings) => return LoadOutcome::Primary(settings),
+        Err(ReadFailure::Missing) => return LoadOutcome::Missing,
+        Err(ReadFailure::Unusable(error)) => error,
+    };
+    let backup = backup_path_for(path);
+    log::warn!(
+        "Settings file is unusable ({primary_error}), attempting recovery from '{}'",
+        backup.display()
+    );
+    match read_settings_file(&backup) {
+        Ok(settings) => {
+            log::warn!("Settings recovered from backup '{}'", backup.display());
+            LoadOutcome::FromBackup {
+                settings,
+                primary_error,
+            }
+        }
+        Err(ReadFailure::Missing) => LoadOutcome::Failed(primary_error),
+        Err(ReadFailure::Unusable(backup_error)) => LoadOutcome::Failed(anyhow::anyhow!(
+            "settings and backup are both unusable: {primary_error}; {backup_error}"
+        )),
+    }
+}
+
+/// Move an unusable settings file aside and describe the outcome for the user
+///
+/// ### Arguments
+/// - `path`: The unusable settings file
+/// - `settings`: The settings to run with instead, from the backup or the defaults
+/// - `error`: Why the settings file could not be used
+/// - `replacement`: Where `settings` came from
+///
+/// ### Returns
+/// - `StartupSettings`: The replacement settings, flagged as not a first run, with
+///   the problem to report
+fn startup_settings_after_failure(
+    path: &Path,
+    settings: Settings,
+    error: &anyhow::Error,
+    replacement: Replacement,
+) -> StartupSettings {
+    let preservation = match move_unusable_file_aside(path) {
+        Ok(kept_at) => {
+            log::warn!(
+                "Moved the unusable settings file to '{}'",
+                kept_at.display()
+            );
+            match replacement {
+                Replacement::Backup => match settings.save_to_path(path) {
+                    Ok(()) => Preservation::Kept { at: kept_at },
+                    Err(e) => {
+                        log::error!(
+                            "Failed to write the restored settings back to '{}': {e}",
+                            path.display()
+                        );
+                        Preservation::KeptRestoreUnsaved {
+                            at: kept_at,
+                            error: e.to_string(),
+                        }
+                    }
+                },
+                Replacement::Defaults => Preservation::Kept { at: kept_at },
+            }
+        }
+        Err(e) => {
+            log::error!(
+                "Failed to move the unusable settings file '{}' aside: {e}",
+                path.display()
+            );
+            Preservation::NotSetAside {
+                error: e.to_string(),
+            }
+        }
+    };
+    StartupSettings {
+        settings,
+        is_first_run: false,
+        load_problem: Some(SettingsLoadProblem::Unusable {
+            error: error.to_string(),
+            replacement,
+            preservation,
+        }),
+    }
+}
+
+/// Rename an unusable settings file out of the way of the save and backup rotation
+///
+/// ### Arguments
+/// - `path`: The unusable settings file
+///
+/// ### Errors
+/// - Returns the `io::Error` of the rename, for example when the file is locked by
+///   another process or the directory is not writable.
+///
+/// ### Returns
+/// - `Ok(PathBuf)`: Where the file now lives
+/// - `Err(io::Error)`: The file could not be renamed and is still in place
+fn move_unusable_file_aside(path: &Path) -> io::Result<PathBuf> {
+    let kept_at = unusable_path_for(path, OffsetDateTime::now_utc());
+    fs::rename(path, &kept_at)?;
+    Ok(kept_at)
+}
+
+/// Compute the name an unusable file is kept under, stamped with the time it was set aside
+///
+/// ### Arguments
+/// - `path`: The unusable file
+/// - `now`: The time to stamp the name with
+///
+/// ### Returns
+/// - `PathBuf`: The sibling path, e.g. `settings.json` -> `settings.json.corrupt-20261025-143012`
+fn unusable_path_for(path: &Path, now: OffsetDateTime) -> PathBuf {
+    let stamp = now
+        .format(format_description!(
+            "[year][month][day]-[hour][minute][second]"
+        ))
+        .unwrap_or_else(|_| now.unix_timestamp().to_string());
+    let name = path
+        .file_name()
+        .unwrap_or_default()
+        .to_string_lossy()
+        .to_string();
+    path.with_file_name(format!("{name}.corrupt-{stamp}"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::unusable_path_for;
+    use std::path::Path;
+    use time::macros::datetime;
+
+    #[test]
+    fn unusable_path_for_stamps_the_file_name_next_to_the_original() {
+        let path = Path::new("/config/settings.json");
+        assert_eq!(
+            unusable_path_for(path, datetime!(2026-10-25 14:30:12 UTC)),
+            Path::new("/config/settings.json.corrupt-20261025-143012")
+        );
+    }
+}
