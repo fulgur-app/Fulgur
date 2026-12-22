@@ -185,24 +185,16 @@ impl Fulgur {
     /// - `tab_id`: The editor tab to move
     /// - `cx`: The context of the window the tab leaves
     pub fn move_tab_to_new_window(&self, tab_id: TabId, cx: &mut Context<Self>) {
-        let Some(data) = self.extract_tab_transfer_data(tab_id, cx) else {
+        if self.editor_tab(tab_id, cx).is_none() {
             return;
-        };
-        let source = cx.weak_entity();
+        }
+        let source = self.window_id;
         spawn_new_window(
             WindowInit::AwaitTabTransfer,
             move |view, cx| {
-                view.update(cx, |fulgur, cx| {
-                    fulgur.pending_tab_transfer = Some(data);
-                    cx.notify();
-                });
-                let marked = source.update(cx, |fulgur, cx| {
-                    fulgur.pending_tab_removal = Some(tab_id);
-                    cx.notify();
-                });
-                if marked.is_err() {
-                    log::debug!("Source window closed before its tab {tab_id:?} moved");
-                }
+                // Deferred past the window builder: activating a tab may need the `Root`.
+                let target = view.read(cx).window_id;
+                cx.defer(move |cx| Self::move_tab_between_windows(tab_id, source, target, cx));
             },
             cx,
         );

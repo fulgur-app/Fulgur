@@ -370,8 +370,7 @@ fn test_a_transferred_tab_keeps_its_search(cx: &mut TestAppContext) {
                 .extract_tab_transfer_data(tab_id, cx)
                 .expect("expected an editor tab to transfer");
             let caret_before = data.selections.clone();
-            this.pending_tab_transfer = Some(data);
-            this.handle_pending_tab_transfer(window, cx);
+            this.receive_transferred_tab(data, window, cx);
             let caret_after = this
                 .get_active_editor_tab(cx)
                 .expect("expected the transferred tab to be active")

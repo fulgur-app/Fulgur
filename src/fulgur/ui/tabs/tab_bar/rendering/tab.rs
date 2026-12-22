@@ -306,28 +306,16 @@ impl TabBar {
                     move |sub, _window, cx| {
                         let other_windows = Self::other_windows(current_window_id, cx);
                         let mut sub = sub;
-                        for (name, weak_tgt) in &other_windows {
+                        for (name, target) in &other_windows {
                             let label = ts!("tab_bar.menu.send_to_window", name = name);
                             let src = source_entity_clone.clone();
-                            let tgt = weak_tgt.clone();
+                            let target = *target;
                             sub = sub.item(PopupMenuItem::new(label).on_click(move |_, _, cx| {
                                 let Some(src_entity) = src.upgrade() else {
                                     return;
                                 };
-                                let Some(tgt_entity) = tgt.upgrade() else {
-                                    return;
-                                };
-                                let data = src_entity.update(cx, |fulgur, cx| {
-                                    fulgur.extract_tab_transfer_data(tab_id, cx)
-                                });
-                                let Some(data) = data else { return };
-                                tgt_entity.update(cx, |fulgur, cx| {
-                                    fulgur.pending_tab_transfer = Some(data);
-                                    cx.notify();
-                                });
                                 src_entity.update(cx, |fulgur, cx| {
-                                    fulgur.pending_tab_removal = Some(tab_id);
-                                    cx.notify();
+                                    fulgur.send_tab_to_window(tab_id, target, cx);
                                 });
                             }));
                         }

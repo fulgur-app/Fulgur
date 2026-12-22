@@ -1804,44 +1804,26 @@ fn test_extract_transfer_data_captures_content_and_metadata(cx: &mut TestAppCont
     });
 }
 
-// ========== handle_pending_tab_transfer() tests ==========
+// ========== receive_transferred_tab() tests ==========
 
 #[gpui_kit::test]
-fn test_handle_pending_tab_transfer_no_op_when_none(cx: &mut TestAppContext) {
+fn test_receive_transferred_tab_adds_tab(cx: &mut TestAppContext) {
     let (fulgur, mut visual_cx) = setup_fulgur(cx);
     visual_cx.update(|window, cx| {
         fulgur.update(cx, |this, cx| {
             let count_before = this.tabs.len();
-            this.handle_pending_tab_transfer(window, cx);
-            assert_eq!(
-                this.tabs.len(),
-                count_before,
-                "no tab should be added when pending is None"
-            );
-        });
-    });
-}
-
-#[gpui_kit::test]
-fn test_handle_pending_tab_transfer_adds_tab(cx: &mut TestAppContext) {
-    let (fulgur, mut visual_cx) = setup_fulgur(cx);
-    visual_cx.update(|window, cx| {
-        fulgur.update(cx, |this, cx| {
-            let count_before = this.tabs.len();
-            this.pending_tab_transfer = Some(make_transfer_data());
-            this.handle_pending_tab_transfer(window, cx);
+            this.receive_transferred_tab(make_transfer_data(), window, cx);
             assert_eq!(this.tabs.len(), count_before + 1);
         });
     });
 }
 
 #[gpui_kit::test]
-fn test_handle_pending_tab_transfer_sets_as_active(cx: &mut TestAppContext) {
+fn test_receive_transferred_tab_sets_as_active(cx: &mut TestAppContext) {
     let (fulgur, mut visual_cx) = setup_fulgur(cx);
     visual_cx.update(|window, cx| {
         fulgur.update(cx, |this, cx| {
-            this.pending_tab_transfer = Some(make_transfer_data());
-            this.handle_pending_tab_transfer(window, cx);
+            this.receive_transferred_tab(make_transfer_data(), window, cx);
             assert_eq!(
                 this.active_tab_index(cx),
                 Some(this.tabs.len() - 1),
@@ -1852,42 +1834,11 @@ fn test_handle_pending_tab_transfer_sets_as_active(cx: &mut TestAppContext) {
 }
 
 #[gpui_kit::test]
-fn test_handle_pending_tab_transfer_consumes_pending_field(cx: &mut TestAppContext) {
+fn test_receive_transferred_tab_preserves_content(cx: &mut TestAppContext) {
     let (fulgur, mut visual_cx) = setup_fulgur(cx);
     visual_cx.update(|window, cx| {
         fulgur.update(cx, |this, cx| {
-            this.pending_tab_transfer = Some(make_transfer_data());
-            this.handle_pending_tab_transfer(window, cx);
-            assert!(
-                this.pending_tab_transfer.is_none(),
-                "pending field must be consumed after handling"
-            );
-        });
-    });
-}
-
-#[gpui_kit::test]
-fn test_handle_pending_tab_transfer_sets_deferred_scroll(cx: &mut TestAppContext) {
-    let (fulgur, mut visual_cx) = setup_fulgur(cx);
-    visual_cx.update(|window, cx| {
-        fulgur.update(cx, |this, cx| {
-            this.pending_tab_transfer = Some(make_transfer_data());
-            this.handle_pending_tab_transfer(window, cx);
-            assert!(
-                this.pending_transfer_scroll.is_some(),
-                "cursor scroll must be deferred to the next frame"
-            );
-        });
-    });
-}
-
-#[gpui_kit::test]
-fn test_handle_pending_tab_transfer_preserves_content(cx: &mut TestAppContext) {
-    let (fulgur, mut visual_cx) = setup_fulgur(cx);
-    visual_cx.update(|window, cx| {
-        fulgur.update(cx, |this, cx| {
-            this.pending_tab_transfer = Some(make_transfer_data());
-            this.handle_pending_tab_transfer(window, cx);
+            this.receive_transferred_tab(make_transfer_data(), window, cx);
             let last = this.tabs.len() - 1;
             let editor = this.tabs[last]
                 .read(cx)
@@ -1928,8 +1879,7 @@ fn test_tab_transfer_keeps_every_caret_and_selection_direction(cx: &mut TestAppC
             let data = this
                 .extract_tab_transfer_data(TabId(0), cx)
                 .expect("expected an editor tab to transfer");
-            this.pending_tab_transfer = Some(data);
-            this.handle_pending_tab_transfer(window, cx);
+            this.receive_transferred_tab(data, window, cx);
             this.get_active_editor_tab(cx)
                 .expect("expected the transferred tab to be active")
                 .content
@@ -1941,27 +1891,15 @@ fn test_tab_transfer_keeps_every_caret_and_selection_direction(cx: &mut TestAppC
         selections,
         "the new tab must start with every selection of the source"
     );
-
-    visual_cx.update(|window, cx| {
-        fulgur.update(cx, |this, cx| {
-            this.handle_pending_transfer_scroll(window, cx);
-        });
-    });
-    assert_eq!(
-        visual_cx.update(|_window, cx| transferred.read(cx).selections()),
-        selections,
-        "the deferred restore after layout must keep every selection"
-    );
 }
 
 #[gpui_kit::test]
-fn test_handle_pending_tab_transfer_increments_tab_id(cx: &mut TestAppContext) {
+fn test_receive_transferred_tab_increments_tab_id(cx: &mut TestAppContext) {
     let (fulgur, mut visual_cx) = setup_fulgur(cx);
     visual_cx.update(|window, cx| {
         fulgur.update(cx, |this, cx| {
             let id_before = this.next_tab_id;
-            this.pending_tab_transfer = Some(make_transfer_data());
-            this.handle_pending_tab_transfer(window, cx);
+            this.receive_transferred_tab(make_transfer_data(), window, cx);
             assert_eq!(
                 this.next_tab_id,
                 id_before.next(),
@@ -1971,34 +1909,54 @@ fn test_handle_pending_tab_transfer_increments_tab_id(cx: &mut TestAppContext) {
     });
 }
 
-// ========== handle_pending_tab_removal() tests ==========
-
 #[gpui_kit::test]
-fn test_handle_pending_tab_removal_no_op_when_none(cx: &mut TestAppContext) {
-    let (fulgur, mut visual_cx) = setup_fulgur(cx);
-    visual_cx.update(|window, cx| {
+fn test_receive_transferred_tab_scrolls_to_the_caret_once_laid_out(cx: &mut TestAppContext) {
+    let (fulgur, mut visual_cx) = setup_fulgur_with_root(cx);
+    let text = format!("{}\n", "word ".repeat(200)).repeat(50);
+    let caret = text.len();
+    let content = visual_cx.update(|window, cx| {
         fulgur.update(cx, |this, cx| {
-            let count_before = this.tabs.len();
-            this.handle_pending_tab_removal(window, cx);
-            assert_eq!(
-                this.tabs.len(),
-                count_before,
-                "no tab should be removed when pending is None"
-            );
-        });
+            this.settings.editor_settings.soft_wrap = true;
+            let mut data = make_transfer_data();
+            data.content = text;
+            data.selections = vec![(caret..caret, false)];
+            this.receive_transferred_tab(data, window, cx);
+            this.get_active_editor_tab(cx)
+                .expect("expected the transferred tab to be active")
+                .content
+                .clone()
+        })
+    });
+
+    visual_cx.run_until_parked();
+    visual_cx.update(|window, cx| window.draw(cx).clear(cx));
+
+    visual_cx.update(|_window, cx| {
+        let state = content.read(cx);
+        assert_eq!(state.selections(), vec![(caret..caret, false)]);
+        let line_height = state.line_height().expect("the editor must be laid out");
+        let row_count = state.display_map().wrap_row_count();
+        assert!(row_count > 51, "the long lines must wrap, got {row_count}");
+        #[allow(clippy::cast_precision_loss)]
+        let caret_top = state.scroll_offset().y + line_height * (row_count - 1) as f32;
+        assert!(
+            caret_top >= px(0.) && caret_top + line_height <= state.input_bounds().size.height,
+            "the caret on the last row must be in view, got {caret_top:?}"
+        );
     });
 }
 
+// ========== release_sent_tab() tests ==========
+
 #[gpui_kit::test]
-fn test_handle_pending_tab_removal_removes_correct_tab(cx: &mut TestAppContext) {
+fn test_release_sent_tab_removes_correct_tab(cx: &mut TestAppContext) {
     let (fulgur, mut visual_cx) = setup_fulgur(cx);
     visual_cx.update(|window, cx| {
         fulgur.update(cx, |this, cx| {
             // Add a second tab so closing the first leaves one remaining
             this.new_tab(window, cx);
             let first_id = this.tabs[0].read(cx).id();
-            this.pending_tab_removal = Some(first_id);
-            this.handle_pending_tab_removal(window, cx);
+            this.release_sent_tab(first_id, window, cx);
             assert!(
                 this.tabs.iter().all(|t| t.read(cx).id() != first_id),
                 "removed tab must not appear in the tab list"
@@ -2008,24 +1966,7 @@ fn test_handle_pending_tab_removal_removes_correct_tab(cx: &mut TestAppContext) 
 }
 
 #[gpui_kit::test]
-fn test_handle_pending_tab_removal_consumes_pending_field(cx: &mut TestAppContext) {
-    let (fulgur, mut visual_cx) = setup_fulgur(cx);
-    visual_cx.update(|window, cx| {
-        fulgur.update(cx, |this, cx| {
-            this.new_tab(window, cx);
-            let first_id = this.tabs[0].read(cx).id();
-            this.pending_tab_removal = Some(first_id);
-            this.handle_pending_tab_removal(window, cx);
-            assert!(
-                this.pending_tab_removal.is_none(),
-                "pending field must be consumed after handling"
-            );
-        });
-    });
-}
-
-#[gpui_kit::test]
-fn test_handle_pending_tab_removal_closes_window_when_last_tab(cx: &mut TestAppContext) {
+fn test_release_sent_tab_closes_window_when_last_tab(cx: &mut TestAppContext) {
     let (fulgur, handle, mut visual_cx) = open_fulgur_with_root(cx);
     let window_id = handle.window_id();
     let state_db = StateDb::open_in_memory().expect("failed to open in-memory state database");
@@ -2042,19 +1983,14 @@ fn test_handle_pending_tab_removal_closes_window_when_last_tab(cx: &mut TestAppC
     });
     visual_cx.update(|window, cx| {
         fulgur.update(cx, |this, cx| {
-            // Exactly one tab exists by default; mark it for removal
+            // Exactly one tab exists by default
             assert_eq!(this.tabs.len(), 1, "setup should start with one tab");
             let only_tab_id = this.tabs[0].read(cx).id();
-            this.pending_tab_removal = Some(only_tab_id);
             // Should not panic and should empty the tab list before closing the window
-            this.handle_pending_tab_removal(window, cx);
+            this.release_sent_tab(only_tab_id, window, cx);
             assert!(
                 this.tabs.is_empty(),
                 "all tabs must be gone when the only tab is sent away"
-            );
-            assert!(
-                this.pending_tab_removal.is_none(),
-                "pending field must be consumed"
             );
         });
     });
@@ -2069,35 +2005,6 @@ fn test_handle_pending_tab_removal_closes_window_when_last_tab(cx: &mut TestAppC
             cx.global::<WindowManager>().get_window(window_id).is_none(),
             "the emptied window must be unregistered"
         );
-    });
-}
-
-// ========== handle_pending_transfer_scroll() tests ==========
-
-#[gpui_kit::test]
-fn test_handle_pending_transfer_scroll_no_op_when_none(cx: &mut TestAppContext) {
-    let (fulgur, mut visual_cx) = setup_fulgur(cx);
-    visual_cx.update(|window, cx| {
-        fulgur.update(cx, |this, cx| {
-            // Must not panic and pending must remain None
-            this.handle_pending_transfer_scroll(window, cx);
-            assert!(this.pending_transfer_scroll.is_none());
-        });
-    });
-}
-
-#[gpui_kit::test]
-fn test_handle_pending_transfer_scroll_consumes_position(cx: &mut TestAppContext) {
-    let (fulgur, mut visual_cx) = setup_fulgur(cx);
-    visual_cx.update(|window, cx| {
-        fulgur.update(cx, |this, cx| {
-            this.pending_transfer_scroll = Some(Vec::new());
-            this.handle_pending_transfer_scroll(window, cx);
-            assert!(
-                this.pending_transfer_scroll.is_none(),
-                "position must be consumed after scrolling"
-            );
-        });
     });
 }
 

@@ -2,8 +2,9 @@ use crate::fulgur::{
     Fulgur,
     tab::{Tab, TabId},
     ui::tabs::editor_tab::{EditorTab, TabTransferData},
+    window_manager::WindowManager,
 };
-use gpui_kit::{App, Context, Window};
+use gpui_kit::{App, Context, Window, WindowId};
 
 impl Fulgur {
     /// Extract all transferable state from an editor tab identified by `tab_id`.
@@ -57,7 +58,7 @@ impl Fulgur {
         })
     }
 
-    /// Create a tab in this window from a deferred transfer payload.
+    /// Send an editor tab to another open window.
     ///
     /// Called from the render loop when `pending_tab_transfer` is set. Creates
     /// the `EditorTab`, starts file-watching if applicable, activates the new
@@ -65,76 +66,111 @@ impl Fulgur {
     /// caret, then persists state.
     ///
     /// ### Arguments
-    /// - `window`: The target window context
-    /// - `cx`: The application context
-    pub fn handle_pending_tab_transfer(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if let Some(mut data) = self.pending_tab_transfer.take() {
-            let id = self.allocate_tab_id();
-            let search = data.search.take();
-            let local_path = data.location.local_path().cloned();
-            let selections = data.selections.clone();
-            let tab =
-                EditorTab::from_transfer(id, data, window, cx, &self.settings.editor_settings);
-            self.tabs.push(Tab::Editor(tab).into_entity(cx));
-            self.pending_transfer_scroll = Some(selections);
-            if let Some(path) = local_path {
-                self.watch_file(&path);
-            }
-            // Also turns tailing on for a log view tab, through `resume_log_view`.
-            self.activate_tab(id, window, cx);
-            if let Some(snapshot) = search
-                && let Some(bar) = self.ensure_search_bar(id, window, cx)
-            {
-                bar.update(cx, |bar, cx| bar.restore(snapshot, window, cx));
-            }
-            self.save_state_async(cx, window);
-        }
+    /// - `tab_id`: The editor tab to send
+    /// - `target`: The window receiving the tab
+    /// - `cx`: The context of the window the tab leaves
+    pub(crate) fn send_tab_to_window(
+        &self,
+        tab_id: TabId,
+        target: WindowId,
+        cx: &mut Context<Self>,
+    ) {
+        let source = self.window_id;
+        cx.defer(move |cx| Self::move_tab_between_windows(tab_id, source, target, cx));
     }
 
-    /// Restore the transferred tab's selections again, now that it has a layout.
-    ///
-    /// Called from the render loop one frame after `handle_pending_tab_transfer`,
-    /// ensuring the `EditorState` has gone through layout so the scroll that
-    /// comes with setting the active selection can compute pixel offsets. The
-    /// field is set by `handle_pending_tab_transfer` and consumed here on the
-    /// following render cycle.
+    /// Move an editor tab from one window to another in a single step.
     ///
     /// ### Arguments
-    /// - `window`: The target window context
+    /// - `tab_id`: The editor tab to move
+    /// - `source`: The window the tab leaves
+    /// - `target`: The window receiving the tab, brought to the front
     /// - `cx`: The application context
-    pub fn handle_pending_transfer_scroll(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if let Some(selections) = self.pending_transfer_scroll.take()
-            && let Some(content) = self
-                .get_active_editor_tab(cx)
-                .map(|editor_tab| editor_tab.content.clone())
-        {
-            content.update(cx, |state, cx| {
-                state.set_selections(selections, cx);
-                state.focus(window, cx);
+    pub(crate) fn move_tab_between_windows(
+        tab_id: TabId,
+        source: WindowId,
+        target: WindowId,
+        cx: &mut App,
+    ) {
+        let Some((source_handle, source_fulgur)) = WindowManager::resolve_window(source, cx) else {
+            log::warn!("Cannot move tab {tab_id:?}: its window {source:?} is closed");
+            return;
+        };
+        let Some((target_handle, target_fulgur)) = WindowManager::resolve_window(target, cx) else {
+            log::warn!("Cannot move tab {tab_id:?}: the target window {target:?} is closed");
+            return;
+        };
+        let Some(data) = source_fulgur.read(cx).extract_tab_transfer_data(tab_id, cx) else {
+            log::warn!("Cannot move tab {tab_id:?}: it is no longer an open editor tab");
+            return;
+        };
+        let received = target_handle.update(cx, |_, window, cx| {
+            target_fulgur.update(cx, |fulgur, cx| {
+                fulgur.receive_transferred_tab(data, window, cx);
             });
+            window.activate_window();
+        });
+        if let Err(e) = received {
+            log::error!("Failed to move tab {tab_id:?} to window {target:?}: {e}");
+            return;
+        }
+        let released = source_handle.update(cx, |_, window, cx| {
+            source_fulgur.update(cx, |fulgur, cx| {
+                fulgur.release_sent_tab(tab_id, window, cx);
+            });
+        });
+        if let Err(e) = released {
+            log::error!("Failed to remove moved tab {tab_id:?} from window {source:?}: {e}");
         }
     }
 
-    /// Remove a tab that was sent to another window.
-    ///
-    /// Called from the render loop when `pending_tab_removal` is set. Uses
-    /// `remove_tab_by_id` so focus management, file-unwatching, and linked
-    /// markdown-preview cleanup all happen correctly. If the removed tab was
-    /// the last one in this window, the window itself is closed through the
-    /// window-close lifecycle, which drops it from the session and the
-    /// `WindowManager`.
+    /// Create a tab in this window from the state of a tab leaving another one.
     ///
     /// ### Arguments
+    /// - `data`: The state captured by `extract_tab_transfer_data`
+    /// - `window`: The target window context
+    /// - `cx`: The application context
+    pub(crate) fn receive_transferred_tab(
+        &mut self,
+        mut data: TabTransferData,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let id = self.allocate_tab_id();
+        let search = data.search.take();
+        let local_path = data.location.local_path().cloned();
+        let tab = EditorTab::from_transfer(id, data, window, cx, &self.settings.editor_settings);
+        self.tabs.push(Tab::Editor(tab).into_entity(cx));
+        if let Some(path) = local_path {
+            self.watch_file(&path);
+        }
+        // Also turns tailing on for a log view tab, through `resume_log_view`.
+        self.activate_tab(id, window, cx);
+        if let Some(snapshot) = search
+            && let Some(bar) = self.ensure_search_bar(id, window, cx)
+        {
+            bar.update(cx, |bar, cx| bar.restore(snapshot, window, cx));
+        }
+        self.save_state_async(cx, window);
+    }
+
+    /// Remove a tab that another window now holds.
+    ///
+    /// ### Arguments
+    /// - `tab_id`: The tab that was sent
     /// - `window`: The source window context
     /// - `cx`: The application context
-    pub fn handle_pending_tab_removal(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if let Some(tab_id) = self.pending_tab_removal.take() {
-            self.remove_tab_by_id(tab_id, window, cx);
-            if self.tabs.is_empty() {
-                self.finish_window_close(window, cx);
-                return;
-            }
-            self.save_state_async(cx, window);
+    pub(crate) fn release_sent_tab(
+        &mut self,
+        tab_id: TabId,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.remove_tab_by_id(tab_id, window, cx);
+        if self.tabs.is_empty() {
+            self.finish_window_close(window, cx);
+            return;
         }
+        self.save_state_async(cx, window);
     }
 }

@@ -13,7 +13,7 @@ impl EditorTab {
     ///
     /// Preserves text content, file path, unsaved-change state, language, encoding,
     /// markdown panel visibility, and cursor position. Called by the target window
-    /// when processing a deferred `pending_tab_transfer`.
+    /// through `Fulgur::receive_transferred_tab`.
     ///
     /// ### Arguments
     /// - `id`: The new tab ID, allocated by the receiving window
