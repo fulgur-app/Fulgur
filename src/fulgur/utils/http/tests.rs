@@ -3,35 +3,8 @@ use crate::fulgur::utils::svg_isolation::{
     isolate_svg,
     test_helpers::{renders_blank, svg_reading_a_local_file},
 };
+use crate::test_support::serve_responses;
 use std::io::Write as _;
-
-/// Serve one canned response per connection, `responses.len()` times, and
-/// return the server's base URL and a handle yielding each request head.
-fn serve_responses(responses: Vec<&'static str>) -> (String, std::thread::JoinHandle<Vec<String>>) {
-    use std::io::{BufRead as _, BufReader};
-    let listener = std::net::TcpListener::bind("127.0.0.1:0").expect("bind");
-    let base = format!("http://{}", listener.local_addr().expect("addr"));
-    let handle = std::thread::spawn(move || {
-        let mut heads = Vec::new();
-        for response in responses {
-            let (mut stream, _) = listener.accept().expect("accept");
-            let mut reader = BufReader::new(stream.try_clone().expect("clone"));
-            let mut head = String::new();
-            loop {
-                let mut line = String::new();
-                reader.read_line(&mut line).expect("read request");
-                if line == "\r\n" || line.is_empty() {
-                    break;
-                }
-                head.push_str(&line);
-            }
-            heads.push(head);
-            stream.write_all(response.as_bytes()).expect("write");
-        }
-        heads
-    });
-    (base, handle)
-}
 
 fn send_get(
     client: &FileAwareHttpClient,

@@ -15,7 +15,7 @@ pub(super) enum WriteTarget {
     RemoteHistory,
     /// The trusted public keys of share recipient devices.
     DeviceKeyPins,
-    /// The received shares whose download acknowledgement failed.
+    /// The received shares whose download acknowledgement is still owed.
     UnacknowledgedShares,
 }
 

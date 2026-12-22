@@ -201,14 +201,15 @@ impl WriterState {
 
     /// Write the snapshot waiting in the mailbox, ignoring the throttle.
     pub(super) fn flush_mailbox(&mut self) {
-        let Some(state) = self.mailbox.take() else {
+        let Some(pending) = self.mailbox.take() else {
             return;
         };
-        let result = self.write(&state);
+        let result = self.write(&pending.state);
         if let Err(ref e) = result {
             log::error!("State writer failed to save state: {e}");
         }
         self.report(WriteTarget::Session, &result, Announcement::Notify);
+        pending.answer_receipts(&result);
     }
 
     /// Write a snapshot whose caller is waiting for the result.
@@ -221,12 +222,15 @@ impl WriterState {
         state: &WindowsState,
         reply: &mpsc::Sender<anyhow::Result<()>>,
     ) {
-        self.mailbox.take();
+        let superseded = self.mailbox.take();
         let result = self.write(state);
         if let Err(ref e) = result {
             log::error!("State writer failed to save state: {e}");
         }
         self.report(WriteTarget::Session, &result, Announcement::CallerReports);
+        if let Some(superseded) = superseded {
+            superseded.answer_receipts(&result);
+        }
         if reply.send(result).is_err() {
             log::warn!("State writer reply channel dropped before result was read");
         }

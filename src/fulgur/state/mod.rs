@@ -11,4 +11,4 @@ pub use persistence::{
     SerializedRemoteSpec, SerializedWindowBounds, TabContent, TabState, UnacknowledgedShares,
     WindowState, WindowsState, file_modified_system_time, get_file_modified_time, is_file_newer,
 };
-pub use writer::StateWriter;
+pub use writer::{SaveReceipt, StateWriter};

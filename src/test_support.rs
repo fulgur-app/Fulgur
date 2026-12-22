@@ -24,11 +24,15 @@ use std::{cell::RefCell, path::PathBuf, rc::Rc, sync::Arc};
 
 #[cfg(feature = "gpui-test-support")]
 mod driver;
+#[cfg(test)]
+mod http_server;
 #[cfg(feature = "gpui-test-support")]
 mod session;
 
 #[cfg(feature = "gpui-test-support")]
 pub use driver::{UiDriver, bind_default_keys, press_action_in};
+#[cfg(test)]
+pub(crate) use http_server::serve_responses;
 #[cfg(feature = "gpui-test-support")]
 pub use session::{launch_session, launch_session_with};
 

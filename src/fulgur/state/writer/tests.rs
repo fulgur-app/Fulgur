@@ -197,7 +197,7 @@ fn writer_holds_at_most_one_pending_snapshot() {
     }
     let held = writer.mailbox.take().expect("a snapshot must be waiting");
     assert_eq!(
-        held.windows[0].tabs[0].title,
+        held.state.windows[0].tabs[0].title,
         format!("burst-{}", burst - 1),
         "the surviving snapshot must be the newest one"
     );
@@ -260,6 +260,51 @@ fn writer_blocking_save_supersedes_a_held_back_async_save() {
     );
     drop(writer);
     assert_eq!(persisted_title(&path), "last");
+}
+
+#[test]
+fn a_receipt_is_answered_once_the_snapshot_is_on_disk() {
+    let dir = tempdir().unwrap();
+    let path = dir.path().join("state.db");
+    let writer = writer_at(&path, Duration::ZERO);
+    let receipt = writer.save_async_with_receipt(sample_state("received"));
+    receipt.wait().expect("the snapshot must be written");
+    assert_eq!(persisted_title(&path), "received");
+}
+
+#[test]
+fn a_receipt_follows_the_newer_snapshot_that_replaces_its_own() {
+    let dir = tempdir().unwrap();
+    let path = dir.path().join("state.db");
+    let writer = writer_at(&path, NEVER_ELAPSES);
+    writer.save_blocking(sample_state("seed")).unwrap();
+
+    let replaced_in_mailbox = writer.save_async_with_receipt(sample_state("replaced"));
+    writer.save_async(sample_state("newer"));
+    writer.save_blocking(sample_state("newest")).unwrap();
+
+    replaced_in_mailbox
+        .wait()
+        .expect("a newer write covers the snapshot");
+    assert_eq!(persisted_title(&path), "newest");
+}
+
+#[test]
+fn a_receipt_reports_a_failed_write() {
+    let dir = tempdir().unwrap();
+    let path = dir.path().join("state.db");
+    let writer = writer_at(&path, Duration::ZERO);
+    inject_write_failure(&path, "tabs");
+    let receipt = writer.save_async_with_receipt(sample_state("lost"));
+    let error = receipt.wait().expect_err("the write must fail");
+    assert!(error.to_string().contains("injected write failure"));
+}
+
+#[test]
+fn a_receipt_reports_an_error_without_a_database() {
+    let writer = StateWriter::with_throttle(None, Duration::ZERO, unbounded().0);
+    let receipt = writer.save_async_with_receipt(sample_state("nowhere"));
+    assert!(receipt.wait().is_err());
 }
 
 #[test]
