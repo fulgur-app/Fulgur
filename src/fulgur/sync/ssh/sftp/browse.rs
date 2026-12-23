@@ -181,6 +181,65 @@ pub struct RemoteDirectoryListing {
     pub omitted: usize,
 }
 
+/// Every entry of a remote directory, kept sorted so that it can be filtered repeatedly
+/// without another read.
+#[derive(Debug)]
+pub struct RemoteDirectory {
+    entries: Vec<RemoteDirectoryEntry>,
+}
+
+impl RemoteDirectory {
+    /// Sort directory entries, directories first, then by case-insensitive name.
+    ///
+    /// ### Arguments
+    /// - `entries`: Every entry of the directory, in any order.
+    ///
+    /// ### Returns
+    /// - `RemoteDirectory`: The sorted entries.
+    pub fn from_entries(entries: impl IntoIterator<Item = RemoteDirectoryEntry>) -> Self {
+        let mut entries = entries.into_iter().collect::<Vec<_>>();
+        entries.sort_by_cached_key(|entry| (!entry.is_dir, entry.name.to_lowercase()));
+        Self { entries }
+    }
+
+    /// List the entries whose name starts with a prefix.
+    ///
+    /// ### Arguments
+    /// - `name_prefix`: Case-insensitive prefix the entry names must start with, empty to
+    ///   keep every entry.
+    ///
+    /// ### Returns
+    /// - `RemoteDirectoryListing`: The matching entries, sorted with directories first,
+    ///   capped at `MAX_REMOTE_DIRECTORY_ENTRIES`.
+    #[must_use]
+    pub fn listing(&self, name_prefix: &str) -> RemoteDirectoryListing {
+        self.capped_listing(name_prefix, MAX_REMOTE_DIRECTORY_ENTRIES)
+    }
+
+    /// List the entries whose name starts with a prefix, up to a limit.
+    ///
+    /// ### Arguments
+    /// - `name_prefix`: Case-insensitive prefix the entry names must start with, empty to
+    ///   keep every entry.
+    /// - `limit`: Largest number of entries kept.
+    ///
+    /// ### Returns
+    /// - `RemoteDirectoryListing`: The first `limit` matching entries, with the count of
+    ///   matching entries left out.
+    fn capped_listing(&self, name_prefix: &str, limit: usize) -> RemoteDirectoryListing {
+        let prefix_lower = name_prefix.to_lowercase();
+        let mut matches = self
+            .entries
+            .iter()
+            .filter(|entry| entry.name.to_lowercase().starts_with(&prefix_lower));
+        let entries = matches.by_ref().take(limit).cloned().collect();
+        RemoteDirectoryListing {
+            entries,
+            omitted: matches.count(),
+        }
+    }
+}
+
 /// Classify a remote path as file, directory, or missing.
 ///
 /// ### Arguments
@@ -285,27 +344,23 @@ pub fn closest_existing_remote_directory(
     }
 }
 
-/// Read, filter and sort a remote directory listing.
+/// Read every entry of a remote directory.
 ///
 /// ### Arguments
 /// - `session`: Established SSH session with SFTP subsystem.
 /// - `directory`: Existing remote directory path.
-/// - `name_prefix`: Case-insensitive prefix the entry names must start with, empty to
-///   keep every entry.
 ///
 /// ### Errors
 /// - Returns an `SshError::SftpError` if the remote home directory cannot be
 ///   resolved, or if the remote directory cannot be read.
 ///
 /// ### Returns
-/// - `Ok(RemoteDirectoryListing)`: The matching entries, sorted with directories first,
-///   each with an absolute `full_path`, capped at `MAX_REMOTE_DIRECTORY_ENTRIES`.
+/// - `Ok(RemoteDirectory)`: All the entries, each with an absolute `full_path`.
 /// - `Err(SshError::SftpError)`: Directory read failed.
-pub fn list_remote_directory(
+pub fn read_remote_directory(
     session: &SshSession,
     directory: &str,
-    name_prefix: &str,
-) -> Result<RemoteDirectoryListing, SshError> {
+) -> Result<RemoteDirectory, SshError> {
     let directory = resolve_home_relative_path(session, &normalize_remote_path(directory))?;
     let path = Path::new(&directory);
     let entries = session
@@ -333,48 +388,13 @@ pub fn list_remote_directory(
                 full_path,
             })
         });
-    Ok(build_directory_listing(
-        entries,
-        name_prefix,
-        MAX_REMOTE_DIRECTORY_ENTRIES,
-    ))
-}
-
-/// Filter, sort and cap directory entries into a listing.
-///
-/// ### Arguments
-/// - `entries`: Every entry of the directory.
-/// - `name_prefix`: Case-insensitive prefix the entry names must start with, empty to
-///   keep every entry.
-/// - `limit`: Largest number of entries kept.
-///
-/// ### Returns
-/// - `RemoteDirectoryListing`: The first `limit` matching entries, directories first,
-///   then by case-insensitive name, with the count of matching entries left out.
-fn build_directory_listing(
-    entries: impl IntoIterator<Item = RemoteDirectoryEntry>,
-    name_prefix: &str,
-    limit: usize,
-) -> RemoteDirectoryListing {
-    let prefix_lower = name_prefix.to_lowercase();
-    let mut entries = entries
-        .into_iter()
-        .filter(|entry| entry.name.to_lowercase().starts_with(&prefix_lower))
-        .collect::<Vec<_>>();
-    entries.sort_by(|a, b| {
-        b.is_dir
-            .cmp(&a.is_dir)
-            .then_with(|| a.name.to_lowercase().cmp(&b.name.to_lowercase()))
-    });
-    let omitted = entries.len().saturating_sub(limit);
-    entries.truncate(limit);
-    RemoteDirectoryListing { entries, omitted }
+    Ok(RemoteDirectory::from_entries(entries))
 }
 
 #[cfg(test)]
 mod tests {
     use super::{
-        RemoteDirectoryEntry, RemotePathKind, build_directory_listing, read_bounded,
+        RemoteDirectory, RemoteDirectoryEntry, RemotePathKind, read_bounded,
         remote_path_kind_from_mode,
     };
     use std::io::{Cursor, Read};
@@ -392,30 +412,31 @@ mod tests {
     }
 
     #[test]
-    fn test_build_directory_listing_filters_before_capping() {
+    fn test_remote_directory_listing_filters_before_capping() {
         let entries = (0..10).map(|i| entry(&format!("file{i:02}"), false));
-        let listing = build_directory_listing(entries.chain([entry("zeta", false)]), "Z", 3);
+        let listing = RemoteDirectory::from_entries(entries.chain([entry("zeta", false)]))
+            .capped_listing("Z", 3);
         assert_eq!(names(&listing.entries), ["zeta"]);
         assert_eq!(listing.omitted, 0);
     }
 
     #[test]
-    fn test_build_directory_listing_counts_omitted_matches() {
+    fn test_remote_directory_listing_counts_omitted_matches() {
         let entries = (0..10).map(|i| entry(&format!("file{i:02}"), false));
-        let listing = build_directory_listing(entries, "", 4);
+        let listing = RemoteDirectory::from_entries(entries).capped_listing("", 4);
         assert_eq!(listing.entries.len(), 4);
         assert_eq!(listing.omitted, 6);
     }
 
     #[test]
-    fn test_build_directory_listing_sorts_directories_first_case_insensitively() {
+    fn test_remote_directory_listing_sorts_directories_first_case_insensitively() {
         let entries = [
             entry("b.txt", false),
             entry("Zdir", true),
             entry("A.txt", false),
             entry("adir", true),
         ];
-        let listing = build_directory_listing(entries, "", 10);
+        let listing = RemoteDirectory::from_entries(entries).capped_listing("", 10);
         assert_eq!(names(&listing.entries), ["adir", "Zdir", "A.txt", "b.txt"]);
     }
 
