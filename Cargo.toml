@@ -231,7 +231,7 @@ normal = ["libssh2-sys"]     # Feature switch only (OpenSSL backend on Windows)
 # ============================================================================
 
 [package.metadata.packager]
-before-packaging-command = "cargo build --release"
+before-packaging-command = "cargo build --release --locked"
 product-name = "Fulgur"
 resources = ["LICENCE", "THIRD-PARTY-LICENSES"]
 identifier = "app.fulgur.fulgur"

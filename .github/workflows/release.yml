@@ -118,8 +118,10 @@ jobs:
       # linted on ubuntu at least; a tag on any other commit needs a local
       # `cargo clippy --all-targets --all-features -- -D warnings`.
 
+      # `--locked` is needed from this first build on: without it, an outdated Cargo.lock
+      # would be rewritten here and the packaging builds would accept the new one.
       - name: Run tests
-        run: cargo test --all-features
+        run: cargo test --locked --all-features
 
       # -- Package phase --
 
@@ -405,7 +407,7 @@ jobs:
           VERSION: ${{ needs.validate.outputs.version }}
         shell: pwsh
         run: |
-          cargo build --release --features portable
+          cargo build --release --locked --features portable
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
           $stage = "portable/Fulgur"
@@ -428,8 +430,8 @@ jobs:
           VERSION: ${{ needs.validate.outputs.version }}
           ARCH: ${{ matrix.arch }}
         run: |
-          sed -i 's/^before-packaging-command = "cargo build --release"$/before-packaging-command = "cargo build --release --features portable"/' Cargo.toml
-          if ! grep -q '^before-packaging-command = "cargo build --release --features portable"$' Cargo.toml; then
+          sed -i 's/^before-packaging-command = "cargo build --release --locked"$/before-packaging-command = "cargo build --release --locked --features portable"/' Cargo.toml
+          if ! grep -q '^before-packaging-command = "cargo build --release --locked --features portable"$' Cargo.toml; then
             echo "::error::Could not enable the portable feature in before-packaging-command"
             exit 1
           fi
