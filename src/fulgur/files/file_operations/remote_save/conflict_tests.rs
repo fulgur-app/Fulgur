@@ -12,7 +12,7 @@ use crate::fulgur::{
 use crate::test_support::{click_dialog_button, has_active_dialog};
 use gpui_kit::{Entity, TestAppContext, VisualTestContext};
 
-const REQUEST_ID: u64 = 7;
+pub(super) const REQUEST_ID: u64 = 7;
 const LOCAL_TEXT: &str = "local edits";
 
 /// Turn the active tab into a dirty remote tab whose save is in flight. Nothing
@@ -24,26 +24,31 @@ const LOCAL_TEXT: &str = "local edits";
 ///
 /// ### Returns
 /// - `TabId`: The id of the prepared tab
-fn saving_remote_tab(fulgur: &Entity<Fulgur>, visual_cx: &mut VisualTestContext) -> TabId {
+pub(super) fn saving_remote_tab(
+    fulgur: &Entity<Fulgur>,
+    visual_cx: &mut VisualTestContext,
+) -> TabId {
     visual_cx.update(|window, cx| {
         fulgur.update(cx, |this, cx| {
             let tab = this.active_tab_entity(cx).expect("expected an active tab");
             let tab_id = tab.read(cx).id();
+            let spec = RemoteSpec {
+                host: "127.0.0.1".to_string(),
+                port: 1,
+                user: Some("alice".to_string()),
+                path: "/tmp/notes.txt".to_string(),
+                password_in_url: None,
+            };
             tab.update(cx, |tab, cx| {
                 let editor = tab.as_editor_mut().expect("expected an editor tab");
-                editor.location = TabLocation::Remote(RemoteSpec {
-                    host: "127.0.0.1".to_string(),
-                    port: 1,
-                    user: Some("alice".to_string()),
-                    path: "/tmp/notes.txt".to_string(),
-                    password_in_url: None,
-                });
+                editor.location = TabLocation::Remote(spec.clone());
                 editor.content.update(cx, |state, cx| {
                     replace_editor_text(state, LOCAL_TEXT, window, cx);
                 });
             });
             this.latest_remote_save_request_by_tab
                 .insert(tab_id, REQUEST_ID);
+            this.inflight_remote_saves.insert(REQUEST_ID, spec);
             tab_id
         })
     })
@@ -59,7 +64,7 @@ fn saving_remote_tab(fulgur: &Entity<Fulgur>, visual_cx: &mut VisualTestContext)
 ///
 /// ### Returns
 /// - `bool`: Whether the tab was recorded as saved
-fn deliver(
+pub(super) fn deliver(
     fulgur: &Entity<Fulgur>,
     visual_cx: &mut VisualTestContext,
     tab_id: TabId,

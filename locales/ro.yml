@@ -452,6 +452,12 @@ dialog:
   quit:
     title: "Ieșire din Fulgur"
     body: "Sigur doriți să ieșiți din Fulgur?"
+  save_wait:
+    title: "Fișierele încă se salvează"
+    body: "Închiderea va continua după salvarea acestor fișiere:"
+    warning: "Închiderea mai devreme poate lăsa un fișier incomplet sau lipsă."
+    quit_anyway: "Ieși oricum"
+    close_anyway: "Închide oricum"
   large_file_close:
     title: "Fișier mare nesalvat"
     too_large: "„%{file}” este prea mare pentru a fi păstrat în memorie la închiderea Fulgur."

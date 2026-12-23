@@ -57,6 +57,7 @@ impl Fulgur {
                 spec,
                 kind: SshTaskKind::Open,
                 cancel_callback,
+                on_worker_ended: None,
             },
             move |session, spec, _cancelled| {
                 if target_tab_id.is_some() {

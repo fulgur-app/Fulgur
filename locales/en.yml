@@ -452,6 +452,12 @@ dialog:
   quit:
     title: "Quit Fulgur"
     body: "Are you sure you want to quit Fulgur?"
+  save_wait:
+    title: "Files still saving"
+    body: "This will finish on its own once these files are saved:"
+    warning: "Closing before then can leave a file incomplete or missing."
+    quit_anyway: "Quit anyway"
+    close_anyway: "Close anyway"
   large_file_close:
     title: "Unsaved large file"
     too_large: "\"%{file}\" is too large to keep in memory when Fulgur closes."
