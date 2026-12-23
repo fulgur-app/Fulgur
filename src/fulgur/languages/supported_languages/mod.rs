@@ -7,6 +7,7 @@ pub use conversion::{from_language, language_registry_name, pretty_name, to_lang
 pub use filename_detection::language_from_filename;
 
 use crate::fulgur::Fulgur;
+use serde::{Deserialize, Serialize};
 
 /// Declares the `SupportedLanguage` enum and its `ALL` list from a single variant list.
 ///
@@ -15,7 +16,7 @@ use crate::fulgur::Fulgur;
 macro_rules! supported_languages {
     ($($variant:ident),+ $(,)?) => {
         /// Lists all supported languages, including some that are not supported by the language registry but are close enough.
-        #[derive(Debug, Clone, Copy, PartialEq)]
+        #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
         pub enum SupportedLanguage {
             $($variant,)+
         }
@@ -23,6 +24,18 @@ macro_rules! supported_languages {
         impl SupportedLanguage {
             /// Every supported language, in declaration order.
             pub const ALL: &[SupportedLanguage] = &[$(SupportedLanguage::$variant),+];
+
+            /// Stable key the language is persisted under: its variant name, so
+            /// renaming a variant forgets the choices already persisted for it.
+            ///
+            /// ### Returns
+            /// - `&'static str`: The key, unique to the language
+            #[must_use]
+            pub const fn key(self) -> &'static str {
+                match self {
+                    $(Self::$variant => stringify!($variant),)+
+                }
+            }
         }
     };
 }
@@ -104,6 +117,22 @@ impl SupportedLanguage {
     pub fn all() -> &'static [SupportedLanguage] {
         Self::ALL
     }
+
+    /// Parse a key written by [`SupportedLanguage::key`].
+    ///
+    /// ### Arguments
+    /// - `key`: The persisted key
+    ///
+    /// ### Returns
+    /// - `Some(SupportedLanguage)`: The language the key names
+    /// - `None`: The key is unknown
+    #[must_use]
+    pub fn from_key(key: &str) -> Option<Self> {
+        Self::ALL
+            .iter()
+            .copied()
+            .find(|language| language.key() == key)
+    }
 }
 
 impl Fulgur {
@@ -163,4 +192,17 @@ pub fn register_external_languages() {
     super::syntax_highlighting::react::add_react_support();
     super::syntax_highlighting::scss::add_scss_support();
     super::syntax_highlighting::vue::add_vue_support();
+}
+
+#[cfg(test)]
+mod tests {
+    use super::SupportedLanguage;
+
+    #[test]
+    fn test_every_language_is_read_back_from_its_key() {
+        for language in SupportedLanguage::all() {
+            assert_eq!(SupportedLanguage::from_key(language.key()), Some(*language));
+        }
+        assert_eq!(SupportedLanguage::from_key("NoSuchLanguage"), None);
+    }
 }

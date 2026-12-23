@@ -60,6 +60,7 @@ impl EditorTab {
             line_ending: data.line_ending,
             saved_line_ending: data.saved_line_ending,
             language: data.language,
+            language_override: data.language_override,
             show_markdown_toolbar: data.show_markdown_toolbar,
             show_markdown_preview: data.show_markdown_preview,
             file_size_bytes: data.file_size_bytes,

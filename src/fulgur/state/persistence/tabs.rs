@@ -1,4 +1,5 @@
 use crate::fulgur::files::line_ending::LineEnding;
+use crate::fulgur::languages::supported_languages::SupportedLanguage;
 use crate::fulgur::sync::share::ShareOrigin;
 use crate::fulgur::sync::ssh::url::RemoteSpec;
 use ropey::Rope;
@@ -214,6 +215,9 @@ pub struct TabState {
     /// read from disk and is normalized on restore.
     #[serde(default)]
     pub line_ending: Option<LineEnding>,
+    /// The language the user picked, if any. `None` detects it from the file.
+    #[serde(default)]
+    pub language_override: Option<SupportedLanguage>,
 }
 
 #[cfg(test)]

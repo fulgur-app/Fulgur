@@ -5,7 +5,7 @@ use rusqlite::{Connection, TransactionBehavior};
 
 /// Schema version this build expects. Bumping it requires appending a step to
 /// `MIGRATIONS`; the existing steps must never be edited.
-pub const SCHEMA_VERSION: i64 = 7;
+pub const SCHEMA_VERSION: i64 = 8;
 
 /// Ordered schema migrations. Index `n` upgrades `user_version` from `n` to
 /// `n + 1`, so a fresh database runs every step in order.
@@ -17,6 +17,7 @@ const MIGRATIONS: &[&str] = &[
     include_str!("migrations/005_device_key_pins.sql"),
     include_str!("migrations/006_tab_line_ending.sql"),
     include_str!("migrations/007_unacknowledged_shares.sql"),
+    include_str!("migrations/008_tab_language_override.sql"),
 ];
 
 /// How long a connection waits for a lock held by another connection.
@@ -388,6 +389,35 @@ mod tests {
             })
             .expect("count unacknowledged shares");
         assert_eq!(shares, 0);
+    }
+
+    #[test]
+    fn upgrading_from_version_seven_leaves_existing_tabs_without_a_language_override() {
+        let mut conn = Connection::open_in_memory().expect("open in-memory database");
+        apply_pragmas(&conn).expect("apply pragmas");
+        for migration in &super::MIGRATIONS[..7] {
+            conn.execute_batch(migration)
+                .expect("apply the first seven migrations");
+        }
+        conn.pragma_update(None, "user_version", 7)
+            .expect("record version seven");
+        conn.execute_batch(
+            "INSERT INTO windows (id, position, bounds_state, bounds_x, bounds_y, bounds_width, bounds_height)
+             VALUES (1, 0, 'Windowed', 0.0, 0.0, 100.0, 100.0);
+             INSERT INTO tabs (window_id, id, position, title, log_view) VALUES (1, 0, 0, 'a.txt', 0);",
+        )
+        .expect("seed a version seven tab");
+
+        assert!(migrate(&mut conn).expect("migrate to the current version"));
+
+        let language: Option<String> = conn
+            .query_row(
+                "SELECT language_override FROM tabs WHERE id = 0",
+                [],
+                |row| row.get(0),
+            )
+            .expect("read the new language column");
+        assert_eq!(language, None, "existing tabs must keep detecting it");
     }
 
     #[test]

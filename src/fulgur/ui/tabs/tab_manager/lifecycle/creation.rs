@@ -158,6 +158,7 @@ impl Fulgur {
         };
         let current_content = editor_tab.content.read(cx).text().to_string();
         let language = editor_tab.language;
+        let language_override = editor_tab.language_override;
         let title = editor_tab.title.clone();
         let encoding = editor_tab.encoding.clone();
         let line_ending = editor_tab.line_ending;
@@ -174,6 +175,7 @@ impl Fulgur {
                 line_ending,
                 lossy_decode,
                 language,
+                language_override,
             },
             window,
             cx,

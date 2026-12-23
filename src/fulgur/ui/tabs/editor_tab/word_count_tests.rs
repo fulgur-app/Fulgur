@@ -123,7 +123,7 @@ fn switching_to_csv_recounts_with_cells_split_at_the_delimiter(cx: &mut TestAppC
     visual_cx.update(|_window, cx| {
         let tab_entity = fulgur.read(cx).tabs[0].clone();
         tab_entity.update(cx, |tab, cx| {
-            tab.force_language(cx, SupportedLanguage::Csv);
+            tab.choose_language(cx, SupportedLanguage::Csv);
         });
     });
     visual_cx.run_until_parked();

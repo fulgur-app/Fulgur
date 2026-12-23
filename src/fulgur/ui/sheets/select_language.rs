@@ -43,7 +43,7 @@ fn make_select_language_item(
         .hover(|this| this.bg(cx.theme().muted))
         .on_click(move |_event, window, cx| {
             entity.update(cx, |this, cx| {
-                this.switch_active_tab_language(cx, language);
+                this.switch_active_tab_language(language, window, cx);
                 window.close_sheet(cx);
             });
         })
@@ -112,16 +112,24 @@ impl Fulgur {
         })
     }
 
-    /// Force the active editor tab language from the select-language sheet.
+    /// Apply the language picked in the select-language sheet to the active editor tab,
+    /// and persist the choice.
     ///
     /// ### Parameters:
-    /// - `cx`: The application context.
     /// - `language`: The language to apply to the active editor tab.
-    fn switch_active_tab_language(&mut self, cx: &mut Context<Self>, language: SupportedLanguage) {
+    /// - `window`: The window context.
+    /// - `cx`: The application context.
+    fn switch_active_tab_language(
+        &mut self,
+        language: SupportedLanguage,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         if let Some(tab_entity) = self.active_tab_entity(cx) {
             tab_entity.update(cx, |tab, cx| {
-                tab.force_language(cx, language);
+                tab.choose_language(cx, language);
             });
+            self.save_state_async(cx, window);
         }
     }
 
@@ -183,9 +191,9 @@ mod tests {
         let initial_language = fulgur.read_with(&visual_cx, Fulgur::current_sheet_language);
         assert_eq!(initial_language, Some(SupportedLanguage::Plain));
 
-        visual_cx.update(|_window, cx| {
+        visual_cx.update(|window, cx| {
             fulgur.update(cx, |this, cx| {
-                this.switch_active_tab_language(cx, SupportedLanguage::Rust);
+                this.switch_active_tab_language(SupportedLanguage::Rust, window, cx);
             });
         });
 
@@ -198,10 +206,10 @@ mod tests {
     fn test_switch_active_tab_language_is_noop_without_active_tab(cx: &mut TestAppContext) {
         let (fulgur, mut visual_cx) = setup_fulgur(cx);
 
-        visual_cx.update(|_window, cx| {
+        visual_cx.update(|window, cx| {
             fulgur.update(cx, |this, cx| {
                 this.active_tab_id = None;
-                this.switch_active_tab_language(cx, SupportedLanguage::Rust);
+                this.switch_active_tab_language(SupportedLanguage::Rust, window, cx);
             });
         });
 
