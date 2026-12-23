@@ -126,6 +126,8 @@ impl Fulgur {
             .and_then(|n| n.to_str())
             .unwrap_or("file")
             .to_string();
+        let keep_local_focus = cx.focus_handle();
+        let initial_focus = keep_local_focus.clone();
 
         window.open_alert_dialog(cx, move |modal, _, _| {
             let resolve_on_key = |choice: FileConflictChoice| {
@@ -173,12 +175,15 @@ impl Fulgur {
                             ButtonVariant::Danger,
                             FileConflictChoice::LoadFromDisk,
                         ))
-                        .child(resolve_on_click(
-                            "file-conflict-keep-local",
-                            ts!("dialog.file_conflict.keep_local"),
-                            ButtonVariant::Primary,
-                            FileConflictChoice::KeepLocal,
-                        )),
+                        .child(
+                            resolve_on_click(
+                                "file-conflict-keep-local",
+                                ts!("dialog.file_conflict.keep_local"),
+                                ButtonVariant::Primary,
+                                FileConflictChoice::KeepLocal,
+                            )
+                            .track_focus(&keep_local_focus),
+                        ),
                 )
                 .child(
                     v_flex()
@@ -195,6 +200,9 @@ impl Fulgur {
                     });
                 })
         });
+        // Enter and Space press the focused button, and this dialog can open while the user
+        // is typing: the button discarding the local edits must not take the focus.
+        window.focus(&initial_focus, cx);
     }
 
     /// Show dialog when re-opening an already-open modified file.
@@ -263,9 +271,8 @@ mod tests {
         editor_tab::{TabLocation, replace_editor_text},
         tab::TabId,
     };
-    use crate::test_support::{dispatch_dialog_action, has_active_dialog, setup_fulgur_with_root};
-    use gpui_kit::base::actions::{Cancel, Confirm};
-    use gpui_kit::{Action, Entity, Modifiers, TestAppContext, VisualTestContext};
+    use crate::test_support::{has_active_dialog, press_keys_in, setup_fulgur_with_root};
+    use gpui_kit::{Entity, Modifiers, TestAppContext, VisualTestContext};
     use std::path::Path;
     use tempfile::TempDir;
 
@@ -339,14 +346,14 @@ mod tests {
     ///
     /// ### Arguments
     /// - `cx`: The test application context
-    /// - `action`: The dialog action the key press dispatches
-    fn assert_keyboard_answer_keeps_local_edits(cx: &mut TestAppContext, action: impl Action) {
+    /// - `key`: The key pressed as soon as the dialog is shown
+    fn assert_keyboard_answer_keeps_local_edits(cx: &mut TestAppContext, key: &str) {
         let (fulgur, mut visual_cx) = setup_fulgur_with_root(cx);
         let dir = TempDir::new().expect("failed to create temp dir");
         let path = dir.path().join("conflict.txt");
         let tab_id = open_conflict_dialog(&fulgur, &mut visual_cx, &path);
 
-        dispatch_dialog_action(&mut visual_cx, action);
+        press_keys_in(&mut visual_cx, key);
 
         assert!(!has_active_dialog(&mut visual_cx));
         assert_eq!(
@@ -367,12 +374,17 @@ mod tests {
 
     #[gpui_kit::test]
     fn test_conflict_dialog_enter_keeps_local_edits(cx: &mut TestAppContext) {
-        assert_keyboard_answer_keeps_local_edits(cx, Confirm { secondary: false });
+        assert_keyboard_answer_keeps_local_edits(cx, "enter");
+    }
+
+    #[gpui_kit::test]
+    fn test_conflict_dialog_space_keeps_local_edits(cx: &mut TestAppContext) {
+        assert_keyboard_answer_keeps_local_edits(cx, "space");
     }
 
     #[gpui_kit::test]
     fn test_conflict_dialog_escape_keeps_local_edits(cx: &mut TestAppContext) {
-        assert_keyboard_answer_keeps_local_edits(cx, Cancel);
+        assert_keyboard_answer_keeps_local_edits(cx, "escape");
     }
 
     #[gpui_kit::test]

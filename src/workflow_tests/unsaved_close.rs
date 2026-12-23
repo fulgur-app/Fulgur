@@ -21,9 +21,7 @@ fn test_closing_a_clean_tab_needs_no_confirmation(cx: &mut TestAppContext) {
 }
 
 #[gpui_kit::test]
-fn test_closing_a_dirty_tab_asks_and_cancel_keeps_it_then_confirm_discards(
-    cx: &mut TestAppContext,
-) {
+fn test_closing_a_dirty_tab_asks_and_only_the_ok_button_discards(cx: &mut TestAppContext) {
     let dir = tempfile::tempdir().expect("create temp directory");
     let file = existing_file(dir.path(), "todo.txt", "on disk");
     let mut ui = launch_session(cx, dir.path());
@@ -46,7 +44,17 @@ fn test_closing_a_dirty_tab_asks_and_cancel_keeps_it_then_confirm_discards(
     ui.press_action(&CloseFile);
     assert!(ui.has_dialog(), "the second close must ask again");
     ui.press("enter");
-    assert!(!ui.has_dialog(), "Enter must confirm the prompt");
+    assert!(!ui.has_dialog(), "Enter must press the focused button");
+    assert_eq!(
+        ui.active_text(),
+        "typed on disk",
+        "the prompt opens on Cancel, so Enter alone must not discard the edits"
+    );
+
+    ui.press_action(&CloseFile);
+    assert!(ui.has_dialog(), "the third close must ask again");
+    ui.press("tab enter");
+    assert!(!ui.has_dialog(), "Tab then Enter must press OK");
     assert!(
         !ui.tab_titles().iter().any(|title| title == "todo.txt"),
         "confirming must close the tab"

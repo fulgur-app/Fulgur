@@ -4,7 +4,66 @@ use crate::fulgur::{
     ui::tabs::editor_tab::{EditorTab, TabTransferData},
     window_manager::WindowManager,
 };
-use gpui_kit::{App, Context, Window, WindowId};
+use gpui_kit::component::input::EditorState;
+use gpui_kit::{App, Context, WeakEntity, Window, WindowId, px};
+use std::ops::Range;
+
+/// Whether the caret was on screen in the last layout of an editor.
+///
+/// ### Arguments
+/// - `state`: The editor to inspect
+///
+/// ### Returns
+/// - `bool`: `true` when the caret's row was entirely in view, `false` when it was not or when
+///   the editor has not been laid out yet
+fn is_caret_in_view(state: &EditorState) -> bool {
+    let Some(line_height) = state.line_height() else {
+        return false;
+    };
+    let row = state
+        .display_map()
+        .offset_to_display_row(state.cursor(), false);
+    // Row counts beyond f32's 24-bit mantissa are not realistic for a soft-wrapped text.
+    #[allow(clippy::cast_precision_loss)]
+    let top = state.scroll_offset().y + line_height * row as f32;
+    top >= px(0.) && top + line_height <= state.input_bounds().size.height
+}
+
+/// Bring the caret of a freshly created editor into view over its first frames.
+///
+/// The first layout of a soft-wrapped text scrolls to the caret from row counts estimated for
+/// the lines off screen, then wraps those lines over the next frames without correcting the
+/// scroll, which can leave the caret out of view for good. The caret is revealed again on each
+/// frame until it is in view, the rows stop changing, or the user moves it.
+///
+/// ### Arguments
+/// - `content`: The editor to scroll
+/// - `selections`: The selections the editor was created with
+/// - `rows_version`: The version of the editor's rows at the previous frame, if any
+/// - `window`: The window showing the editor
+fn reveal_caret_on_next_frames(
+    content: WeakEntity<EditorState>,
+    selections: Vec<(Range<usize>, bool)>,
+    rows_version: Option<usize>,
+    window: &Window,
+) {
+    window.on_next_frame(move |window, cx| {
+        let version = content.update(cx, |state, cx| {
+            let version = state.display_map().version();
+            if state.selections() != selections
+                || is_caret_in_view(state)
+                || rows_version == Some(version)
+            {
+                return None;
+            }
+            state.set_selections(selections.clone(), cx);
+            Some(version)
+        });
+        if let Ok(Some(version)) = version {
+            reveal_caret_on_next_frames(content, selections, Some(version), window);
+        }
+    });
+}
 
 impl Fulgur {
     /// Extract all transferable state from an editor tab identified by `tab_id`.
@@ -141,6 +200,12 @@ impl Fulgur {
         let search = data.search.take();
         let local_path = data.location.local_path().cloned();
         let tab = EditorTab::from_transfer(id, data, window, cx, &self.settings.editor_settings);
+        reveal_caret_on_next_frames(
+            tab.content.downgrade(),
+            tab.content.read(cx).selections(),
+            None,
+            window,
+        );
         self.tabs.push(Tab::Editor(tab).into_entity(cx));
         if let Some(path) = local_path {
             self.watch_file(&path);
