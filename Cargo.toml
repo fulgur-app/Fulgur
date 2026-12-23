@@ -240,7 +240,7 @@ publisher = "PRRPCHT"
 description = "Lightning-fast, fully themable, multiplatform text editor with secure file synchronization"
 long-description = """
 Fulgur is a GPU-accelerated, open-source text editor built with Rust and GPUI.
-It supports 50+ languages, first-class Markdown editing, and runs on Windows, macOS, and Linux.
+It supports 60+ languages, first-class Markdown editing, and runs on Windows, macOS, and Linux.
 Fulgur works offline by default and can securely sync text files between devices with end-to-end encryption via Fulgurant.
 """
 homepage = "https://fulgur.app"

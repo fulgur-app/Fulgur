@@ -144,7 +144,7 @@ See the [releases page](https://github.com/fulgur-app/Fulgur/releases) for what'
 
 Install [cargo-packager](https://github.com/crabnebula-dev/cargo-packager) with `cargo install cargo-packager --locked`. It bundles the app with a proper icon for each platform.
 
-Install [cargo-about](https://github.com/EmbarkStudios/cargo-about) with `cargo install cargo-about --locked`. It generates the list of third-party licenses, as required by the Apache 2.0 license's terms.
+Install [cargo-about](https://github.com/EmbarkStudios/cargo-about) with `cargo install cargo-about --locked --features cli`. It generates the list of third-party licenses, as required by the Apache 2.0 license's terms.
 
 ### macOS
 
@@ -152,7 +152,7 @@ Xcode must be installed (e.g. from the App Store) as well as the Xcode command l
 
 ### Windows
 
-Install the [Windows SDK](https://developer.microsoft.com/en-us/windows/downloads/sdk-archive/) matching the version of your OS and make sure that `fxd.exe` (matching your architecture e.g. x86-64, arm) is in the path.
+Install the [Windows SDK](https://developer.microsoft.com/en-us/windows/downloads/sdk-archive/) matching the version of your OS and make sure that `fxc.exe` (matching your architecture e.g. x86-64, arm) is in the path.
 
 Fulgur bundles OpenSSL for SSH remote file editing, which requires two additional build tools:
 
@@ -195,10 +195,14 @@ Fulgur uses `mold` as the linker on Linux to reduce memory usage during compilat
 
 **Option 2: Use the default linker**
 
-If you prefer not to install additional tools, comment out lines 8-10 in `.cargo/config.toml`:
+If you prefer not to install additional tools, comment out the block matching your architecture in `.cargo/config.toml`: lines 8-10 for x86-64, lines 12-14 for ARM64.
 
 ```toml
 # [target.x86_64-unknown-linux-gnu]
+# linker = "clang"
+# rustflags = ["-C", "link-arg=-fuse-ld=mold"]
+
+# [target.aarch64-unknown-linux-gnu]
 # linker = "clang"
 # rustflags = ["-C", "link-arg=-fuse-ld=mold"]
 ```
@@ -211,7 +215,7 @@ Once all the prerequisites are installed:
 
 - `cargo build --release` builds an optimized version of Fulgur
 - `cargo build --release --features portable` builds the portable version (Windows and Linux)
-- `cargo packager --release` additionally packages it into a distributable with an icon
+- `cargo packager --release` additionally packages it into a distributable with an icon. Run `./scripts/generate_license_file.sh` first: it uses `cargo-about` to generate the `THIRD-PARTY-LICENSES` file that the package includes and that is not in the repository
 
 ### Performance HUD
 
