@@ -106,13 +106,13 @@ impl Fulgur {
     ) {
         let tab_id = completion.tab_id;
         if !succeeded {
-            self.cancel_close_after_failed_local_save(tab_id, cx);
+            self.cancel_close_after_failed_save(tab_id, cx);
         }
         let waiting = completion.on_saved.clone().filter(|_| succeeded);
         let attempted_path = match self.take_queued_save(tab_id) {
             None => {
                 if succeeded {
-                    self.resume_after_local_save(tab_id, window, cx);
+                    self.resume_after_save(tab_id, window, cx);
                     self.run_on_saved(completion, window, cx);
                 }
                 return;

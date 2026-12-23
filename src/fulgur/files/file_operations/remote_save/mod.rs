@@ -24,6 +24,8 @@ mod result;
 mod tests;
 
 #[cfg(all(test, feature = "gpui-test-support"))]
+mod close_tests;
+#[cfg(all(test, feature = "gpui-test-support"))]
 mod conflict_tests;
 
 /// Decide what a save attempt requires of the remote file it is about to replace.
@@ -95,6 +97,9 @@ impl Fulgur {
             fulgur
                 .latest_remote_save_request_by_tab
                 .insert(tab_id, request_id);
+            fulgur
+                .inflight_remote_saves
+                .insert(request_id, spec.clone());
             let remote_save_permit = remote_save_queue.enqueue(&spec);
             Self::spawn_ssh_save_task(
                 window,
@@ -145,7 +150,7 @@ impl Fulgur {
         let entity_weak = cx.entity().downgrade();
         let cancel_callback: Option<CancelCallback> = Some(Box::new(move |_window, cx| {
             if let Some(entity) = entity_weak.upgrade() {
-                entity.update(cx, |fulgur, _cx| {
+                entity.update(cx, |fulgur, cx| {
                     if fulgur
                         .latest_remote_save_request_by_tab
                         .get(&tab_id)
@@ -153,6 +158,7 @@ impl Fulgur {
                         == Some(request_id)
                     {
                         fulgur.latest_remote_save_request_by_tab.remove(&tab_id);
+                        fulgur.cancel_close_after_failed_save(tab_id, cx);
                     }
                 });
             }
@@ -164,6 +170,9 @@ impl Fulgur {
                 spec,
                 kind: SshTaskKind::Save,
                 cancel_callback,
+                on_worker_ended: Some(Box::new(move |fulgur, window, cx| {
+                    fulgur.finish_remote_save_worker(tab_id, request_id, window, cx);
+                })),
             },
             move |session, spec, cancelled| {
                 remote_save_permit.wait();

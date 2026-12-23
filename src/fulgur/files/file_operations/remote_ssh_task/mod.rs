@@ -79,6 +79,10 @@ impl SshTaskKind {
     }
 }
 
+/// Work run on the UI thread once an SSH worker has ended.
+pub(super) type WorkerEndedCallback =
+    Box<dyn FnOnce(&mut Fulgur, &mut gpui_kit::Window, &mut gpui_kit::Context<Fulgur>)>;
+
 /// Connection inputs and presentation labels shared by every remote SSH operation.
 pub(super) struct SshTaskContext {
     /// Remote location; `user` must already be resolved.
@@ -86,6 +90,8 @@ pub(super) struct SshTaskContext {
     /// The operation, which sets the progress, timeout and log texts.
     pub kind: SshTaskKind,
     pub cancel_callback: Option<CancelCallback>,
+    /// Runs once the worker can no longer touch the remote host, whatever the outcome.
+    pub on_worker_ended: Option<WorkerEndedCallback>,
 }
 
 /// Run a remote SSH operation on a worker thread with host-key and credential monitoring.
@@ -120,6 +126,7 @@ pub(super) fn spawn_ssh_task<Work, Payload>(
         spec,
         kind,
         cancel_callback,
+        on_worker_ended,
     } = context;
     let ssh_session_cache = Arc::clone(&Fulgur::shared_state(cx).ssh_session_cache);
     let ssh_session_pool = Arc::clone(&Fulgur::shared_state(cx).ssh_session_pool);
@@ -243,6 +250,7 @@ pub(super) fn spawn_ssh_task<Work, Payload>(
             finished,
             cancel_flag,
             log_label,
+            on_worker_ended,
         },
         publish,
         poll_completion,

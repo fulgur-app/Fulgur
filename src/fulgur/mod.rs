@@ -25,6 +25,7 @@ use std::{
     collections::HashMap, collections::HashSet, collections::VecDeque, path::PathBuf, sync::Arc,
     sync::atomic::AtomicBool,
 };
+use sync::ssh::url::RemoteSpec;
 use tab::{Tab, TabId};
 use ui::log_view::LogTailState;
 use ui::{
@@ -34,22 +35,37 @@ use ui::{
     bars::status_bar::StatusBar,
     bars::titlebar::CustomTitleBar,
     command_palette::CommandPalette,
+    dialogs::application_close::SaveWait,
     tabs::{editor_tab, tab, tab_bar::TabBar},
 };
 
 // Re-export so descendant modules can keep using `crate::fulgur::themes::...`.
 pub(crate) use ui::themes;
 
-/// Close operation deferred until pending local saves finish successfully.
+/// Close operation deferred until pending local and remote saves finish successfully.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum PendingSaveCloseAction {
-    /// Quit the entire application, once no window has a local save in flight.
+    /// Quit the entire application, once no window has a save in flight.
     Quit {
         /// Window whose quit request started the wait, which leads the close plan
         initiator: WindowId,
     },
     /// Close only the current window.
     Window,
+}
+
+impl PendingSaveCloseAction {
+    /// Whether both actions close the same thing, whichever window asked for a quit.
+    ///
+    /// ### Arguments
+    /// - `other`: The action to compare with
+    ///
+    /// ### Returns
+    /// - `true`: Both quit the application, or both close a window
+    /// - `false`: One quits the application and the other closes a window
+    fn has_same_scope(self, other: Self) -> bool {
+        std::mem::discriminant(&self) == std::mem::discriminant(&other)
+    }
 }
 
 pub struct Fulgur {
@@ -92,12 +108,14 @@ pub struct Fulgur {
     next_remote_request_id: u64, // Monotonic identifier for remote open/save operations targeting existing tabs
     latest_remote_open_request_by_tab: HashMap<TabId, u64>, // Latest remote-open request id expected per tab id
     latest_remote_save_request_by_tab: HashMap<TabId, u64>, // Latest remote-save request id expected per tab id
+    inflight_remote_saves: HashMap<u64, RemoteSpec>, // Destination of each remote save whose worker is still running, keyed by request id; unlike the latest request per tab, an entry outlives a cancel, a newer save and its tab
     last_failed_remote_open_url: Option<String>, // Last attempted remote URL kept for retry prefill after connection/open failures
     inflight_content_loads: HashSet<TabId>, // Restored remote tabs currently running a reconnect task
     inflight_saves: HashMap<TabId, PathBuf>, // Destination path of each background local-file write in flight, keyed by tab id; guards against overlapping saves and suppresses self-save watcher events
     queued_saves: HashMap<TabId, VecDeque<QueuedSave>>, // Saves requested while the tab already had a local write in flight, run in order once it completes
-    pending_save_tab_closes: HashSet<TabId>, // Tabs whose close request is waiting for a local background save to finish
-    pending_save_close_action: Option<PendingSaveCloseAction>, // App/window close request waiting for every local background save in this window
+    pending_save_tab_closes: HashSet<TabId>, // Tabs whose close request is waiting for a background save to finish
+    pending_save_close_action: Option<PendingSaveCloseAction>, // App/window close request waiting for every background save in this window
+    save_wait: Option<SaveWait>, // Set while this window prompts about a close waiting for saves; dropping it dismisses the prompt
     pending_initial_active_tab: Option<TabId>, // Active tab to re-activate after first render so dialogs can open safely
     has_rendered_once: bool, // Tracks first render completion for startup actions that require mounted Root layers
     #[cfg(feature = "fps-hud")]

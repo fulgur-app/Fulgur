@@ -453,6 +453,12 @@ dialog:
   quit:
     title: "Zakończ Fulgur"
     body: "Czy na pewno chcesz zakończyć Fulgur?"
+  save_wait:
+    title: "Trwa zapisywanie plików"
+    body: "Zamykanie zostanie dokończone po zapisaniu tych plików:"
+    warning: "Wcześniejsze zamknięcie może spowodować, że plik będzie niekompletny lub zniknie."
+    quit_anyway: "Zakończ mimo to"
+    close_anyway: "Zamknij mimo to"
   large_file_close:
     title: "Niezapisany duży plik"
     too_large: "Plik „%{file}” jest zbyt duży, aby zachować go w pamięci po zamknięciu Fulgur."

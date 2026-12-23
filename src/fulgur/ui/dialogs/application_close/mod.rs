@@ -1,7 +1,10 @@
 mod finish;
+mod save_wait;
 mod warning_dialog;
 
-use gpui_kit::{App, Context, WindowId};
+pub(crate) use save_wait::SaveWait;
+
+use gpui_kit::{AnyWindowHandle, App, Context, Entity, WindowId};
 
 use crate::fulgur::Fulgur;
 use crate::fulgur::ui::tabs::editor_tab::ContentRevision;
@@ -214,20 +217,9 @@ impl Fulgur {
         window_id: WindowId,
         tab_id: TabId,
         cx: &App,
-    ) -> Option<(
-        gpui_kit::Entity<Fulgur>,
-        gpui_kit::AnyWindowHandle,
-        LargeFileCloseTarget,
-    )> {
-        let entity = cx
-            .global::<WindowManager>()
-            .get_window(window_id)?
-            .upgrade()?;
+    ) -> Option<(Entity<Self>, AnyWindowHandle, LargeFileCloseTarget)> {
+        let (handle, entity) = WindowManager::resolve_window(window_id, cx)?;
         let target = entity.read(cx).large_file_close_target(tab_id, cx)?;
-        let handle = cx
-            .windows()
-            .into_iter()
-            .find(|handle| handle.window_id() == window_id)?;
         Some((entity, handle, target))
     }
 }

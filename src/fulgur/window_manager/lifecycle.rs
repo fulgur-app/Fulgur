@@ -45,6 +45,9 @@ impl Fulgur {
         cx: &mut Context<Self>,
     ) -> bool {
         if self.defer_close_for_pending_saves(PendingSaveCloseAction::Window) {
+            if self.pending_save_close_action == Some(PendingSaveCloseAction::Window) {
+                self.start_save_wait(PendingSaveCloseAction::Window, window, cx);
+            }
             return false;
         }
         let window_count = cx.global::<WindowManager>().window_count();
@@ -57,6 +60,36 @@ impl Fulgur {
             }
             return self.save_and_unregister_window(window, cx);
         }
+        self.close_non_last_window(window, cx)
+    }
+
+    /// Close this window without waiting for its saves in flight, as the user asked.
+    ///
+    /// ### Arguments
+    /// - `window`: The window being closed
+    /// - `cx`: The application context
+    pub(crate) fn close_window_despite_saves(
+        &mut self,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if cx.global::<WindowManager>().window_count() <= 1 {
+            Self::start_confirmed_application_close_plan(self.window_id, cx);
+        } else if self.close_non_last_window(window, cx) {
+            window.remove_window();
+        }
+    }
+
+    /// Close this window while others stay open, once its unsaved tabs are confirmed.
+    ///
+    /// ### Arguments
+    /// - `window`: The window being closed
+    /// - `cx`: The application context
+    ///
+    /// ### Returns
+    /// - `true`: Allow window to close
+    /// - `false`: The close waits for a user confirmation, or the session save failed
+    fn close_non_last_window(&mut self, window: &mut Window, cx: &mut Context<Self>) -> bool {
         // A closed non-last window cannot be reopened, so its persisted buffers
         // would be lost; confirm each one like closing the tab would.
         if self.settings.app_settings.persist_unsaved_buffers {
@@ -74,7 +107,7 @@ impl Fulgur {
         log::debug!(
             "Closing window {:?} ({} windows remaining)",
             self.window_id,
-            window_count - 1
+            cx.global::<WindowManager>().window_count() - 1
         );
         self.save_and_unregister_window(window, cx)
     }

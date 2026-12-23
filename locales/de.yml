@@ -450,6 +450,12 @@ dialog:
   quit:
     title: "Fulgur beenden"
     body: "Möchten Sie Fulgur wirklich beenden?"
+  save_wait:
+    title: "Dateien werden noch gespeichert"
+    body: "Der Vorgang wird fortgesetzt, sobald diese Dateien gespeichert sind:"
+    warning: "Wenn Sie vorher schließen, kann eine Datei unvollständig sein oder fehlen."
+    quit_anyway: "Trotzdem beenden"
+    close_anyway: "Trotzdem schließen"
   large_file_close:
     title: "Ungespeicherte große Datei"
     too_large: "„%{file}“ ist zu groß, um beim Schließen von Fulgur im Speicher behalten zu werden."

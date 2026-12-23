@@ -1,3 +1,4 @@
+use super::WorkerEndedCallback;
 use crate::fulgur::i18n::ts;
 use crate::fulgur::{
     Fulgur,
@@ -38,6 +39,8 @@ pub(super) struct SshWorkerHandles {
     pub(super) cancel_flag: Arc<AtomicBool>,
     /// Operation and endpoint named in the logs.
     pub(super) log_label: String,
+    /// Runs once the worker has published its outcome or, after a cancel, has ended.
+    pub(super) on_worker_ended: Option<WorkerEndedCallback>,
 }
 
 /// Watch an SSH worker thread until it publishes an outcome, is cancelled, or stops.
@@ -70,10 +73,10 @@ pub(super) fn spawn_ssh_monitor<Work, Payload, Publish>(
         finished,
         cancel_flag,
         log_label,
+        on_worker_ended,
     } = handles;
 
     cx.spawn_in(window, async move |view, async_cx| {
-        let _progress = progress;
         let mut prompt_dialogs: Vec<DialogId> = Vec::new();
         let completion = loop {
             async_cx
@@ -117,6 +120,7 @@ pub(super) fn spawn_ssh_monitor<Work, Payload, Publish>(
             }
         };
 
+        let cancelled = completion.is_none();
         async_cx
             .update(|window, cx| {
                 // An unanswered prompt no longer reaches the worker once the operation has
@@ -131,6 +135,23 @@ pub(super) fn spawn_ssh_monitor<Work, Payload, Publish>(
                 }
             })
             .ok();
+        drop(progress);
+
+        let Some(on_worker_ended) = on_worker_ended else {
+            return;
+        };
+        // A published outcome means the remote work is over; a cancelled worker may still be
+        // writing.
+        while cancelled && !worker.is_finished() {
+            async_cx
+                .background_executor()
+                .timer(MONITOR_POLL_INTERVAL)
+                .await;
+        }
+        view.update_in(async_cx, |fulgur, window, cx| {
+            on_worker_ended(fulgur, window, cx);
+        })
+        .ok();
     })
     .detach();
 }
@@ -152,7 +173,7 @@ mod gpui_monitor_tests {
     use gpui_kit::{Entity, VisualTestContext};
     use parking_lot::Mutex;
     use std::{
-        cell::RefCell,
+        cell::{Cell, RefCell},
         rc::Rc,
         sync::{
             Arc,
@@ -175,6 +196,8 @@ mod gpui_monitor_tests {
         delivered: Rc<RefCell<Option<Result<(), String>>>>,
         /// The flag the progress notification sets when the user cancels
         cancel_flag: Arc<AtomicBool>,
+        /// Set once the monitor reports that the worker ended
+        worker_ended: Rc<Cell<bool>>,
     }
 
     /// Longest time a test waits on its worker thread.
@@ -202,6 +225,8 @@ mod gpui_monitor_tests {
     ) -> SaveMonitor {
         let delivered = Rc::new(RefCell::new(None));
         let delivered_by_monitor = Rc::clone(&delivered);
+        let worker_ended = Rc::new(Cell::new(false));
+        let worker_ended_by_monitor = Rc::clone(&worker_ended);
         let pending_save_for_publish = Arc::clone(&pending_save);
         let cancel_flag = visual_cx.update(|window, cx| {
             fulgur.update(cx, |_, cx| {
@@ -218,6 +243,9 @@ mod gpui_monitor_tests {
                         finished,
                         cancel_flag: Arc::clone(&cancel_flag),
                         log_label: "Remote save of /tmp/notes.txt".to_string(),
+                        on_worker_ended: Some(Box::new(move |_, _, _| {
+                            worker_ended_by_monitor.set(true);
+                        })),
                     },
                     Arc::new(move |finished: &AtomicBool, outcome: Result<(), String>| {
                         Fulgur::publish_remote_save_outcome(
@@ -237,6 +265,7 @@ mod gpui_monitor_tests {
         SaveMonitor {
             delivered,
             cancel_flag,
+            worker_ended,
         }
     }
 
@@ -337,6 +366,7 @@ mod gpui_monitor_tests {
             .expect("worker published its outcome");
         run_monitor_poll(&mut visual_cx);
         assert_eq!(*monitor.delivered.borrow(), Some(Ok(())));
+        assert!(monitor.worker_ended.get());
     }
 
     #[gpui_kit::test]
@@ -377,6 +407,49 @@ mod gpui_monitor_tests {
         );
         assert!(monitor.delivered.borrow().is_none());
         release_tx.send(()).ok();
+    }
+
+    #[gpui_kit::test]
+    fn test_ssh_monitor_reports_a_cancelled_worker_only_once_it_ended(
+        cx: &mut gpui_kit::TestAppContext,
+    ) {
+        let (fulgur, mut visual_cx) = setup_fulgur_with_root(cx);
+        let finished = Arc::new(AtomicBool::new(false));
+        let pending_save = PendingSave::default();
+        let (release_tx, release_rx) = mpsc::channel::<()>();
+        let (ended_tx, ended_rx) = mpsc::channel::<()>();
+        let worker = thread::spawn(move || {
+            release_rx.recv().ok();
+            drop(ended_tx);
+        });
+        let monitor = start_save_monitor(
+            &mut visual_cx,
+            &fulgur,
+            worker,
+            finished,
+            pending_save,
+            PendingHostKey::default(),
+        );
+
+        monitor.cancel_flag.store(true, Ordering::Release);
+        run_monitor_poll(&mut visual_cx);
+        run_monitor_poll(&mut visual_cx);
+        assert!(
+            !monitor.worker_ended.get(),
+            "a cancelled worker may still be writing"
+        );
+
+        release_tx
+            .send(())
+            .expect("worker is waiting to be released");
+        assert!(ended_rx.recv_timeout(WORKER_DEADLINE).is_err());
+        let deadline = Instant::now() + WORKER_DEADLINE;
+        while !monitor.worker_ended.get() {
+            assert!(Instant::now() < deadline, "the worker's end went unnoticed");
+            thread::sleep(Duration::from_millis(1));
+            run_monitor_poll(&mut visual_cx);
+        }
+        assert!(monitor.delivered.borrow().is_none());
     }
 
     #[gpui_kit::test]

@@ -3,6 +3,7 @@ use super::super::notices::notice_file_name;
 use super::snapshot::SnapshotFingerprint;
 use crate::fulgur::editor_tab::EditorTab;
 use crate::fulgur::i18n::ts;
+use crate::fulgur::sync::ssh::url::format_remote_history_url;
 use crate::fulgur::ui::tabs::tab::TabId;
 use crate::fulgur::{Fulgur, PendingSaveCloseAction};
 use gpui_kit::component::{WindowExt, notification::NotificationType};
@@ -50,23 +51,84 @@ impl SavedSnapshot {
 }
 
 impl Fulgur {
-    /// Defer a tab close until its background local save resolves.
+    /// Whether a save started from this window is still writing, locally or remotely.
+    ///
+    /// ### Returns
+    /// - `true`: Ending the process now could interrupt a write
+    /// - `false`: No save is running
+    fn has_pending_saves(&self) -> bool {
+        !self.inflight_saves.is_empty() || !self.inflight_remote_saves.is_empty()
+    }
+
+    /// Whether a tab still waits for the outcome of one of its saves.
+    ///
+    /// A cancelled remote save no longer counts, even while its worker winds down: only
+    /// closing the process can interrupt that worker, not closing the tab.
+    ///
+    /// ### Arguments
+    /// - `tab_id`: Stable identifier of the tab
+    ///
+    /// ### Returns
+    /// - `true`: A local or remote save of the tab has yet to resolve
+    /// - `false`: The tab has no pending save
+    fn tab_awaits_save(&self, tab_id: TabId) -> bool {
+        self.inflight_saves.contains_key(&tab_id)
+            || self.latest_remote_save_request_by_tab.contains_key(&tab_id)
+    }
+
+    /// Name the destinations a queued close is waiting for.
+    ///
+    /// ### Arguments
+    /// - `action`: The queued close; a quit covers every window
+    /// - `cx`: The application context
+    ///
+    /// ### Returns
+    /// - `Vec<String>`: Local file names and remote URLs, sorted, without duplicates
+    pub(crate) fn saves_awaited_by(&self, action: PendingSaveCloseAction, cx: &App) -> Vec<String> {
+        let mut names = self.pending_save_names();
+        if matches!(action, PendingSaveCloseAction::Quit { .. }) {
+            for (_, other) in self.other_windows(cx) {
+                names.extend(other.read(cx).pending_save_names());
+            }
+        }
+        names.sort();
+        names.dedup();
+        names
+    }
+
+    /// Name the destination of every save in flight in this window.
+    ///
+    /// ### Returns
+    /// - `Vec<String>`: Local file names and remote URLs, in no particular order
+    fn pending_save_names(&self) -> Vec<String> {
+        let local = self
+            .inflight_saves
+            .values()
+            .map(|path| notice_file_name(path));
+        let remote = self
+            .inflight_remote_saves
+            .values()
+            .map(format_remote_history_url);
+        local.chain(remote).collect()
+    }
+
+    /// Defer a tab close until its background save resolves.
     ///
     /// ### Arguments
     /// - `tab_id`: Stable identifier of the tab requested for close
     ///
     /// ### Returns
     /// - `true`: A save is pending and the close was queued
-    /// - `false`: The tab has no pending local save
+    /// - `false`: The tab has no pending save
     pub(crate) fn defer_tab_close_for_pending_save(&mut self, tab_id: TabId) -> bool {
-        if !self.inflight_saves.contains_key(&tab_id) {
+        if !self.tab_awaits_save(tab_id) {
             return false;
         }
         self.pending_save_tab_closes.insert(tab_id);
         true
     }
 
-    /// Defer an application or window close until every local save in this
+    /// Defer an application or window close until every save in this
     /// window resolves.
     ///
     /// A pending application quit already covers this window, so a later
@@ -77,9 +139,9 @@ impl Fulgur {
     ///
     /// ### Returns
     /// - `true`: At least one save is pending and the close was queued
-    /// - `false`: There are no pending local saves
+    /// - `false`: There are no pending saves
     pub(crate) fn defer_close_for_pending_saves(&mut self, action: PendingSaveCloseAction) -> bool {
-        if self.inflight_saves.is_empty() {
+        if !self.has_pending_saves() {
             return false;
         }
         self.pending_save_tab_closes.clear();
@@ -90,7 +152,7 @@ impl Fulgur {
         true
     }
 
-    /// Defer an application quit until no window has a local save in flight.
+    /// Defer an application quit until no window has a save in flight.
     ///
     /// ### Arguments
     /// - `initiator`: Window whose quit request leads the close plan
@@ -98,7 +160,7 @@ impl Fulgur {
     ///
     /// ### Returns
     /// - `true`: At least one window has a save pending and the quit was queued
-    /// - `false`: No window has a pending local save
+    /// - `false`: No window has a pending save
     pub(crate) fn defer_quit_for_pending_saves(
         &mut self,
         initiator: WindowId,
@@ -124,19 +186,48 @@ impl Fulgur {
         )
     }
 
-    /// Continue close work that was waiting for a successful local save.
+    /// Forget a queued close and dismiss its prompt, in every window it spans.
     ///
     /// ### Arguments
-    /// - `tab_id`: Stable identifier of the tab whose save completed
+    /// - `action`: The queued close; a quit is forgotten whichever window asked for it
+    /// - `cx`: The application context
+    pub(crate) fn clear_deferred_close(
+        &mut self,
+        action: PendingSaveCloseAction,
+        cx: &mut Context<Self>,
+    ) {
+        self.clear_own_deferred_close(action);
+        if matches!(action, PendingSaveCloseAction::Quit { .. }) {
+            for (_, other) in self.other_windows(cx) {
+                other.update(cx, |this, _| this.clear_own_deferred_close(action));
+            }
+        }
+    }
+
+    /// Forget a queued close and dismiss its prompt in this window only.
+    ///
+    /// ### Arguments
+    /// - `action`: The queued close
+    fn clear_own_deferred_close(&mut self, action: PendingSaveCloseAction) {
+        self.pending_save_close_action
+            .take_if(|pending| pending.has_same_scope(action));
+        self.save_wait
+            .take_if(|wait| wait.action.has_same_scope(action));
+    }
+
+    /// Continue close work that was waiting for saves, once a save has ended.
+    ///
+    /// ### Arguments
+    /// - `tab_id`: Stable identifier of the tab whose save ended
     /// - `window`: Window containing the completed save
     /// - `cx`: Application context for resuming the deferred close
-    pub(super) fn resume_after_local_save(
+    pub(crate) fn resume_after_save(
         &mut self,
         tab_id: TabId,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        if self.inflight_saves.is_empty()
+        if !self.has_pending_saves()
             && let Some(action) = self.pending_save_close_action.take()
         {
             self.pending_save_tab_closes.clear();
@@ -147,10 +238,12 @@ impl Fulgur {
                         .iter()
                         .any(|(_, other)| other.read(cx).awaits_saves_before_quit());
                     if !another_window_still_saving {
+                        self.clear_deferred_close(action, cx);
                         self.request_application_quit(initiator, cx);
                     }
                 }
                 PendingSaveCloseAction::Window => {
+                    self.clear_deferred_close(action, cx);
                     if self.on_window_close_requested(window, cx) {
                         window.remove_window();
                     }
@@ -181,28 +274,15 @@ impl Fulgur {
         }
     }
 
-    /// Cancel close work whose safety depended on a local save that failed.
+    /// Cancel close work whose safety depended on a save that failed or was cancelled.
     ///
     /// ### Arguments
-    /// - `tab_id`: Stable identifier of the tab whose save failed
+    /// - `tab_id`: Stable identifier of the tab whose save did not succeed
     /// - `cx`: The application context
-    pub(super) fn cancel_close_after_failed_local_save(
-        &mut self,
-        tab_id: TabId,
-        cx: &mut Context<Self>,
-    ) {
+    pub(crate) fn cancel_close_after_failed_save(&mut self, tab_id: TabId, cx: &mut Context<Self>) {
         self.pending_save_tab_closes.remove(&tab_id);
-        let cancelled_quit = self.awaits_saves_before_quit();
-        self.pending_save_close_action = None;
-        if !cancelled_quit {
-            return;
-        }
-        for (_, other) in self.other_windows(cx) {
-            other.update(cx, |this, _| {
-                if this.awaits_saves_before_quit() {
-                    this.pending_save_close_action = None;
-                }
-            });
+        if let Some(action) = self.pending_save_close_action {
+            self.clear_deferred_close(action, cx);
         }
     }
 
@@ -325,7 +405,7 @@ mod tests {
         visual_cx.update(|window, cx| {
             first.update(cx, |this, cx| {
                 this.inflight_saves.remove(&first_tab);
-                this.resume_after_local_save(first_tab, window, cx);
+                this.resume_after_save(first_tab, window, cx);
             });
         });
         visual_cx.run_until_parked();
@@ -342,7 +422,7 @@ mod tests {
         cx.update_window(second_handle, |_, window, cx| {
             second.update(cx, |this, cx| {
                 this.inflight_saves.remove(&second_tab);
-                this.resume_after_local_save(second_tab, window, cx);
+                this.resume_after_save(second_tab, window, cx);
             });
         })
         .expect("second window must be live");
@@ -364,7 +444,7 @@ mod tests {
 
         second.update(cx, |this, cx| {
             this.inflight_saves.remove(&second_tab);
-            this.cancel_close_after_failed_local_save(second_tab, cx);
+            this.cancel_close_after_failed_save(second_tab, cx);
         });
 
         assert_eq!(queued_close(&first, cx), None);
