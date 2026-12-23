@@ -56,13 +56,16 @@ jobs:
             platform: windows
             arch: x86_64
             formats: nsis
+          # Both Linux builds use the oldest Ubuntu runner on purpose: its glibc is the
+          # oldest one the packages can start on. GitHub retires the 22.04 images on
+          # 2027-04-17 (actions/runner-images#14254).
           - name: Linux x86_64
             runner: ubuntu-22.04
             platform: linux
             arch: x86_64
             formats: deb,appimage
           - name: Linux ARM64
-            runner: ubuntu-24.04-arm
+            runner: ubuntu-22.04-arm
             platform: linux
             arch: aarch64
             formats: deb,appimage
@@ -182,6 +185,15 @@ jobs:
           FORMATS: ${{ matrix.formats }}
           APPLE_SIGNING_IDENTITY: ${{ matrix.platform == 'macos' && secrets.APPLE_SIGNING_IDENTITY || '' }}
         run: cargo packager --release --formats $FORMATS
+
+      - name: Report required glibc version (Linux)
+        if: matrix.platform == 'linux'
+        shell: bash
+        env:
+          ARCH: ${{ matrix.arch }}
+        run: |
+          GLIBC=$(objdump -T target/release/Fulgur | grep -oE 'GLIBC_[0-9.]+' | sort -uV | tail -1)
+          echo "::notice title=glibc (${ARCH})::Fulgur ${ARCH} requires ${GLIBC} or newer"
 
       - name: Re-sign app with hardened runtime
         if: matrix.platform == 'macos'
