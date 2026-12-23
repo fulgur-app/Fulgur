@@ -110,9 +110,10 @@ jobs:
 
 
       # -- Test phase --
-      # Only tests run here. ci.yml checks fmt and clippy (ubuntu + macos) on every
-      # PR, so a commit merged to main has been linted; a tag on any other commit
-      # needs a local `cargo clippy --all-targets --all-features -- -D warnings`.
+      # Only tests run here. ci.yml checks fmt and clippy (ubuntu) on every PR, and
+      # clippy on macOS and Windows daily, so a commit merged to main has been
+      # linted on ubuntu at least; a tag on any other commit needs a local
+      # `cargo clippy --all-targets --all-features -- -D warnings`.
 
       - name: Run tests
         run: cargo test --all-features
