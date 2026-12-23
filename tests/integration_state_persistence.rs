@@ -73,6 +73,7 @@ fn create_file_tab_unmodified(tab_id: u64) -> TabState {
         encoding: None,
         lossy_decode: false,
         line_ending: None,
+        language_override: None,
     }
 }
 
@@ -104,6 +105,7 @@ fn create_file_tab_modified(tab_id: u64) -> TabState {
         encoding: None,
         lossy_decode: false,
         line_ending: None,
+        language_override: None,
     }
 }
 
@@ -128,6 +130,7 @@ fn create_unsaved_tab(tab_id: u64) -> TabState {
         encoding: None,
         lossy_decode: false,
         line_ending: None,
+        language_override: None,
     }
 }
 
@@ -438,6 +441,7 @@ fn test_state_roundtrip_with_real_temp_files() {
                     encoding: None,
                     lossy_decode: false,
                     line_ending: None,
+                    language_override: None,
                 },
                 TabState {
                     tab_id: 1,
@@ -452,6 +456,7 @@ fn test_state_roundtrip_with_real_temp_files() {
                     encoding: None,
                     lossy_decode: false,
                     line_ending: None,
+                    language_override: None,
                 },
             ],
             active_tab_index: Some(0),
@@ -500,6 +505,7 @@ fn test_state_roundtrip_with_unicode_content() {
                 encoding: None,
                 lossy_decode: false,
                 line_ending: None,
+                language_override: None,
             }],
             active_tab_index: Some(0),
             window_bounds: SerializedWindowBounds::default(),
@@ -684,6 +690,7 @@ fn test_state_roundtrip_preserves_remote_spec_without_password_fields() {
                 encoding: None,
                 lossy_decode: false,
                 line_ending: None,
+                language_override: None,
             }],
             active_tab_index: Some(0),
             window_bounds: SerializedWindowBounds::default(),
@@ -735,6 +742,7 @@ fn test_state_preserves_window_order() {
                 encoding: None,
                 lossy_decode: false,
                 line_ending: None,
+                language_override: None,
             }],
             active_tab_index: Some(0),
             window_bounds: SerializedWindowBounds {

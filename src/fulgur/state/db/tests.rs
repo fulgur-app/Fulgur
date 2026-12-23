@@ -2,6 +2,7 @@
 
 use super::StateDb;
 use crate::fulgur::files::line_ending::LineEnding;
+use crate::fulgur::languages::supported_languages::SupportedLanguage;
 use crate::fulgur::state::persistence::{
     DeviceKeyPins, RemoteHistory, SerializedRemoteSpec, SerializedWindowBounds, TabContent,
     TabState, UnacknowledgedShares, WindowState, WindowsState,
@@ -25,6 +26,7 @@ fn tab(tab_id: u64, title: &str, content: Option<&str>) -> TabState {
         encoding: None,
         lossy_decode: false,
         line_ending: None,
+        language_override: None,
     }
 }
 
@@ -177,6 +179,38 @@ fn tab_line_ending_roundtrips_without_rewriting_content() {
     assert_eq!(
         loaded.windows[0].tabs[0].line_ending,
         Some(LineEnding::Crlf)
+    );
+}
+
+#[test]
+fn tab_language_override_roundtrips_without_rewriting_content() {
+    let mut db = memory_db();
+    db.apply(&state_with(1, vec![tab(0, "deploy", Some("echo\n"))]))
+        .expect("initial apply");
+    assert_eq!(
+        db.load().expect("load snapshot").windows[0].tabs[0].language_override,
+        None
+    );
+
+    let mut chosen = tab(0, "deploy", Some("echo\n"));
+    chosen.language_override = Some(SupportedLanguage::Bash);
+    let stats = db
+        .apply(&state_with(1, vec![chosen.clone()]))
+        .expect("apply language choice");
+    assert_eq!(stats.tabs_content_written, 0);
+    assert_eq!(stats.tabs_metadata_updated, 1);
+    assert_eq!(
+        db.load().expect("load snapshot").windows[0].tabs[0].language_override,
+        Some(SupportedLanguage::Bash)
+    );
+
+    chosen.content = Some(TabContent::from("echo again\n"));
+    chosen.language_override = Some(SupportedLanguage::Svg);
+    db.apply(&state_with(1, vec![chosen]))
+        .expect("apply content and language change");
+    assert_eq!(
+        db.load().expect("load snapshot").windows[0].tabs[0].language_override,
+        Some(SupportedLanguage::Svg)
     );
 }
 
