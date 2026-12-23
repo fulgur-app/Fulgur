@@ -213,15 +213,12 @@ impl Tab {
         editor_tab.sync_word_count(settings.show_word_count, cx);
     }
 
-    /// Update the language from the file extension
+    /// Re-detect the language of the editor tab, unless the user picked it
     ///
     /// ### Arguments
     /// - `cx`: The tab entity context
     pub fn update_language(&mut self, cx: &mut Context<Tab>) {
-        let Tab::Editor(editor_tab) = self else {
-            return;
-        };
-        editor_tab.update_language(cx);
+        self.change_language(cx, EditorTab::update_language);
     }
 
     /// Rename an editor tab and re-detect its language from the new name
@@ -239,32 +236,47 @@ impl Tab {
         if !editor_tab.is_renameable() {
             return false;
         }
-        editor_tab.title = TabTitle::named(name.to_owned());
-        let language = editor_tab.detect_language(name, cx);
-        self.force_language(cx, language);
+        editor_tab.rename_to(TabTitle::named(name.to_owned()));
+        self.update_language(cx);
         cx.notify();
         true
     }
 
-    /// Force the language on the editor tab
+    /// Apply the language the user picked for the editor tab
     ///
     /// ### Arguments
     /// - `cx`: The tab entity context
-    /// - `language`: The language to force
-    pub fn force_language(
+    /// - `language`: The picked language
+    pub(crate) fn choose_language(
         &mut self,
         cx: &mut Context<Tab>,
         language: crate::fulgur::languages::supported_languages::SupportedLanguage,
     ) {
+        self.change_language(cx, |editor_tab, cx| {
+            editor_tab.choose_language(cx, language);
+        });
+    }
+
+    /// Run a language change on the editor tab, then recount its words if the
+    /// language is another one
+    ///
+    /// ### Arguments
+    /// - `cx`: The tab entity context
+    /// - `change`: The change to run
+    fn change_language(
+        &mut self,
+        cx: &mut Context<Tab>,
+        change: impl FnOnce(&mut EditorTab, &mut App),
+    ) {
         let Tab::Editor(editor_tab) = self else {
             return;
         };
-        if editor_tab.language == language {
-            return;
+        let previous = editor_tab.language;
+        change(editor_tab, cx);
+        if editor_tab.language != previous {
+            // CSV tabs split words at their delimiter, so the count may change
+            editor_tab.refresh_word_count(Duration::ZERO, cx);
         }
-        editor_tab.force_language(cx, language);
-        // CSV tabs split words at their delimiter, so the count may change
-        editor_tab.refresh_word_count(Duration::ZERO, cx);
     }
 }
 

@@ -1257,7 +1257,7 @@ fn test_force_language_keeps_content_entity_and_subscription(cx: &mut TestAppCon
     visual_cx.update(|_window, cx| {
         fulgur.update(cx, |this, cx| {
             this.tabs[0].clone().update(cx, |tab, cx| {
-                tab.force_language(cx, SupportedLanguage::Rust);
+                tab.choose_language(cx, SupportedLanguage::Rust);
             });
         });
     });
@@ -1302,6 +1302,70 @@ fn test_force_language_keeps_content_entity_and_subscription(cx: &mut TestAppCon
     });
 }
 
+/// Name the first tab, pick a language for it, then rename it.
+///
+/// ### Arguments
+/// - `cx`: The test application context
+/// - `name`: The name the tab has when the language is picked
+/// - `picked`: The picked language
+/// - `new_name`: The name given afterwards
+///
+/// ### Returns
+/// - `SupportedLanguage`: The language of the tab after the rename
+fn language_after_rename(
+    cx: &mut TestAppContext,
+    name: &str,
+    picked: SupportedLanguage,
+    new_name: &str,
+) -> SupportedLanguage {
+    let (fulgur, mut visual_cx) = setup_fulgur(cx);
+    let tab = fulgur.read_with(&visual_cx, |this, _| this.tabs[0].clone());
+    visual_cx.update(|_window, cx| {
+        tab.update(cx, |tab, cx| {
+            assert!(tab.rename_editor(name, cx));
+            tab.choose_language(cx, picked);
+            assert!(tab.rename_editor(new_name, cx));
+            tab.as_editor().expect("expected editor tab").language
+        })
+    })
+}
+
+#[gpui_kit::test]
+fn test_picked_language_survives_a_rename_that_says_nothing_new(cx: &mut TestAppContext) {
+    let language = language_after_rename(cx, "deploy", SupportedLanguage::Bash, "deploy.txt");
+    assert_eq!(language, SupportedLanguage::Bash);
+}
+
+#[gpui_kit::test]
+fn test_picked_language_yields_to_a_name_of_another_language(cx: &mut TestAppContext) {
+    let language = language_after_rename(cx, "deploy", SupportedLanguage::Bash, "Dockerfile");
+    assert_eq!(language, SupportedLanguage::Dockerfile);
+}
+
+#[gpui_kit::test]
+fn test_picked_language_follows_a_duplicate_and_a_window_transfer(cx: &mut TestAppContext) {
+    let (fulgur, mut visual_cx) = setup_fulgur(cx);
+    visual_cx.update(|window, cx| {
+        fulgur.update(cx, |this, cx| {
+            this.tabs[0].clone().update(cx, |tab, cx| {
+                tab.choose_language(cx, SupportedLanguage::Bash);
+            });
+            this.duplicate_tab(0, window, cx);
+            let source = this.tabs[0].read(cx).id();
+            let data = this
+                .extract_tab_transfer_data(source, cx)
+                .expect("expected transfer data");
+            this.receive_transferred_tab(data, window, cx);
+            for tab in &this.tabs {
+                let editor = tab.read(cx).as_editor().expect("expected editor tab");
+                assert_eq!(editor.language, SupportedLanguage::Bash);
+                assert_eq!(editor.language_override, Some(SupportedLanguage::Bash));
+            }
+            assert_eq!(this.tabs.len(), 3);
+        });
+    });
+}
+
 #[gpui_kit::test]
 fn test_force_language_rebuilds_the_highlighter(cx: &mut TestAppContext) {
     let (fulgur, mut visual_cx) = setup_fulgur_with_root(cx);
@@ -1339,7 +1403,7 @@ fn test_force_language_rebuilds_the_highlighter(cx: &mut TestAppContext) {
     visual_cx.update(|_window, cx| {
         fulgur.update(cx, |this, cx| {
             this.tabs[0].clone().update(cx, |tab, cx| {
-                tab.force_language(cx, SupportedLanguage::Rust);
+                tab.choose_language(cx, SupportedLanguage::Rust);
             });
         });
     });
@@ -1391,7 +1455,7 @@ fn test_force_language_preserves_undo_history_and_scroll(cx: &mut TestAppContext
     visual_cx.update(|_window, cx| {
         fulgur.update(cx, |this, cx| {
             this.tabs[0].clone().update(cx, |tab, cx| {
-                tab.force_language(cx, SupportedLanguage::Rust);
+                tab.choose_language(cx, SupportedLanguage::Rust);
             });
         });
     });
@@ -1755,6 +1819,7 @@ fn make_transfer_data() -> TabTransferData {
         saved_line_ending: LineEnding::Lf,
         lossy_decode: false,
         language: SupportedLanguage::Rust,
+        language_override: None,
         show_markdown_toolbar: false,
         show_markdown_preview: false,
         file_size_bytes: None,

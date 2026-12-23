@@ -1,5 +1,6 @@
 //! Workflow tests: user journeys that cross features, driven through input only.
 
+mod chosen_language;
 mod csv_table;
 mod edit_save_restore;
 mod external_conflict;

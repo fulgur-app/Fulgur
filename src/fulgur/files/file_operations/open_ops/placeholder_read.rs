@@ -6,12 +6,8 @@ use super::open_core::{FileReadOutcome, read_and_classify_file};
 use crate::fulgur::{
     Fulgur,
     i18n::ts,
-    languages::supported_languages::SupportedLanguage,
     tab::Tab,
-    ui::tabs::{
-        editor_tab::{TabLocation, initial_csv_state},
-        tab::TabId,
-    },
+    ui::tabs::{editor_tab::TabLocation, tab::TabId},
 };
 use gpui_kit::component::{WindowExt, notification::NotificationType};
 use gpui_kit::{Context, Entity, SharedString, Window};
@@ -217,11 +213,7 @@ impl Fulgur {
                 return false;
             };
             // The placeholder sniffed its delimiter from an empty buffer.
-            if editor_tab.language == SupportedLanguage::Csv && !editor_tab.large_file {
-                let text = editor_tab.content.read(cx).text().to_string();
-                (editor_tab.csv_view_mode, editor_tab.csv_delimiter) =
-                    initial_csv_state(editor_tab.language, &text);
-            }
+            editor_tab.sniff_csv_state(cx);
             editor_tab.finish_awaiting_content(cx);
             cx.notify();
             editor_tab.log_view

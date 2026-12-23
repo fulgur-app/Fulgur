@@ -51,6 +51,7 @@ impl Fulgur {
                                 encoding: Some(editor_tab.encoding.clone()),
                                 lossy_decode: editor_tab.lossy_decode,
                                 line_ending: Some(editor_tab.line_ending),
+                                language_override: editor_tab.language_override,
                             }
                         } else {
                             TabState {
@@ -66,6 +67,7 @@ impl Fulgur {
                                 encoding: Some(editor_tab.encoding.clone()),
                                 lossy_decode: editor_tab.lossy_decode,
                                 line_ending: Some(editor_tab.line_ending),
+                                language_override: editor_tab.language_override,
                             }
                         }
                     }
@@ -85,6 +87,7 @@ impl Fulgur {
                             encoding: Some(editor_tab.encoding.clone()),
                             lossy_decode: editor_tab.lossy_decode,
                             line_ending: Some(editor_tab.line_ending),
+                            language_override: editor_tab.language_override,
                         }
                     }
                     TabLocation::Untitled | TabLocation::Shared(_) => {
@@ -113,6 +116,7 @@ impl Fulgur {
                             encoding: Some(editor_tab.encoding.clone()),
                             lossy_decode: editor_tab.lossy_decode,
                             line_ending: Some(editor_tab.line_ending),
+                            language_override: editor_tab.language_override,
                         }
                     }
                 };

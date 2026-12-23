@@ -8,6 +8,7 @@ use crate::fulgur::{
         PendingRemoteOpenOutcome, remote_types::RemoteReloadGuard,
         test_helpers::setup_fulgur_with_root,
     },
+    languages::supported_languages::SupportedLanguage,
     sync::ssh::url::RemoteSpec,
     ui::components_utils::UTF_8,
 };
@@ -163,6 +164,69 @@ fn test_remote_reload_carries_the_lossy_decode_flag(cx: &mut TestAppContext) {
             assert!(!editor.awaiting_content);
         });
     });
+}
+
+/// Reload a restored remote tab and read back the language it ends up with.
+///
+/// ### Arguments
+/// - `cx`: The test application context
+/// - `picked`: The language picked before the reload, `None` to leave it detected
+///
+/// ### Returns
+/// - `SupportedLanguage`: The language of the tab after the reload
+fn language_after_remote_reload(
+    cx: &mut TestAppContext,
+    picked: Option<SupportedLanguage>,
+) -> SupportedLanguage {
+    let (fulgur, mut visual_cx) = setup_fulgur_with_root(cx);
+    visual_cx.update(|window, cx| {
+        fulgur.update(cx, |this, cx| {
+            let (tab_entity, tab_id, guard) = restored_remote_tab(this, cx);
+            tab_entity.update(cx, |tab, cx| {
+                let editor = tab.as_editor_mut().expect("expected an editor tab");
+                editor.force_language(cx, SupportedLanguage::Rust);
+                if let Some(picked) = picked {
+                    editor.choose_language(cx, picked);
+                }
+            });
+            this.pending_remote_open
+                .lock()
+                .push(PendingRemoteOpenOutcome {
+                    target_tab_id: Some(tab_id),
+                    target_request_id: None,
+                    target_reload_guard: Some(guard),
+                    history_url: None,
+                    result: Ok(RemoteOpenResult::File(RemoteFileResult {
+                        spec: remote_spec(),
+                        content: "remote content".to_string(),
+                        encoding: UTF_8.to_string(),
+                        line_ending: LineEnding::Lf,
+                        lossy: false,
+                        file_size: 14,
+                        version: Some(server_version()),
+                    })),
+                });
+            this.process_pending_remote_files(window, cx);
+            let editor = tab_entity
+                .read(cx)
+                .as_editor()
+                .expect("expected an editor tab");
+            assert_eq!(editor.content.read(cx).text().to_string(), "remote content");
+            editor.language
+        })
+    })
+}
+
+#[gpui_kit::test]
+fn test_remote_reload_keeps_a_picked_language(cx: &mut TestAppContext) {
+    let language = language_after_remote_reload(cx, Some(SupportedLanguage::Bash));
+    assert_eq!(language, SupportedLanguage::Bash);
+}
+
+#[gpui_kit::test]
+fn test_remote_reload_detects_a_language_nobody_picked(cx: &mut TestAppContext) {
+    let language = language_after_remote_reload(cx, None);
+    assert_eq!(language, SupportedLanguage::Plain);
 }
 
 #[gpui_kit::test]

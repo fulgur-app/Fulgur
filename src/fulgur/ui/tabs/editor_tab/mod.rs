@@ -128,6 +128,9 @@ pub struct EditorTab {
     /// Whether the file was decoded lossily (undecodable bytes replaced).
     pub lossy_decode: bool,
     pub language: SupportedLanguage,
+    /// The language the user picked in the language sheet, which detection must
+    /// not replace. `None` while the language follows the file.
+    pub(crate) language_override: Option<SupportedLanguage>,
     pub show_markdown_toolbar: bool,
     pub show_markdown_preview: bool,
     pub file_size_bytes: Option<u64>,
@@ -207,6 +210,7 @@ pub struct TabTransferData {
     pub saved_line_ending: LineEnding,
     pub lossy_decode: bool,
     pub language: SupportedLanguage,
+    pub language_override: Option<SupportedLanguage>,
     pub show_markdown_toolbar: bool,
     pub show_markdown_preview: bool,
     pub file_size_bytes: Option<u64>,
@@ -236,6 +240,7 @@ pub struct FromDuplicateParams {
     pub line_ending: LineEnding,
     pub lossy_decode: bool,
     pub language: SupportedLanguage,
+    pub language_override: Option<SupportedLanguage>,
 }
 
 /// Compute the initial CSV view mode and delimiter for a freshly opened tab.

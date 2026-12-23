@@ -69,6 +69,7 @@ impl EditorTab {
             line_ending: params.line_ending,
             saved_line_ending: params.line_ending,
             language,
+            language_override: None,
             show_markdown_toolbar: settings.markdown_settings.show_markdown_toolbar,
             show_markdown_preview: settings.markdown_settings.show_markdown_preview,
             file_size_bytes: Some(content_len as u64),
