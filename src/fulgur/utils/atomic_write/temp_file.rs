@@ -1,5 +1,6 @@
 use super::FilePermissions;
 use super::in_place::InPlaceReason;
+use std::ffi::OsStr;
 use std::fs::{self, Metadata, OpenOptions};
 use std::io::{ErrorKind, Write};
 use std::path::Path;
@@ -7,6 +8,10 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 static ATOMIC_WRITE_COUNTER: AtomicU64 = AtomicU64::new(0);
+
+/// Longest part of the destination name repeated in a temporary file name, which
+/// keeps the whole name under the limit of the file system (usually 255 bytes).
+const TEMP_NAME_STEM_MAX_BYTES: usize = 64;
 
 /// Result of an attempt to replace a file with a temporary sibling.
 pub(super) enum TempFileWrite {
@@ -55,6 +60,23 @@ fn ownership_differs(created: &Metadata, existing: &Metadata) -> bool {
     }
 }
 
+/// Build a unique name for the temporary sibling of a file.
+///
+/// ### Arguments
+/// - `filename`: the name of the destination file
+///
+/// ### Returns
+/// - `String`: the name of the temporary file
+pub(super) fn temp_file_name(filename: &OsStr) -> String {
+    let filename = filename.to_string_lossy();
+    let stem = &filename[..filename.floor_char_boundary(TEMP_NAME_STEM_MAX_BYTES)];
+    let nonce = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_or(0, |duration| duration.as_nanos());
+    let counter = ATOMIC_WRITE_COUNTER.fetch_add(1, Ordering::Relaxed);
+    format!(".{stem}.{}.{nonce}.{counter}.tmp", std::process::id())
+}
+
 /// Write a file through a synced sibling temporary file renamed over it.
 ///
 /// ### Arguments
@@ -94,18 +116,7 @@ pub(super) fn replace_with_temp_file(
     })?;
 
     let existing_permissions = kept.map(Metadata::permissions);
-    let nonce = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map_or(0, |duration| duration.as_nanos());
-    let counter = ATOMIC_WRITE_COUNTER.fetch_add(1, Ordering::Relaxed);
-    let tmp_name = format!(
-        ".{}.{}.{}.{}.tmp",
-        filename.to_string_lossy(),
-        std::process::id(),
-        nonce,
-        counter
-    );
-    let tmp_path = parent.join(tmp_name);
+    let tmp_path = parent.join(temp_file_name(filename));
     let write_result = (|| -> anyhow::Result<TempFileWrite> {
         let mut open_options = OpenOptions::new();
         open_options.create_new(true).write(true);
