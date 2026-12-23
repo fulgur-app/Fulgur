@@ -30,7 +30,7 @@ mod http_server;
 mod session;
 
 #[cfg(feature = "gpui-test-support")]
-pub use driver::{UiDriver, bind_default_keys, press_action_in};
+pub use driver::{UiDriver, bind_default_keys, press_action_in, press_keys_in};
 #[cfg(test)]
 pub(crate) use http_server::serve_responses;
 #[cfg(feature = "gpui-test-support")]

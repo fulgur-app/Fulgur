@@ -176,7 +176,7 @@ mod tests {
         ui::tabs::editor_tab::TabLocation,
         window_manager::WindowManager,
     };
-    use crate::test_support::open_test_window_with;
+    use crate::test_support::{open_test_window_with, press_keys_in};
     use gpui_kit::component::{Root, WindowExt};
     use gpui_kit::{
         AppContext, BorrowAppContext, Entity, Focusable, TestAppContext, VisualTestContext,
@@ -369,8 +369,7 @@ mod tests {
             "the deferred startup activation must not pull focus out of the prompt"
         );
 
-        visual_cx.simulate_keystrokes("enter");
-        visual_cx.run_until_parked();
+        press_keys_in(&mut visual_cx, "tab enter");
         let (has_dialog, text) = visual_cx.update(|window, cx| {
             let text = fulgur.read(cx).tabs[1]
                 .read(cx)
@@ -382,7 +381,7 @@ mod tests {
                 .to_string();
             (window.has_active_dialog(cx), text)
         });
-        assert!(!has_dialog, "Enter must confirm the prompt");
+        assert!(!has_dialog, "Tab then Enter must press the reload button");
         assert_eq!(
             text, "content on disk",
             "confirming the prompt must reload the file from disk"

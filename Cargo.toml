@@ -102,10 +102,10 @@ indexmap = "2.14.2"
 # The facade pins the official GPUI family and forwards Fulgur's required
 # runtime_shaders, font-kit, Wayland, and X11 platform features. GPUI's HTTP
 # client trait is implemented on Fulgur's own ureq agent (utils/http.rs).
-gpui-kit = { version = "1.0.0", features = ["tree-sitter-languages"] }
+gpui-kit = { version = "1.1.0", features = ["tree-sitter-languages"] }
 # Must resolve to the same `gpui` as gpui-kit (both pin `=0.3.0`); bump it together
 # with gpui-kit. Optional, behind the `fps-hud` feature.
-gpui-fps = { version = "1.0.0", optional = true }
+gpui-fps = { version = "1.1.0", optional = true }
 
 # Markdown (same crate and version GPUI Kit parses with; used to locate
 # inline text spans so the preview stopgap only neutralizes soft-break newlines)
