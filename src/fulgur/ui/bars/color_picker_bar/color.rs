@@ -52,10 +52,11 @@ fn hsla_to_oklch(color: Hsla) -> (f32, f32, f32) {
 /// - `l`: Lightness in 0..1
 /// - `c`: Chroma (non-negative)
 /// - `h`: Hue in degrees 0..360
+/// - `alpha`: Opacity in 0..1
 ///
 /// ### Returns
 /// `Hsla`: The resulting color
-fn oklch_to_hsla(l: f32, c: f32, h: f32) -> Hsla {
+fn oklch_to_hsla(l: f32, c: f32, h: f32, alpha: f32) -> Hsla {
     #[allow(clippy::excessive_precision, clippy::unreadable_literal)]
     const INV_OKLAB: [[f32; 3]; 3] = [
         [1.0000000000, 0.3963377774, 0.2158037573],
@@ -92,7 +93,7 @@ fn oklch_to_hsla(l: f32, c: f32, h: f32) -> Hsla {
         r: from_linear(lin_r),
         g: from_linear(lin_g),
         b: from_linear(lin_b),
-        a: 1.0,
+        a: alpha,
     }
     .into()
 }
@@ -103,10 +104,14 @@ fn oklch_to_hsla(l: f32, c: f32, h: f32) -> Hsla {
 /// - `color`: The HSLA color to format
 ///
 /// ### Returns
-/// `String`: The `OkLCH` CSS string (e.g. "oklch(0.63 0.26 29.2)")
+/// `String`: The `OkLCH` CSS string (e.g. "oklch(0.628 0.2577 29.2)" or "oklch(0.628 0.2577 29.2 / 0.50)")
 pub(super) fn format_oklch(color: Hsla) -> String {
     let (l, c, h) = hsla_to_oklch(color);
-    format!("oklch({l:.2} {c:.4} {h:.1})")
+    if color.a < 1.0 {
+        format!("oklch({l:.3} {c:.4} {h:.1} / {:.2})", color.a)
+    } else {
+        format!("oklch({l:.3} {c:.4} {h:.1})")
+    }
 }
 
 /// Format an HSLA color as an HSLA CSS string.
@@ -141,18 +146,22 @@ pub(super) fn parse_hex(s: &str) -> Option<Hsla> {
 /// Parse an `OkLCH` CSS string into an HSLA color.
 ///
 /// ### Arguments
-/// - `s`: An `OkLCH` string in the form "oklch(L C H)" (e.g. "oklch(0.63 0.26 29.2)")
+/// - `s`: An `OkLCH` string in the form "oklch(L C H)" or "oklch(L C H / A)" (e.g. "oklch(0.63 0.26 29.2 / 0.5)")
 ///
 /// ### Returns
-/// - `Some<Hsla>`: The parsed color
-/// - `None`: If the string is not a valid HSLA string
+/// - `Some(Hsla)`: The parsed color, opaque when the string has no alpha
+/// - `None`: If the string is not a valid `OkLCH` string
 pub(super) fn parse_oklch(s: &str) -> Option<Hsla> {
     let inner = s.trim().strip_prefix("oklch(")?.strip_suffix(')')?;
-    let mut parts = inner.split_whitespace();
+    let (components, alpha) = match inner.split_once('/') {
+        Some((components, alpha)) => (components, alpha.trim().parse::<f32>().ok()?),
+        None => (inner, 1.0),
+    };
+    let mut parts = components.split_whitespace();
     let l: f32 = parts.next()?.parse().ok()?;
     let c: f32 = parts.next()?.parse().ok()?;
     let h: f32 = parts.next()?.parse().ok()?;
-    Some(oklch_to_hsla(l, c, h))
+    Some(oklch_to_hsla(l, c, h, alpha.clamp(0.0, 1.0)))
 }
 
 /// Parse an HSLA CSS string into an HSLA color.
@@ -237,6 +246,28 @@ mod tests {
     }
 
     #[test]
+    fn test_oklch_text_keeps_the_alpha() {
+        let text = format_oklch(hsla(0.6, 0.9, 0.6, 0.5));
+        assert!(text.ends_with(" / 0.50)"), "unexpected text: {text}");
+        let color = parse_oklch(&text).expect("the formatted text should parse");
+        assert!((color.a - 0.5).abs() < f32::EPSILON);
+    }
+
+    #[test]
+    fn test_oklch_text_of_an_opaque_color_has_no_alpha() {
+        let text = format_oklch(hsla(0.6, 0.9, 0.6, 1.0));
+        assert!(!text.contains('/'), "unexpected text: {text}");
+        let color = parse_oklch(&text).expect("the formatted text should parse");
+        assert!((color.a - 1.0).abs() < f32::EPSILON);
+    }
+
+    #[test]
+    fn test_parse_oklch_rejects_an_invalid_alpha() {
+        assert!(parse_oklch("oklch(0.63 0.26 29.2 / )").is_none());
+        assert!(parse_oklch("oklch(0.63 0.26 29.2 / half)").is_none());
+    }
+
+    #[test]
     fn test_parse_hsla_valid() {
         let color = parse_hsla("hsla(210, 50%, 60%, 1.00)");
         assert!(color.is_some());
@@ -251,7 +282,7 @@ mod tests {
     fn test_oklch_roundtrip_red() {
         let original = hsla(0.0, 1.0, 0.5, 1.0);
         let (l, c, h) = hsla_to_oklch(original);
-        let recovered = oklch_to_hsla(l, c, h);
+        let recovered = oklch_to_hsla(l, c, h, original.a);
         let orig_rgb = original.to_rgb();
         let rec_rgb = recovered.to_rgb();
         assert!(

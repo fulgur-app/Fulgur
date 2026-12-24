@@ -78,6 +78,8 @@ pub(crate) struct ColorPickerBar {
     pub(super) hex_input: Entity<InputState>,
     pub(super) oklch_input: Entity<InputState>,
     pub(super) hsla_input: Entity<InputState>,
+    /// The committed color at full precision, which the rounded input texts cannot hold.
+    pub(super) color: Hsla,
     _color_picker_subscription: Subscription,
     _hex_input_subscription: Subscription,
     _oklch_input_subscription: Subscription,
@@ -122,6 +124,7 @@ impl ColorPickerBar {
             window,
             |this: &mut Self, _, event: &ColorPickerEvent, window, cx| {
                 if let ColorPickerEvent::Change(Some(color)) = event {
+                    this.color = *color;
                     for target in ColorInput::ALL {
                         let formatted = target.format(*color);
                         target.input(this).update(cx, |state, cx| {
@@ -133,7 +136,7 @@ impl ColorPickerBar {
             },
         );
         // On Change: update the color picker preview only.
-        // On PressEnter / Blur: parse and sync all three inputs + the color picker.
+        // On PressEnter / Blur: commit the color and sync the other inputs + the color picker.
         let hex_input_subscription = cx.subscribe_in(
             &hex_input,
             window,
@@ -162,6 +165,7 @@ impl ColorPickerBar {
             hex_input,
             oklch_input,
             hsla_input,
+            color: initial,
             _color_picker_subscription: color_picker_subscription,
             _hex_input_subscription: hex_input_subscription,
             _oklch_input_subscription: oklch_input_subscription,
@@ -236,6 +240,23 @@ impl ColorPickerBar {
         }
     }
 
+    /// Resolve the color an input stands for.
+    ///
+    /// ### Arguments
+    /// - `source`: The input format to read
+    /// - `cx`: The application context
+    ///
+    /// ### Returns
+    /// - `Some(Hsla)`: The committed color if the text is unchanged, the parsed color otherwise
+    /// - `None`: If the text is not valid for this format
+    fn input_color(&self, source: ColorInput, cx: &App) -> Option<Hsla> {
+        let value = source.input(self).read(cx).value();
+        if value == source.format(self.color) {
+            return Some(self.color);
+        }
+        source.parse(&value)
+    }
+
     /// Handle a change event from one of the color text inputs.
     ///
     /// ### Arguments
@@ -250,17 +271,16 @@ impl ColorPickerBar {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let value = source.input(self).read(cx).value();
-        let Some(color) = source.parse(&value) else {
+        let Some(color) = self.input_color(source, cx) else {
             return;
         };
-        match event {
-            InputEvent::Change => self.apply_input_color(source, color, false, window, cx),
-            InputEvent::PressEnter { .. } | InputEvent::Blur => {
-                self.apply_input_color(source, color, true, window, cx);
-            }
-            InputEvent::Focus => {}
-        }
+        let sync_siblings = match event {
+            InputEvent::Focus => return,
+            InputEvent::Change => false,
+            InputEvent::PressEnter { .. } => true,
+            InputEvent::Blur => color != self.color,
+        };
+        self.apply_input_color(source, color, sync_siblings, window, cx);
     }
 
     /// Apply a color parsed from one of the text inputs.
@@ -268,7 +288,7 @@ impl ColorPickerBar {
     /// ### Arguments
     /// - `source`: The input format the color originated from
     /// - `color`: The parsed color to apply
-    /// - `sync_siblings`: Whether to rewrite the other two inputs
+    /// - `sync_siblings`: Whether to commit the color and rewrite the other two inputs
     /// - `window`: The window context
     /// - `cx`: The color picker bar context
     fn apply_input_color(
@@ -285,6 +305,7 @@ impl ColorPickerBar {
         if !sync_siblings {
             return;
         }
+        self.color = color;
         for target in ColorInput::ALL {
             if target == source {
                 continue;
