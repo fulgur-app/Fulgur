@@ -844,7 +844,7 @@ notification:
       unknown_profile: "(unbekannt)"
       internal_error: "Interner Fehler"
   window:
-    restore_failed: "Fenster %{number} konnte nicht wiederhergestellt werden, seine Tabs sind verloren: %{error}"
+    restore_failed: "Fenster %{number} konnte nicht wiederhergestellt werden. Seine Tabs bleiben für den nächsten Start erhalten: %{error}"
     open_failed: "Das Fenster konnte nicht geöffnet werden: %{error}"
     new_failed: "Das neue Fenster konnte nicht geöffnet werden: %{error}"
   settings:

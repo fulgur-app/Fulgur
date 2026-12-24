@@ -4,6 +4,7 @@ mod read_only;
 mod restore;
 mod snapshot;
 mod startup_tab;
+mod unrestored;
 
 use crate::fulgur::state::SnapshotKind;
 use crate::fulgur::{

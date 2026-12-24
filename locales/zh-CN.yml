@@ -834,7 +834,7 @@ notification:
       unknown_profile: "(未知)"
       internal_error: "内部错误"
   window:
-    restore_failed: "无法恢复窗口 %{number}，其标签页已丢失：%{error}"
+    restore_failed: "无法恢复窗口 %{number}。其标签页已保留，供下次启动时恢复：%{error}"
     open_failed: "无法打开窗口：%{error}"
     new_failed: "无法打开新窗口：%{error}"
   settings:
