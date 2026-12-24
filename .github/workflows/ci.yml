@@ -32,11 +32,12 @@ on:
   # matrix picks the OS by comparing `github.event.schedule` with the macOS cron
   # string, so change both together.
   schedule:
-    # Windows, 3:00 UTC
-    - cron: '0 3 * * *'
-    # macOS, 8:00 Paris time, before the afternoon shortage of macOS runners
-    - cron: '0 8 * * *'
-      timezone: 'Europe/Paris'
+    # GitHub starts scheduled runs hours late (5 to 8 h is common), more so at the
+    # top of the hour: both crons are early and off the hour to compensate.
+    # Windows, 20:17 UTC
+    - cron: '17 20 * * *'
+    # macOS, 23:43 UTC, to start before the afternoon shortage of macOS runners
+    - cron: '43 23 * * *'
 
 # Cancel superseded runs on the same ref. A PR ref (refs/pull/N/merge) and a
 # push-to-dev-X ref are distinct, so a dev-push smoke and a PR gate will run in
@@ -100,7 +101,7 @@ jobs:
         # inject into a shell.
         os: &gate_os_matrix >-
           ${{
-            (github.event_name == 'schedule' && github.event.schedule == '0 8 * * *') && fromJSON('["macos-latest"]')
+            (github.event_name == 'schedule' && github.event.schedule == '43 23 * * *') && fromJSON('["macos-latest"]')
             || (github.event_name == 'workflow_dispatch' || github.event_name == 'schedule') && fromJSON('["windows-latest"]')
             || (github.event_name == 'pull_request' && contains(github.event.pull_request.title, 'macos') && contains(github.event.pull_request.title, 'windows')) && fromJSON('["ubuntu-latest", "macos-latest", "windows-latest"]')
             || (github.event_name == 'pull_request' && contains(github.event.pull_request.title, 'macos')) && fromJSON('["ubuntu-latest", "macos-latest"]')
