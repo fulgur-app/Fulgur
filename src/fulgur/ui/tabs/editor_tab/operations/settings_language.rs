@@ -7,9 +7,10 @@ use crate::fulgur::languages::supported_languages::{
 };
 use crate::fulgur::settings::EditorSettings;
 use crate::fulgur::ui::components_utils::UNTITLED;
+use crate::fulgur::utils::sanitize::sanitize_filename;
 use gpui_kit::component::input::{DocumentColorProvider, Position};
 use gpui_kit::{App, Window};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
 impl EditorTab {
@@ -104,7 +105,37 @@ impl EditorTab {
             .name()
             .map(|name| name.trim())
             .filter(|name| !name.is_empty())
-            .map(crate::fulgur::utils::sanitize::sanitize_filename)
+            .map(sanitize_filename)
+    }
+
+    /// Get the file name proposed by the "Save as..." dialog, with the extension of
+    /// the tab's language when the tab has no file yet
+    ///
+    /// ### Returns
+    /// - `Some(String)`: The proposed file name
+    /// - `None`: The tab has a default title and its language is plain text
+    pub(crate) fn save_as_filename(&self) -> Option<String> {
+        let suggested = self.get_suggested_filename();
+        if self.location.has_backing_file() {
+            return suggested;
+        }
+        let Some(extension) = self.language.default_extension() else {
+            return suggested;
+        };
+        let Some(name) = suggested else {
+            return Some(self.language.conventional_file_name().map_or_else(
+                || format!("{}.{extension}", sanitize_filename(&self.title.display())),
+                ToString::to_string,
+            ));
+        };
+        let is_complete = name.starts_with('.')
+            || Path::new(&name).extension().is_some()
+            || language_from_filename(&name) == self.language;
+        Some(if is_complete {
+            name
+        } else {
+            format!("{name}.{extension}")
+        })
     }
 
     /// Get the file name used when sharing this tab with another device

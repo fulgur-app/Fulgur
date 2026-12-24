@@ -459,6 +459,64 @@ fn test_editor_tab_get_suggested_filename_of_modified_file(cx: &mut TestAppConte
 }
 
 #[gpui_kit::test]
+fn test_save_as_filename_completes_names_of_tabs_without_a_file(cx: &mut TestAppContext) {
+    cx.update(gpui_kit::init);
+    let settings = EditorSettings::new();
+
+    open_test_window(cx, WindowOptions::default(), move |window, cx| {
+        let cases = [
+            (None, SupportedLanguage::Plain, None),
+            (None, SupportedLanguage::Rust, Some("Untitled.rs")),
+            (None, SupportedLanguage::Make, Some("Makefile")),
+            (Some("notes"), SupportedLanguage::Plain, Some("notes")),
+            (Some("notes"), SupportedLanguage::Markdown, Some("notes.md")),
+            (
+                Some("notes.txt"),
+                SupportedLanguage::Rust,
+                Some("notes.txt"),
+            ),
+            (Some(".env"), SupportedLanguage::Ini, Some(".env")),
+            (Some("Gemfile"), SupportedLanguage::Ruby, Some("Gemfile")),
+        ];
+        for (name, language, expected) in cases {
+            let title = name.map_or(TabTitle::Untitled, TabTitle::named);
+            let mut tab = EditorTab::new(TabId(55), title, window, cx, &settings);
+            tab.choose_language(cx, language);
+            assert_eq!(
+                tab.save_as_filename().as_deref(),
+                expected,
+                "{name:?} in {language:?}"
+            );
+        }
+
+        cx.new(|_| EmptyView)
+    });
+}
+
+#[gpui_kit::test]
+fn test_save_as_filename_keeps_the_name_of_an_existing_file(cx: &mut TestAppContext) {
+    cx.update(gpui_kit::init);
+    let settings = EditorSettings::new();
+    let params = FromFileParams {
+        id: TabId(56),
+        path: temp_test_path("deploy"),
+        contents: "content".to_string(),
+        encoding: "UTF-8".to_string(),
+        line_ending: LineEnding::Lf,
+        is_modified: false,
+        file_last_modified: None,
+    };
+
+    open_test_window(cx, WindowOptions::default(), move |window, cx| {
+        let mut tab = EditorTab::from_file(params, window, cx, &settings);
+        tab.choose_language(cx, SupportedLanguage::Bash);
+        assert_eq!(tab.save_as_filename().as_deref(), Some("deploy"));
+
+        cx.new(|_| EmptyView)
+    });
+}
+
+#[gpui_kit::test]
 fn test_share_file_name_uses_local_file_name(cx: &mut TestAppContext) {
     cx.update(gpui_kit::init);
     let settings = EditorSettings::new();
