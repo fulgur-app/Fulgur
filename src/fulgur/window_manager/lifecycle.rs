@@ -238,7 +238,7 @@ impl Fulgur {
 ///
 /// ### Arguments
 /// - `window_index`: The index of the window in the restored session
-/// - `restoring`: Whether the window was restoring saved tabs, which are then lost
+/// - `restoring`: Whether the window was restoring saved tabs, which stay saved for the next launch
 /// - `error`: Why the window could not be opened
 ///
 /// ### Returns

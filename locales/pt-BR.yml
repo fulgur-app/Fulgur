@@ -844,7 +844,7 @@ notification:
       unknown_profile: "(desconhecido)"
       internal_error: "Erro interno"
   window:
-    restore_failed: "Não foi possível restaurar a janela %{number}, as abas dela foram perdidas: %{error}"
+    restore_failed: "Não foi possível restaurar a janela %{number}. As abas dela foram mantidas para a próxima inicialização: %{error}"
     open_failed: "Não foi possível abrir a janela: %{error}"
     new_failed: "Não foi possível abrir a nova janela: %{error}"
   settings:

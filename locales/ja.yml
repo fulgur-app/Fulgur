@@ -834,7 +834,7 @@ notification:
       unknown_profile: "(不明)"
       internal_error: "内部エラー"
   window:
-    restore_failed: "ウインドウ %{number} を復元できなかったため、そのタブは失われました: %{error}"
+    restore_failed: "ウインドウ %{number} を復元できませんでした。タブは次回の起動時のために保持されます: %{error}"
     open_failed: "ウインドウを開けませんでした: %{error}"
     new_failed: "新しいウインドウを開けませんでした: %{error}"
   settings:

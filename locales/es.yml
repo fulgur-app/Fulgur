@@ -844,7 +844,7 @@ notification:
       unknown_profile: "(desconocido)"
       internal_error: "Error interno"
   window:
-    restore_failed: "No se pudo restaurar la ventana %{number}, sus pestañas se han perdido: %{error}"
+    restore_failed: "No se pudo restaurar la ventana %{number}. Sus pestañas se conservan para el próximo inicio: %{error}"
     open_failed: "No se pudo abrir la ventana: %{error}"
     new_failed: "No se pudo abrir la ventana nueva: %{error}"
   settings:

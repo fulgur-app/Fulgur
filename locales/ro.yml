@@ -855,7 +855,7 @@ notification:
       unknown_profile: "(necunoscut)"
       internal_error: "Eroare internă"
   window:
-    restore_failed: "Fereastra %{number} nu a putut fi restaurată, filele ei s-au pierdut: %{error}"
+    restore_failed: "Fereastra %{number} nu a putut fi restaurată. Filele ei sunt păstrate pentru următoarea pornire: %{error}"
     open_failed: "Fereastra nu a putut fi deschisă: %{error}"
     new_failed: "Fereastra nouă nu a putut fi deschisă: %{error}"
   settings:

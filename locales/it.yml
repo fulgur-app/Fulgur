@@ -844,7 +844,7 @@ notification:
       unknown_profile: "(sconosciuto)"
       internal_error: "Errore interno"
   window:
-    restore_failed: "Impossibile ripristinare la finestra %{number}, le sue schede sono andate perse: %{error}"
+    restore_failed: "Impossibile ripristinare la finestra %{number}. Le sue schede sono conservate per il prossimo avvio: %{error}"
     open_failed: "Impossibile aprire la finestra: %{error}"
     new_failed: "Impossibile aprire la nuova finestra: %{error}"
   settings:

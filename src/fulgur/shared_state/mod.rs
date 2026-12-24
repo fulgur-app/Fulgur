@@ -100,7 +100,9 @@ pub struct SharedAppState {
     /// Each slot is consumed by `load_state` when its window restores, so the
     /// persisted buffers live on only inside the editors that took them. Slots
     /// are never compacted: a window whose creation failed keeps its payload in
-    /// place, and later windows keep their positional index.
+    /// place, and later windows keep their positional index. Every session
+    /// snapshot carries the payloads still here, so an unrestored window stays
+    /// in the database for the next launch.
     ///
     /// Snapshotting at startup also closes the consistency window: a
     /// `save_state` landing between a window's spawn and its restore can no

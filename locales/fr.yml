@@ -845,7 +845,7 @@ notification:
       unknown_profile: "(inconnu)"
       internal_error: "Problème interne"
   window:
-    restore_failed: "La fenêtre %{number} n'a pas pu être restaurée, ses onglets sont perdus : %{error}"
+    restore_failed: "La fenêtre %{number} n'a pas pu être restaurée. Ses onglets sont conservés pour le prochain lancement : %{error}"
     open_failed: "La fenêtre n'a pas pu être ouverte : %{error}"
     new_failed: "La nouvelle fenêtre n'a pas pu être ouverte : %{error}"
   settings:
