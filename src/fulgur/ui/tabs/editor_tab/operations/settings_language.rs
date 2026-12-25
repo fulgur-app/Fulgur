@@ -2,6 +2,7 @@ use super::super::{
     CsvViewMode, EditorTab, Jump, TabLocation, TabTitle, hex_color_provider, initial_csv_state,
     local_file_title,
 };
+use crate::fulgur::files::csv_support::detect_delimiter;
 use crate::fulgur::languages::supported_languages::{
     SupportedLanguage, language_from_filename, language_from_rope, language_registry_name,
 };
@@ -247,6 +248,22 @@ impl EditorTab {
         }
     }
 
+    /// Pick the delimiter of a CSV tab from its buffer, keeping the view shown.
+    /// Does nothing for other languages and for large files
+    ///
+    /// ### Arguments
+    /// - `cx`: The application context
+    pub(crate) fn sniff_csv_delimiter(&mut self, cx: &App) {
+        if self.language != SupportedLanguage::Csv || self.large_file {
+            return;
+        }
+        let delimiter = detect_delimiter(&self.content.read(cx).text().to_string());
+        if delimiter != self.csv_delimiter {
+            self.csv_delimiter = delimiter;
+            self.csv_table = None;
+        }
+    }
+
     /// Detect the language for a file name, reading the buffer only when the extension is
     /// ambiguous and then only its leading bytes
     ///
@@ -261,6 +278,7 @@ impl EditorTab {
     }
 
     /// Switch the language/syntax highlighting, without recording it as the user's choice.
+    /// A tab that becomes CSV gets the delimiter of its content, and keeps its view.
     ///
     /// ### Arguments
     /// - `cx`: The application context
@@ -278,6 +296,7 @@ impl EditorTab {
             state.set_highlighter(registry_name, cx);
             state.refresh(cx);
         });
+        self.sniff_csv_delimiter(cx);
     }
 
     /// Jump to a specific line, unfolding any folded region that hides it

@@ -5,7 +5,10 @@ use super::{RemoteFileResult, RemoteOpenResult};
 use crate::fulgur::files::line_ending::LineEnding;
 use crate::fulgur::{
     Fulgur,
+    editor_tab::{CsvViewMode, TabLocation},
     files::file_operations::{PendingRemoteOpenOutcome, test_helpers::setup_fulgur_with_root},
+    languages::supported_languages::SupportedLanguage,
+    sync::ssh::url::{RemoteSpec, format_remote_url},
     tab::Tab,
     ui::components_utils::UTF_8,
 };
@@ -126,6 +129,57 @@ fn test_placeholder_refuses_edits_until_its_content_loads(cx: &mut TestAppContex
             assert!(!editor.modified);
             assert_eq!(editor.remote_baseline.get(), Some(server_version()));
             assert_eq!(editor.file_last_modified, server_version().modified());
+        });
+    });
+}
+
+#[gpui_kit::test]
+fn test_restored_remote_csv_detects_its_delimiter_once_loaded(cx: &mut TestAppContext) {
+    let (fulgur, mut visual_cx) = setup_fulgur_with_root(cx);
+    let content = "name;price\nOak;4,9\n";
+    let spec = RemoteSpec {
+        path: "/tmp/table.csv".to_string(),
+        ..remote_spec()
+    };
+
+    visual_cx.update(|window, cx| {
+        fulgur.update(cx, |this, cx| {
+            let (tab_entity, tab_id, mut guard) = restored_remote_tab(this, cx);
+            guard.source_url = format_remote_url(&spec);
+            tab_entity.update(cx, |tab, cx| {
+                let editor = tab.as_editor_mut().expect("expected an editor tab");
+                editor.location = TabLocation::Remote(spec.clone());
+                editor.update_language(cx);
+                editor.sniff_csv_state(cx);
+                assert_eq!(editor.language, SupportedLanguage::Csv);
+                assert_eq!(editor.csv_delimiter, b',');
+            });
+
+            this.pending_remote_open
+                .lock()
+                .push(PendingRemoteOpenOutcome {
+                    target_tab_id: Some(tab_id),
+                    target_request_id: None,
+                    target_reload_guard: Some(guard),
+                    history_url: None,
+                    result: Ok(RemoteOpenResult::File(RemoteFileResult {
+                        spec,
+                        content: content.to_string(),
+                        encoding: UTF_8.to_string(),
+                        line_ending: LineEnding::Lf,
+                        lossy: false,
+                        file_size: content.len(),
+                        version: Some(server_version()),
+                    })),
+                });
+            this.process_pending_remote_files(window, cx);
+
+            let editor = tab_entity
+                .read(cx)
+                .as_editor()
+                .expect("expected an editor tab");
+            assert_eq!(editor.csv_view_mode, CsvViewMode::Table);
+            assert_eq!(editor.csv_delimiter, b';');
         });
     });
 }
