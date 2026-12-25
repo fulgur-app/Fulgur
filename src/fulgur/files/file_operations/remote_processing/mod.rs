@@ -226,6 +226,10 @@ impl Fulgur {
             let file_name = remote_file.spec.file_name().to_string();
             editor_tab.title = editor_tab::TabTitle::named(file_name);
             tab.update_language(cx);
+            if let Some(editor_tab) = tab.as_editor_mut() {
+                // The placeholder sniffed its delimiter from an empty buffer.
+                editor_tab.sniff_csv_state(cx);
+            }
             cx.notify();
         });
         cx.notify();

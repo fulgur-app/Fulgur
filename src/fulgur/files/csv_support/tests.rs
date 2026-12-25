@@ -28,6 +28,26 @@ fn test_detect_delimiter_skips_blank_leading_lines() {
 }
 
 #[test]
+fn test_detect_delimiter_ignores_quoted_text() {
+    let cases = [
+        ("\"a, b, c\";x\n1;2\n", b';'),
+        ("\u{feff}\"a, b, c\";x\n1;2\n", b';'),
+        ("\"say \"\"a, b, c\"\" twice\";x\n1;2\n", b';'),
+        ("\"a, b,\nc, d\";x\r\n1;2\r\n", b';'),
+        ("x\t\"a;b;c\"\n1\t2\n", b'\t'),
+        ("\"a;b;c\"\n1\n", b','),
+    ];
+    for (text, expected) in cases {
+        assert_eq!(detect_delimiter(text), expected, "{text:?}");
+    }
+}
+
+#[test]
+fn test_detect_delimiter_keeps_counting_after_a_stray_quote() {
+    assert_eq!(detect_delimiter("5\" pipe;size;price\n1,5;2;3\n"), b';');
+}
+
+#[test]
 fn test_parse_simple() {
     let outcome = parse_csv("name,age\nAlice,30\nBob,25\n", b',');
     assert_eq!(outcome.dropped_records, 0);
