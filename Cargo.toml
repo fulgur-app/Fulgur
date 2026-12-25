@@ -185,6 +185,7 @@ dbus-secret-service-keyring-store = { version = "1.1.0", features = ["crypto-rus
 # Switch libssh2 from WinCNG (no ML-KEM) to vendored OpenSSL so Windows negotiates
 # `mlkem768x25519-sha256` like macOS and Linux. Not used from code, only sets features.
 libssh2-sys = { version = "0.3.4", features = ["openssl-on-win32", "vendored-openssl"] }
+raw-window-handle = "0.6.2"
 windows-native-keyring-store = "1.1.0"
 windows = { version = "0.101.0", features = [
     "Win32_Foundation",

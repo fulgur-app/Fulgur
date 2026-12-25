@@ -1,11 +1,12 @@
+use super::state::{StatusBar, StatusBarEvent};
 use crate::fulgur::i18n::ts;
 use crate::fulgur::ui::icons::CustomIcon;
 use gpui_kit::base::ObservedElement;
-use gpui_kit::component::Icon;
+use gpui_kit::component::{ActiveTheme, Icon};
 use gpui_kit::{
-    Animation, AnimationExt, Div, Hsla, InteractiveElement, IntoElement, ParentElement, Role,
-    SharedString, Stateful, StatefulInteractiveElement, Styled, TestSupportExt, accesskit::Toggled,
-    div,
+    AccessibleAction, Animation, AnimationExt, Context, Div, Hsla, InteractiveElement, IntoElement,
+    MouseButton, MouseDownEvent, ParentElement, Role, SharedString, Stateful,
+    StatefulInteractiveElement, Styled, TestSupportExt, accesskit::Toggled, div,
 };
 use std::f32::consts::PI;
 use std::time::Duration;
@@ -27,28 +28,57 @@ pub fn status_bar_item_factory(content: impl IntoElement, border_color: Hsla) ->
         .child(content)
 }
 
+/// Emit a status bar event when an element is pressed, by mouse or by assistive technology
+///
+/// ### Arguments
+/// - `element`: The element to make pressable
+/// - `event`: The event emitted on each press
+/// - `cx`: The status bar context
+///
+/// ### Returns
+/// - `E`: The element, reacting to both kinds of press
+fn emit_on_press<E: StatefulInteractiveElement>(
+    element: E,
+    event: StatusBarEvent,
+    cx: &Context<StatusBar>,
+) -> E {
+    let status_bar = cx.weak_entity();
+    element
+        .on_mouse_down(
+            MouseButton::Left,
+            cx.listener(move |_, _event: &MouseDownEvent, _window, cx| cx.emit(event)),
+        )
+        .on_a11y_action(AccessibleAction::Click, move |_, _window, cx| {
+            if let Err(error) = status_bar.update(cx, |_, cx| cx.emit(event)) {
+                log::debug!("Status bar released before accessibility press: {error}");
+            }
+        })
+}
+
 /// Create a status bar button
 ///
 /// ### Arguments
 /// - `id`: The element ID, also the accessibility identifier of the button
 /// - `content`: The content of the status bar button
-/// - `border_color`: The color of the border
-/// - `accent_color`: The color of the accent
+/// - `event`: The event emitted when the button is pressed
+/// - `cx`: The status bar context
 ///
 /// ### Returns
 /// - `ObservedElement<Stateful<Div>>`: A status bar button, addressable by `id` in UI tests
 pub fn status_bar_button_factory(
     id: &'static str,
     content: impl IntoElement,
-    border_color: Hsla,
-    accent_color: Hsla,
+    event: StatusBarEvent,
+    cx: &Context<StatusBar>,
 ) -> ObservedElement<Stateful<Div>> {
-    status_bar_item_factory(content, border_color)
+    let accent_color = cx.theme().muted;
+    let button = status_bar_item_factory(content, cx.theme().border)
         .id(id)
         .role(Role::Button)
         .test_support()
         .hover(|this| this.bg(accent_color))
-        .cursor_pointer()
+        .cursor_pointer();
+    emit_on_press(button, event, cx)
 }
 
 /// Create a status bar item, right hand side
@@ -71,23 +101,23 @@ pub fn status_bar_right_item_factory(
 /// ### Arguments
 /// - `id`: The element ID, also the accessibility identifier of the button
 /// - `content`: The content of the status bar toggle button
-/// - `border_color`: The color of the border
-/// - `accent_color`: The color of the accent
 /// - `checked`: Whether the toggle is checked
+/// - `event`: The event emitted when the button is pressed
+/// - `cx`: The status bar context
 ///
 /// ### Returns
 /// - `ObservedElement<Stateful<Div>>`: A status bar toggle button, addressable by `id` in UI tests
 pub fn status_bar_toggle_button_factory(
     id: &'static str,
     content: impl IntoElement,
-    border_color: Hsla,
-    accent_color: Hsla,
     checked: bool,
+    event: StatusBarEvent,
+    cx: &Context<StatusBar>,
 ) -> ObservedElement<Stateful<Div>> {
-    let mut button = status_bar_button_factory(id, content, border_color, accent_color)
-        .aria_toggled(Toggled::from(checked));
+    let mut button =
+        status_bar_button_factory(id, content, event, cx).aria_toggled(Toggled::from(checked));
     if checked {
-        button = button.bg(accent_color);
+        button = button.bg(cx.theme().muted);
     }
     button
 }
@@ -129,21 +159,26 @@ impl SyncButtonState {
     }
 }
 
-/// Create a status bar sync button
+/// Create the status bar sync button, which opens the share sheet when pressed
 ///
 /// ### Arguments
 /// - `style`: The styling parameters for the sync button
 /// - `state`: The current sync button state
 /// - `show_spinner`: Whether to show the spinning animation (only after delay)
+/// - `cx`: The status bar context
 ///
 /// ### Returns
-/// - `Div`: A status bar sync button
+/// - `Stateful<Div>`: A status bar sync button
 pub fn status_bar_sync_button(
     style: SyncButtonStyle,
     state: SyncButtonState,
     show_spinner: bool,
-) -> Div {
+    cx: &Context<StatusBar>,
+) -> Stateful<Div> {
     let mut button = div()
+        .id("sync-status-button")
+        .role(Role::Button)
+        .aria_label(state.accessibility_label())
         .text_sm()
         .flex()
         .items_center()
@@ -187,7 +222,7 @@ pub fn status_bar_sync_button(
                 .cursor_pointer();
         }
     }
-    button
+    emit_on_press(button, StatusBarEvent::OpenShareSheet, cx)
 }
 
 #[cfg(test)]
