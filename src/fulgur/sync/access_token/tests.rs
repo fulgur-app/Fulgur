@@ -1,5 +1,6 @@
 use super::{
-    DeviceKeySource, MAX_REFRESH_BUFFER, TokenStateManager, is_token_valid, refresh_deadline,
+    DeviceKeySource, MAX_REFRESH_BUFFER, MAX_TOKEN_LIFETIME, TokenStateManager, is_token_valid,
+    refresh_deadline,
 };
 use crate::fulgur::sync::synchronization::SynchronizationError;
 use std::panic::{AssertUnwindSafe, catch_unwind};
@@ -78,6 +79,16 @@ fn a_token_with_no_lifetime_is_immediately_stale() {
     let minted_at = Instant::now();
     let deadline = refresh_deadline(minted_at, Duration::ZERO);
     assert!(!is_token_valid(deadline, minted_at));
+}
+
+#[test]
+fn an_oversized_lifetime_is_capped_instead_of_overflowing() {
+    let minted_at = Instant::now();
+    let capped = refresh_deadline(minted_at, MAX_TOKEN_LIFETIME);
+    for lifetime in [Duration::from_secs(i64::MAX.unsigned_abs()), Duration::MAX] {
+        assert_eq!(refresh_deadline(minted_at, lifetime), capped);
+    }
+    assert!(is_token_valid(capped, minted_at));
 }
 
 #[test]
