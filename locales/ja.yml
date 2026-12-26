@@ -216,6 +216,12 @@ menu:
     fold_all: "すべて折りたたむ"
     unfold_all: "すべて展開"
     fold_level: "レベル %{level} で折りたたむ"
+  format:
+    title: "フォーマット"
+    trim_trailing_whitespace: "行末の空白を削除"
+    ensure_final_newline: "末尾に改行を追加"
+    convert_indentation_to_spaces: "インデントをスペースに変換"
+    convert_indentation_to_tabs: "インデントをタブに変換"
   view:
     title: "表示"
     command_palette: "コマンドパレット"
@@ -328,6 +334,18 @@ palette:
     convert_line_endings_to_crlf:
       label: "改行コードを CRLF に変換"
       keywords: "eol, 改行, windows, キャリッジリターン"
+    trim_trailing_whitespace:
+      label: "行末の空白を削除"
+      keywords: "トリム, スペース, タブ, 整理"
+    ensure_final_newline:
+      label: "末尾に改行を追加"
+      keywords: "eof, ファイル末尾, 改行, 整理"
+    convert_indentation_to_spaces:
+      label: "インデントをスペースに変換"
+      keywords: "字下げ, タブ, 空白"
+    convert_indentation_to_tabs:
+      label: "インデントをタブに変換"
+      keywords: "字下げ, スペース, 空白"
     find_in_file:
       label: "ファイル内を検索"
       keywords: "検索, 探す, grep"

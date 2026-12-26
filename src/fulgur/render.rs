@@ -120,6 +120,7 @@ impl Fulgur {
         register_action!(app_content, cx, ui::menus::AddNextOccurrence => on_add_next_occurrence(&action));
         register_action!(app_content, cx, ui::menus::SelectAllOccurrences => on_select_all_occurrences(&action));
         register_action!(app_content, cx, ui::menus::SplitSelectionIntoLines => on_split_selection_into_lines(&action));
+        register_action!(app_content, cx, ui::menus::CleanWhitespace => on_clean_whitespace(&action));
         register_action!(app_content, cx, ui::menus::OpenRecentFile => do_open_recent_file(.0));
         register_action!(app_content, cx, ui::menus::CheckForUpdates => check_for_updates);
         register_action!(app_content, cx, ui::menus::GetTheme => call_no_args ui::tabs::tab_bar::open_theme_repository);

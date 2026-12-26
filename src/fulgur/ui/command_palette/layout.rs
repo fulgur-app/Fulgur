@@ -3,6 +3,8 @@
 
 use super::commands::{PaletteCommand, PaletteGroup};
 use crate::fulgur::files::line_ending::LineEnding;
+use crate::fulgur::languages::supported_languages::SupportedLanguage;
+use crate::fulgur::ui::tabs::editor_tab::WhitespaceCleanup;
 
 /// A snapshot of the window state that decides which commands the palette offers.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -37,6 +39,26 @@ pub struct PaletteContext {
     /// The active editor tab's line-ending style, `None` when there is no editor
     /// tab or it refuses edits.
     pub convertible_line_ending: Option<LineEnding>,
+    /// The active editor tab's language, `None` when there is no editor tab or it
+    /// refuses edits.
+    pub editable_language: Option<SupportedLanguage>,
+}
+
+impl PaletteContext {
+    /// Check whether a whitespace cleanup can run on the active tab.
+    ///
+    /// ### Arguments
+    /// - `cleanup`: The cleanup to check
+    ///
+    /// ### Returns
+    /// - `bool`: Whether the active tab is an editable buffer whose language allows
+    ///   the cleanup
+    pub const fn offers_cleanup(&self, cleanup: WhitespaceCleanup) -> bool {
+        match self.editable_language {
+            Some(language) => cleanup.applies_to(language),
+            None => false,
+        }
+    }
 }
 
 /// Build the palette layout for a window state: the groups that have at least one
@@ -65,6 +87,7 @@ mod tests {
     use super::{PaletteContext, build_palette_layout};
     use crate::fulgur::editor_tab::MAX_FOLD_LEVEL;
     use crate::fulgur::files::line_ending::LineEnding;
+    use crate::fulgur::languages::supported_languages::SupportedLanguage;
     use crate::fulgur::ui::command_palette::commands::{PaletteCommand, PaletteGroup};
     use crate::fulgur::ui::menus::{KEY_CONTEXT_FULGUR, KEY_CONTEXT_INPUT};
     use core::prelude::v1::test;
@@ -87,6 +110,7 @@ mod tests {
             has_active_sync_profile: true,
             fold_depth: MAX_FOLD_LEVEL,
             convertible_line_ending: Some(LineEnding::Mixed),
+            editable_language: Some(SupportedLanguage::Plain),
         }
     }
 
@@ -205,6 +229,29 @@ mod tests {
         assert!(crlf.contains(&to_lf) && !crlf.contains(&to_crlf));
         let locked = offered_for(None);
         assert!(!locked.contains(&to_lf) && !locked.contains(&to_crlf));
+    }
+
+    #[test]
+    fn the_whitespace_cleanups_follow_the_editable_language() {
+        let changing_lines = [
+            PaletteCommand::TrimTrailingWhitespace,
+            PaletteCommand::ConvertIndentationToSpaces,
+            PaletteCommand::ConvertIndentationToTabs,
+        ];
+        let locked = PaletteContext {
+            editable_language: None,
+            ..permissive_context()
+        };
+        let diff = PaletteContext {
+            editable_language: Some(SupportedLanguage::Diff),
+            ..permissive_context()
+        };
+        for command in changing_lines {
+            assert!(!command.is_available(&locked), "{command:?}");
+            assert!(!command.is_available(&diff), "{command:?}");
+        }
+        assert!(!PaletteCommand::EnsureFinalNewline.is_available(&locked));
+        assert!(PaletteCommand::EnsureFinalNewline.is_available(&diff));
     }
 
     #[test]

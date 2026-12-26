@@ -219,6 +219,12 @@ menu:
     fold_all: "Pliază tot"
     unfold_all: "Depliază tot"
     fold_level: "Pliază nivelul %{level}"
+  format:
+    title: "Formatare"
+    trim_trailing_whitespace: "Elimină spațiile de la capătul rândurilor"
+    ensure_final_newline: "Asigură un rând nou la final"
+    convert_indentation_to_spaces: "Convertește indentarea în spații"
+    convert_indentation_to_tabs: "Convertește indentarea în taburi"
   view:
     title: "Vizualizare"
     command_palette: "Paleta de comenzi"
@@ -331,6 +337,18 @@ palette:
     convert_line_endings_to_crlf:
       label: "Convertește capetele de rând în CRLF"
       keywords: "eol, rând nou, windows, retur de car"
+    trim_trailing_whitespace:
+      label: "Elimină spațiile de la capătul rândurilor"
+      keywords: "curăță, spații, taburi, spații albe"
+    ensure_final_newline:
+      label: "Asigură un rând nou la final"
+      keywords: "eof, sfârșit de fișier, rând nou, curăță"
+    convert_indentation_to_spaces:
+      label: "Convertește indentarea în spații"
+      keywords: "taburi, aliniere, spații albe"
+    convert_indentation_to_tabs:
+      label: "Convertește indentarea în taburi"
+      keywords: "spații, aliniere, spații albe"
     find_in_file:
       label: "Caută în fișier"
       keywords: "căutare, găsește, grep"

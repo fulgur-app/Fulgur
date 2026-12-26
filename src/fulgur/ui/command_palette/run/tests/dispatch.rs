@@ -1,9 +1,10 @@
 use super::{active_text, context_with_active_editor, run};
 use crate::fulgur::{
-    languages::supported_languages::SupportedLanguage, tab::Tab,
-    ui::command_palette::PaletteCommand,
+    editor_tab::WhitespaceCleanup, languages::supported_languages::SupportedLanguage, tab::Tab,
+    ui::command_palette::PaletteCommand, ui::menus::CleanWhitespace,
 };
-use crate::test_support::setup_fulgur;
+use crate::test_support::{UiDriver, open_fulgur_with_root, setup_fulgur};
+use gpui_kit::component::input::Undo;
 use gpui_kit::{Entity, TestAppContext};
 
 #[gpui_kit::test]
@@ -145,6 +146,63 @@ fn find_and_replace_keeps_the_search_bar_open(cx: &mut TestAppContext) {
             // Unlike Find, Find and Replace never toggles the bar shut.
             run(this, PaletteCommand::FindAndReplace, window, cx);
             assert!(this.active_search_bar_visible(cx));
+        });
+    });
+}
+
+#[gpui_kit::test]
+fn a_whitespace_cleanup_is_one_undo_step_and_keeps_every_selection(cx: &mut TestAppContext) {
+    let (fulgur, _handle, visual_cx) = open_fulgur_with_root(cx);
+    let mut ui = UiDriver::with_default_keys(fulgur.clone(), visual_cx);
+    let content = ui.active_editor();
+    let dirty = "\tone  \ntwo\t\n\tthree";
+
+    ui.cx.update(|window, cx| {
+        content.update(cx, |state, cx| {
+            state.set_value(dirty, window, cx);
+            // "three" selected backwards, and a caret in the first trailing spaces.
+            state.set_selections(vec![(13..18, true), (5..5, false)], cx);
+        });
+        fulgur.update(cx, |this, cx| {
+            run(this, PaletteCommand::TrimTrailingWhitespace, window, cx);
+        });
+    });
+    ui.cx.run_until_parked();
+
+    assert_eq!(ui.active_text(), "\tone\ntwo\n\tthree");
+    assert!(ui.active_modified(), "a cleanup is an unsaved change");
+    assert!(ui.editor_focused());
+    assert_eq!(
+        ui.cx.update(|_window, cx| content.read(cx).selections()),
+        vec![(10..15, true), (4..4, false)]
+    );
+
+    ui.press_action(&Undo);
+    assert_eq!(ui.active_text(), dirty);
+
+    // The Edit menu dispatches the same cleanup as an action.
+    ui.cx
+        .dispatch_action(CleanWhitespace(WhitespaceCleanup::TrimTrailing));
+    assert_eq!(ui.active_text(), "\tone\ntwo\n\tthree");
+}
+
+#[gpui_kit::test]
+fn a_whitespace_cleanup_leaves_a_read_only_tab_alone(cx: &mut TestAppContext) {
+    let (fulgur, mut visual_cx) = setup_fulgur(cx);
+
+    visual_cx.update(|window, cx| {
+        fulgur.update(cx, |this, cx| {
+            this.update_active_editor_tab(cx, |editor, cx| {
+                editor.content.update(cx, |content, cx| {
+                    content.set_value("locked  ", window, cx);
+                });
+                editor.make_read_only(cx);
+            });
+
+            run(this, PaletteCommand::TrimTrailingWhitespace, window, cx);
+            run(this, PaletteCommand::EnsureFinalNewline, window, cx);
+
+            assert_eq!(active_text(this, cx), "locked  ");
         });
     });
 }

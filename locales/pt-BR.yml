@@ -217,6 +217,12 @@ menu:
     fold_all: "Dobrar tudo"
     unfold_all: "Desdobrar tudo"
     fold_level: "Dobrar nível %{level}"
+  format:
+    title: "Formatar"
+    trim_trailing_whitespace: "Remover espaços no fim das linhas"
+    ensure_final_newline: "Garantir quebra de linha final"
+    convert_indentation_to_spaces: "Converter recuo em espaços"
+    convert_indentation_to_tabs: "Converter recuo em tabulações"
   view:
     title: "Exibir"
     command_palette: "Paleta de comandos"
@@ -329,6 +335,18 @@ palette:
     convert_line_endings_to_crlf:
       label: "Converter fins de linha para CRLF"
       keywords: "eol, quebra de linha, windows, retorno de carro"
+    trim_trailing_whitespace:
+      label: "Remover espaços no fim das linhas"
+      keywords: "limpar, espaços, tabulações, aparar"
+    ensure_final_newline:
+      label: "Garantir quebra de linha final"
+      keywords: "eof, fim do arquivo, nova linha, limpar"
+    convert_indentation_to_spaces:
+      label: "Converter recuo em espaços"
+      keywords: "indentação, tabulações, espaços em branco"
+    convert_indentation_to_tabs:
+      label: "Converter recuo em tabulações"
+      keywords: "indentação, espaços, espaços em branco"
     find_in_file:
       label: "Localizar no arquivo"
       keywords: "pesquisar, buscar, grep"

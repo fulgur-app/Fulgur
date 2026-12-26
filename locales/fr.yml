@@ -218,6 +218,12 @@ menu:
     fold_all: "Tout replier"
     unfold_all: "Tout déplier"
     fold_level: "Replier au niveau %{level}"
+  format:
+    title: "Format"
+    trim_trailing_whitespace: "Supprimer les espaces en fin de ligne"
+    ensure_final_newline: "Ajouter un saut de ligne final"
+    convert_indentation_to_spaces: "Convertir l'indentation en espaces"
+    convert_indentation_to_tabs: "Convertir l'indentation en tabulations"
   view:
     title: "Présentation"
     command_palette: "Palette de commandes"
@@ -330,6 +336,18 @@ palette:
     convert_line_endings_to_crlf:
       label: "Convertir les fins de ligne en CRLF"
       keywords: "eol, saut de ligne, windows, retour chariot"
+    trim_trailing_whitespace:
+      label: "Supprimer les espaces en fin de ligne"
+      keywords: "nettoyer, espaces, tabulations, blancs"
+    ensure_final_newline:
+      label: "Ajouter un saut de ligne final"
+      keywords: "eof, fin de fichier, nouvelle ligne, nettoyer"
+    convert_indentation_to_spaces:
+      label: "Convertir l'indentation en espaces"
+      keywords: "indenter, tabulations, retrait, blancs"
+    convert_indentation_to_tabs:
+      label: "Convertir l'indentation en tabulations"
+      keywords: "indenter, espaces, retrait, blancs"
     find_in_file:
       label: "Rechercher dans le fichier"
       keywords: "chercher, trouver, localiser, grep"

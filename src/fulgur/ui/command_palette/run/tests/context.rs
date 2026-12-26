@@ -26,6 +26,7 @@ fn an_untitled_buffer_offers_an_editor_without_a_path(cx: &mut TestAppContext) {
             has_editor_tab: true,
             word_count_available: true,
             convertible_line_ending: Some(LineEnding::Lf),
+            editable_language: Some(SupportedLanguage::Plain),
             ..PaletteContext::default()
         }
     );

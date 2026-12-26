@@ -217,6 +217,12 @@ menu:
     fold_all: "Riduci tutto"
     unfold_all: "Espandi tutto"
     fold_level: "Riduci livello %{level}"
+  format:
+    title: "Formato"
+    trim_trailing_whitespace: "Rimuovi spazi a fine riga"
+    ensure_final_newline: "Assicura una nuova riga finale"
+    convert_indentation_to_spaces: "Converti rientri in spazi"
+    convert_indentation_to_tabs: "Converti rientri in tabulazioni"
   view:
     title: "Vista"
     command_palette: "Tavolozza comandi"
@@ -329,6 +335,18 @@ palette:
     convert_line_endings_to_crlf:
       label: "Converti fine riga in CRLF"
       keywords: "eol, a capo, windows, ritorno carrello"
+    trim_trailing_whitespace:
+      label: "Rimuovi spazi a fine riga"
+      keywords: "pulizia, spazi, tabulazioni, ritaglia"
+    ensure_final_newline:
+      label: "Assicura una nuova riga finale"
+      keywords: "eof, fine file, a capo, pulizia"
+    convert_indentation_to_spaces:
+      label: "Converti rientri in spazi"
+      keywords: "indentazione, tabulazioni, spazi bianchi"
+    convert_indentation_to_tabs:
+      label: "Converti rientri in tabulazioni"
+      keywords: "indentazione, spazi, spazi bianchi"
     find_in_file:
       label: "Trova nel file"
       keywords: "cerca, individua, grep"

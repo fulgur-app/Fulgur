@@ -217,6 +217,12 @@ menu:
     fold_all: "Alles einklappen"
     unfold_all: "Alles ausklappen"
     fold_level: "Ebene %{level} einklappen"
+  format:
+    title: "Formatieren"
+    trim_trailing_whitespace: "Leerraum am Zeilenende entfernen"
+    ensure_final_newline: "Zeilenumbruch am Dateiende sicherstellen"
+    convert_indentation_to_spaces: "Einrückung in Leerzeichen umwandeln"
+    convert_indentation_to_tabs: "Einrückung in Tabs umwandeln"
   view:
     title: "Darstellung"
     command_palette: "Befehlspalette"
@@ -329,6 +335,18 @@ palette:
     convert_line_endings_to_crlf:
       label: "Zeilenenden in CRLF umwandeln"
       keywords: "eol, zeilenumbruch, windows, wagenrücklauf"
+    trim_trailing_whitespace:
+      label: "Leerraum am Zeilenende entfernen"
+      keywords: "leerzeichen, tabs, aufräumen, bereinigen"
+    ensure_final_newline:
+      label: "Zeilenumbruch am Dateiende sicherstellen"
+      keywords: "eof, dateiende, neue zeile, bereinigen"
+    convert_indentation_to_spaces:
+      label: "Einrückung in Leerzeichen umwandeln"
+      keywords: "einzug, tabs, tabulatoren, leerraum"
+    convert_indentation_to_tabs:
+      label: "Einrückung in Tabs umwandeln"
+      keywords: "einzug, leerzeichen, tabulatoren, leerraum"
     find_in_file:
       label: "In Datei suchen"
       keywords: "suche, finden, grep"

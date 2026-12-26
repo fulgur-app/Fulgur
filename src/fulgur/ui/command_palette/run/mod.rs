@@ -12,7 +12,7 @@ use crate::fulgur::{
         dialogs::about::about,
         log_view::log_toggle_available,
         tabs::{
-            editor_tab::{EditorTab, FoldCommand, SelectionCommand},
+            editor_tab::{EditorTab, FoldCommand, SelectionCommand, WhitespaceCleanup},
             tab_bar::{
                 CloseAllOtherTabs, CloseTabsToLeft, CloseTabsToRight, CopyPath, DuplicateTab,
                 RenameTab, ShowInFileManager, open_theme_repository,
@@ -58,6 +58,9 @@ impl Fulgur {
             convertible_line_ending: editor_tab
                 .filter(|tab| !tab.blocks_user_edits())
                 .map(|tab| tab.line_ending),
+            editable_language: editor_tab
+                .filter(|tab| tab.content.read(cx).is_editable())
+                .map(|tab| tab.language),
         }
     }
 
@@ -155,6 +158,22 @@ impl Fulgur {
             PaletteCommand::ConvertLineEndingsToCrlf => {
                 self.convert_active_line_endings(LineEnding::Crlf, window, cx);
             }
+            PaletteCommand::TrimTrailingWhitespace => {
+                self.clean_whitespace_from_palette(WhitespaceCleanup::TrimTrailing, window, cx);
+            }
+            PaletteCommand::EnsureFinalNewline => {
+                self.clean_whitespace_from_palette(
+                    WhitespaceCleanup::EnsureFinalNewline,
+                    window,
+                    cx,
+                );
+            }
+            PaletteCommand::ConvertIndentationToSpaces => {
+                self.clean_whitespace_from_palette(WhitespaceCleanup::IndentWithSpaces, window, cx);
+            }
+            PaletteCommand::ConvertIndentationToTabs => {
+                self.clean_whitespace_from_palette(WhitespaceCleanup::IndentWithTabs, window, cx);
+            }
             PaletteCommand::FindInFile => self.find_in_file(window, cx),
             PaletteCommand::FindAndReplace => self.find_and_replace(window, cx),
             PaletteCommand::JumpToLine => self.show_jump_to_line_dialog(window, cx),
@@ -223,6 +242,22 @@ impl Fulgur {
         cx: &mut Context<Self>,
     ) {
         self.select_in_active_tab(command, window, cx);
+        self.focus_active_tab(window, cx);
+    }
+
+    /// Clean up the whitespace of the active tab's buffer, then hand it the focus back.
+    ///
+    /// ### Arguments
+    /// - `cleanup`: The cleanup to apply
+    /// - `window`: The window to run the command in
+    /// - `cx`: The application context
+    fn clean_whitespace_from_palette(
+        &mut self,
+        cleanup: WhitespaceCleanup,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.clean_active_tab_whitespace(cleanup, window, cx);
         self.focus_active_tab(window, cx);
     }
 

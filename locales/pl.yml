@@ -220,6 +220,12 @@ menu:
     fold_all: "Zwiń wszystko"
     unfold_all: "Rozwiń wszystko"
     fold_level: "Zwiń poziom %{level}"
+  format:
+    title: "Formatowanie"
+    trim_trailing_whitespace: "Usuń białe znaki z końców wierszy"
+    ensure_final_newline: "Zapewnij znak nowego wiersza na końcu pliku"
+    convert_indentation_to_spaces: "Konwertuj wcięcia na spacje"
+    convert_indentation_to_tabs: "Konwertuj wcięcia na tabulatory"
   view:
     title: "Widok"
     command_palette: "Paleta poleceń"
@@ -332,6 +338,18 @@ palette:
     convert_line_endings_to_crlf:
       label: "Konwertuj końce wierszy na CRLF"
       keywords: "eol, nowy wiersz, windows, powrót karetki"
+    trim_trailing_whitespace:
+      label: "Usuń białe znaki z końców wierszy"
+      keywords: "spacje, tabulatory, przytnij, czyszczenie"
+    ensure_final_newline:
+      label: "Zapewnij znak nowego wiersza na końcu pliku"
+      keywords: "eof, koniec pliku, nowy wiersz, czyszczenie"
+    convert_indentation_to_spaces:
+      label: "Konwertuj wcięcia na spacje"
+      keywords: "tabulatory, indentacja, białe znaki"
+    convert_indentation_to_tabs:
+      label: "Konwertuj wcięcia na tabulatory"
+      keywords: "spacje, indentacja, białe znaki"
     find_in_file:
       label: "Znajdź w pliku"
       keywords: "szukaj, wyszukaj, grep"

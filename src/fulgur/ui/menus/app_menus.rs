@@ -1,13 +1,13 @@
 use super::actions::{
-    About, AddNextOccurrence, CheckForUpdates, ClearRecentFiles, CloseAllFiles, CloseFile,
-    CloseWindow, FindAndReplace, FindInFile, FoldAll, FoldAtLevel, GetTheme, JumpToLine, NewFile,
-    NewWindow, NextTab, NoneAction, OpenConfigFolder, OpenFile, OpenPath, OpenRecentFile,
+    About, AddNextOccurrence, CheckForUpdates, CleanWhitespace, ClearRecentFiles, CloseAllFiles,
+    CloseFile, CloseWindow, FindAndReplace, FindInFile, FoldAll, FoldAtLevel, GetTheme, JumpToLine,
+    NewFile, NewWindow, NextTab, NoneAction, OpenConfigFolder, OpenFile, OpenPath, OpenRecentFile,
     OpenRemote, PreviousTab, PrintFile, Quit, SaveFile, SaveFileAs, SelectAllOccurrences,
     SelectTheme, SettingsTab, SplitSelectionIntoLines, ToggleColorPicker, ToggleCommandPalette,
     ToggleFold, ToggleWordCount, UnfoldAll, ViewLog,
 };
 use crate::fulgur::Fulgur;
-use crate::fulgur::editor_tab::MAX_FOLD_LEVEL;
+use crate::fulgur::editor_tab::{MAX_FOLD_LEVEL, WhitespaceCleanup};
 use crate::fulgur::i18n::{active_locale, ts};
 use crate::fulgur::shared_state::SharedAppState;
 use gpui_kit::base::input::{AddCursorAbove, AddCursorBelow};
@@ -110,6 +110,7 @@ pub fn build_menus(recent_files: &[PathBuf], update_available: bool) -> Vec<Menu
                 ),
                 MenuItem::separator(),
                 folding_submenu(),
+                format_submenu(),
                 MenuItem::separator(),
                 MenuItem::action(ts!("menu.edit.find"), FindInFile),
                 MenuItem::action(ts!("menu.edit.find_and_replace"), FindAndReplace),
@@ -164,6 +165,36 @@ fn folding_submenu() -> MenuItem {
         name: ts!("menu.folding.title"),
         disabled: false,
         items,
+    })
+}
+
+/// Build the Format submenu of the Edit menu, acting on the active editor
+///
+/// ### Returns
+/// - `MenuItem`: The submenu with the whitespace cleanup commands
+fn format_submenu() -> MenuItem {
+    MenuItem::Submenu(Menu {
+        name: ts!("menu.format.title"),
+        disabled: false,
+        items: vec![
+            MenuItem::action(
+                ts!("menu.format.trim_trailing_whitespace"),
+                CleanWhitespace(WhitespaceCleanup::TrimTrailing),
+            ),
+            MenuItem::action(
+                ts!("menu.format.ensure_final_newline"),
+                CleanWhitespace(WhitespaceCleanup::EnsureFinalNewline),
+            ),
+            MenuItem::separator(),
+            MenuItem::action(
+                ts!("menu.format.convert_indentation_to_spaces"),
+                CleanWhitespace(WhitespaceCleanup::IndentWithSpaces),
+            ),
+            MenuItem::action(
+                ts!("menu.format.convert_indentation_to_tabs"),
+                CleanWhitespace(WhitespaceCleanup::IndentWithTabs),
+            ),
+        ],
     })
 }
 
@@ -244,12 +275,12 @@ fn rebuild_app_menus(inputs: &AppMenuInputs, cx: &mut App) {
 #[cfg(test)]
 mod tests {
     use super::build_menus;
-    use crate::fulgur::editor_tab::MAX_FOLD_LEVEL;
+    use crate::fulgur::editor_tab::{MAX_FOLD_LEVEL, WhitespaceCleanup};
     use crate::fulgur::i18n::ts;
     use crate::fulgur::ui::menus::{
-        AddNextOccurrence, CloseWindow, FindAndReplace, FindInFile, FoldAll, FoldAtLevel,
-        OpenConfigFolder, SelectAllOccurrences, SplitSelectionIntoLines, ToggleFold, UnfoldAll,
-        ViewLog,
+        AddNextOccurrence, CleanWhitespace, CloseWindow, FindAndReplace, FindInFile, FoldAll,
+        FoldAtLevel, OpenConfigFolder, SelectAllOccurrences, SplitSelectionIntoLines, ToggleFold,
+        UnfoldAll, ViewLog,
     };
     use core::prelude::v1::test;
     use gpui_kit::base::input::{AddCursorAbove, AddCursorBelow};
@@ -260,6 +291,22 @@ mod tests {
             .iter()
             .filter(|menu| menu.name == *menu_name)
             .flat_map(|menu| menu.items.iter())
+            .any(|item| match item {
+                MenuItem::Action { action: bound, .. } => bound.partial_eq(action),
+                _ => false,
+            })
+    }
+
+    fn edit_submenu_exposes(submenu_name: &SharedString, action: &dyn Action) -> bool {
+        build_menus(&[], false)
+            .iter()
+            .filter(|menu| menu.name == ts!("menu.edit.title"))
+            .flat_map(|menu| menu.items.iter())
+            .filter_map(|item| match item {
+                MenuItem::Submenu(submenu) if submenu.name == *submenu_name => Some(&submenu.items),
+                _ => None,
+            })
+            .flatten()
             .any(|item| match item {
                 MenuItem::Action { action: bound, .. } => bound.partial_eq(action),
                 _ => false,
@@ -280,25 +327,8 @@ mod tests {
 
     #[test]
     fn test_edit_menu_folding_submenu_exposes_every_fold_command() {
-        let menus = build_menus(&[], false);
-        let folding_items: Vec<&MenuItem> = menus
-            .iter()
-            .filter(|menu| menu.name == ts!("menu.edit.title"))
-            .flat_map(|menu| menu.items.iter())
-            .filter_map(|item| match item {
-                MenuItem::Submenu(submenu) if submenu.name == ts!("menu.folding.title") => {
-                    Some(&submenu.items)
-                }
-                _ => None,
-            })
-            .flatten()
-            .collect();
-        let exposes = |action: &dyn Action| {
-            folding_items.iter().any(|item| match item {
-                MenuItem::Action { action: bound, .. } => bound.partial_eq(action),
-                _ => false,
-            })
-        };
+        let exposes =
+            |action: &dyn Action| edit_submenu_exposes(&ts!("menu.folding.title"), action);
 
         assert!(exposes(&ToggleFold));
         assert!(exposes(&FoldAll));
@@ -307,6 +337,21 @@ mod tests {
             assert!(
                 exposes(&FoldAtLevel(level)),
                 "Fold Level {level} is missing"
+            );
+        }
+    }
+
+    #[test]
+    fn test_edit_menu_format_submenu_exposes_every_whitespace_cleanup() {
+        for cleanup in [
+            WhitespaceCleanup::TrimTrailing,
+            WhitespaceCleanup::EnsureFinalNewline,
+            WhitespaceCleanup::IndentWithSpaces,
+            WhitespaceCleanup::IndentWithTabs,
+        ] {
+            assert!(
+                edit_submenu_exposes(&ts!("menu.format.title"), &CleanWhitespace(cleanup)),
+                "{cleanup:?} is missing"
             );
         }
     }
