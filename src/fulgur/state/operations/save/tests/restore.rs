@@ -1,4 +1,7 @@
-use super::{assert_recovery_content, restore_and_snapshot, sample_share_origin, startup_snapshot};
+use super::{
+    assert_recovery_content, restore_and_settle, restore_and_snapshot, sample_share_origin,
+    startup_snapshot,
+};
 use crate::fulgur::Fulgur;
 use crate::fulgur::editor_tab::FileMissingProbe;
 use crate::fulgur::files::line_ending::LineEnding;
@@ -182,7 +185,7 @@ fn recovery_of_a_file_missing_at_launch_keeps_its_path_and_encoding(cx: &mut Tes
     };
     let (fulgur, mut visual_cx) = setup_fulgur(cx);
 
-    let first = restore_and_snapshot(&fulgur, &mut visual_cx, startup_snapshot(restored));
+    let first = restore_and_settle(&fulgur, &mut visual_cx, startup_snapshot(restored));
     let (is_missing, is_modified) = fulgur.read_with(&visual_cx, |this, cx| {
         let editor_tab = this.tabs[0].read(cx).as_editor().expect("editor tab");
         (
@@ -495,27 +498,6 @@ fn clean_local_tab(tab_id: u64, path: &Path) -> TabState {
     }
 }
 
-/// Restore a startup snapshot, let the background file reads land, then snapshot.
-///
-/// ### Arguments
-/// - `fulgur`: The application entity whose tabs should be restored
-/// - `visual_cx`: The visual test context containing the application window
-/// - `state`: The startup snapshot to restore
-///
-/// ### Returns
-/// - `WindowState`: The window snapshot taken once every placeholder resolved
-fn restore_and_settle(
-    fulgur: &Entity<Fulgur>,
-    visual_cx: &mut VisualTestContext,
-    state: WindowsState,
-) -> WindowState {
-    restore_and_snapshot(fulgur, visual_cx, state);
-    visual_cx.run_until_parked();
-    fulgur.read_with(visual_cx, |this, cx| {
-        this.build_window_state_without_bounds(cx, SnapshotKind::Blocking)
-    })
-}
-
 #[gpui_kit::test]
 fn clean_local_tab_restores_as_a_placeholder_until_its_read_lands(cx: &mut TestAppContext) {
     let temp_dir = TempDir::new().expect("create temp dir");
@@ -659,6 +641,95 @@ fn restore_replaces_the_only_tab_whose_file_fails_to_read(cx: &mut TestAppContex
         "a window left without tabs gets an untitled one"
     );
     assert_eq!(notification_count(&mut visual_cx), 1);
+}
+
+#[gpui_kit::test]
+fn restore_closes_clean_tab_whose_file_is_missing_once_its_read_lands(cx: &mut TestAppContext) {
+    let temp_dir = TempDir::new().expect("create temp dir");
+    let path = temp_dir.path().join("deleted.txt");
+    let (fulgur, mut visual_cx) = setup_fulgur(cx);
+
+    let before_read = restore_and_snapshot(
+        &fulgur,
+        &mut visual_cx,
+        startup_snapshot(clean_local_tab(7, &path)),
+    );
+    assert_eq!(
+        before_read.tabs[0].file_path.as_deref(),
+        Some(path.as_path()),
+        "the restore must not look at the file, so its tab is still there"
+    );
+    assert!(
+        before_read.tabs[0].content.is_none(),
+        "quitting before the read lands must not persist the empty placeholder as edits"
+    );
+
+    visual_cx.run_until_parked();
+
+    fulgur.read_with(&visual_cx, |this, cx| {
+        assert!(this.find_tab_by_path(&path, cx).is_none());
+        assert_eq!(this.tabs.len(), 1, "the window gets an untitled tab");
+    });
+    assert_eq!(notification_count(&mut visual_cx), 1);
+}
+
+#[gpui_kit::test]
+fn closing_an_inactive_tab_with_a_missing_file_leaves_the_focus_alone(cx: &mut TestAppContext) {
+    let temp_dir = TempDir::new().expect("create temp dir");
+    let path = temp_dir.path().join("deleted.txt");
+    let mut state = startup_snapshot(untitled_recovery("active", None));
+    state.windows[0].tabs.push(clean_local_tab(7, &path));
+    let (fulgur, mut visual_cx) = setup_fulgur(cx);
+    restore_and_snapshot(&fulgur, &mut visual_cx, state);
+    let user_focus = visual_cx.update(|window, cx| {
+        let focus_handle = cx.focus_handle();
+        window.focus(&focus_handle, cx);
+        focus_handle
+    });
+
+    visual_cx.run_until_parked();
+
+    fulgur.read_with(&visual_cx, |this, cx| {
+        assert!(this.find_tab_by_path(&path, cx).is_none());
+    });
+    assert!(
+        visual_cx.update(|window, _| user_focus.is_focused(window)),
+        "a read failing late must not take the keyboard from an open dialog"
+    );
+}
+
+#[gpui_kit::test]
+fn restored_files_are_watched_only_once_reached_in_the_background(cx: &mut TestAppContext) {
+    let temp_dir = TempDir::new().expect("create temp dir");
+    let clean_path = temp_dir.path().join("clean.txt");
+    fs::write(&clean_path, "clean").expect("write clean file");
+    let dirty_path = temp_dir.path().join("dirty.txt");
+    let dirty_version = write_with_mtime(&dirty_path, "on disk", 1_000_000_000);
+    let mut state = startup_snapshot(clean_local_tab(7, &clean_path));
+    state.windows[0].tabs.push(TabState {
+        content: Some(TabContent::from("edits")),
+        last_saved: format_modified_time(dirty_version),
+        ..clean_local_tab(8, &dirty_path)
+    });
+    let (fulgur, mut visual_cx) = setup_fulgur(cx);
+    restore_and_snapshot(&fulgur, &mut visual_cx, state);
+    let watched = |visual_cx: &VisualTestContext| {
+        fulgur.read_with(visual_cx, |this, _| {
+            let watcher = this.file_watch_state.file_watcher.as_ref();
+            [&clean_path, &dirty_path]
+                .map(|path| watcher.is_some_and(|watcher| watcher.is_watching(path)))
+        })
+    };
+
+    visual_cx.update(|_, cx| fulgur.update(cx, Fulgur::start_file_watcher));
+    assert_eq!(
+        watched(&visual_cx),
+        [false, false],
+        "watching a file reads its metadata, which must not hold back the window"
+    );
+
+    visual_cx.run_until_parked();
+    assert_eq!(watched(&visual_cx), [true, true]);
 }
 
 const LOG_ON_DISK: &str = "line1\n";

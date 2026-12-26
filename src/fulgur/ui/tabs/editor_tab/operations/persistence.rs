@@ -50,7 +50,9 @@ impl EditorTab {
         }
         match &self.location {
             TabLocation::Local(_) => {
-                self.has_unsaved_changes_for_snapshot(cx) || self.local_file_missing(probe)
+                // The empty buffer of a placeholder is not a copy of its file.
+                self.has_unsaved_changes_for_snapshot(cx)
+                    || (!self.awaiting_content && self.local_file_missing(probe))
             }
             TabLocation::Remote(_) => self.has_unsaved_changes_for_snapshot(cx),
             TabLocation::Untitled | TabLocation::Shared(_) => true,

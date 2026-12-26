@@ -1,5 +1,5 @@
 use crate::fulgur::Fulgur;
-use crate::fulgur::tab::Tab;
+use crate::fulgur::tab::{Tab, TabId};
 use gpui_kit::{Context, Window};
 use std::path::Path;
 
@@ -23,20 +23,39 @@ impl Fulgur {
                 return;
             }
             if editor_tab.modified {
-                let tab_id = editor_tab.id;
-                let is_active = self.active_tab_index(cx) == Some(tab_index);
-
-                if is_active {
-                    self.show_file_conflict_dialog(path, tab_id, window, cx);
-                } else {
-                    self.file_watch_state
-                        .pending_conflicts
-                        .insert(path.to_path_buf());
-                }
+                self.raise_file_conflict(editor_tab.id, path, window, cx);
             } else {
                 self.reload_tab_from_disk(tab_index, window, cx);
                 Self::show_notification_file_reloaded(path, window, cx);
             }
+        }
+    }
+
+    /// Ask which version to keep for a modified tab whose file changed on disk:
+    /// now if the tab is on screen, otherwise when it is next activated.
+    ///
+    /// ### Arguments
+    /// - `tab_id`: The tab holding the local edits
+    /// - `path`: The file that changed
+    /// - `window`: The window context
+    /// - `cx`: The application context
+    pub(crate) fn raise_file_conflict(
+        &mut self,
+        tab_id: TabId,
+        path: &Path,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        // The tab active at startup is activated again after the first render,
+        // which shows its queued conflict once dialogs can open.
+        let is_on_screen =
+            self.active_tab_id == Some(tab_id) && self.pending_initial_active_tab.is_none();
+        if is_on_screen {
+            self.show_file_conflict_dialog(path, tab_id, window, cx);
+        } else {
+            self.file_watch_state
+                .pending_conflicts
+                .insert(path.to_path_buf());
         }
     }
 }

@@ -8,9 +8,8 @@ use crate::fulgur::settings::EditorSettings;
 use crate::fulgur::sync::ssh::sftp::RemoteBaseline;
 use crate::fulgur::ui::components_utils::UTF_8;
 use crate::fulgur::ui::tabs::editor_tab::{
-    EditorTab, FromFileParams, LARGE_FILE_THRESHOLD_BYTES, TabLocation, WordCounter,
-    content_fingerprint_from_str, initial_csv_state, is_large_file, local_file_title,
-    make_input_state,
+    EditorTab, FromFileParams, TabLocation, WordCounter, content_fingerprint_from_str,
+    initial_csv_state, is_large_file, local_file_title, make_input_state,
 };
 use crate::fulgur::ui::tabs::tab::TabId;
 use gpui_kit::{App, AppContext, Window};
@@ -95,14 +94,13 @@ impl EditorTab {
 
     /// Create a placeholder tab for a local file whose content is read later.
     ///
-    /// The tab starts empty, locked and awaiting its content, already in
-    /// large-file mode when the file on disk is large, so that it renders as the
-    /// loaded file will until the read lands.
+    /// The tab starts empty, locked and awaiting its content. Nothing is known
+    /// about the file yet: its size, and large-file mode if it calls for it, are
+    /// set when the read lands.
     ///
     /// ### Arguments
     /// - `id`: The ID of the tab
     /// - `path`: The local file the tab holds
-    /// - `disk_len`: The current size of the file on disk, in bytes
     /// - `window`: The window to create the tab in
     /// - `cx`: The application context
     /// - `settings`: The settings for the input state
@@ -112,7 +110,6 @@ impl EditorTab {
     pub fn from_file_awaiting_content(
         id: TabId,
         path: PathBuf,
-        disk_len: u64,
         window: &mut Window,
         cx: &mut App,
         settings: &EditorSettings,
@@ -131,10 +128,7 @@ impl EditorTab {
             cx,
             settings,
         );
-        if disk_len > LARGE_FILE_THRESHOLD_BYTES {
-            tab.enter_large_file_mode(window, cx);
-        }
-        tab.file_size_bytes = Some(disk_len);
+        tab.file_size_bytes = None;
         tab.mark_awaiting_content(cx);
         tab
     }

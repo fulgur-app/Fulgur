@@ -186,44 +186,25 @@ fn test_editor_tab_from_file_construction(cx: &mut TestAppContext) {
 }
 
 #[gpui_kit::test]
-fn test_editor_tab_awaiting_file_content_starts_locked_and_sized_for_the_file(
-    cx: &mut TestAppContext,
-) {
+fn test_editor_tab_awaiting_file_content_starts_locked_and_unsized(cx: &mut TestAppContext) {
     cx.update(gpui_kit::init);
     let settings = EditorSettings::new();
-    let large_len = super::LARGE_FILE_THRESHOLD_BYTES + 1;
 
     open_test_window(cx, WindowOptions::default(), move |window, cx| {
-        let small = EditorTab::from_file_awaiting_content(
+        let placeholder = EditorTab::from_file_awaiting_content(
             TabId(1),
             temp_test_path("placeholder.md"),
-            12,
             window,
             cx,
             &settings,
         );
-        assert!(small.awaiting_content);
-        assert!(!small.modified);
-        assert!(!small.large_file);
-        assert!(!small.content.read(cx).is_editable());
-        assert_eq!(small.language, SupportedLanguage::Markdown);
-        assert_eq!(small.file_size_bytes, Some(12));
-        assert_eq!(small.file_last_modified, None);
-
-        let large = EditorTab::from_file_awaiting_content(
-            TabId(2),
-            temp_test_path("placeholder.log"),
-            large_len,
-            window,
-            cx,
-            &settings,
-        );
-        assert!(large.awaiting_content);
-        assert!(
-            large.large_file,
-            "a placeholder for a large file must render as the large file will"
-        );
-        assert_eq!(large.file_size_bytes, Some(large_len));
+        assert!(placeholder.awaiting_content);
+        assert!(!placeholder.modified);
+        assert!(!placeholder.large_file);
+        assert!(!placeholder.content.read(cx).is_editable());
+        assert_eq!(placeholder.language, SupportedLanguage::Markdown);
+        assert_eq!(placeholder.file_size_bytes, None);
+        assert_eq!(placeholder.file_last_modified, None);
         cx.new(|_| EmptyView)
     });
 }

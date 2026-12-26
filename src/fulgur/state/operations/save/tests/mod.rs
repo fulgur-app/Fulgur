@@ -150,6 +150,27 @@ pub(super) fn restore_and_snapshot(
     })
 }
 
+/// Restore a startup snapshot, let the background file reads and checks land, then snapshot.
+///
+/// ### Arguments
+/// - `fulgur`: The application entity whose tabs should be restored
+/// - `visual_cx`: The visual test context containing the application window
+/// - `state`: The startup snapshot to restore
+///
+/// ### Returns
+/// - `WindowState`: The window snapshot taken once every file was reached
+pub(super) fn restore_and_settle(
+    fulgur: &Entity<Fulgur>,
+    visual_cx: &mut VisualTestContext,
+    state: WindowsState,
+) -> WindowState {
+    restore_and_snapshot(fulgur, visual_cx, state);
+    visual_cx.run_until_parked();
+    fulgur.read_with(visual_cx, |this, cx| {
+        this.build_window_state_without_bounds(cx, SnapshotKind::Blocking)
+    })
+}
+
 /// Assert that a persisted tab still carries the expected recovery text.
 ///
 /// ### Arguments
