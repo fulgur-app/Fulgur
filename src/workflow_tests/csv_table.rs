@@ -1,10 +1,16 @@
 //! Work with a CSV file shown as a table: window actions stay reachable, and the
-//! text/table toggle moves the focus to the view it shows.
+//! text/table toggle, Jump to Line, a window transfer and the burger menu all target the
+//! view that is shown.
 
 use super::{existing_file, open_through_prompt};
-use crate::fulgur::ui::menus::{NextTab, PreviousTab, SaveFile};
-use crate::test_support::{UiDriver, launch_session};
+use crate::fulgur::Fulgur;
+use crate::fulgur::ui::menus::{JumpToLine, NextTab, PreviousTab, SaveFile};
+use crate::fulgur::ui::tabs::editor_tab::EditorTab;
+use crate::test_support::{
+    UiDriver, launch_session, open_rendered_window, register_window_in_global_manager,
+};
 use gpui_kit::TestAppContext;
+use gpui_kit::test::TestWindowExt;
 
 /// Element id of the status bar's CSV text/table toggle.
 const CSV_VIEW_TOGGLE: &str = "status-csv-view";
@@ -65,4 +71,110 @@ fn test_csv_view_toggle_focuses_the_shown_view(cx: &mut TestAppContext) {
         "switching back to the table must move the focus off the hidden editor"
     );
     assert!(save_available(&mut ui));
+}
+
+#[gpui_kit::test]
+fn test_jump_to_line_shows_the_line_of_a_csv_table_in_the_text_view(cx: &mut TestAppContext) {
+    let dir = tempfile::tempdir().expect("create temp directory");
+    let rows = "1,2\n".repeat(500);
+    let data = existing_file(dir.path(), "data.csv", &format!("a,b\n{rows}"));
+    let mut ui = launch_session(cx, dir.path());
+
+    open_through_prompt(&mut ui, &data);
+    ui.press_action(&JumpToLine);
+    ui.type_text("400");
+    ui.press("enter");
+
+    assert!(!ui.has_dialog());
+    assert!(ui.editor_focused(), "the jump must land in the text view");
+    assert!(save_available(&mut ui));
+    let editor = ui.active_editor();
+    let (line, visible_rows) = ui.cx.update(|window, cx| {
+        window.render_frame(cx);
+        let editor = editor.read(cx);
+        (editor.cursor_position().line, editor.visible_row_range())
+    });
+    assert_eq!(line, 399);
+    assert!(
+        visible_rows.is_some_and(|rows| rows.contains(&399)),
+        "the target line must be on screen"
+    );
+}
+
+#[gpui_kit::test]
+fn test_cancelling_jump_to_line_keeps_the_csv_table(cx: &mut TestAppContext) {
+    let dir = tempfile::tempdir().expect("create temp directory");
+    let data = existing_file(dir.path(), "data.csv", "a,b\n1,2\n");
+    let mut ui = launch_session(cx, dir.path());
+
+    open_through_prompt(&mut ui, &data);
+    ui.press_action(&JumpToLine);
+    ui.press("escape");
+
+    assert!(!ui.has_dialog());
+    let shows_table = ui.fulgur.read_with(&ui.cx, |fulgur, cx| {
+        fulgur
+            .get_active_editor_tab(cx)
+            .is_some_and(EditorTab::is_in_table_view)
+    });
+    assert!(shows_table, "cancelling must not leave the table view");
+    assert!(save_available(&mut ui));
+}
+
+#[gpui_kit::test]
+fn test_a_csv_table_sent_to_another_window_is_focused_there(cx: &mut TestAppContext) {
+    let dir = tempfile::tempdir().expect("create temp directory");
+    let data = existing_file(dir.path(), "data.csv", "a,b\n1,2\n");
+    let mut source = launch_session(cx, dir.path());
+    let (target_fulgur, target_window, target_cx) = open_rendered_window(&mut source.cx);
+    let target_id = target_window.window_id();
+    register_window_in_global_manager(&mut source.cx, target_id, &target_fulgur);
+    let mut target = UiDriver::new(target_fulgur, target_cx);
+
+    open_through_prompt(&mut source, &data);
+    let (tab_id, source_id) = source.fulgur.read_with(&source.cx, |fulgur, cx| {
+        (
+            fulgur.active_tab(cx).expect("active tab").id(),
+            fulgur.window_id,
+        )
+    });
+    source.cx.update(|_, cx| {
+        cx.defer(move |cx| Fulgur::move_tab_between_windows(tab_id, source_id, target_id, cx));
+    });
+    source.cx.run_until_parked();
+
+    assert_eq!(target.active_file_path(), Some(data));
+    assert!(!target.editor_focused());
+    assert!(save_available(&mut target));
+}
+
+#[cfg(not(target_os = "macos"))]
+#[gpui_kit::test]
+fn test_burger_menu_actions_reach_a_csv_tab_in_table_view(cx: &mut TestAppContext) {
+    use crate::fulgur::ui::menus::SettingsTab;
+    use gpui_kit::component::GlobalState;
+    use gpui_kit::{Menu, MenuItem};
+
+    let dir = tempfile::tempdir().expect("create temp directory");
+    let data = existing_file(dir.path(), "data.csv", "a,b\n1,2\n");
+    let mut ui = launch_session(cx, dir.path());
+
+    open_through_prompt(&mut ui, &data);
+    ui.cx.update(|_, cx| {
+        let menu = Menu {
+            name: "Test".into(),
+            disabled: false,
+            items: vec![MenuItem::action("Settings", SettingsTab)],
+        };
+        GlobalState::global_mut(cx).set_app_menus(vec![menu.owned()]);
+    });
+    let tab_count = ui.tab_titles().len();
+    ui.click("app-menu");
+    ui.press("down right enter");
+
+    assert_eq!(
+        ui.tab_titles().len(),
+        tab_count + 1,
+        "the menu action must open the settings tab"
+    );
 }
