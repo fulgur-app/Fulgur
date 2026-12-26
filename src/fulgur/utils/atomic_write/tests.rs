@@ -1,4 +1,6 @@
 use super::atomic_write_file;
+use super::temp_file::temp_file_name;
+use std::ffi::OsStr;
 use std::fs;
 use std::path::{Path, PathBuf};
 use tempfile::TempDir;
@@ -33,6 +35,47 @@ fn atomic_write_replaces_existing_file_contents() {
 
     let written = fs::read_to_string(&file_path).expect("file should exist after replacement");
     assert_eq!(written, "new contents");
+}
+
+#[test]
+fn atomic_write_saves_a_file_whose_name_is_close_to_the_length_limit() {
+    let temp_dir = TempDir::new().expect("failed to create temp dir");
+    let file_path = temp_dir.path().join(format!("{}.txt", "a".repeat(246)));
+    fs::write(&file_path, "old").expect("failed to write initial file");
+
+    atomic_write_file(&file_path, b"new contents").expect("atomic write should succeed");
+
+    let written = fs::read_to_string(&file_path).expect("file should exist after replacement");
+    assert_eq!(written, "new contents");
+}
+
+#[test]
+fn temp_file_name_keeps_a_short_name_whole() {
+    let name = temp_file_name(OsStr::new("settings.json"));
+
+    assert!(name.starts_with(".settings.json."), "{name}");
+    assert_eq!(
+        Path::new(&name).extension(),
+        Some(OsStr::new("tmp")),
+        "{name}"
+    );
+}
+
+#[test]
+fn temp_file_name_shortens_a_long_name_at_a_character_boundary() {
+    let long_name = format!("a{}.txt", "é".repeat(122));
+
+    let name = temp_file_name(OsStr::new(&long_name));
+
+    assert!(
+        name.starts_with(&format!(".a{}.", "é".repeat(31))),
+        "the cut must not split a character: {name}"
+    );
+    assert_eq!(
+        Path::new(&name).extension(),
+        Some(OsStr::new("tmp")),
+        "{name}"
+    );
 }
 
 #[test]
