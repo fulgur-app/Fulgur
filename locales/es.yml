@@ -217,6 +217,12 @@ menu:
     fold_all: "Plegar todo"
     unfold_all: "Desplegar todo"
     fold_level: "Plegar nivel %{level}"
+  format:
+    title: "Formato"
+    trim_trailing_whitespace: "Eliminar espacios al final de las líneas"
+    ensure_final_newline: "Asegurar salto de línea final"
+    convert_indentation_to_spaces: "Convertir sangría a espacios"
+    convert_indentation_to_tabs: "Convertir sangría a tabulaciones"
   view:
     title: "Visualización"
     command_palette: "Paleta de comandos"
@@ -329,6 +335,18 @@ palette:
     convert_line_endings_to_crlf:
       label: "Convertir finales de línea a CRLF"
       keywords: "eol, salto de línea, windows, retorno de carro"
+    trim_trailing_whitespace:
+      label: "Eliminar espacios al final de las líneas"
+      keywords: "limpiar, espacios, tabulaciones, recortar"
+    ensure_final_newline:
+      label: "Asegurar salto de línea final"
+      keywords: "eof, fin de archivo, nueva línea, limpiar"
+    convert_indentation_to_spaces:
+      label: "Convertir sangría a espacios"
+      keywords: "indentación, tabulaciones, espacios en blanco"
+    convert_indentation_to_tabs:
+      label: "Convertir sangría a tabulaciones"
+      keywords: "indentación, espacios, espacios en blanco"
     find_in_file:
       label: "Buscar en el archivo"
       keywords: "búsqueda, localizar, grep"

@@ -219,6 +219,12 @@ menu:
     fold_all: "Fold All"
     unfold_all: "Unfold All"
     fold_level: "Fold Level %{level}"
+  format:
+    title: "Format"
+    trim_trailing_whitespace: "Trim Trailing Whitespace"
+    ensure_final_newline: "Ensure Final Newline"
+    convert_indentation_to_spaces: "Convert Indentation to Spaces"
+    convert_indentation_to_tabs: "Convert Indentation to Tabs"
   view:
     title: "View"
     command_palette: "Command palette"
@@ -331,6 +337,18 @@ palette:
     convert_line_endings_to_crlf:
       label: "Convert line endings to CRLF"
       keywords: "eol, newline, windows, carriage return"
+    trim_trailing_whitespace:
+      label: "Trim trailing whitespace"
+      keywords: "strip, spaces, tabs, cleanup, end of line"
+    ensure_final_newline:
+      label: "Ensure final newline"
+      keywords: "eof, end of file, line break, cleanup"
+    convert_indentation_to_spaces:
+      label: "Convert indentation to spaces"
+      keywords: "indent, tabs, expand, whitespace"
+    convert_indentation_to_tabs:
+      label: "Convert indentation to tabs"
+      keywords: "indent, spaces, unexpand, whitespace"
     find_in_file:
       label: "Find in file"
       keywords: "search, locate, grep"

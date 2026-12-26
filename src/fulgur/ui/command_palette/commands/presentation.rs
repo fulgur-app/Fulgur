@@ -93,6 +93,14 @@ impl PaletteCommand {
             Self::ConvertLineEndingsToCrlf => {
                 ts!("palette.command.convert_line_endings_to_crlf.label")
             }
+            Self::TrimTrailingWhitespace => ts!("palette.command.trim_trailing_whitespace.label"),
+            Self::EnsureFinalNewline => ts!("palette.command.ensure_final_newline.label"),
+            Self::ConvertIndentationToSpaces => {
+                ts!("palette.command.convert_indentation_to_spaces.label")
+            }
+            Self::ConvertIndentationToTabs => {
+                ts!("palette.command.convert_indentation_to_tabs.label")
+            }
             Self::FindInFile => ts!("palette.command.find_in_file.label"),
             Self::FindAndReplace => ts!("palette.command.find_and_replace.label"),
             Self::JumpToLine => ts!("palette.command.jump_to_line.label"),
@@ -170,6 +178,18 @@ impl PaletteCommand {
             Self::ConvertLineEndingsToCrlf => {
                 rust_i18n::t!("palette.command.convert_line_endings_to_crlf.keywords")
             }
+            Self::TrimTrailingWhitespace => {
+                rust_i18n::t!("palette.command.trim_trailing_whitespace.keywords")
+            }
+            Self::EnsureFinalNewline => {
+                rust_i18n::t!("palette.command.ensure_final_newline.keywords")
+            }
+            Self::ConvertIndentationToSpaces => {
+                rust_i18n::t!("palette.command.convert_indentation_to_spaces.keywords")
+            }
+            Self::ConvertIndentationToTabs => {
+                rust_i18n::t!("palette.command.convert_indentation_to_tabs.keywords")
+            }
             Self::FindInFile => rust_i18n::t!("palette.command.find_in_file.keywords"),
             Self::FindAndReplace => rust_i18n::t!("palette.command.find_and_replace.keywords"),
             Self::JumpToLine => rust_i18n::t!("palette.command.jump_to_line.keywords"),
@@ -221,7 +241,10 @@ impl PaletteCommand {
     pub const fn icon(self) -> CustomIcon {
         match self {
             Self::NewFile | Self::PrintFile => CustomIcon::File,
-            Self::NewWindow | Self::UnfoldAll | Self::AddNextOccurrence => CustomIcon::Plus,
+            Self::NewWindow
+            | Self::UnfoldAll
+            | Self::AddNextOccurrence
+            | Self::EnsureFinalNewline => CustomIcon::Plus,
             Self::OpenFile
             | Self::OpenFromPath
             | Self::ShowActiveTabInFileManager
@@ -233,7 +256,10 @@ impl PaletteCommand {
             | Self::CloseAllFiles
             | Self::CloseTabsToLeft
             | Self::CloseOtherTabs => CustomIcon::Close,
-            Self::ClearRecentFiles | Self::ClearRemoteHistory | Self::FoldAll => CustomIcon::Minus,
+            Self::ClearRecentFiles
+            | Self::ClearRemoteHistory
+            | Self::FoldAll
+            | Self::TrimTrailingWhitespace => CustomIcon::Minus,
             Self::AddCursorAbove => CustomIcon::ChevronUp,
             Self::AddCursorBelow => CustomIcon::ChevronDown,
             Self::SelectAllOccurrences => CustomIcon::Highlighter,
@@ -242,7 +268,9 @@ impl PaletteCommand {
             Self::FindInFile => CustomIcon::Search,
             Self::FindAndReplace
             | Self::ConvertLineEndingsToLf
-            | Self::ConvertLineEndingsToCrlf => CustomIcon::Replace,
+            | Self::ConvertLineEndingsToCrlf
+            | Self::ConvertIndentationToSpaces
+            | Self::ConvertIndentationToTabs => CustomIcon::Replace,
             Self::JumpToLine
             | Self::ToggleLogView
             | Self::ViewLog
@@ -313,6 +341,10 @@ impl PaletteCommand {
             | Self::ClearRemoteHistory
             | Self::ConvertLineEndingsToLf
             | Self::ConvertLineEndingsToCrlf
+            | Self::TrimTrailingWhitespace
+            | Self::EnsureFinalNewline
+            | Self::ConvertIndentationToSpaces
+            | Self::ConvertIndentationToTabs
             | Self::SelectLanguage
             | Self::ToggleMarkdownPreview
             | Self::ToggleMarkdownToolbar

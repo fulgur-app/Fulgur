@@ -216,6 +216,12 @@ menu:
     fold_all: "全部折叠"
     unfold_all: "全部展开"
     fold_level: "折叠第 %{level} 级"
+  format:
+    title: "格式"
+    trim_trailing_whitespace: "删除行尾空白"
+    ensure_final_newline: "确保文件末尾有换行符"
+    convert_indentation_to_spaces: "将缩进转换为空格"
+    convert_indentation_to_tabs: "将缩进转换为制表符"
   view:
     title: "视图"
     command_palette: "命令面板"
@@ -328,6 +334,18 @@ palette:
     convert_line_endings_to_crlf:
       label: "将换行符转换为 CRLF"
       keywords: "eol, 换行, windows, 回车"
+    trim_trailing_whitespace:
+      label: "删除行尾空白"
+      keywords: "修剪, 空格, 制表符, 清理"
+    ensure_final_newline:
+      label: "确保文件末尾有换行符"
+      keywords: "eof, 文件末尾, 换行, 清理"
+    convert_indentation_to_spaces:
+      label: "将缩进转换为空格"
+      keywords: "制表符, tab, 空白"
+    convert_indentation_to_tabs:
+      label: "将缩进转换为制表符"
+      keywords: "空格, tab, 空白"
     find_in_file:
       label: "在文件中查找"
       keywords: "搜索, 定位, grep"

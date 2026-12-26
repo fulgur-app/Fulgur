@@ -5,6 +5,7 @@ mod presentation;
 use super::layout::PaletteContext;
 use crate::fulgur::files::line_ending::LineEnding;
 use crate::fulgur::i18n::ts;
+use crate::fulgur::ui::tabs::editor_tab::WhitespaceCleanup;
 use gpui_kit::SharedString;
 
 pub use presentation::KeybindingHint;
@@ -77,6 +78,10 @@ pub enum PaletteCommand {
     FoldAtLevel(usize),
     ConvertLineEndingsToLf,
     ConvertLineEndingsToCrlf,
+    TrimTrailingWhitespace,
+    EnsureFinalNewline,
+    ConvertIndentationToSpaces,
+    ConvertIndentationToTabs,
     FindInFile,
     FindAndReplace,
     JumpToLine,
@@ -113,7 +118,7 @@ impl PaletteCommand {
     ///
     /// Grouping is derived from [`Self::group`], so a command added here lands in its
     /// group automatically and cannot go missing from the palette.
-    pub const ALL: [Self; 58 + cfg!(feature = "fps-hud") as usize] = [
+    pub const ALL: [Self; 62 + cfg!(feature = "fps-hud") as usize] = [
         Self::NewFile,
         Self::NewWindow,
         Self::OpenFile,
@@ -146,6 +151,10 @@ impl PaletteCommand {
         Self::FoldAtLevel(7),
         Self::ConvertLineEndingsToLf,
         Self::ConvertLineEndingsToCrlf,
+        Self::TrimTrailingWhitespace,
+        Self::EnsureFinalNewline,
+        Self::ConvertIndentationToSpaces,
+        Self::ConvertIndentationToTabs,
         Self::FindInFile,
         Self::FindAndReplace,
         Self::JumpToLine,
@@ -207,7 +216,11 @@ impl PaletteCommand {
             | Self::UnfoldAll
             | Self::FoldAtLevel(_)
             | Self::ConvertLineEndingsToLf
-            | Self::ConvertLineEndingsToCrlf => PaletteGroup::Edit,
+            | Self::ConvertLineEndingsToCrlf
+            | Self::TrimTrailingWhitespace
+            | Self::EnsureFinalNewline
+            | Self::ConvertIndentationToSpaces
+            | Self::ConvertIndentationToTabs => PaletteGroup::Edit,
             Self::FindInFile | Self::FindAndReplace | Self::JumpToLine => PaletteGroup::Search,
             Self::SelectLanguage
             | Self::ToggleMarkdownPreview
@@ -291,6 +304,16 @@ impl PaletteCommand {
                 context.convertible_line_ending,
                 Some(LineEnding::Lf | LineEnding::Mixed)
             ),
+            Self::TrimTrailingWhitespace => context.offers_cleanup(WhitespaceCleanup::TrimTrailing),
+            Self::EnsureFinalNewline => {
+                context.offers_cleanup(WhitespaceCleanup::EnsureFinalNewline)
+            }
+            Self::ConvertIndentationToSpaces => {
+                context.offers_cleanup(WhitespaceCleanup::IndentWithSpaces)
+            }
+            Self::ConvertIndentationToTabs => {
+                context.offers_cleanup(WhitespaceCleanup::IndentWithTabs)
+            }
             Self::ToggleMarkdownPreview => context.is_markdown && !context.is_large_file,
             Self::ToggleMarkdownToolbar => context.is_markdown,
             Self::ToggleCsvView => context.is_csv && !context.is_large_file,
