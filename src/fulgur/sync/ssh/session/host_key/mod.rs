@@ -1,13 +1,14 @@
 mod append;
 mod lookup;
 #[cfg(test)]
-mod test_fixtures;
+pub(super) mod test_fixtures;
 
 use super::super::error::{ConnectionProblem, SshError};
 use super::super::url::{EndpointPort, format_ssh_endpoint};
 use super::known_hosts::KnownHostsStore;
 use super::paths::{ensure_ssh_dir, known_hosts_path, set_file_permissions_600};
-use append::{append_known_hosts_entry, known_hosts_entry_host};
+use append::{append_known_hosts_entry, host_key_algorithm_name, known_hosts_entry_host};
+use base64::{Engine, engine::general_purpose::STANDARD as BASE64};
 use lookup::resolve_known_host_check_result_with_known_hosts_fallback;
 use sha2::{Digest, Sha256};
 use ssh2::Session;
@@ -88,11 +89,11 @@ pub(super) fn check_host_key(
 /// - `files`: Files to load, in lookup order. Missing files are skipped.
 ///
 /// ### Errors
-/// Returns `SshError::ConnectionFailed` if libssh2 cannot allocate the collection.
+/// Returns `SshError::ConnectionFailed` if libssh2 cannot allocate, list or filter the collection.
 ///
 /// ### Returns
-/// - `Ok(ssh2::KnownHosts)`: Entries libssh2 could read from every existing file.
-/// - `Err(SshError::ConnectionFailed)`: The collection could not be created.
+/// - `Ok(ssh2::KnownHosts)`: Plain-key entries libssh2 could read from every existing file.
+/// - `Err(SshError::ConnectionFailed)`: The collection could not be created or filtered.
 fn libssh2_known_hosts(session: &Session, files: &[PathBuf]) -> Result<ssh2::KnownHosts, SshError> {
     let mut known_hosts = session
         .known_hosts()
@@ -105,7 +106,43 @@ fn libssh2_known_hosts(session: &Session, files: &[PathBuf]) -> Result<ssh2::Kno
             );
         }
     }
+    remove_pinned_certificates(&known_hosts)
+        .map_err(|e| SshError::ConnectionFailed(ConnectionProblem::Ssh(e.to_string())))?;
     Ok(known_hosts)
+}
+
+/// Remove every entry whose key is an OpenSSH certificate from a libssh2 collection.
+///
+/// ### Arguments
+/// - `known_hosts`: Collection to filter. The files it was read from are left untouched.
+///
+/// ### Errors
+/// - Returns an `ssh2::Error` if libssh2 cannot list or remove the entries.
+///
+/// ### Returns
+/// - `Ok(())`: No certificate is left in the collection.
+/// - `Err(ssh2::Error)`: libssh2 failed to list or remove an entry.
+fn remove_pinned_certificates(known_hosts: &ssh2::KnownHosts) -> Result<(), ssh2::Error> {
+    for entry in known_hosts.hosts()? {
+        if is_certificate_key(entry.key()) {
+            known_hosts.remove(&entry)?;
+        }
+    }
+    Ok(())
+}
+
+/// Check whether a `known_hosts` key field holds an OpenSSH certificate instead of a plain key.
+///
+/// ### Arguments
+/// - `encoded_key`: Base64 key field of a `known_hosts` line.
+///
+/// ### Returns
+/// - `true`: The key blob names a certificate algorithm.
+/// - `false`: The key is a plain key, or its algorithm name cannot be read.
+fn is_certificate_key(encoded_key: &str) -> bool {
+    BASE64.decode(encoded_key).is_ok_and(|key| {
+        host_key_algorithm_name(&key).is_some_and(|name| name.contains("-cert-v01@"))
+    })
 }
 
 /// Compute a colon-separated SHA-256 hex fingerprint from raw host-key bytes.
@@ -125,9 +162,62 @@ fn sha256_fingerprint(key: &[u8]) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::libssh2_known_hosts;
-    use super::test_fixtures::{SERVER_KEY_OPENSSH, server_key_bytes};
+    use super::super::known_hosts::KnownHostsStore;
+    use super::test_fixtures::{HOST_CERTIFICATE_OPENSSH, SERVER_KEY_OPENSSH, server_key_bytes};
+    use super::{libssh2_known_hosts, resolve_known_host_check_result_with_known_hosts_fallback};
     use ssh2::Session;
+
+    /// Check the server key for `example.com:22` against a seeded `known_hosts` file.
+    ///
+    /// ### Arguments
+    /// - `contents`: Contents of the `known_hosts` file.
+    ///
+    /// ### Returns
+    /// - `ssh2::CheckResult`: The verdict `check_host_key` would act on.
+    fn check_server_key_against(contents: &str) -> ssh2::CheckResult {
+        let dir = tempfile::tempdir().expect("failed to create temp dir");
+        let path = dir.path().join("known_hosts");
+        std::fs::write(&path, contents).expect("failed to seed known_hosts");
+        let session = Session::new().expect("failed to create session");
+        let store = KnownHostsStore::load_from(vec![path]);
+        let known_hosts =
+            libssh2_known_hosts(&session, store.files()).expect("failed to load known_hosts");
+        resolve_known_host_check_result_with_known_hosts_fallback(
+            &known_hosts,
+            "example.com",
+            22,
+            &server_key_bytes(),
+            store.entries(),
+        )
+    }
+
+    #[test]
+    fn a_host_known_only_by_a_pinned_certificate_is_unknown() {
+        let result = check_server_key_against(&format!("example.com {HOST_CERTIFICATE_OPENSSH}\n"));
+
+        assert!(matches!(result, ssh2::CheckResult::NotFound));
+    }
+
+    #[test]
+    fn a_pinned_certificate_does_not_hide_a_changed_plain_key() {
+        let result = check_server_key_against(&format!(
+            "example.com {HOST_CERTIFICATE_OPENSSH}\n\
+             example.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIA6rWI3G1sz07DnfFlrouTcysQlj2P+jpNSOEWD9OJ3X\n"
+        ));
+
+        assert!(matches!(result, ssh2::CheckResult::Mismatch));
+    }
+
+    #[test]
+    fn a_pinned_certificate_does_not_hide_a_trusted_plain_key() {
+        let key = SERVER_KEY_OPENSSH.trim_end_matches(" server");
+
+        let result = check_server_key_against(&format!(
+            "example.com {HOST_CERTIFICATE_OPENSSH}\nexample.com {key}\n"
+        ));
+
+        assert!(matches!(result, ssh2::CheckResult::Match));
+    }
 
     #[test]
     fn an_unreadable_file_does_not_stop_libssh2_from_loading_the_others() {

@@ -166,13 +166,14 @@ fn establish_session(
     let mut session = Session::new()
         .map_err(|e| SshError::ConnectionFailed(ConnectionProblem::Ssh(e.to_string())))?;
     let known_hosts_store = KnownHostsStore::load();
-    if let Some(hostkey_prefs) = hostkey_method_preferences_from_known_hosts(
+    let hostkey_prefs = hostkey_method_preferences_from_known_hosts(
         known_hosts_store.entries(),
         &target.host,
         target.port,
-    ) {
-        let _ = session.method_pref(ssh2::MethodType::HostKey, &hostkey_prefs);
-    }
+    );
+    session
+        .method_pref(ssh2::MethodType::HostKey, &hostkey_prefs)
+        .map_err(|e| SshError::ConnectionFailed(ConnectionProblem::Ssh(e.to_string())))?;
     session.set_timeout(SESSION_TIMEOUT_MS);
     session.set_tcp_stream(tcp);
     session
