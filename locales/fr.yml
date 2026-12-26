@@ -765,6 +765,7 @@ notification:
       other: "%{count} lignes CSV mal formées n'ont pas pu être lues. Le texte brut est affiché pour éviter toute perte de données."
   log_view:
     log_file_missing: "Le fichier journal de l'application est introuvable."
+    save_refused: "Ce fichier est suivi dans la vue journal. Désactivez la vue journal pour l'enregistrer."
     unsupported_encoding: "La vue journal n'est pas disponible pour les fichiers en %{encoding}."
     unsaved_changes: "Enregistrez ou abandonnez vos modifications avant de passer à la vue journal."
   update:

@@ -764,6 +764,7 @@ notification:
       other: "Impossibile analizzare %{count} righe CSV non valide. Viene mostrato il testo grezzo per evitare perdite di dati."
   log_view:
     log_file_missing: "Impossibile trovare il file di log dell'applicazione."
+    save_refused: "Questo file è seguito nella vista log. Disattiva la vista log per salvarlo."
     unsupported_encoding: "La vista log non è disponibile per i file %{encoding}."
     unsaved_changes: "Salva o scarta le modifiche prima di passare alla vista log."
   update:

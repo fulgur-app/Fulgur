@@ -772,6 +772,7 @@ notification:
       other: "%{count} de rânduri CSV greșit formate nu au putut fi analizate. Se afișează textul brut pentru a evita pierderea datelor."
   log_view:
     log_file_missing: "Fișierul jurnal al aplicației nu a fost găsit."
+    save_refused: "Acest fișier este urmărit în vizualizarea jurnalului. Dezactivați vizualizarea jurnalului pentru a-l salva."
     unsupported_encoding: "Vizualizarea jurnalului nu este disponibilă pentru fișierele %{encoding}."
     unsaved_changes: "Salvați sau renunțați la modificări înainte de a trece la vizualizarea jurnalului."
   update:
