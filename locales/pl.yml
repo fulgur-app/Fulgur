@@ -773,6 +773,7 @@ notification:
       many: "Nie udało się przetworzyć %{count} błędnych wierszy CSV. Wyświetlany jest surowy tekst, aby uniknąć utraty danych."
   log_view:
     log_file_missing: "Nie znaleziono pliku logu aplikacji."
+    save_refused: "Ten plik jest śledzony w widoku logu. Wyłącz widok logu, aby go zapisać."
     unsupported_encoding: "Widok logu nie jest dostępny dla plików w kodowaniu %{encoding}."
     unsaved_changes: "Zapisz lub odrzuć zmiany przed przełączeniem na widok logu."
   update:

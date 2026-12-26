@@ -764,6 +764,7 @@ notification:
       other: "%{count} linhas CSV malformadas não puderam ser analisadas. Exibindo o texto bruto para evitar perda de dados."
   log_view:
     log_file_missing: "O arquivo de log do aplicativo não foi encontrado."
+    save_refused: "Este arquivo está sendo acompanhado na visualização do log. Desative a visualização do log para salvá-lo."
     unsupported_encoding: "A visualização do log não está disponível para arquivos %{encoding}."
     unsaved_changes: "Salve ou descarte suas alterações antes de mudar para a visualização do log."
   update:

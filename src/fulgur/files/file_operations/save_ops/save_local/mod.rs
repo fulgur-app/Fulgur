@@ -15,11 +15,33 @@ use super::snapshot::SaveSnapshot;
 use crate::fulgur::ui::dialogs::lossy_save::LossySaveReason;
 use crate::fulgur::ui::dialogs::save_conflict::ConflictedFile;
 use crate::fulgur::ui::tabs::tab::TabId;
-use crate::fulgur::{Fulgur, editor_tab::TabLocation, tab::Tab};
+use crate::fulgur::{
+    Fulgur,
+    editor_tab::{EditorTab, TabLocation},
+    tab::Tab,
+};
 use gpui_kit::component::{WindowExt, notification::NotificationType};
-use gpui_kit::{Context, Window};
+use gpui_kit::{Context, SharedString, Window};
 pub(crate) use write::{DiskBaseline, DiskChangePolicy};
 use write::{LocalSaveTarget, LocalWriteOutcome, write_local_snapshot};
+
+/// Explain why a tab must not be saved over its own file, if it must not.
+///
+/// ### Arguments
+/// - `editor_tab`: The tab about to be saved
+///
+/// ### Returns
+/// - `Some(SharedString)`: The notice to show instead of saving
+/// - `None`: The tab can be saved in place
+fn in_place_save_refusal(editor_tab: &EditorTab) -> Option<SharedString> {
+    if editor_tab.read_only {
+        Some(ts!("notification.file.read_only_save"))
+    } else if editor_tab.log_view && !editor_tab.file_missing {
+        Some(ts!("notification.log_view.save_refused"))
+    } else {
+        None
+    }
+}
 
 impl Fulgur {
     /// Save the active tab
@@ -71,14 +93,14 @@ impl Fulgur {
             );
             return;
         }
-        let (location, snapshot, encoding, lossy_decode, read_only, disk_baseline) =
+        let (location, snapshot, encoding, lossy_decode, refusal, disk_baseline) =
             match tab.read(cx) {
                 Tab::Editor(editor_tab) => (
                     editor_tab.location.clone(),
                     SaveSnapshot::capture(editor_tab, cx),
                     editor_tab.encoding.clone(),
                     editor_tab.lossy_decode,
-                    editor_tab.read_only,
+                    in_place_save_refusal(editor_tab),
                     editor_tab.disk_baseline(),
                 ),
                 Tab::Settings(_) | Tab::MarkdownPreview(_) => return,
@@ -87,14 +109,8 @@ impl Fulgur {
             self.save_file_as(window, cx);
             return;
         }
-        if read_only {
-            window.push_notification(
-                (
-                    NotificationType::Info,
-                    ts!("notification.file.read_only_save"),
-                ),
-                cx,
-            );
+        if let Some(notice) = refusal {
+            window.push_notification((NotificationType::Info, notice), cx);
             return;
         }
         if lossy_decode {

@@ -764,6 +764,7 @@ notification:
       other: "No se pudieron analizar %{count} filas CSV mal formadas. Se muestra el texto sin procesar para evitar la pérdida de datos."
   log_view:
     log_file_missing: "No se encontró el archivo de registro de la aplicación."
+    save_refused: "Este archivo se está siguiendo en la vista de registro. Desactiva la vista de registro para guardarlo."
     unsupported_encoding: "La vista de registro no está disponible para archivos %{encoding}."
     unsaved_changes: "Guarda o descarta tus cambios antes de pasar a la vista de registro."
   update:
