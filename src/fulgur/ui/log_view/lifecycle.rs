@@ -66,6 +66,7 @@ impl Fulgur {
                 cx,
             );
         } else {
+            self.take_focus_from_color_picker_bar(window, cx);
             self.activate_log_view(tab_id, window, cx);
         }
         cx.notify();

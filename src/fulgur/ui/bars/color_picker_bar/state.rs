@@ -1,12 +1,10 @@
-use crate::fulgur::Fulgur;
-
 use gpui_kit::component::{
     color_picker::{ColorPickerEvent, ColorPickerState},
     input::{EditorState, InputEvent, InputState},
 };
 use gpui_kit::{
-    App, AppContext, Context, Entity, EntityInputHandler, EventEmitter, Hsla, SharedString,
-    Subscription, WeakEntity, Window,
+    App, AppContext, Context, Entity, EntityInputHandler, EventEmitter, Focusable, Hsla,
+    SharedString, Subscription, WeakEntity, Window,
 };
 
 use super::color::{format_hsla, format_oklch, parse_hex, parse_hsla, parse_oklch};
@@ -70,9 +68,9 @@ impl ColorInput {
     }
 }
 
-/// The color picker bar, rendered as its own entity
+/// The color picker bar of one editor tab, rendered as its own entity
 pub(crate) struct ColorPickerBar {
-    pub(super) fulgur: WeakEntity<Fulgur>,
+    pub(super) editor: WeakEntity<EditorState>,
     pub(super) show_color_picker: bool,
     pub(super) color_picker_state: Entity<ColorPickerState>,
     pub(super) hex_input: Entity<InputState>,
@@ -95,18 +93,25 @@ pub(crate) enum ColorPickerBarEvent {
 
 impl EventEmitter<ColorPickerBarEvent> for ColorPickerBar {}
 
+/// The plain-data state of a color picker bar, carried when its tab moves to another window
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct ColorPickerBarSnapshot {
+    pub visible: bool,
+    pub color: Hsla,
+}
+
 impl ColorPickerBar {
     /// Create a new color picker bar view owning the picker and its three text inputs
     ///
     /// ### Arguments
-    /// - `fulgur`: Weak handle to the owning window entity the bar reads the active editor from
+    /// - `editor`: Weak handle to the content of the tab owning the bar
     /// - `window`: The window context
     /// - `cx`: The color picker bar context
     ///
     /// ### Returns
     /// - `ColorPickerBar`: The new color picker bar view initialized to white
     pub(crate) fn new(
-        fulgur: WeakEntity<Fulgur>,
+        editor: WeakEntity<EditorState>,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
@@ -124,13 +129,7 @@ impl ColorPickerBar {
             window,
             |this: &mut Self, _, event: &ColorPickerEvent, window, cx| {
                 if let ColorPickerEvent::Change(Some(color)) = event {
-                    this.color = *color;
-                    for target in ColorInput::ALL {
-                        let formatted = target.format(*color);
-                        target.input(this).update(cx, |state, cx| {
-                            state.set_value(formatted, window, cx);
-                        });
-                    }
+                    this.commit_color(*color, None, window, cx);
                 }
                 cx.notify();
             },
@@ -159,7 +158,7 @@ impl ColorPickerBar {
             },
         );
         Self {
-            fulgur,
+            editor,
             show_color_picker: false,
             color_picker_state,
             hex_input,
@@ -186,8 +185,12 @@ impl ColorPickerBar {
     /// ### Arguments
     /// - `cx`: The color picker bar context
     pub(crate) fn toggle(&mut self, cx: &mut Context<Self>) {
-        self.show_color_picker = !self.show_color_picker;
-        cx.notify();
+        if self.show_color_picker {
+            self.close(cx);
+        } else {
+            self.show_color_picker = true;
+            cx.notify();
+        }
     }
 
     /// Hide the color picker bar and tell the owning window to unmount it
@@ -200,19 +203,78 @@ impl ColorPickerBar {
         cx.notify();
     }
 
-    /// Get the active editor's content entity from the owning window, if it accepts user edits
+    /// Whether one of the bar's text inputs has the keyboard focus
     ///
     /// ### Arguments
+    /// - `window`: The window showing the bar
     /// - `cx`: The application context
     ///
     /// ### Returns
-    /// - `Some(Entity<EditorState>)`: The active editor tab's editable content
-    /// - `None`: If the window is gone, the active tab is not an editor, or its buffer is locked
-    fn active_editable_content(&self, cx: &App) -> Option<Entity<EditorState>> {
-        self.fulgur.upgrade()?.read(cx).active_editable_content(cx)
+    /// - `bool`: `true` when the user is typing a color
+    pub(super) fn has_input_focus(&self, window: &Window, cx: &App) -> bool {
+        ColorInput::ALL
+            .iter()
+            .any(|target| target.input(self).focus_handle(cx).is_focused(window))
     }
 
-    /// Insert a value at the cursor position in the active editor tab, replacing the current selection if any.
+    /// Capture the state worth keeping when the tab moves to another window
+    ///
+    /// ### Returns
+    /// - `ColorPickerBarSnapshot`: The visibility and the committed color
+    pub(crate) fn snapshot(&self) -> ColorPickerBarSnapshot {
+        ColorPickerBarSnapshot {
+            visible: self.show_color_picker,
+            color: self.color,
+        }
+    }
+
+    /// Restore a captured state without moving the focus
+    ///
+    /// ### Arguments
+    /// - `snapshot`: The state captured in the source window
+    /// - `window`: The window context
+    /// - `cx`: The color picker bar context
+    pub(crate) fn restore(
+        &mut self,
+        snapshot: ColorPickerBarSnapshot,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.show_color_picker = snapshot.visible;
+        self.color_picker_state.update(cx, |state, cx| {
+            state.set_value(snapshot.color, window, cx);
+        });
+        self.commit_color(snapshot.color, None, window, cx);
+        cx.notify();
+    }
+
+    /// Commit a color and show it in the text inputs
+    ///
+    /// ### Arguments
+    /// - `color`: The color to commit
+    /// - `source`: The input the color was typed in, whose text is left as typed
+    /// - `window`: The window context
+    /// - `cx`: The color picker bar context
+    fn commit_color(
+        &mut self,
+        color: Hsla,
+        source: Option<ColorInput>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.color = color;
+        for target in ColorInput::ALL {
+            if Some(target) == source {
+                continue;
+            }
+            let formatted = target.format(color);
+            target.input(self).update(cx, |state, cx| {
+                state.set_value(formatted, window, cx);
+            });
+        }
+    }
+
+    /// Insert a value at the cursor position in the bar's editor, replacing the current selection if any.
     ///
     /// Read-only buffers (log view) are left untouched: the programmatic
     /// insert would bypass the guard the user relies on.
@@ -227,7 +289,11 @@ impl ColorPickerBar {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        if let Some(content) = self.active_editable_content(cx) {
+        if let Some(content) = self
+            .editor
+            .upgrade()
+            .filter(|content| content.read(cx).is_editable())
+        {
             content.update(cx, |input_state, cx| {
                 let selection = input_state.selected_text_range(true, window, cx);
                 if selection.is_some() {
@@ -302,52 +368,8 @@ impl ColorPickerBar {
         self.color_picker_state.update(cx, |state, cx| {
             state.set_value(color, window, cx);
         });
-        if !sync_siblings {
-            return;
+        if sync_siblings {
+            self.commit_color(color, Some(source), window, cx);
         }
-        self.color = color;
-        for target in ColorInput::ALL {
-            if target == source {
-                continue;
-            }
-            let formatted = target.format(color);
-            target.input(self).update(cx, |state, cx| {
-                state.set_value(formatted, window, cx);
-            });
-        }
-    }
-}
-
-impl Fulgur {
-    /// Dispatch a color picker bar event to the matching window-level handler
-    ///
-    /// ### Arguments
-    /// - `event`: The color picker bar event to handle
-    /// - `_window`: The window context
-    /// - `cx`: The application context
-    pub(crate) fn on_color_picker_bar_event(
-        &mut self,
-        event: ColorPickerBarEvent,
-        _window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
-        match event {
-            ColorPickerBarEvent::Closed => cx.notify(),
-            ColorPickerBarEvent::ToggleHighlightColors => {
-                self.settings.editor_settings.highlight_colors =
-                    !self.settings.editor_settings.highlight_colors;
-                let _ = self.update_and_propagate_settings(cx);
-            }
-        }
-    }
-
-    /// Toggle the color picker bar visibility.
-    ///
-    /// ### Arguments
-    /// - `_window`: The window context
-    /// - `cx`: The application context
-    pub fn toggle_color_picker(&mut self, _window: &mut Window, cx: &mut Context<Self>) {
-        self.color_picker_bar.update(cx, ColorPickerBar::toggle);
-        cx.notify();
     }
 }

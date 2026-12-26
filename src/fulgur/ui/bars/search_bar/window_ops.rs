@@ -1,8 +1,8 @@
 //! The window side of the per-tab search bars: Find actions, event routing and repaints.
 
 use super::actions::MatchStep;
-use super::{SearchBar, SearchBarEvent, TabSearchBar};
-use crate::fulgur::{Fulgur, tab::TabId};
+use super::{SearchBar, SearchBarEvent};
+use crate::fulgur::{Fulgur, tab::TabId, ui::bars::owned_bar::OwnedBar};
 use gpui_kit::{App, AppContext, Context, Entity, Window};
 
 impl Fulgur {
@@ -64,7 +64,7 @@ impl Fulgur {
                 this.on_search_bar_event(bar, *event, window, cx);
             },
         );
-        let tab_bar = TabSearchBar::new(bar.clone(), events);
+        let tab_bar = OwnedBar::new(bar.clone(), events);
         self.update_editor_tab(tab_id, cx, |editor_tab, _| {
             editor_tab.search_bar = Some(tab_bar);
         });

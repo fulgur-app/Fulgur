@@ -58,29 +58,6 @@ pub struct SearchBarSnapshot {
     pub match_whole_word: bool,
 }
 
-/// A search bar stored on its editor tab, with the subscription routing its events to the window
-pub(crate) struct TabSearchBar {
-    pub(crate) bar: Entity<SearchBar>,
-    _events: Subscription,
-}
-
-impl TabSearchBar {
-    /// Pair a search bar with the subscription delivering its events
-    ///
-    /// ### Arguments
-    /// - `bar`: The tab's search bar
-    /// - `events`: The subscription routing the bar's events to the owning window
-    ///
-    /// ### Returns
-    /// - `TabSearchBar`: The bar ready to be stored on its tab
-    pub(crate) fn new(bar: Entity<SearchBar>, events: Subscription) -> Self {
-        Self {
-            bar,
-            _events: events,
-        }
-    }
-}
-
 impl SearchBar {
     /// Create a new search bar view searching one editor
     ///

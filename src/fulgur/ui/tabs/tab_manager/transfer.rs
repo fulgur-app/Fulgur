@@ -114,6 +114,10 @@ impl Fulgur {
                 .search_bar
                 .as_ref()
                 .map(|tab_bar| tab_bar.bar.read(cx).snapshot(cx)),
+            color_picker: editor
+                .color_picker_bar
+                .as_ref()
+                .map(|tab_bar| tab_bar.bar.read(cx).snapshot()),
             word_count_choice: editor.word_count_choice(),
         })
     }
@@ -123,7 +127,7 @@ impl Fulgur {
     /// Called from the render loop when `pending_tab_transfer` is set. Creates
     /// the `EditorTab`, starts file-watching if applicable, activates the new
     /// tab through `activate_tab`, restores its search bar without moving the
-    /// caret, then persists state.
+    /// caret and its color picker bar, then persists state.
     ///
     /// ### Arguments
     /// - `tab_id`: The editor tab to send
@@ -198,6 +202,7 @@ impl Fulgur {
     ) {
         let id = self.allocate_tab_id();
         let search = data.search.take();
+        let color_picker = data.color_picker.take();
         let local_path = data.location.local_path().cloned();
         let tab = EditorTab::from_transfer(id, data, window, cx, &self.settings.editor_settings);
         reveal_caret_on_next_frames(
@@ -214,6 +219,11 @@ impl Fulgur {
         self.activate_tab(id, window, cx);
         if let Some(snapshot) = search
             && let Some(bar) = self.ensure_search_bar(id, window, cx)
+        {
+            bar.update(cx, |bar, cx| bar.restore(snapshot, window, cx));
+        }
+        if let Some(snapshot) = color_picker
+            && let Some(bar) = self.ensure_color_picker_bar(id, window, cx)
         {
             bar.update(cx, |bar, cx| bar.restore(snapshot, window, cx));
         }

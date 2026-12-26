@@ -283,7 +283,6 @@ impl PaletteCommand {
             | Self::FindAndReplace
             | Self::JumpToLine
             | Self::SelectLanguage
-            | Self::ToggleColorPicker
             | Self::AddCursorAbove
             | Self::AddCursorBelow
             | Self::AddNextOccurrence
@@ -318,6 +317,7 @@ impl PaletteCommand {
             Self::ToggleMarkdownToolbar => context.is_markdown,
             Self::ToggleCsvView => context.is_csv && !context.is_large_file,
             Self::ToggleLogView => context.log_toggle_available,
+            Self::ToggleColorPicker => context.color_picker_available,
             Self::ToggleWordCount => context.word_count_available,
             Self::NextTab | Self::PreviousTab | Self::CloseOtherTabs => context.tab_count > 1,
             Self::CopyActiveTabPath | Self::ShowActiveTabInFileManager => context.has_local_path,

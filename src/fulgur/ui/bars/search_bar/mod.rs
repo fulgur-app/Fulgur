@@ -16,7 +16,7 @@ mod per_tab_tests;
 mod tests;
 
 pub use state::SearchBarSnapshot;
-pub(crate) use state::{SearchBar, SearchBarEvent, TabSearchBar};
+pub(crate) use state::{SearchBar, SearchBarEvent};
 
 use crate::fulgur::ui::{
     components_utils::{SEARCH_BAR_BUTTON_SIZE, button_factory},

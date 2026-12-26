@@ -136,10 +136,11 @@ impl Fulgur {
             }));
         let active_search_bar = self.active_search_bar(cx);
         let search_bar_visible = self.active_search_bar_visible(cx);
-        let search_bar_owner = self.active_tab_id.map_or(0, |tab_id| tab_id.0);
+        let bar_owner = self.active_tab_id.map_or(0, |tab_id| tab_id.0);
         let markdown_toolbar_visible = self.markdown_toolbar_visible(cx);
         let csv_toolbar_visible = self.csv_toolbar_visible(cx);
-        let color_picker_bar_visible = self.color_picker_bar.read(cx).is_visible();
+        let active_color_picker_bar = self.active_color_picker_bar(cx);
+        let color_picker_bar_visible = self.active_color_picker_bar_visible(cx);
         // In the unified macOS layout the title bar hosts the tab bar, and it has to live
         // inside `app-content`: tab context menu actions are dispatched along the focused
         // node's ancestor chain, and every `register_action!` above sits on this element.
@@ -165,7 +166,7 @@ impl Fulgur {
             ))
             .children(ui::motion::revealed_owned_bar(
                 "search-bar-reveal",
-                search_bar_owner,
+                bar_owner,
                 search_bar_visible,
                 || match active_search_bar {
                     Some(bar) => bar.into_any_element(),
@@ -174,10 +175,14 @@ impl Fulgur {
                 window,
                 cx,
             ))
-            .children(ui::motion::revealed_bar(
+            .children(ui::motion::revealed_owned_bar(
                 "color-picker-bar-reveal",
+                bar_owner,
                 color_picker_bar_visible,
-                || self.color_picker_bar.clone().into_any_element(),
+                || match active_color_picker_bar {
+                    Some(bar) => bar.into_any_element(),
+                    None => Empty.into_any_element(),
+                },
                 window,
                 cx,
             ));

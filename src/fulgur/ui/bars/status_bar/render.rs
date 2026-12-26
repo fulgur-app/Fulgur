@@ -216,7 +216,7 @@ impl Render for StatusBar {
                 .aria_toggled(Toggled::from(item.active))
                 .tooltip(move |window, cx| Tooltip::new(toggle_label.clone()).build(window, cx))
             });
-        let color_picker_active = fulgur.color_picker_bar.read(cx).is_visible();
+        let color_picker_active = fulgur.active_color_picker_bar_visible(cx);
         let color_button = status_bar_toggle_button_factory(
             "status-color-picker",
             ts!("status_bar.color"),
@@ -270,7 +270,9 @@ impl Render for StatusBar {
                             cx.theme().border,
                         ))
                     })
-                    .child(color_button)
+                    .when(fulgur.color_picker_available(cx), |this| {
+                        this.child(color_button)
+                    })
                     .children(word_count_button)
                     .child(jump_to_line_button)
                     .child(status_bar_right_item_factory(

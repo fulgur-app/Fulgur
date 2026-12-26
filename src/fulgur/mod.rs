@@ -29,7 +29,6 @@ use sync::ssh::url::RemoteSpec;
 use tab::{Tab, TabId};
 use ui::log_view::LogTailState;
 use ui::{
-    bars::color_picker_bar::ColorPickerBar,
     bars::csv_toolbar::CsvToolbar,
     bars::markdown_toolbar::MarkdownToolbar,
     bars::status_bar::StatusBar,
@@ -79,11 +78,9 @@ pub struct Fulgur {
     next_tab_id: TabId,                // The next tab ID
     markdown_toolbar: Entity<MarkdownToolbar>, // The markdown formatting toolbar view (acts directly on the active editor, emits no events)
     csv_toolbar: Entity<CsvToolbar>, // The CSV structural-edit toolbar view (acts directly on the active tab's table, emits no events)
-    color_picker_bar: Entity<ColorPickerBar>, // The color picker bar view (owns the picker widget and its three text inputs)
-    _color_picker_bar_subscription: Subscription, // Routes ColorPickerBarEvent from the color picker bar to window-level handlers
-    pub jump_to_line_input: Entity<InputState>,   // Input for jumping to a line in the editor
-    pub rename_tab_input: Entity<InputState>,     // Input for renaming an unsaved tab
-    pending_jump: Option<editor_tab::Jump>,       // Pending jump to line action
+    pub jump_to_line_input: Entity<InputState>, // Input for jumping to a line in the editor
+    pub rename_tab_input: Entity<InputState>, // Input for renaming an unsaved tab
+    pending_jump: Option<editor_tab::Jump>, // Pending jump to line action
     pub settings: Settings, // The settings for the application (local snapshot, refreshed by the SharedAppState observer)
     _shared_state_observation: Subscription, // Global observer keeping the local settings snapshot in sync with SharedAppState and applying editor settings to tabs
     log_tail_state: HashMap<TabId, LogTailState>, // Per-log-tab tail bookkeeping (consumed byte offset and file identity) keyed by tab id
