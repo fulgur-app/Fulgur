@@ -3,7 +3,7 @@ use crate::fulgur::{
     tab::{Tab, TabId},
 };
 use gpui_kit::component::{WindowExt, notification::NotificationType};
-use gpui_kit::{App, Context, Window};
+use gpui_kit::{App, Context, FocusHandle, Window};
 
 impl Fulgur {
     /// Set the active tab by position, running every side effect of a tab switch
@@ -127,25 +127,38 @@ impl Fulgur {
         });
     }
 
-    /// Focus the view the active tab shows
+    /// Resolve the focus handle of the view the active tab shows
+    ///
+    /// ### Arguments
+    /// - `cx`: The application context
+    ///
+    /// ### Returns
+    /// - `FocusHandle`: The handle of the active editor tab's shown view, or the window's
+    ///   own handle for any other tab
+    pub(crate) fn active_view_focus_handle(&self, cx: &App) -> FocusHandle {
+        self.get_active_editor_tab(cx).map_or_else(
+            || self.focus_handle.clone(),
+            |editor_tab| editor_tab.shown_view_focus_handle(cx),
+        )
+    }
+
+    /// Focus the view the active tab shows, building its CSV table first if needed
     ///
     /// ### Arguments
     /// - `window`: The window to focus the tab in
     /// - `cx`: The application context
     pub fn focus_active_tab(&self, window: &mut Window, cx: &mut App) {
-        let shown_view = self.active_tab_entity(cx).and_then(|tab_entity| {
+        let csv_table_warning = self.active_tab_entity(cx).and_then(|tab_entity| {
             tab_entity.update(cx, |tab, cx| match tab {
-                Tab::Editor(editor_tab) => Some(editor_tab.shown_view_focus_handle(window, cx)),
+                Tab::Editor(editor_tab) if editor_tab.is_in_table_view() => {
+                    editor_tab.ensure_csv_table(window, cx)
+                }
                 _ => None,
             })
         });
-        let Some((focus_handle, csv_table_warning)) = shown_view else {
-            window.focus(&self.focus_handle, cx);
-            return;
-        };
         if let Some(message) = csv_table_warning {
             window.push_notification((NotificationType::Warning, message), cx);
         }
-        window.focus(&focus_handle, cx);
+        window.focus(&self.active_view_focus_handle(cx), cx);
     }
 }

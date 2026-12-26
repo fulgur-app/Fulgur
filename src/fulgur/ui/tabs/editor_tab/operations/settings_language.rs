@@ -299,7 +299,8 @@ impl EditorTab {
         self.sniff_csv_delimiter(cx);
     }
 
-    /// Jump to a specific line, unfolding any folded region that hides it
+    /// Jump to a specific line, unfolding any folded region that hides it and leaving the
+    /// CSV table view, which has no text lines to jump to
     ///
     /// ### Arguments
     /// - `window`: The window context
@@ -310,6 +311,9 @@ impl EditorTab {
             line: jump.line,
             character: jump.character.unwrap_or(0),
         };
+        if self.is_in_table_view() {
+            self.csv_view_mode = CsvViewMode::Text;
+        }
         self.content.update(cx, |input_state, cx| {
             input_state.unfold_at(target, cx);
             input_state.set_cursor_position(target, window, cx);
