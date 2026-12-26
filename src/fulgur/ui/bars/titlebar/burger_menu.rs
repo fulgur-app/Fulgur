@@ -36,6 +36,9 @@ pub(super) fn render_burger_menu(
         CustomIcon::Menu,
         cx.theme().border,
     )
+    // The popover opens on mouse down, which alone does not advertise the accessibility press.
+    // gpui turns that press into a mouse press on the button, so there is nothing to do here.
+    .on_click(|_, _, _| {})
     .dropdown_menu(move |menu, window, cx| build_app_menu(&fulgur, menu, window, cx))
     .into_any_element()
 }
