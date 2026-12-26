@@ -27,7 +27,9 @@ pub use multi_selection::{
     MAX_SELECTIONS, SelectionCommand, SelectionOutcome, apply_selection_command,
 };
 pub use navigation::{Jump, extract_line_number};
-pub use operations::{replace_editor_range, replace_editor_text, replace_editor_text_undoable};
+pub use operations::{
+    WhitespaceCleanup, replace_editor_range, replace_editor_text, replace_editor_text_undoable,
+};
 pub use title::TabTitle;
 pub(crate) use word_count::{WORD_COUNT_DEBOUNCE, WordCounter};
 

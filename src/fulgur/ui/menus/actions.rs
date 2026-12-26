@@ -1,3 +1,4 @@
+use crate::fulgur::ui::tabs::editor_tab::WhitespaceCleanup;
 use crate::fulgur::ui::tabs::tab::TabId;
 use gpui_kit::Action;
 use gpui_kit::{WindowId, actions};
@@ -73,3 +74,8 @@ pub struct DockActivateTabById {
 #[derive(Action, Clone, PartialEq)]
 #[action(namespace = fulgur, no_json)]
 pub struct FoldAtLevel(pub usize);
+
+/// Clean up the whitespace of the active editor's buffer
+#[derive(Action, Clone, PartialEq)]
+#[action(namespace = fulgur, no_json)]
+pub struct CleanWhitespace(pub WhitespaceCleanup);
