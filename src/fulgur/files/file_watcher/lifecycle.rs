@@ -9,7 +9,8 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 impl Fulgur {
-    /// Start the file watcher, watch all open files, and spawn the event consumer task
+    /// Start the file watcher, watch all open files, and spawn the event consumer task.
+    /// A restored file joins once its background read or check has reached it.
     ///
     /// ### Arguments
     /// - `cx`: The application context used to spawn the consumer task
@@ -22,6 +23,10 @@ impl Fulgur {
         for tab in &self.tabs {
             if let Tab::Editor(editor_tab) = tab.read(cx)
                 && let Some(path) = editor_tab.file_path()
+                && !self
+                    .file_watch_state
+                    .unchecked_restored_files
+                    .contains(path)
                 && let Err(e) = watcher.watch_file(path)
             {
                 log::warn!("Failed to watch file {}: {}", path.display(), e);

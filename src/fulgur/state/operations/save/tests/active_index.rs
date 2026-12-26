@@ -1,4 +1,4 @@
-use super::{restore_and_snapshot, tab_states_with};
+use super::{restore_and_settle, tab_states_with};
 use crate::fulgur::state::SnapshotKind;
 use crate::fulgur::{
     editor_tab::TabLocation,
@@ -41,7 +41,7 @@ fn active_index_ignores_tabs_omitted_from_snapshot(cx: &mut TestAppContext) {
 }
 
 #[gpui_kit::test]
-fn restore_keeps_active_tab_identity_when_an_earlier_tab_is_skipped(cx: &mut TestAppContext) {
+fn restore_keeps_active_tab_identity_when_an_earlier_tab_is_closed(cx: &mut TestAppContext) {
     let temp_dir = TempDir::new().expect("create temp dir");
     let state = WindowsState {
         windows: vec![WindowState {
@@ -99,7 +99,7 @@ fn restore_keeps_active_tab_identity_when_an_earlier_tab_is_skipped(cx: &mut Tes
     };
     let (fulgur, mut visual_cx) = setup_fulgur(cx);
 
-    let restored = restore_and_snapshot(&fulgur, &mut visual_cx, state);
+    let restored = restore_and_settle(&fulgur, &mut visual_cx, state);
 
     assert_eq!(
         restored

@@ -1,11 +1,13 @@
 use super::{
-    assert_recovery_content, configured_tab_states, restore_and_snapshot, startup_snapshot,
+    assert_recovery_content, configured_tab_states, restore_and_settle, restore_and_snapshot,
+    startup_snapshot,
 };
 use crate::fulgur::state::SnapshotKind;
 use crate::fulgur::{
     Fulgur,
     editor_tab::TabLocation,
     state::persistence::{TabContent, TabState, file_modified_system_time, format_modified_time},
+    tab::TabId,
 };
 use crate::test_support::{
     has_active_dialog, setup_fulgur_with_root as setup_fulgur, write_with_mtime,
@@ -53,7 +55,8 @@ fn snapshot_dirty_tab_after_external_change(
     (persisted, opened_version)
 }
 
-/// Whether the window queued a file conflict for a path.
+/// Whether the window raised a file conflict for a path, on screen or for the
+/// next activation of its tab.
 ///
 /// ### Arguments
 /// - `fulgur`: The application entity to inspect
@@ -61,15 +64,16 @@ fn snapshot_dirty_tab_after_external_change(
 /// - `path`: The file path to look up
 ///
 /// ### Returns
-/// - `bool`: `true` when a conflict is pending for `path`
-fn conflict_queued_for(fulgur: &Entity<Fulgur>, cx: &VisualTestContext, path: &Path) -> bool {
+/// - `bool`: `true` when a conflict dialog is open or queued for `path`
+fn conflict_raised_for(fulgur: &Entity<Fulgur>, cx: &VisualTestContext, path: &Path) -> bool {
     fulgur.read_with(cx, |this, _| {
-        this.file_watch_state.pending_conflicts.contains(path)
+        let state = &this.file_watch_state;
+        state.pending_conflicts.contains(path) || state.open_conflict_dialogs.contains(path)
     })
 }
 
 #[gpui_kit::test]
-fn restored_local_recovery_survives_newer_file_and_queues_conflict(cx: &mut TestAppContext) {
+fn restored_local_recovery_survives_newer_file_and_raises_conflict(cx: &mut TestAppContext) {
     let temp_dir = TempDir::new().expect("create temp dir");
     let path = temp_dir.path().join("touched.txt");
     fs::write(&path, "changed on disk").expect("write saved file");
@@ -90,14 +94,11 @@ fn restored_local_recovery_survives_newer_file_and_queues_conflict(cx: &mut Test
     };
     let (fulgur, mut visual_cx) = setup_fulgur(cx);
 
-    let snapshot = restore_and_snapshot(&fulgur, &mut visual_cx, startup_snapshot(restored));
+    let snapshot = restore_and_settle(&fulgur, &mut visual_cx, startup_snapshot(restored));
 
     assert_recovery_content(&snapshot.tabs[0], "recovered local edits");
-    let conflict_queued = fulgur.read_with(&visual_cx, |this, _| {
-        this.file_watch_state.pending_conflicts.contains(&path)
-    });
     assert!(
-        conflict_queued,
+        conflict_raised_for(&fulgur, &visual_cx, &path),
         "a file changed on disk after the edits were persisted must raise a conflict"
     );
     assert_eq!(
@@ -121,10 +122,10 @@ fn in_session_external_change_under_dirty_tab_raises_conflict_on_restore(cx: &mu
         format_modified_time(opened_version),
         "the snapshot must record the version the edits are based on, not the current disk mtime"
     );
-    let restored = restore_and_snapshot(&fulgur, &mut visual_cx, startup_snapshot(persisted));
+    let restored = restore_and_settle(&fulgur, &mut visual_cx, startup_snapshot(persisted));
     assert_recovery_content(&restored.tabs[0], "local edits");
     assert!(
-        conflict_queued_for(&fulgur, &visual_cx, &path),
+        conflict_raised_for(&fulgur, &visual_cx, &path),
         "a disk change the user never resolved must raise a conflict after the restart"
     );
 }
@@ -145,10 +146,10 @@ fn keeping_local_changes_accepts_the_disk_version_as_baseline(cx: &mut TestAppCo
         persisted.last_saved,
         file_modified_system_time(&path).and_then(format_modified_time)
     );
-    let restored = restore_and_snapshot(&fulgur, &mut visual_cx, startup_snapshot(persisted));
+    let restored = restore_and_settle(&fulgur, &mut visual_cx, startup_snapshot(persisted));
     assert_recovery_content(&restored.tabs[0], "local edits");
     assert!(
-        !conflict_queued_for(&fulgur, &visual_cx, &path),
+        !conflict_raised_for(&fulgur, &visual_cx, &path),
         "a conflict the user resolved by keeping local changes must not come back"
     );
 }
@@ -227,6 +228,7 @@ fn saving_a_recovery_over_a_file_changed_while_unreachable_raises_a_conflict(
         &path,
         Some("2001-01-01T00:00:00Z".to_string()),
     );
+    visual_cx.run_until_parked();
 
     write_with_mtime(&path, EXTERNAL_TEXT, 1_100_000_000);
 
@@ -241,6 +243,7 @@ fn saving_a_recovery_without_known_version_over_a_reappeared_file_raises_a_confl
     let path = temp_dir.path().join("unreachable.txt");
     let (fulgur, mut visual_cx) = setup_fulgur(cx);
     restore_recovery(&fulgur, &mut visual_cx, &path, None);
+    visual_cx.run_until_parked();
 
     write_with_mtime(&path, EXTERNAL_TEXT, 1_100_000_000);
 
@@ -274,6 +277,7 @@ fn saving_a_recovery_over_the_same_version_back_on_disk_does_not_prompt(cx: &mut
         &path,
         format_modified_time(version),
     );
+    visual_cx.run_until_parked();
 
     fs::rename(&unmounted_path, &path).expect("bring the file back");
 
@@ -286,6 +290,69 @@ fn saving_a_recovery_of_a_file_still_missing_recreates_it(cx: &mut TestAppContex
     let path = temp_dir.path().join("unreachable.txt");
     let (fulgur, mut visual_cx) = setup_fulgur(cx);
     restore_recovery(&fulgur, &mut visual_cx, &path, None);
+    visual_cx.run_until_parked();
 
     assert_save_outcome(&fulgur, &mut visual_cx, &path, false);
+}
+
+#[gpui_kit::test]
+fn saving_a_recovery_before_its_file_was_checked_raises_no_conflict(cx: &mut TestAppContext) {
+    let temp_dir = TempDir::new().expect("create temp dir");
+    let path = temp_dir.path().join("unchanged.txt");
+    let version = write_with_mtime(&path, EXTERNAL_TEXT, 1_000_000_000);
+    let (fulgur, mut visual_cx) = setup_fulgur(cx);
+    restore_recovery(
+        &fulgur,
+        &mut visual_cx,
+        &path,
+        format_modified_time(version),
+    );
+
+    assert_save_outcome(&fulgur, &mut visual_cx, &path, false);
+
+    assert!(
+        !conflict_raised_for(&fulgur, &visual_cx, &path),
+        "the version Fulgur just wrote must not be taken for an external change"
+    );
+    fulgur.read_with(&visual_cx, |this, cx| {
+        let editor = this.tabs[0].read(cx).as_editor().expect("editor tab");
+        assert!(!editor.modified);
+        assert!(!editor.file_missing);
+    });
+}
+
+#[gpui_kit::test]
+fn conflict_of_an_inactive_restored_tab_waits_for_its_activation(cx: &mut TestAppContext) {
+    let temp_dir = TempDir::new().expect("create temp dir");
+    let [active_path, inactive_path] =
+        ["active.txt", "inactive.txt"].map(|name| temp_dir.path().join(name));
+    let version = write_with_mtime(&active_path, "active", 1_000_000_000);
+    write_with_mtime(&inactive_path, EXTERNAL_TEXT, 1_100_000_000);
+    let recovery = |tab_id, path: &Path| TabState {
+        tab_id,
+        title: "recovered.txt".to_string(),
+        file_path: Some(path.to_path_buf()),
+        content: Some(TabContent::from(RECOVERED_TEXT)),
+        last_saved: format_modified_time(version),
+        remote: None,
+        log_view: false,
+        color_tag: None,
+        share: None,
+        encoding: None,
+        lossy_decode: false,
+        line_ending: None,
+        language_override: None,
+    };
+    let mut state = startup_snapshot(recovery(7, &active_path));
+    state.windows[0].tabs.push(recovery(8, &inactive_path));
+    let (fulgur, mut visual_cx) = setup_fulgur(cx);
+
+    restore_and_settle(&fulgur, &mut visual_cx, state);
+    assert!(conflict_raised_for(&fulgur, &visual_cx, &inactive_path));
+    assert!(!has_active_dialog(&mut visual_cx));
+
+    visual_cx.update(|window, cx| {
+        fulgur.update(cx, |this, cx| this.activate_tab(TabId(8), window, cx));
+    });
+    assert!(has_active_dialog(&mut visual_cx));
 }

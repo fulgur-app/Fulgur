@@ -2,19 +2,6 @@ use std::fs;
 use std::path::Path;
 use std::time::SystemTime;
 
-/// Get the last modified time of a file as ISO 8601 string
-///
-/// ### Arguments
-/// - `path`: The path to the file
-///
-/// ### Returns
-/// - `Some(String)`: The last modified time of the file
-/// - `None`: If the file could not be found or the last modified time could not be determined
-#[must_use]
-pub fn get_file_modified_time(path: &Path) -> Option<String> {
-    file_modified_system_time(path).and_then(format_modified_time)
-}
-
 /// Read the last modified time of a file from the file system.
 ///
 /// ### Arguments
@@ -81,7 +68,9 @@ pub fn is_file_newer(file_time: &str, saved_time: &str) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::{get_file_modified_time, is_file_newer, parse_modified_time};
+    use super::{
+        file_modified_system_time, format_modified_time, is_file_newer, parse_modified_time,
+    };
     use std::fs;
     use std::io::Write;
     use std::path::Path;
@@ -108,13 +97,13 @@ mod tests {
     }
 
     #[test]
-    fn test_get_file_modified_time_existing_file() {
+    fn test_file_modified_time_existing_file() {
         let temp_dir = tempfile::tempdir().unwrap();
         let file_path = temp_dir.path().join("test_file_modified_time.txt");
         let mut file = fs::File::create(&file_path).unwrap();
         file.write_all(b"test content").unwrap();
         drop(file);
-        let result = get_file_modified_time(&file_path);
+        let result = file_modified_system_time(&file_path).and_then(format_modified_time);
         assert!(result.is_some());
         let timestamp = result.unwrap();
         assert!(
@@ -124,19 +113,19 @@ mod tests {
     }
 
     #[test]
-    fn test_get_file_modified_time_nonexistent_file() {
+    fn test_file_modified_time_nonexistent_file() {
         let temp_dir = tempfile::tempdir().unwrap();
         let file_path = temp_dir.path().join("nonexistent.txt");
-        let result = get_file_modified_time(&file_path);
+        let result = file_modified_system_time(&file_path).and_then(format_modified_time);
         assert!(result.is_none());
     }
 
     #[test]
-    fn test_get_file_modified_time_valid_rfc3339_format() {
+    fn test_file_modified_time_valid_rfc3339_format() {
         let temp_dir = tempfile::tempdir().unwrap();
         let file_path = temp_dir.path().join("test_rfc3339_format.txt");
         create_file_modified_at(&file_path, fixed_modified_time());
-        let result = get_file_modified_time(&file_path);
+        let result = file_modified_system_time(&file_path).and_then(format_modified_time);
         assert_eq!(result.as_deref(), Some(FIXED_MODIFIED_TIME));
     }
 
@@ -221,8 +210,12 @@ mod tests {
         let older = fixed_modified_time();
         create_file_modified_at(&file1_path, older);
         create_file_modified_at(&file2_path, older + Duration::from_secs(1));
-        let time1 = get_file_modified_time(&file1_path).unwrap();
-        let time2 = get_file_modified_time(&file2_path).unwrap();
+        let time1 = file_modified_system_time(&file1_path)
+            .and_then(format_modified_time)
+            .unwrap();
+        let time2 = file_modified_system_time(&file2_path)
+            .and_then(format_modified_time)
+            .unwrap();
         assert!(is_file_newer(&time2, &time1));
         assert!(!is_file_newer(&time1, &time2));
     }

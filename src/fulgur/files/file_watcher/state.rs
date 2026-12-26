@@ -21,6 +21,8 @@ pub struct FileWatchState {
     /// Paths whose inactive modified tab has an unresolved conflict, shown on activation
     pub pending_conflicts: HashSet<PathBuf>,
     pub open_conflict_dialogs: HashSet<PathBuf>,
+    /// Files of restored tabs that no background read or check has reached yet.
+    pub unchecked_restored_files: HashSet<PathBuf>,
     /// The Watch Files setting value this window last acted on, kept even when
     /// the OS watcher failed to start so a failed start is not retried on every
     /// change of the shared state
@@ -50,6 +52,7 @@ impl FileWatchState {
             scheduled_checks: HashMap::new(),
             pending_conflicts: HashSet::new(),
             open_conflict_dialogs: HashSet::new(),
+            unchecked_restored_files: HashSet::new(),
             applied_watch_setting: false,
         }
     }

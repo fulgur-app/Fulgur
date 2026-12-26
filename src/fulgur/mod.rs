@@ -110,7 +110,7 @@ pub struct Fulgur {
     latest_remote_save_request_by_tab: HashMap<TabId, u64>, // Latest remote-save request id expected per tab id
     inflight_remote_saves: HashMap<u64, RemoteSpec>, // Destination of each remote save whose worker is still running, keyed by request id; unlike the latest request per tab, an entry outlives a cancel, a newer save and its tab
     last_failed_remote_open_url: Option<String>, // Last attempted remote URL kept for retry prefill after connection/open failures
-    inflight_content_loads: HashSet<TabId>, // Restored remote tabs currently running a reconnect task
+    inflight_content_loads: HashSet<TabId>, // Restored placeholder tabs whose content is being fetched (local read or remote reconnect)
     inflight_saves: HashMap<TabId, PathBuf>, // Destination path of each background local-file write in flight, keyed by tab id; guards against overlapping saves and suppresses self-save watcher events
     queued_saves: HashMap<TabId, VecDeque<QueuedSave>>, // Saves requested while the tab already had a local write in flight, run in order once it completes
     pending_save_tab_closes: HashSet<TabId>, // Tabs whose close request is waiting for a background save to finish

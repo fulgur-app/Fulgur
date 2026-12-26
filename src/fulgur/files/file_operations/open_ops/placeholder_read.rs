@@ -149,6 +149,7 @@ impl Fulgur {
         cx: &mut Context<Self>,
     ) {
         self.inflight_content_loads.remove(&tab_id);
+        self.file_watch_state.unchecked_restored_files.remove(path);
         let Some(tab_entity) = self.tab_entity_of(tab_id, cx) else {
             return;
         };
@@ -160,6 +161,7 @@ impl Fulgur {
         }
         match outcome {
             FileReadOutcome::Decoded(decoded) => {
+                self.watch_file(path);
                 self.fill_placeholder_tab(&tab_entity, path, decoded, disk_metadata, window, cx);
             }
             FileReadOutcome::Binary => {
@@ -245,11 +247,19 @@ impl Fulgur {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        let focused = window.focused(cx);
+        let active_tab_id = self.active_tab_id;
         self.remove_tab_by_id(tab_id, window, cx);
         if self.tabs.is_empty() {
             self.new_tab(window, cx);
         } else {
             self.save_state_async(cx, window);
+        }
+        let keeps_focus = self.active_tab_id == active_tab_id
+            || window.has_active_dialog(cx)
+            || window.has_active_sheet(cx);
+        if let Some(focused) = focused.filter(|_| keeps_focus) {
+            window.focus(&focused, cx);
         }
         let (kind, text) = notice;
         window.push_notification((kind, text), cx);

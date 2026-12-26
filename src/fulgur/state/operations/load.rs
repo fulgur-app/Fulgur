@@ -1,7 +1,6 @@
-use super::super::persistence::{
-    TabContent, TabState, get_file_modified_time, parse_modified_time,
-};
+use super::super::persistence::{TabContent, TabState, parse_modified_time};
 use super::decision::{TabRestoreDecision, determine_tab_restore_strategy};
+use super::recovery_check::RecoveredTab;
 use crate::fulgur::{
     Fulgur,
     editor_tab::{EditorTab, FromFileParams, TabLocation, TabTitle},
@@ -11,8 +10,6 @@ use crate::fulgur::{
     ui::tabs::color_tag::ColorTag,
 };
 use gpui_kit::{App, Context, Window};
-use std::fs;
-use std::path::PathBuf;
 
 impl Fulgur {
     /// Restore tabs from the startup snapshot slot of this window
@@ -39,18 +36,20 @@ impl Fulgur {
             );
             self.tabs.clear();
             self.inflight_content_loads.clear();
+            self.file_watch_state.unchecked_restored_files.clear();
             // Restored tabs keep the identity they were persisted under, so the
             // first save of the session updates their rows in place rather than
             // deleting and reinserting every buffer under a fresh identity.
             let mut highest_tab_id = 0;
             let mut saved_active_editor_id = None;
-            let mut changed_on_disk_tabs = Vec::new();
+            let mut recovered_tabs = Vec::new();
             let mut placeholder_reads = Vec::new();
             let active_tab_index = window_state.active_tab_index;
             for (saved_index, tab_state) in window_state.tabs.into_iter().enumerate() {
                 let tab_id = TabId(tab_state.tab_id);
+                let last_saved = tab_state.last_saved.clone();
                 let tab = self.restore_tab_from_state(tab_state, tab_id, window, cx);
-                if let Some((mut editor_tab, changed_on_disk)) = tab {
+                if let Some(mut editor_tab) = tab {
                     if Fulgur::shared_state(cx).read_only_session
                         && !editor_tab.is_blank_scratch(cx)
                     {
@@ -59,13 +58,20 @@ impl Fulgur {
                     if active_tab_index == Some(saved_index) {
                         saved_active_editor_id = Some(editor_tab.id);
                     }
-                    if changed_on_disk && let Some(path) = editor_tab.file_path() {
-                        changed_on_disk_tabs.push((editor_tab.id, path.clone()));
-                    }
-                    if editor_tab.awaiting_content
-                        && let Some(path) = editor_tab.file_path()
-                    {
-                        placeholder_reads.push((editor_tab.id, path.clone()));
+                    if let Some(path) = editor_tab.file_path().cloned() {
+                        self.file_watch_state
+                            .unchecked_restored_files
+                            .insert(path.clone());
+                        if editor_tab.awaiting_content {
+                            placeholder_reads.push((editor_tab.id, path));
+                        } else {
+                            recovered_tabs.push(RecoveredTab {
+                                tab_id: editor_tab.id,
+                                path,
+                                last_saved,
+                                disk_baseline: editor_tab.disk_baseline(),
+                            });
+                        }
                     }
                     self.tabs.push(Tab::Editor(editor_tab).into_entity(cx));
                     highest_tab_id = highest_tab_id.max(tab_id.0);
@@ -73,7 +79,6 @@ impl Fulgur {
             }
             self.next_tab_id = TabId(highest_tab_id.saturating_add(1));
             self.insert_preview_tabs_for_markdown(cx);
-            self.queue_restore_conflicts(changed_on_disk_tabs, cx);
             let startup_tab_id = (self.settings.app_settings.new_tab_on_startup
                 && !self.tabs.is_empty())
             .then(|| self.trailing_scratch_tab(window, cx));
@@ -94,6 +99,9 @@ impl Fulgur {
             placeholder_reads.sort_by_key(|(tab_id, _)| Some(*tab_id) != self.active_tab_id);
             for (tab_id, path) in placeholder_reads {
                 self.load_placeholder_file_content(tab_id, path, window, cx);
+            }
+            for recovered in recovered_tabs {
+                Self::check_recovered_file(recovered, window, cx);
             }
 
             cx.notify();
@@ -123,31 +131,10 @@ impl Fulgur {
         }
     }
 
-    /// Queue a file conflict for every restored tab whose file changed on disk
-    /// after its unsaved edits were persisted.
-    ///
-    /// ### Arguments
-    /// - `changed_on_disk_tabs`: The restored tab ids with their file paths
-    /// - `cx`: The application context
-    fn queue_restore_conflicts(&mut self, changed_on_disk_tabs: Vec<(TabId, PathBuf)>, cx: &App) {
-        for (tab_id, path) in changed_on_disk_tabs {
-            if self.tab_index_of(tab_id, cx).is_none() {
-                continue;
-            }
-            log::warn!(
-                "{} changed on disk after its unsaved edits were persisted, keeping the edits and raising a conflict",
-                path.display()
-            );
-            self.file_watch_state.pending_conflicts.insert(path);
-        }
-    }
-
     /// Restore a single tab from saved state:
     ///
-    /// - If the tab has no unsaved content and its file exists, it is restored as a placeholder awaiting its content, and `load_state` reads the file in the background. A file that then looks binary or fails to read closes the tab with a notification, as there is nothing to restore it from.
-    /// - If the tab has unsaved content and its file exists, the saved content is restored as modified. When the file changed on disk after the save, the tab is flagged so a conflict is raised.
-    /// - If the tab has unsaved content and its file is missing, the saved content is restored as modified and the tab keeps its path, encoding and lossy flag, marked as a missing file, since the file may only be unreachable for now.
-    /// - If the tab has no unsaved content and its file is missing or unreadable, the tab is skipped.
+    /// - If the tab has a file and no unsaved content, it is restored as a placeholder awaiting its content, and `load_state` reads the file in the background. A file that then is missing, looks binary or fails to read closes the tab with a notification, as there is nothing to restore it from.
+    /// - If the tab has a file and unsaved content, the saved content is restored as modified, with its path, encoding and lossy flag. `load_state` then checks the file in the background, which marks it missing or raises a conflict.
     /// - If no path and no content is provided, the tab will be skipped.
     /// - A log file restored without unsaved content opens in log view. One with unsaved content stays in the editor, as the log view would replace it with the file.
     ///
@@ -158,7 +145,7 @@ impl Fulgur {
     /// - `cx`: The application context
     ///
     /// ### Returns
-    /// - `Some((EditorTab, bool))`: The restored tab, and whether its file changed on disk after its unsaved edits were persisted
+    /// - `Some(EditorTab)`: The restored tab
     /// - `None`: If the tab could not be restored
     fn restore_tab_from_state(
         &mut self,
@@ -166,7 +153,7 @@ impl Fulgur {
         tab_id: TabId,
         window: &mut Window,
         cx: &mut App,
-    ) -> Option<(EditorTab, bool)> {
+    ) -> Option<EditorTab> {
         log::debug!("Restoring tab: {}", tab_state.title);
 
         let color_tag = tab_state.color_tag.as_deref().and_then(ColorTag::from_key);
@@ -174,16 +161,6 @@ impl Fulgur {
         let saved_lossy_decode = tab_state.lossy_decode;
         let saved_line_ending = tab_state.line_ending;
         let saved_language = tab_state.language_override;
-        let file_exists = tab_state.file_path.as_ref().is_some_and(|p| p.exists());
-        let file_modified_time = tab_state
-            .file_path
-            .as_deref()
-            .and_then(get_file_modified_time);
-        let readable_file = tab_state
-            .file_path
-            .as_ref()
-            .and_then(|path| fs::File::open(path).ok());
-        let can_read_file = readable_file.is_some();
         let persisted_baseline = tab_state
             .last_saved
             .as_deref()
@@ -192,36 +169,7 @@ impl Fulgur {
             tab_state.file_path.clone(),
             tab_state.remote.clone(),
             tab_state.content.map(TabContent::into_string),
-            tab_state.last_saved,
-            file_exists,
-            file_modified_time,
-            can_read_file,
         );
-        let editor_settings = &self.settings.editor_settings;
-        let restore_local_recovery = |path: PathBuf,
-                                      content: String,
-                                      file_last_modified,
-                                      window: &mut Window,
-                                      cx: &mut App| {
-            let (content, line_ending) = LineEnding::restore(content, saved_line_ending);
-            let mut tab = EditorTab::from_file(
-                FromFileParams {
-                    id: tab_id,
-                    path,
-                    contents: content,
-                    encoding: saved_encoding.clone(),
-                    line_ending,
-                    is_modified: true,
-                    file_last_modified,
-                },
-                window,
-                cx,
-                editor_settings,
-            );
-            tab.lossy_decode = saved_lossy_decode;
-            tab
-        };
-        let mut changed_on_disk = false;
         let mut tab = match decision {
             TabRestoreDecision::RestoreRemote { remote, content } => {
                 let is_modified = content.is_some();
@@ -249,44 +197,43 @@ impl Fulgur {
                 }
                 tab.color_tag = color_tag;
                 tab.restore_language_choice(cx, saved_language);
-                return Some((tab, false));
+                return Some(tab);
             }
             TabRestoreDecision::LoadFromFile { path } => {
                 // A clean tab persists no buffer: its file is read in the
                 // background once the window is built (`load_state`).
-                let disk_len = readable_file
-                    .and_then(|file| file.metadata().ok())
-                    .map_or(0, |metadata| metadata.len());
                 EditorTab::from_file_awaiting_content(
                     tab_id,
                     path,
-                    disk_len,
                     window,
                     cx,
                     &self.settings.editor_settings,
                 )
             }
-            TabRestoreDecision::UseSavedContentWithPath {
-                path,
-                content,
-                changed_on_disk: file_changed,
-            } => {
-                changed_on_disk = file_changed;
+            TabRestoreDecision::UseSavedContentWithPath { path, content } => {
+                let (content, line_ending) = LineEnding::restore(content, saved_line_ending);
                 // The edits are still based on the version persisted with them,
                 // so an unresolved disk change keeps raising its conflict.
-                let mut tab = restore_local_recovery(path, content, persisted_baseline, window, cx);
+                let mut tab = EditorTab::from_file(
+                    FromFileParams {
+                        id: tab_id,
+                        path,
+                        contents: content,
+                        encoding: saved_encoding,
+                        line_ending,
+                        is_modified: true,
+                        file_last_modified: persisted_baseline,
+                    },
+                    window,
+                    cx,
+                    &self.settings.editor_settings,
+                );
+                tab.lossy_decode = saved_lossy_decode;
                 if persisted_baseline.is_none() {
-                    // Persisted while the file was missing: the file found now
+                    // Persisted while the file was missing: a file found now
                     // is unknown to the edits, even if its conflict is never shown.
                     tab.mark_file_deleted();
                 }
-                tab
-            }
-            TabRestoreDecision::UseSavedContentMissingFile { path, content } => {
-                // Same state as a file deleted during the session: a save
-                // recreates the file, unless another version is back by then.
-                let mut tab = restore_local_recovery(path, content, persisted_baseline, window, cx);
-                tab.mark_file_deleted();
                 tab
             }
             TabRestoreDecision::UseSavedContentNoPath { content } => {
@@ -315,7 +262,7 @@ impl Fulgur {
         tab.log_view = !tab.modified && (tab_state.log_view || opens_as_log);
         tab.color_tag = color_tag;
         tab.restore_language_choice(cx, saved_language);
-        Some((tab, changed_on_disk))
+        Some(tab)
     }
 }
 
