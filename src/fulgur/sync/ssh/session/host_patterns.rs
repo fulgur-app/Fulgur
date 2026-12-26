@@ -11,26 +11,18 @@ use ssh_key::known_hosts::{Entry as KnownHostEntry, HostPatterns};
 /// - `port`: SSH port used for the SSH connection.
 ///
 /// ### Returns
-/// - `Some(String)`: Comma-separated `MethodType::HostKey` preference string.
-/// - `None`: No entry applies to this target.
+/// - `String`: Comma-separated `MethodType::HostKey` preference, the algorithms known for this
+///   target first, then the defaults.
 pub(super) fn hostkey_method_preferences_from_known_hosts(
     entries: &[KnownHostEntry],
     host: &str,
     port: u16,
-) -> Option<String> {
-    let known_types = known_host_algorithms_for_target(entries, host, port);
-    if known_types.is_empty() {
-        return None;
-    }
-
-    let mut merged: Vec<String> = Vec::new();
-    for known in known_types {
-        push_unique_hostkey_alg(&mut merged, &known);
-    }
+) -> String {
+    let mut merged = known_host_algorithms_for_target(entries, host, port);
     for alg in default_hostkey_algorithms() {
         push_unique_hostkey_alg(&mut merged, alg);
     }
-    Some(merged.join(","))
+    merged.join(",")
 }
 
 /// Extract matching host-key algorithms from parsed `known_hosts` entries.
@@ -216,7 +208,7 @@ fn push_unique_hostkey_alg(list: &mut Vec<String>, alg: &str) {
     }
 }
 
-/// Return default host-key algorithms in preferred order.
+/// Return default host-key algorithms in preferred order, without any certificate algorithm.
 ///
 /// ### Returns
 /// - `&'static [&'static str]`: Built-in fallback algorithms.
@@ -234,6 +226,7 @@ fn default_hostkey_algorithms() -> &'static [&'static str] {
 
 #[cfg(test)]
 mod tests {
+    use super::super::host_key::test_fixtures::HOST_CERTIFICATE_OPENSSH;
     use super::super::known_hosts::KnownHostsStore;
     use super::{
         default_hostkey_algorithms, hostkey_method_preferences_from_known_hosts,
@@ -281,10 +274,34 @@ example.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIJdD7y3aLq454yWBdwLWbieU1ebz9/cu
         );
 
         let preferences =
-            hostkey_method_preferences_from_known_hosts(store.entries(), "example.com", 22)
-                .expect("the parsable entry should yield a preference");
+            hostkey_method_preferences_from_known_hosts(store.entries(), "example.com", 22);
 
         assert!(preferences.starts_with("ssh-ed25519,"));
+    }
+
+    #[test]
+    fn an_unknown_host_prefers_the_default_algorithms() {
+        let store = store_with("");
+
+        let preferences =
+            hostkey_method_preferences_from_known_hosts(store.entries(), "example.com", 22);
+
+        assert_eq!(preferences, default_hostkey_algorithms().join(","));
+    }
+
+    #[test]
+    fn a_certificate_algorithm_is_never_preferred() {
+        for contents in [
+            String::new(),
+            format!("example.com {HOST_CERTIFICATE_OPENSSH}\n"),
+        ] {
+            let store = store_with(&contents);
+
+            let preferences =
+                hostkey_method_preferences_from_known_hosts(store.entries(), "example.com", 22);
+
+            assert!(!preferences.contains("-cert-"), "{preferences}");
+        }
     }
 
     #[test]
