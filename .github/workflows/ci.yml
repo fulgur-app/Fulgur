@@ -13,7 +13,8 @@ name: CI
 # every job uses its own `shared-key` (clippy and test artefacts are not
 # interchangeable). The
 # `warm-test-cache` and `warm-clippy-cache` jobs on push-to-main are what keep
-# the PR test and clippy jobs warm on ubuntu and macos (Windows stays cold).
+# the PR test and clippy jobs warm on ubuntu. The macOS and Windows caches are
+# saved by their daily runs, which run on main.
 
 on:
   push:
@@ -21,15 +22,22 @@ on:
   pull_request:
     branches: [main]
     # `edited` is added to the default types so changing the PR title
-    # re-evaluates the Windows matrix gate (see the clippy/test matrix).
+    # re-evaluates the macOS and Windows opt-ins (see the clippy/test matrix).
     # Trade-off: editing the PR description also retriggers a full run.
     types: [opened, synchronize, reopened, edited]
   # Manual trigger: runs clippy + test on windows-latest only, on whatever
   # branch is selected in the "Run workflow" dropdown.
   workflow_dispatch:
-  # Daily Windows-only run (clippy + test) on the default branch.
+  # Daily single-OS runs (clippy + test) on the default branch. The clippy/test
+  # matrix picks the OS by comparing `github.event.schedule` with the macOS cron
+  # string, so change both together.
   schedule:
-    - cron: '0 3 * * *'
+    # GitHub starts scheduled runs hours late (5 to 8 h is common), more so at the
+    # top of the hour: both crons are early and off the hour to compensate.
+    # Windows, 20:17 UTC
+    - cron: '17 20 * * *'
+    # macOS, 23:43 UTC, to start before the afternoon shortage of macOS runners
+    - cron: '43 23 * * *'
 
 # Cancel superseded runs on the same ref. A PR ref (refs/pull/N/merge) and a
 # push-to-dev-X ref are distinct, so a dev-push smoke and a PR gate will run in
@@ -74,8 +82,8 @@ jobs:
 
   clippy:
     name: Clippy - ${{ matrix.os }}
-    # Merge-to-main gate: runs on every PR (ubuntu + macos, plus Windows on
-    # opt-in), on dev-* pushes, manual (Windows) dispatch runs and the daily schedule.
+    # Merge-to-main gate: runs on every PR (ubuntu, plus macOS and Windows on
+    # opt-in), on dev-* pushes, manual (Windows) dispatch runs and the daily schedules.
     if: >-
       github.event_name == 'pull_request'
       || (github.event_name == 'push' && startsWith(github.ref, 'refs/heads/dev-'))
@@ -85,17 +93,19 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Windows is opt-in: sole target on manual workflow_dispatch runs and on
-        # the daily schedule, and it joins the PR matrix only when the PR title
-        # contains "windows" (contains() is case-insensitive). Default PRs get
-        # ubuntu + macos; dev-* pushes stay ubuntu-only. The PR title is only read
-        # inside this expression, never in a run: script, so it cannot inject
-        # into a shell.
-        os: >-
+        # macOS and Windows are opt-in: each has its own daily schedule, and joins
+        # the PR matrix only when the PR title contains "macos" or "windows"
+        # (contains() is case-insensitive). Manual workflow_dispatch runs target
+        # Windows only. Default PRs and dev-* pushes are ubuntu-only. The PR title
+        # is only read inside this expression, never in a run: script, so it cannot
+        # inject into a shell.
+        os: &gate_os_matrix >-
           ${{
-            (github.event_name == 'workflow_dispatch' || github.event_name == 'schedule') && fromJSON('["windows-latest"]')
-            || (github.event_name == 'pull_request' && contains(github.event.pull_request.title, 'windows')) && fromJSON('["ubuntu-latest", "windows-latest", "macos-latest"]')
-            || github.event_name == 'pull_request' && fromJSON('["ubuntu-latest", "macos-latest"]')
+            (github.event_name == 'schedule' && github.event.schedule == '43 23 * * *') && fromJSON('["macos-latest"]')
+            || (github.event_name == 'workflow_dispatch' || github.event_name == 'schedule') && fromJSON('["windows-latest"]')
+            || (github.event_name == 'pull_request' && contains(github.event.pull_request.title, 'macos') && contains(github.event.pull_request.title, 'windows')) && fromJSON('["ubuntu-latest", "macos-latest", "windows-latest"]')
+            || (github.event_name == 'pull_request' && contains(github.event.pull_request.title, 'macos')) && fromJSON('["ubuntu-latest", "macos-latest"]')
+            || (github.event_name == 'pull_request' && contains(github.event.pull_request.title, 'windows')) && fromJSON('["ubuntu-latest", "windows-latest"]')
             || fromJSON('["ubuntu-latest"]')
           }}
 
@@ -146,7 +156,16 @@ jobs:
           shared-key: ${{ matrix.os }}-clippy
 
       - name: Run clippy
-        run: cargo clippy --all-targets --all-features -- -D warnings
+        run: cargo clippy --locked --all-targets --all-features -- -D warnings
+
+      # `--all-features` never compiles what is released: the packages are built with
+      # default features, the portable ones (Windows and Linux) with `portable` alone.
+      - name: Run clippy on the released feature set
+        run: cargo clippy --locked -- -D warnings
+
+      - name: Run clippy on the portable feature set
+        if: runner.os != 'macOS'
+        run: cargo clippy --locked --features portable -- -D warnings
 
   test:
     name: Test - ${{ matrix.os }}
@@ -158,14 +177,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Same Windows opt-in logic as the clippy matrix above.
-        os: >-
-          ${{
-            (github.event_name == 'workflow_dispatch' || github.event_name == 'schedule') && fromJSON('["windows-latest"]')
-            || (github.event_name == 'pull_request' && contains(github.event.pull_request.title, 'windows')) && fromJSON('["ubuntu-latest", "windows-latest", "macos-latest"]')
-            || github.event_name == 'pull_request' && fromJSON('["ubuntu-latest", "macos-latest"]')
-            || fromJSON('["ubuntu-latest"]')
-          }}
+        # Same OS selection as the clippy matrix above.
+        os: *gate_os_matrix
 
     steps:
       - name: Checkout code
@@ -195,7 +208,7 @@ jobs:
           save-if: ${{ github.ref == 'refs/heads/main' }}
 
       - name: Run tests
-        run: cargo test --all-features
+        run: cargo test --locked --all-features
 
   warm-test-cache:
     name: Warm test cache - ${{ matrix.os }}
@@ -204,7 +217,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest]
+        os: [ubuntu-latest]
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
@@ -231,7 +244,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest]
+        os: [ubuntu-latest]
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
@@ -250,6 +263,11 @@ jobs:
 
       - name: Build check artefacts
         run: cargo check --all-targets --all-features
+
+      # Dependencies are built with other features here than under `--all-features`.
+      # `portable` adds no dependency, so it needs no warm-up of its own.
+      - name: Build check artefacts for the released feature set
+        run: cargo check
 
   coverage:
     name: Coverage

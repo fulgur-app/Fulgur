@@ -87,6 +87,7 @@ pub fn language_from_filename(filename: &str) -> SupportedLanguage {
             "jl" => SupportedLanguage::Julia,
             "groovy" | "gvy" | "gy" | "gsh" | "gradle" => SupportedLanguage::Groovy,
             "mjs" | "cjs" => SupportedLanguage::JavaScript,
+            "mk" => SupportedLanguage::Make,
             "mts" | "cts" => SupportedLanguage::TypeScript,
             "pas" | "pp" | "dpr" | "dpk" | "lpr" => SupportedLanguage::Pascal,
             "perl" | "pl" | "pm" | "plx" => SupportedLanguage::Perl,
@@ -106,6 +107,97 @@ pub fn language_from_filename(filename: &str) -> SupportedLanguage {
         };
     }
     language
+}
+
+impl SupportedLanguage {
+    /// Get the extension a new file in this language is usually saved with
+    ///
+    /// ### Returns
+    /// - `Some(&'static str)`: The extension, without its leading dot
+    /// - `None`: For plain text, which is also what an undetected language looks like
+    #[must_use]
+    pub const fn default_extension(self) -> Option<&'static str> {
+        let extension = match self {
+            Self::Ada => "adb",
+            Self::Asm => "asm",
+            Self::Astro => "astro",
+            Self::Bash => "sh",
+            Self::C => "c",
+            Self::Clojure => "clj",
+            Self::CMake => "cmake",
+            Self::CSharp => "cs",
+            Self::Cpp => "cpp",
+            Self::Css => "css",
+            Self::Csv => "csv",
+            Self::D => "d",
+            Self::Dart => "dart",
+            Self::Diff => "diff",
+            Self::Dockerfile => "dockerfile",
+            Self::Ejs => "ejs",
+            Self::Elixir => "ex",
+            Self::Erb => "erb",
+            Self::Erlang => "erl",
+            Self::Fortran => "f90",
+            Self::FSharp => "fs",
+            Self::Go => "go",
+            Self::GraphQl => "graphql",
+            Self::Groovy => "groovy",
+            Self::Haskell => "hs",
+            Self::Html => "html",
+            Self::Ini => "ini",
+            Self::Jinja2 => "j2",
+            Self::Java => "java",
+            Self::JavaScript | Self::JsDoc => "js",
+            Self::Json => "json",
+            Self::Julia => "jl",
+            Self::Kotlin => "kt",
+            Self::Lua => "lua",
+            Self::Make => "mk",
+            Self::Markdown | Self::MarkdownInline => "md",
+            Self::Matlab | Self::ObjectiveC => "m",
+            Self::Ocaml => "ml",
+            Self::Pascal => "pas",
+            Self::Perl => "pl",
+            Self::Php => "php",
+            Self::Powershell => "ps1",
+            Self::Prolog => "pro",
+            Self::Proto => "proto",
+            Self::Python => "py",
+            Self::R => "r",
+            Self::React => "tsx",
+            Self::Ruby => "rb",
+            Self::Rust => "rs",
+            Self::Scala => "scala",
+            Self::Scss => "scss",
+            Self::Sql => "sql",
+            Self::Svelte => "svelte",
+            Self::Svg => "svg",
+            Self::Swift => "swift",
+            Self::Toml => "toml",
+            Self::TypeScript => "ts",
+            Self::Vue => "vue",
+            Self::Xml => "xml",
+            Self::Yaml => "yaml",
+            Self::Zig => "zig",
+            Self::Plain => return None,
+        };
+        Some(extension)
+    }
+
+    /// Get the complete file name this language is conventionally stored under
+    ///
+    /// ### Returns
+    /// - `Some(&'static str)`: The conventional name, such as `Makefile`
+    /// - `None`: Files in this language are told apart by their extension
+    #[must_use]
+    pub const fn conventional_file_name(self) -> Option<&'static str> {
+        match self {
+            Self::CMake => Some("CMakeLists.txt"),
+            Self::Dockerfile => Some("Dockerfile"),
+            Self::Make => Some("Makefile"),
+            _ => None,
+        }
+    }
 }
 
 #[cfg(test)]
@@ -209,5 +301,28 @@ mod tests {
             language_from_filename("requirements.txt"),
             SupportedLanguage::Plain
         );
+    }
+
+    #[test]
+    fn test_default_file_names_are_detected_as_their_language() {
+        for language in SupportedLanguage::all().iter().copied() {
+            let expected = match language {
+                SupportedLanguage::JsDoc => SupportedLanguage::JavaScript,
+                SupportedLanguage::MarkdownInline => SupportedLanguage::Markdown,
+                // `.m` is shared, and told apart by the content.
+                SupportedLanguage::Matlab => SupportedLanguage::ObjectiveC,
+                other => other,
+            };
+            if let Some(extension) = language.default_extension() {
+                assert_eq!(
+                    language_from_filename(&format!("file.{extension}")),
+                    expected,
+                    "{language:?}"
+                );
+            }
+            if let Some(name) = language.conventional_file_name() {
+                assert_eq!(language_from_filename(name), expected, "{language:?}");
+            }
+        }
     }
 }

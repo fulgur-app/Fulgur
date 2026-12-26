@@ -764,6 +764,7 @@ notification:
       other: "%{count} linhas CSV malformadas não puderam ser analisadas. Exibindo o texto bruto para evitar perda de dados."
   log_view:
     log_file_missing: "O arquivo de log do aplicativo não foi encontrado."
+    save_refused: "Este arquivo está sendo acompanhado na visualização do log. Desative a visualização do log para salvá-lo."
     unsupported_encoding: "A visualização do log não está disponível para arquivos %{encoding}."
     unsaved_changes: "Salve ou descarte suas alterações antes de mudar para a visualização do log."
   update:
@@ -844,7 +845,7 @@ notification:
       unknown_profile: "(desconhecido)"
       internal_error: "Erro interno"
   window:
-    restore_failed: "Não foi possível restaurar a janela %{number}, as abas dela foram perdidas: %{error}"
+    restore_failed: "Não foi possível restaurar a janela %{number}. As abas dela foram mantidas para a próxima inicialização: %{error}"
     open_failed: "Não foi possível abrir a janela: %{error}"
     new_failed: "Não foi possível abrir a nova janela: %{error}"
   settings:

@@ -128,6 +128,9 @@ pub struct EditorTab {
     /// Whether the file was decoded lossily (undecodable bytes replaced).
     pub lossy_decode: bool,
     pub language: SupportedLanguage,
+    /// The language the user picked in the language sheet, which detection must
+    /// not replace. `None` while the language follows the file.
+    pub(crate) language_override: Option<SupportedLanguage>,
     pub show_markdown_toolbar: bool,
     pub show_markdown_preview: bool,
     pub file_size_bytes: Option<u64>,
@@ -207,6 +210,7 @@ pub struct TabTransferData {
     pub saved_line_ending: LineEnding,
     pub lossy_decode: bool,
     pub language: SupportedLanguage,
+    pub language_override: Option<SupportedLanguage>,
     pub show_markdown_toolbar: bool,
     pub show_markdown_preview: bool,
     pub file_size_bytes: Option<u64>,
@@ -236,6 +240,7 @@ pub struct FromDuplicateParams {
     pub line_ending: LineEnding,
     pub lossy_decode: bool,
     pub language: SupportedLanguage,
+    pub language_override: Option<SupportedLanguage>,
 }
 
 /// Compute the initial CSV view mode and delimiter for a freshly opened tab.
@@ -409,37 +414,32 @@ impl EditorTab {
         None
     }
 
+    /// Whether this tab is a CSV document displayed as a table, its text editor hidden
+    ///
+    /// ### Returns
+    /// - `bool`: `true` for a CSV tab in table view, `false` for any other tab
+    #[must_use]
+    pub fn is_in_table_view(&self) -> bool {
+        self.language == SupportedLanguage::Csv && self.csv_view_mode == CsvViewMode::Table
+    }
+
     /// Resolve the focus handle of the view this tab currently shows
     ///
     /// ### Arguments
-    /// - `window`: The window the table is created in
     /// - `cx`: The application context
     ///
     /// ### Returns
-    /// - `(FocusHandle, None)`: The table's handle in table view, the editor's otherwise
-    /// - `(FocusHandle, Some(SharedString))`: The editor's handle, with the warning
-    ///   to surface because the table could not be built and the tab fell back
-    ///   to text mode
-    pub fn shown_view_focus_handle(
-        &mut self,
-        window: &mut Window,
-        cx: &mut App,
-    ) -> (FocusHandle, Option<SharedString>) {
-        let shows_table = |tab: &Self| {
-            tab.language == SupportedLanguage::Csv && tab.csv_view_mode == CsvViewMode::Table
-        };
-        let warning = if shows_table(self) {
-            self.ensure_csv_table(window, cx)
-        } else {
-            None
-        };
-        let table_handle = self
-            .csv_table
+    /// - `FocusHandle`: The table's handle in table view once the table is built, the
+    ///   editor's otherwise
+    #[must_use]
+    pub fn shown_view_focus_handle(&self, cx: &App) -> FocusHandle {
+        self.csv_table
             .as_ref()
-            .filter(|_| shows_table(self))
-            .map(|table| table.read(cx).focus_handle(cx));
-        let handle = table_handle.unwrap_or_else(|| self.content.read(cx).focus_handle(cx));
-        (handle, warning)
+            .filter(|_| self.is_in_table_view())
+            .map_or_else(
+                || self.content.focus_handle(cx),
+                |table| table.focus_handle(cx),
+            )
     }
 
     /// Drop the CSV table when the buffer changed from outside it, so the next

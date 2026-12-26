@@ -107,6 +107,10 @@ impl Fulgur {
             };
             cx.notify();
             if editor.csv_view_mode == CsvViewMode::Table {
+                if editor.csv_table.is_none() {
+                    // The text may have been typed since the delimiter was detected.
+                    editor.sniff_csv_delimiter(cx);
+                }
                 editor.ensure_csv_table(window, cx)
             } else {
                 None

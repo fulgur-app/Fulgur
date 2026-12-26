@@ -56,13 +56,16 @@ jobs:
             platform: windows
             arch: x86_64
             formats: nsis
+          # Both Linux builds use the oldest Ubuntu runner on purpose: its glibc is the
+          # oldest one the packages can start on. GitHub retires the 22.04 images on
+          # 2027-04-17 (actions/runner-images#14254).
           - name: Linux x86_64
             runner: ubuntu-22.04
             platform: linux
             arch: x86_64
             formats: deb,appimage
           - name: Linux ARM64
-            runner: ubuntu-24.04-arm
+            runner: ubuntu-22.04-arm
             platform: linux
             arch: aarch64
             formats: deb,appimage
@@ -110,12 +113,15 @@ jobs:
 
 
       # -- Test phase --
-      # Only tests run here. ci.yml checks fmt and clippy (ubuntu + macos) on every
-      # PR, so a commit merged to main has been linted; a tag on any other commit
-      # needs a local `cargo clippy --all-targets --all-features -- -D warnings`.
+      # Only tests run here. ci.yml checks fmt and clippy (ubuntu) on every PR, and
+      # clippy on macOS and Windows daily, so a commit merged to main has been
+      # linted on ubuntu at least; a tag on any other commit needs a local
+      # `cargo clippy --all-targets --all-features -- -D warnings`.
 
+      # `--locked` is needed from this first build on: without it, an outdated Cargo.lock
+      # would be rewritten here and the packaging builds would accept the new one.
       - name: Run tests
-        run: cargo test --all-features
+        run: cargo test --locked --all-features
 
       # -- Package phase --
 
@@ -181,6 +187,15 @@ jobs:
           FORMATS: ${{ matrix.formats }}
           APPLE_SIGNING_IDENTITY: ${{ matrix.platform == 'macos' && secrets.APPLE_SIGNING_IDENTITY || '' }}
         run: cargo packager --release --formats $FORMATS
+
+      - name: Report required glibc version (Linux)
+        if: matrix.platform == 'linux'
+        shell: bash
+        env:
+          ARCH: ${{ matrix.arch }}
+        run: |
+          GLIBC=$(objdump -T target/release/Fulgur | grep -oE 'GLIBC_[0-9.]+' | sort -uV | tail -1)
+          echo "::notice title=glibc (${ARCH})::Fulgur ${ARCH} requires ${GLIBC} or newer"
 
       - name: Re-sign app with hardened runtime
         if: matrix.platform == 'macos'
@@ -392,7 +407,7 @@ jobs:
           VERSION: ${{ needs.validate.outputs.version }}
         shell: pwsh
         run: |
-          cargo build --release --features portable
+          cargo build --release --locked --features portable
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
           $stage = "portable/Fulgur"
@@ -415,8 +430,8 @@ jobs:
           VERSION: ${{ needs.validate.outputs.version }}
           ARCH: ${{ matrix.arch }}
         run: |
-          sed -i 's/^before-packaging-command = "cargo build --release"$/before-packaging-command = "cargo build --release --features portable"/' Cargo.toml
-          if ! grep -q '^before-packaging-command = "cargo build --release --features portable"$' Cargo.toml; then
+          sed -i 's/^before-packaging-command = "cargo build --release --locked"$/before-packaging-command = "cargo build --release --locked --features portable"/' Cargo.toml
+          if ! grep -q '^before-packaging-command = "cargo build --release --locked --features portable"$' Cargo.toml; then
             echo "::error::Could not enable the portable feature in before-packaging-command"
             exit 1
           fi

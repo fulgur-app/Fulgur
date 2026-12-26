@@ -1257,7 +1257,7 @@ fn test_force_language_keeps_content_entity_and_subscription(cx: &mut TestAppCon
     visual_cx.update(|_window, cx| {
         fulgur.update(cx, |this, cx| {
             this.tabs[0].clone().update(cx, |tab, cx| {
-                tab.force_language(cx, SupportedLanguage::Rust);
+                tab.choose_language(cx, SupportedLanguage::Rust);
             });
         });
     });
@@ -1302,6 +1302,70 @@ fn test_force_language_keeps_content_entity_and_subscription(cx: &mut TestAppCon
     });
 }
 
+/// Name the first tab, pick a language for it, then rename it.
+///
+/// ### Arguments
+/// - `cx`: The test application context
+/// - `name`: The name the tab has when the language is picked
+/// - `picked`: The picked language
+/// - `new_name`: The name given afterwards
+///
+/// ### Returns
+/// - `SupportedLanguage`: The language of the tab after the rename
+fn language_after_rename(
+    cx: &mut TestAppContext,
+    name: &str,
+    picked: SupportedLanguage,
+    new_name: &str,
+) -> SupportedLanguage {
+    let (fulgur, mut visual_cx) = setup_fulgur(cx);
+    let tab = fulgur.read_with(&visual_cx, |this, _| this.tabs[0].clone());
+    visual_cx.update(|_window, cx| {
+        tab.update(cx, |tab, cx| {
+            assert!(tab.rename_editor(name, cx));
+            tab.choose_language(cx, picked);
+            assert!(tab.rename_editor(new_name, cx));
+            tab.as_editor().expect("expected editor tab").language
+        })
+    })
+}
+
+#[gpui_kit::test]
+fn test_picked_language_survives_a_rename_that_says_nothing_new(cx: &mut TestAppContext) {
+    let language = language_after_rename(cx, "deploy", SupportedLanguage::Bash, "deploy.txt");
+    assert_eq!(language, SupportedLanguage::Bash);
+}
+
+#[gpui_kit::test]
+fn test_picked_language_yields_to_a_name_of_another_language(cx: &mut TestAppContext) {
+    let language = language_after_rename(cx, "deploy", SupportedLanguage::Bash, "Dockerfile");
+    assert_eq!(language, SupportedLanguage::Dockerfile);
+}
+
+#[gpui_kit::test]
+fn test_picked_language_follows_a_duplicate_and_a_window_transfer(cx: &mut TestAppContext) {
+    let (fulgur, mut visual_cx) = setup_fulgur(cx);
+    visual_cx.update(|window, cx| {
+        fulgur.update(cx, |this, cx| {
+            this.tabs[0].clone().update(cx, |tab, cx| {
+                tab.choose_language(cx, SupportedLanguage::Bash);
+            });
+            this.duplicate_tab(0, window, cx);
+            let source = this.tabs[0].read(cx).id();
+            let data = this
+                .extract_tab_transfer_data(source, cx)
+                .expect("expected transfer data");
+            this.receive_transferred_tab(data, window, cx);
+            for tab in &this.tabs {
+                let editor = tab.read(cx).as_editor().expect("expected editor tab");
+                assert_eq!(editor.language, SupportedLanguage::Bash);
+                assert_eq!(editor.language_override, Some(SupportedLanguage::Bash));
+            }
+            assert_eq!(this.tabs.len(), 3);
+        });
+    });
+}
+
 #[gpui_kit::test]
 fn test_force_language_rebuilds_the_highlighter(cx: &mut TestAppContext) {
     let (fulgur, mut visual_cx) = setup_fulgur_with_root(cx);
@@ -1339,7 +1403,7 @@ fn test_force_language_rebuilds_the_highlighter(cx: &mut TestAppContext) {
     visual_cx.update(|_window, cx| {
         fulgur.update(cx, |this, cx| {
             this.tabs[0].clone().update(cx, |tab, cx| {
-                tab.force_language(cx, SupportedLanguage::Rust);
+                tab.choose_language(cx, SupportedLanguage::Rust);
             });
         });
     });
@@ -1391,7 +1455,7 @@ fn test_force_language_preserves_undo_history_and_scroll(cx: &mut TestAppContext
     visual_cx.update(|_window, cx| {
         fulgur.update(cx, |this, cx| {
             this.tabs[0].clone().update(cx, |tab, cx| {
-                tab.force_language(cx, SupportedLanguage::Rust);
+                tab.choose_language(cx, SupportedLanguage::Rust);
             });
         });
     });
@@ -1755,6 +1819,7 @@ fn make_transfer_data() -> TabTransferData {
         saved_line_ending: LineEnding::Lf,
         lossy_decode: false,
         language: SupportedLanguage::Rust,
+        language_override: None,
         show_markdown_toolbar: false,
         show_markdown_preview: false,
         file_size_bytes: None,
@@ -1909,11 +1974,15 @@ fn test_receive_transferred_tab_increments_tab_id(cx: &mut TestAppContext) {
     });
 }
 
-#[gpui_kit::test]
-fn test_receive_transferred_tab_scrolls_to_the_caret_once_laid_out(cx: &mut TestAppContext) {
+/// Receive a soft-wrapped tab, draw it until its wrapping settles, and check its caret shows.
+///
+/// ### Arguments
+/// - `cx`: The test application context
+/// - `text`: The content of the tab
+/// - `caret`: The byte offset the caret is transferred at
+fn assert_transferred_caret_in_view(cx: &mut TestAppContext, text: String, caret: usize) {
     let (fulgur, mut visual_cx) = setup_fulgur_with_root(cx);
-    let text = format!("{}\n", "word ".repeat(200)).repeat(50);
-    let caret = text.len();
+    let line_count = text.lines().count();
     let content = visual_cx.update(|window, cx| {
         fulgur.update(cx, |this, cx| {
             this.settings.editor_settings.soft_wrap = true;
@@ -1929,21 +1998,46 @@ fn test_receive_transferred_tab_scrolls_to_the_caret_once_laid_out(cx: &mut Test
     });
 
     visual_cx.run_until_parked();
-    visual_cx.update(|window, cx| window.draw(cx).clear(cx));
+    let settled = (0..2000).any(|_| {
+        visual_cx.update(|window, cx| {
+            let pending_callbacks = window.simulate_next_frame(cx);
+            window.draw(cx).clear(cx);
+            pending_callbacks == 0
+        })
+    });
+    assert!(settled, "the frames must stop once the text is wrapped");
 
     visual_cx.update(|_window, cx| {
         let state = content.read(cx);
         assert_eq!(state.selections(), vec![(caret..caret, false)]);
         let line_height = state.line_height().expect("the editor must be laid out");
         let row_count = state.display_map().wrap_row_count();
-        assert!(row_count > 51, "the long lines must wrap, got {row_count}");
+        assert!(
+            row_count > line_count + 1,
+            "the long lines must wrap, got {row_count}"
+        );
+        let caret_row = state.display_map().offset_to_display_row(caret, false);
         #[allow(clippy::cast_precision_loss)]
-        let caret_top = state.scroll_offset().y + line_height * (row_count - 1) as f32;
+        let caret_top = state.scroll_offset().y + line_height * caret_row as f32;
         assert!(
             caret_top >= px(0.) && caret_top + line_height <= state.input_bounds().size.height,
-            "the caret on the last row must be in view, got {caret_top:?}"
+            "the caret must be in view, got {caret_top:?}"
         );
     });
+}
+
+#[gpui_kit::test]
+fn test_receive_transferred_tab_scrolls_to_a_caret_on_the_last_row(cx: &mut TestAppContext) {
+    let text = format!("{}\n", "word ".repeat(200)).repeat(300);
+    let caret = text.len();
+    assert_transferred_caret_in_view(cx, text, caret);
+}
+
+#[gpui_kit::test]
+fn test_receive_transferred_tab_scrolls_to_a_caret_mid_text(cx: &mut TestAppContext) {
+    let text = format!("{}\n", "word ".repeat(200)).repeat(300);
+    let caret = text.len() / 2;
+    assert_transferred_caret_in_view(cx, text, caret);
 }
 
 // ========== release_sent_tab() tests ==========

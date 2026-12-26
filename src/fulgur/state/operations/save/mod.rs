@@ -2,7 +2,10 @@ mod snapshot;
 #[cfg(all(test, feature = "gpui-test-support"))]
 mod tests;
 
-use super::super::{SaveReceipt, persistence::WindowsState};
+use super::super::{
+    SaveReceipt,
+    persistence::{WindowState, WindowsState},
+};
 use crate::fulgur::{Fulgur, editor_tab::FileMissingProbe};
 use gpui_kit::{App, Window};
 
@@ -123,7 +126,7 @@ impl Fulgur {
     /// - `kind`: When the snapshot is taken
     ///
     /// ### Returns
-    /// - `Some(WindowsState)`: The snapshot of the registered windows
+    /// - `Some(WindowsState)`: The snapshot of the registered windows and the unrestored ones
     /// - `None`: No window is registered, so the persisted session must be kept
     pub(super) fn build_session_snapshot(cx: &mut App, kind: SnapshotKind) -> Option<WindowsState> {
         let window_manager = cx.global::<crate::fulgur::window_manager::WindowManager>();
@@ -139,7 +142,7 @@ impl Fulgur {
             return None;
         }
         let handles = cx.windows();
-        let mut windows_state = WindowsState { windows: vec![] };
+        let mut windows = Vec::new();
         for (window_id, entity) in entities {
             let with_live_bounds = handles
                 .iter()
@@ -153,9 +156,9 @@ impl Fulgur {
                 });
             let snapshot = with_live_bounds
                 .unwrap_or_else(|| entity.read(cx).build_window_state_without_bounds(cx, kind));
-            windows_state.windows.push(snapshot);
+            windows.push(snapshot);
         }
-        Some(windows_state)
+        Some(Self::session_with_unrestored_windows(windows, cx))
     }
 
     /// Save the current app state to disk without blocking the UI thread.
@@ -193,7 +196,7 @@ impl Fulgur {
     /// - `kind`: When the snapshot is taken
     ///
     /// ### Returns
-    /// - `WindowsState`: The snapshot of the registered windows
+    /// - `WindowsState`: The snapshot of the registered windows and the unrestored ones
     fn collect_windows_state(
         &self,
         cx: &App,
@@ -201,24 +204,38 @@ impl Fulgur {
         kind: SnapshotKind,
     ) -> WindowsState {
         let window_manager = cx.global::<crate::fulgur::window_manager::WindowManager>();
-        let mut windows_state = WindowsState { windows: vec![] };
+        let mut windows = Vec::new();
         let current_window_id = self.window_id;
         let all_window_ids = window_manager.get_all_window_ids();
         for window_id in &all_window_ids {
             if *window_id == current_window_id {
                 if let Some(window) = current_window {
-                    windows_state
-                        .windows
-                        .push(self.build_window_state(cx, window, kind));
+                    windows.push(self.build_window_state(cx, window, kind));
                 }
             } else if let Some(weak_entity) = window_manager.get_window(*window_id)
                 && let Some(entity) = weak_entity.upgrade()
             {
-                windows_state
-                    .windows
-                    .push(entity.read(cx).build_window_state_without_bounds(cx, kind));
+                windows.push(entity.read(cx).build_window_state_without_bounds(cx, kind));
             }
         }
-        windows_state
+        Self::session_with_unrestored_windows(windows, cx)
+    }
+
+    /// Complete a snapshot with the saved windows this process has not restored.
+    ///
+    /// ### Arguments
+    /// - `windows`: The open windows to persist
+    /// - `cx`: The application context
+    ///
+    /// ### Returns
+    /// - `WindowsState`: The open windows and the unrestored ones, in restore order
+    fn session_with_unrestored_windows(mut windows: Vec<WindowState>, cx: &App) -> WindowsState {
+        let shared = cx.global::<crate::fulgur::shared_state::SharedAppState>();
+        for (index, slot) in shared.restore_state.borrow().iter().enumerate() {
+            if let Some(unrestored) = slot {
+                windows.insert(index.min(windows.len()), unrestored.clone());
+            }
+        }
+        WindowsState { windows }
     }
 }

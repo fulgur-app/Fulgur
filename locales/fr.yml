@@ -765,6 +765,7 @@ notification:
       other: "%{count} lignes CSV mal formées n'ont pas pu être lues. Le texte brut est affiché pour éviter toute perte de données."
   log_view:
     log_file_missing: "Le fichier journal de l'application est introuvable."
+    save_refused: "Ce fichier est suivi dans la vue journal. Désactivez la vue journal pour l'enregistrer."
     unsupported_encoding: "La vue journal n'est pas disponible pour les fichiers en %{encoding}."
     unsaved_changes: "Enregistrez ou abandonnez vos modifications avant de passer à la vue journal."
   update:
@@ -845,7 +846,7 @@ notification:
       unknown_profile: "(inconnu)"
       internal_error: "Problème interne"
   window:
-    restore_failed: "La fenêtre %{number} n'a pas pu être restaurée, ses onglets sont perdus : %{error}"
+    restore_failed: "La fenêtre %{number} n'a pas pu être restaurée. Ses onglets sont conservés pour le prochain lancement : %{error}"
     open_failed: "La fenêtre n'a pas pu être ouverte : %{error}"
     new_failed: "La nouvelle fenêtre n'a pas pu être ouverte : %{error}"
   settings:

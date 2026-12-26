@@ -85,7 +85,7 @@ fn known_hosts_entry_line(known_host: &str, key: &[u8]) -> Result<String, SshErr
 /// ### Returns
 /// - `Some(&str)`: The algorithm name, for example `"ssh-ed25519"`.
 /// - `None`: The blob is truncated or the name is not a printable ASCII token.
-fn host_key_algorithm_name(key: &[u8]) -> Option<&str> {
+pub(super) fn host_key_algorithm_name(key: &[u8]) -> Option<&str> {
     let length_prefix: [u8; 4] = key.get(..4)?.try_into().ok()?;
     let name_length = usize::try_from(u32::from_be_bytes(length_prefix)).ok()?;
     let name = std::str::from_utf8(key.get(4..)?.get(..name_length)?).ok()?;

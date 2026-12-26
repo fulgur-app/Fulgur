@@ -4,7 +4,6 @@ use super::CustomTitleBar;
 use crate::fulgur::i18n::ts;
 use crate::fulgur::{
     Fulgur,
-    tab::Tab,
     ui::{icons::CustomIcon, tabs::tab_bar::tab_bar_button_factory},
 };
 use gpui_kit::component::{
@@ -12,8 +11,8 @@ use gpui_kit::component::{
     menu::{DropdownMenu, PopupMenu},
 };
 use gpui_kit::{
-    AnyElement, App, Context, FocusHandle, Focusable, IntoElement, OwnedMenu, OwnedMenuItem,
-    WeakEntity, Window,
+    AnyElement, App, Context, FocusHandle, IntoElement, OwnedMenu, OwnedMenuItem, WeakEntity,
+    Window,
 };
 
 /// Render the burger button opening the application menus as submenus
@@ -36,6 +35,9 @@ pub(super) fn render_burger_menu(
         CustomIcon::Menu,
         cx.theme().border,
     )
+    // The popover opens on mouse down, which alone does not advertise the accessibility press.
+    // gpui turns that press into a mouse press on the button, so there is nothing to do here.
+    .on_click(|_, _, _| {})
     .dropdown_menu(move |menu, window, cx| build_app_menu(&fulgur, menu, window, cx))
     .into_any_element()
 }
@@ -47,15 +49,11 @@ pub(super) fn render_burger_menu(
 /// - `cx`: The application context
 ///
 /// ### Returns
-/// - `Some(FocusHandle)`: The active editor input, or the window itself for any other tab
+/// - `Some(FocusHandle)`: The view the active editor tab shows, or the window itself for any other tab
 /// - `None`: If the owning window is gone
 fn action_context(fulgur: &WeakEntity<Fulgur>, cx: &App) -> Option<FocusHandle> {
     let fulgur = fulgur.upgrade()?;
-    let window = fulgur.read(cx);
-    match window.active_tab(cx) {
-        Some(Tab::Editor(editor_tab)) => Some(editor_tab.content.focus_handle(cx)),
-        _ => Some(window.focus_handle(cx)),
-    }
+    Some(fulgur.read(cx).active_view_focus_handle(cx))
 }
 
 /// Build the burger popup from the menus currently registered on the application

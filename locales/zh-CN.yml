@@ -757,6 +757,7 @@ notification:
       other: "无法解析 %{count} 行格式错误的 CSV。为避免数据丢失，正在显示原始文本。"
   log_view:
     log_file_missing: "找不到应用程序日志文件。"
+    save_refused: "此文件正在日志视图中跟随。请关闭日志视图后再保存。"
     unsupported_encoding: "日志视图不支持 %{encoding} 编码的文件。"
     unsaved_changes: "切换到日志视图前，请保存或丢弃你的更改。"
   update:
@@ -834,7 +835,7 @@ notification:
       unknown_profile: "(未知)"
       internal_error: "内部错误"
   window:
-    restore_failed: "无法恢复窗口 %{number}，其标签页已丢失：%{error}"
+    restore_failed: "无法恢复窗口 %{number}。其标签页已保留，供下次启动时恢复：%{error}"
     open_failed: "无法打开窗口：%{error}"
     new_failed: "无法打开新窗口：%{error}"
   settings:

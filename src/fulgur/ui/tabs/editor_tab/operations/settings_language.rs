@@ -1,14 +1,17 @@
 use super::super::{
-    CsvViewMode, EditorTab, Jump, TabLocation, hex_color_provider, local_file_title,
+    CsvViewMode, EditorTab, Jump, TabLocation, TabTitle, hex_color_provider, initial_csv_state,
+    local_file_title,
 };
+use crate::fulgur::files::csv_support::detect_delimiter;
 use crate::fulgur::languages::supported_languages::{
-    SupportedLanguage, language_from_rope, language_registry_name,
+    SupportedLanguage, language_from_filename, language_from_rope, language_registry_name,
 };
 use crate::fulgur::settings::EditorSettings;
 use crate::fulgur::ui::components_utils::UNTITLED;
+use crate::fulgur::utils::sanitize::sanitize_filename;
 use gpui_kit::component::input::{DocumentColorProvider, Position};
 use gpui_kit::{App, Window};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
 impl EditorTab {
@@ -103,7 +106,37 @@ impl EditorTab {
             .name()
             .map(|name| name.trim())
             .filter(|name| !name.is_empty())
-            .map(crate::fulgur::utils::sanitize::sanitize_filename)
+            .map(sanitize_filename)
+    }
+
+    /// Get the file name proposed by the "Save as..." dialog, with the extension of
+    /// the tab's language when the tab has no file yet
+    ///
+    /// ### Returns
+    /// - `Some(String)`: The proposed file name
+    /// - `None`: The tab has a default title and its language is plain text
+    pub(crate) fn save_as_filename(&self) -> Option<String> {
+        let suggested = self.get_suggested_filename();
+        if self.location.has_backing_file() {
+            return suggested;
+        }
+        let Some(extension) = self.language.default_extension() else {
+            return suggested;
+        };
+        let Some(name) = suggested else {
+            return Some(self.language.conventional_file_name().map_or_else(
+                || format!("{}.{extension}", sanitize_filename(&self.title.display())),
+                ToString::to_string,
+            ));
+        };
+        let is_complete = name.starts_with('.')
+            || Path::new(&name).extension().is_some()
+            || language_from_filename(&name) == self.language;
+        Some(if is_complete {
+            name
+        } else {
+            format!("{name}.{extension}")
+        })
     }
 
     /// Get the file name used when sharing this tab with another device
@@ -129,6 +162,19 @@ impl EditorTab {
         !self.location.has_backing_file()
     }
 
+    /// Give the tab a new name, forgetting the language the user picked when the
+    /// new name stands for another language than the previous one
+    ///
+    /// ### Arguments
+    /// - `title`: The new title of the tab
+    pub(crate) fn rename_to(&mut self, title: TabTitle) {
+        let named_language = |title: &TabTitle| language_from_filename(&title.persisted());
+        if named_language(&title) != named_language(&self.title) {
+            self.language_override = None;
+        }
+        self.title = title;
+    }
+
     /// Point the tab at a local file, taking its name as title and
     /// re-detecting the language from it
     ///
@@ -136,20 +182,85 @@ impl EditorTab {
     /// - `path`: The local file the tab now stands for
     /// - `cx`: The application context
     pub fn retarget_local(&mut self, path: PathBuf, cx: &mut App) {
-        self.title = local_file_title(&path);
+        self.rename_to(local_file_title(&path));
         self.location = TabLocation::Local(path);
         self.update_language(cx);
     }
 
-    /// Update the language/syntax highlighting based on the file extension
+    /// Update the language/syntax highlighting from the tab's file name and content,
+    /// unless the user picked the language
     ///
     /// ### Arguments
     /// - `cx`: The application context
     pub fn update_language(&mut self, cx: &mut App) {
-        if let Some(path) = self.location.local_path() {
-            let file_name = path.file_name().and_then(|n| n.to_str()).unwrap_or("");
-            let language = self.detect_language(file_name, cx);
-            self.force_language(cx, language);
+        if self.language_override.is_some() {
+            return;
+        }
+        let language = match &self.location {
+            TabLocation::Local(path) => {
+                let file_name = path.file_name().and_then(|n| n.to_str()).unwrap_or("");
+                self.detect_language(file_name, cx)
+            }
+            TabLocation::Remote(spec) => self.detect_language(spec.file_name(), cx),
+            TabLocation::Untitled | TabLocation::Shared(_) => {
+                self.detect_language(&self.title.persisted(), cx)
+            }
+        };
+        self.force_language(cx, language);
+    }
+
+    /// Apply the language the user picked, and keep it until the tab is renamed
+    /// to a name standing for another language
+    ///
+    /// ### Arguments
+    /// - `cx`: The application context
+    /// - `language`: The picked language
+    pub(crate) fn choose_language(&mut self, cx: &mut App, language: SupportedLanguage) {
+        self.language_override = Some(language);
+        self.force_language(cx, language);
+    }
+
+    /// Apply the language choice persisted with a restored tab
+    ///
+    /// ### Arguments
+    /// - `cx`: The application context
+    /// - `language`: The persisted choice, `None` to keep the detected language
+    pub(crate) fn restore_language_choice(
+        &mut self,
+        cx: &mut App,
+        language: Option<SupportedLanguage>,
+    ) {
+        if let Some(language) = language {
+            self.choose_language(cx, language);
+            self.sniff_csv_state(cx);
+        }
+    }
+
+    /// Pick the view mode and delimiter of a CSV tab from its buffer. Does nothing
+    /// for other languages and for large files, which stay in text view
+    ///
+    /// ### Arguments
+    /// - `cx`: The application context
+    pub(crate) fn sniff_csv_state(&mut self, cx: &App) {
+        if self.language == SupportedLanguage::Csv && !self.large_file {
+            let text = self.content.read(cx).text().to_string();
+            (self.csv_view_mode, self.csv_delimiter) = initial_csv_state(self.language, &text);
+        }
+    }
+
+    /// Pick the delimiter of a CSV tab from its buffer, keeping the view shown.
+    /// Does nothing for other languages and for large files
+    ///
+    /// ### Arguments
+    /// - `cx`: The application context
+    pub(crate) fn sniff_csv_delimiter(&mut self, cx: &App) {
+        if self.language != SupportedLanguage::Csv || self.large_file {
+            return;
+        }
+        let delimiter = detect_delimiter(&self.content.read(cx).text().to_string());
+        if delimiter != self.csv_delimiter {
+            self.csv_delimiter = delimiter;
+            self.csv_table = None;
         }
     }
 
@@ -162,11 +273,12 @@ impl EditorTab {
     ///
     /// ### Returns
     /// - `SupportedLanguage`: The detected language
-    pub fn detect_language(&self, file_name: &str, cx: &App) -> SupportedLanguage {
+    fn detect_language(&self, file_name: &str, cx: &App) -> SupportedLanguage {
         language_from_rope(file_name, self.content.read(cx).text())
     }
 
-    /// Force the language/syntax highlighting based on the file extension.
+    /// Switch the language/syntax highlighting, without recording it as the user's choice.
+    /// A tab that becomes CSV gets the delimiter of its content, and keeps its view.
     ///
     /// ### Arguments
     /// - `cx`: The application context
@@ -184,9 +296,11 @@ impl EditorTab {
             state.set_highlighter(registry_name, cx);
             state.refresh(cx);
         });
+        self.sniff_csv_delimiter(cx);
     }
 
-    /// Jump to a specific line, unfolding any folded region that hides it
+    /// Jump to a specific line, unfolding any folded region that hides it and leaving the
+    /// CSV table view, which has no text lines to jump to
     ///
     /// ### Arguments
     /// - `window`: The window context
@@ -197,6 +311,9 @@ impl EditorTab {
             line: jump.line,
             character: jump.character.unwrap_or(0),
         };
+        if self.is_in_table_view() {
+            self.csv_view_mode = CsvViewMode::Text;
+        }
         self.content.update(cx, |input_state, cx| {
             input_state.unfold_at(target, cx);
             input_state.set_cursor_position(target, window, cx);

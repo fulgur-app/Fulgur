@@ -757,6 +757,7 @@ notification:
       other: "不正な形式の CSV 行 %{count} 行を解析できませんでした。データの損失を防ぐため、元のテキストを表示しています。"
   log_view:
     log_file_missing: "アプリケーションのログファイルが見つかりませんでした。"
+    save_refused: "このファイルはログ表示で追従中です。保存するにはログ表示をオフにしてください。"
     unsupported_encoding: "%{encoding} のファイルではログ表示を利用できません。"
     unsaved_changes: "ログ表示に切り替える前に、変更を保存するか破棄してください。"
   update:
@@ -834,7 +835,7 @@ notification:
       unknown_profile: "(不明)"
       internal_error: "内部エラー"
   window:
-    restore_failed: "ウインドウ %{number} を復元できなかったため、そのタブは失われました: %{error}"
+    restore_failed: "ウインドウ %{number} を復元できませんでした。タブは次回の起動時のために保持されます: %{error}"
     open_failed: "ウインドウを開けませんでした: %{error}"
     new_failed: "新しいウインドウを開けませんでした: %{error}"
   settings:

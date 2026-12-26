@@ -30,7 +30,7 @@ mod http_server;
 mod session;
 
 #[cfg(feature = "gpui-test-support")]
-pub use driver::{UiDriver, bind_default_keys, press_action_in};
+pub use driver::{UiDriver, bind_default_keys, press_action_in, press_keys_in};
 #[cfg(test)]
 pub(crate) use http_server::serve_responses;
 #[cfg(feature = "gpui-test-support")]
@@ -296,6 +296,43 @@ pub fn setup_fulgur(cx: &mut TestAppContext) -> (Entity<Fulgur>, VisualTestConte
 #[cfg(feature = "gpui-test-support")]
 pub fn notification_count(visual_cx: &mut VisualTestContext) -> usize {
     visual_cx.update(|window, cx| window.notifications(cx).len())
+}
+
+/// Render a frame with accessibility active and collect the actions advertised by a role's nodes.
+///
+/// ### Arguments
+/// - `visual_cx`: The visual test context of a rendered window
+/// - `role`: The accessibility role to look for, such as `"Button"`
+///
+/// ### Returns
+/// - `Vec<Vec<String>>`: One entry per node with that role, holding its advertised action names
+#[cfg(feature = "gpui-test-support")]
+#[allow(clippy::missing_panics_doc)]
+pub fn accessible_actions_of_role(
+    visual_cx: &mut VisualTestContext,
+    role: &str,
+) -> Vec<Vec<String>> {
+    visual_cx.simulate_accessibility_activation();
+    visual_cx.update(gpui_kit::test::TestWindowExt::render_frame);
+    let tree_json = visual_cx
+        .update(|window, _cx| window.debug_a11y_tree_json())
+        .expect("accessibility must be active to read the tree");
+    let tree: serde_json::Value =
+        serde_json::from_str(&tree_json).expect("the accessibility tree must be valid JSON");
+    tree["nodes"]
+        .as_object()
+        .expect("the accessibility tree must list its nodes")
+        .values()
+        .filter(|node| node["aria"]["role"] == role)
+        .map(|node| {
+            node["aria"]["on_action"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter_map(|action| action.as_str().map(str::to_owned))
+                .collect()
+        })
+        .collect()
 }
 
 /// Install the test globals and open a window rendering `Fulgur` inside a `Root`.

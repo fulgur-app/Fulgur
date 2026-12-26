@@ -5,7 +5,7 @@ use super::CsvToolbar;
 use crate::fulgur::{
     Fulgur,
     languages::supported_languages::SupportedLanguage,
-    ui::tabs::editor_tab::{CsvTableDelegate, replace_editor_text},
+    ui::tabs::editor_tab::{CsvTableDelegate, CsvViewMode, replace_editor_text},
 };
 #[cfg(feature = "gpui-test-support")]
 use core::prelude::v1::test;
@@ -68,6 +68,50 @@ fn test_csv_toolbar_visible_only_in_table_view(cx: &mut TestAppContext) {
 
             this.toggle_csv_view_mode(window, cx);
             assert!(!this.csv_toolbar_visible(cx));
+        });
+    });
+}
+
+#[cfg(feature = "gpui-test-support")]
+#[gpui_kit::test]
+fn test_choosing_csv_detects_the_delimiter_and_keeps_the_view(cx: &mut TestAppContext) {
+    let (fulgur, mut visual_cx) = setup_fulgur(cx);
+
+    visual_cx.update(|window, cx| {
+        fulgur.update(cx, |this, cx| {
+            this.update_active_editor_tab(cx, |editor, cx| {
+                editor.content.update(cx, |content, cx| {
+                    content.set_value("a;b\n1;2", window, cx);
+                });
+                editor.choose_language(cx, SupportedLanguage::Csv);
+                assert_eq!(editor.csv_delimiter, b';');
+                assert_eq!(editor.csv_view_mode, CsvViewMode::Text);
+            })
+            .expect("expected active editor tab");
+        });
+    });
+}
+
+#[cfg(feature = "gpui-test-support")]
+#[gpui_kit::test]
+fn test_table_view_uses_the_delimiter_typed_after_choosing_csv(cx: &mut TestAppContext) {
+    let (fulgur, mut visual_cx) = setup_fulgur(cx);
+
+    visual_cx.update(|window, cx| {
+        fulgur.update(cx, |this, cx| {
+            this.update_active_editor_tab(cx, |editor, cx| {
+                editor.choose_language(cx, SupportedLanguage::Csv);
+                assert_eq!(editor.csv_delimiter, b',');
+                editor.content.update(cx, |content, cx| {
+                    content.set_value("a;b\n1;2", window, cx);
+                });
+            })
+            .expect("expected active editor tab");
+            this.toggle_csv_view_mode(window, cx);
+
+            let editor = this.get_active_editor_tab(cx).expect("expected an editor");
+            assert_eq!(editor.csv_view_mode, CsvViewMode::Table);
+            assert_eq!(editor.csv_delimiter, b';');
         });
     });
 }

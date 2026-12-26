@@ -773,6 +773,7 @@ notification:
       many: "Nie udało się przetworzyć %{count} błędnych wierszy CSV. Wyświetlany jest surowy tekst, aby uniknąć utraty danych."
   log_view:
     log_file_missing: "Nie znaleziono pliku logu aplikacji."
+    save_refused: "Ten plik jest śledzony w widoku logu. Wyłącz widok logu, aby go zapisać."
     unsupported_encoding: "Widok logu nie jest dostępny dla plików w kodowaniu %{encoding}."
     unsaved_changes: "Zapisz lub odrzuć zmiany przed przełączeniem na widok logu."
   update:
@@ -856,7 +857,7 @@ notification:
       unknown_profile: "(nieznany)"
       internal_error: "Błąd wewnętrzny"
   window:
-    restore_failed: "Nie udało się przywrócić okna %{number}, jego karty zostały utracone: %{error}"
+    restore_failed: "Nie udało się przywrócić okna %{number}. Jego karty zostały zachowane do następnego uruchomienia: %{error}"
     open_failed: "Nie udało się otworzyć okna: %{error}"
     new_failed: "Nie udało się otworzyć nowego okna: %{error}"
   settings:

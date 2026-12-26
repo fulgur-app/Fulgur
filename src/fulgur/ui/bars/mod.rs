@@ -1,3 +1,5 @@
+#[cfg(all(test, feature = "gpui-test-support"))]
+mod accessibility_tests;
 pub mod color_picker_bar;
 pub mod csv_toolbar;
 pub mod markdown_format;

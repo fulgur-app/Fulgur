@@ -764,6 +764,7 @@ notification:
       other: "%{count} fehlerhafte CSV-Zeilen konnten nicht gelesen werden. Der Rohtext wird angezeigt, um Datenverlust zu vermeiden."
   log_view:
     log_file_missing: "Die Protokolldatei der Anwendung wurde nicht gefunden."
+    save_refused: "Diese Datei wird in der Protokollansicht verfolgt. Schalten Sie die Protokollansicht aus, um sie zu speichern."
     unsupported_encoding: "Die Protokollansicht ist für %{encoding}-Dateien nicht verfügbar."
     unsaved_changes: "Speichern oder verwerfen Sie Ihre Änderungen, bevor Sie zur Protokollansicht wechseln."
   update:
@@ -844,7 +845,7 @@ notification:
       unknown_profile: "(unbekannt)"
       internal_error: "Interner Fehler"
   window:
-    restore_failed: "Fenster %{number} konnte nicht wiederhergestellt werden, seine Tabs sind verloren: %{error}"
+    restore_failed: "Fenster %{number} konnte nicht wiederhergestellt werden. Seine Tabs bleiben für den nächsten Start erhalten: %{error}"
     open_failed: "Das Fenster konnte nicht geöffnet werden: %{error}"
     new_failed: "Das neue Fenster konnte nicht geöffnet werden: %{error}"
   settings:

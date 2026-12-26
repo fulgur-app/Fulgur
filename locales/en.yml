@@ -766,6 +766,7 @@ notification:
       other: "%{count} malformed CSV rows could not be parsed. Showing raw text to avoid data loss."
   log_view:
     log_file_missing: "The application log file could not be found."
+    save_refused: "This file is being followed in log view. Switch log view off to save it."
     unsupported_encoding: "Log view is not available for %{encoding} files."
     unsaved_changes: "Save or discard your changes before switching to log view."
   update:
@@ -846,7 +847,7 @@ notification:
       unknown_profile: "(unknown)"
       internal_error: "Internal issue"
   window:
-    restore_failed: "Window %{number} could not be restored, its tabs are lost: %{error}"
+    restore_failed: "Window %{number} could not be restored. Its tabs are kept for the next launch: %{error}"
     open_failed: "The window could not be opened: %{error}"
     new_failed: "The new window could not be opened: %{error}"
   settings:

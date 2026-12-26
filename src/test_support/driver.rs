@@ -7,7 +7,8 @@ use gpui_kit::component::WindowExt;
 use gpui_kit::component::input::EditorState;
 use gpui_kit::test::TestWindowExt;
 use gpui_kit::{
-    Action, App, ElementId, Entity, FocusHandle, Focusable, Keystroke, VisualTestContext,
+    Action, App, ElementId, Entity, FocusHandle, Focusable, KeyUpEvent, Keystroke,
+    VisualTestContext,
 };
 use std::path::{Path, PathBuf};
 
@@ -30,6 +31,29 @@ pub fn bind_default_keys(cx: &mut App) {
 ///   element, so a missing or wrongly scoped binding fails the test.
 pub fn press_action_in(visual_cx: &mut VisualTestContext, action: &dyn Action) {
     press_binding(visual_cx, action, None);
+}
+
+/// Press and release keys in a window, as a keyboard does.
+///
+/// A focused button is clicked when the key is released, so a key down alone never presses it.
+///
+/// ### Arguments
+/// - `visual_cx`: The visual test context of the window
+/// - `keystrokes`: The space separated keys to press
+///
+/// ### Panics
+/// - Panics if a keystroke cannot be parsed.
+pub fn press_keys_in(visual_cx: &mut VisualTestContext, keystrokes: &str) {
+    visual_cx.update(TestWindowExt::render_frame);
+    visual_cx.run_until_parked();
+    for source in keystrokes.split(' ') {
+        visual_cx.simulate_keystrokes(source);
+        let keystroke = visual_cx
+            .update(|_window, cx| Keystroke::parse_with_os(source, cx.platform_info().os))
+            .unwrap_or_else(|error| panic!("`{source}` is not a keystroke: {error}"));
+        visual_cx.simulate_event(KeyUpEvent { keystroke });
+    }
+    visual_cx.run_until_parked();
 }
 
 /// Resolve the key binding of an action, then dispatch its keystrokes to the focused element.
@@ -150,9 +174,7 @@ impl UiDriver {
     /// ### Arguments
     /// - `keystrokes`: The space separated keys to press
     pub fn press(&mut self, keystrokes: &str) {
-        self.cx.update(TestWindowExt::render_frame);
-        self.cx.simulate_keystrokes(keystrokes);
-        self.cx.run_until_parked();
+        press_keys_in(&mut self.cx, keystrokes);
     }
 
     /// Type text into the focused element.

@@ -155,7 +155,7 @@ impl Fulgur {
         let mut directory_spec = base_spec.clone();
         directory_spec.path.clone_from(&directory);
 
-        let mut listing = ssh::sftp::list_remote_directory(session, &directory, "")?;
+        let mut listing = ssh::sftp::read_remote_directory(session, &directory)?.listing("");
         if directory != ssh::REMOTE_ROOT_PATH {
             let parent = ssh::sftp::parent_remote_path(&directory);
             listing.entries.insert(

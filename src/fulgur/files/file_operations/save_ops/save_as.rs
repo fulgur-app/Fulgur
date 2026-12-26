@@ -139,7 +139,7 @@ impl Fulgur {
             editor_tab.file_path().map(PathBuf::as_path),
             self.settings.app_settings.reachable_default_folder(),
         );
-        let suggested_filename = editor_tab.get_suggested_filename();
+        let suggested_filename = editor_tab.save_as_filename();
         let receiver = cx.prompt_for_new_path(&directory, suggested_filename.as_deref());
         Some(async move { receiver.await.ok()?.ok()? })
     }

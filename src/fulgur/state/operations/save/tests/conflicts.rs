@@ -86,6 +86,7 @@ fn restored_local_recovery_survives_newer_file_and_queues_conflict(cx: &mut Test
         encoding: None,
         lossy_decode: false,
         line_ending: None,
+        language_override: None,
     };
     let (fulgur, mut visual_cx) = setup_fulgur(cx);
 
@@ -181,6 +182,7 @@ fn restore_recovery(
         encoding: None,
         lossy_decode: false,
         line_ending: None,
+        language_override: None,
     };
     restore_and_snapshot(fulgur, cx, startup_snapshot(restored));
 }

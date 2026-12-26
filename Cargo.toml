@@ -45,11 +45,11 @@ fulgur-common = { git = "https://github.com/fulgur-app/Fulgur-common.git", tag =
 lsp-types = "0.97"
 
 # Serialization
-serde = { version = "1.0.229", features = ["derive"] }
+serde = { version = "1.0.230", features = ["derive"] }
 serde_json = "1.0.157"
 
 # Persistence
-rusqlite = { version = "0.43.0", features = ["bundled"] }
+rusqlite = { version = "0.44.0", features = ["bundled"] }
 
 # Cryptography & security
 base64 = "0.23.1"
@@ -62,13 +62,13 @@ sha2 = "0.11.3"
 sha1 = "0.11.0"
 hmac = "0.13.0"
 hex = "0.4.3"
-ssh-key = { version = "0.6.7", features = ["std"] }
+ssh-key = { version = "0.7.1", features = ["std"] }
 keyring-core = "1.0.1"
 
 # Networking
 # No `ring` fallback: every agent pins aws-lc-rs through `utils::http_agent` (post-quantum TLS).
-ureq = { version = "3.5.2", default-features = false, features = ["json", "gzip", "rustls-no-provider", "rustls-webpki-roots"] }
-rustls = { version = "0.23.48", default-features = false, features = ["aws_lc_rs", "std"] }
+ureq = { version = "3.6.0", default-features = false, features = ["json", "gzip", "rustls-no-provider", "rustls-webpki-roots"] }
+rustls = { version = "0.23.49", default-features = false, features = ["aws_lc_rs", "std"] }
 ssh2 = { version = "0.9.6", features = ["vendored-openssl"] }
 
 # Encoding
@@ -96,30 +96,30 @@ anyhow = "1.0.105"
 futures = "0.3.34"
 
 # Collections (insertion-ordered maps, already in the tree through GPUI)
-indexmap = "2.14.2"
+indexmap = "2.15.0"
 
 # GUI
 # The facade pins the official GPUI family and forwards Fulgur's required
 # runtime_shaders, font-kit, Wayland, and X11 platform features. GPUI's HTTP
 # client trait is implemented on Fulgur's own ureq agent (utils/http.rs).
-gpui-kit = { version = "1.0.0", features = ["tree-sitter-languages"] }
+gpui-kit = { version = "1.1.0", features = ["tree-sitter-languages"] }
 # Must resolve to the same `gpui` as gpui-kit (both pin `=0.3.0`); bump it together
 # with gpui-kit. Optional, behind the `fps-hud` feature.
-gpui-fps = { version = "1.0.0", optional = true }
+gpui-fps = { version = "1.1.0", optional = true }
 
 # Markdown (same crate and version GPUI Kit parses with; used to locate
 # inline text spans so the preview stopgap only neutralizes soft-break newlines)
 markdown = "1.0.0"
 
 # Text (Unicode word boundaries for the word counter, already in the tree)
-unicode-segmentation = "1.13.3"
+unicode-segmentation = "1.14.0"
 
 # Image format detection (same crate and version GPUI's image loader decides with,
 # already in the tree; see utils/svg_isolation.rs)
 image = { version = "0.25.10", default-features = false }
 
 # Filesystem
-notify = "9.0.0"
+notify = "9.0.1"
 open = "5.4.4"
 flate2 = "1.1.10"
 
@@ -156,7 +156,7 @@ arborium-dockerfile = "2.18.2"
 tree-sitter-haskell = "0.24.1"
 tree-sitter-ocaml = "0.26.0"
 tree-sitter-pascal = "0.10.2"
-ts-parser-perl = "2.1.2"
+ts-parser-perl = "2.1.4"
 tree-sitter-powershell = "0.26.4"
 tree-sitter-fortran = "0.6.0"
 tree-sitter-fsharp = "0.3.13"
@@ -169,11 +169,11 @@ ropey = { version = "=2.0.0-beta.1", features = ["metric_lines_lf"] }
 semver = "1.0.28"
 parking_lot = "0.13.0"
 csscolorparser = { version = "0.9.2", default-features = false }
-flexi_logger = "0.32.0"
-uuid = { version = "1.29.3", features = ["v4"] }
+flexi_logger = "0.32.1"
+uuid = { version = "1.30.0", features = ["v4"] }
 
 [target.'cfg(not(target_env = "msvc"))'.dependencies]
-tikv-jemallocator = "0.7.0"
+tikv-jemallocator = "0.8.0"
 
 [target.'cfg(target_os = "macos")'.dependencies]
 apple-native-keyring-store = { version = "1.0.3", features = ["keychain"] }
@@ -185,6 +185,7 @@ dbus-secret-service-keyring-store = { version = "1.1.0", features = ["crypto-rus
 # Switch libssh2 from WinCNG (no ML-KEM) to vendored OpenSSL so Windows negotiates
 # `mlkem768x25519-sha256` like macOS and Linux. Not used from code, only sets features.
 libssh2-sys = { version = "0.3.4", features = ["openssl-on-win32", "vendored-openssl"] }
+raw-window-handle = "0.6.2"
 windows-native-keyring-store = "1.1.0"
 windows = { version = "0.101.0", features = [
     "Win32_Foundation",
@@ -208,7 +209,7 @@ windows = { version = "0.101.0", features = [
 tempfile = "3.27.0"
 # Parses `locales/*.yml` exactly like the `i18n!` macro, for the translation guards
 rust-i18n-support = { version = "4.2.4", features = ["codegen"] }
-tree-sitter = "0.27.2"
+tree-sitter = "0.27.3"
 
 [build-dependencies]
 embed-resource = "3.0.12"
@@ -231,7 +232,7 @@ normal = ["libssh2-sys"]     # Feature switch only (OpenSSL backend on Windows)
 # ============================================================================
 
 [package.metadata.packager]
-before-packaging-command = "cargo build --release"
+before-packaging-command = "cargo build --release --locked"
 product-name = "Fulgur"
 resources = ["LICENCE", "THIRD-PARTY-LICENSES"]
 identifier = "app.fulgur.fulgur"
@@ -240,7 +241,7 @@ publisher = "PRRPCHT"
 description = "Lightning-fast, fully themable, multiplatform text editor with secure file synchronization"
 long-description = """
 Fulgur is a GPU-accelerated, open-source text editor built with Rust and GPUI.
-It supports 50+ languages, first-class Markdown editing, and runs on Windows, macOS, and Linux.
+It supports 60+ languages, first-class Markdown editing, and runs on Windows, macOS, and Linux.
 Fulgur works offline by default and can securely sync text files between devices with end-to-end encryption via Fulgurant.
 """
 homepage = "https://fulgur.app"

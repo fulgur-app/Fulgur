@@ -131,18 +131,45 @@ fn every_field_quoted(bytes: &[u8], delimiter: u8) -> bool {
 ///
 /// ### Returns
 /// - `u8`: The detected delimiter byte, or [`DEFAULT_DELIMITER`] when no
-///   candidate appears on the first non-empty line
+///   candidate separates fields on the first non-blank record
 #[must_use]
 pub fn detect_delimiter(text: &str) -> u8 {
-    let first_line = text
-        .lines()
-        .find(|line| !line.trim().is_empty())
-        .unwrap_or("");
+    let body = text.strip_prefix(UTF8_BOM).unwrap_or(text);
+    let mut counts = [0usize; CANDIDATE_DELIMITERS.len()];
+    let mut record_has_content = false;
+    let mut at_field_start = true;
+    let mut in_quotes = false;
+    for byte in body.bytes() {
+        if in_quotes {
+            // An escaped quote closes the field and reopens it right away.
+            in_quotes = byte != b'"';
+            at_field_start = !in_quotes;
+            continue;
+        }
+        if matches!(byte, b'\r' | b'\n') {
+            if record_has_content {
+                break;
+            }
+            counts = Default::default();
+            at_field_start = true;
+            continue;
+        }
+        record_has_content |= !byte.is_ascii_whitespace();
+        if let Some(index) = CANDIDATE_DELIMITERS
+            .iter()
+            .position(|&candidate| candidate == byte)
+        {
+            counts[index] += 1;
+            at_field_start = true;
+        } else {
+            in_quotes = byte == b'"' && at_field_start;
+            at_field_start = false;
+        }
+    }
 
     let mut best = DEFAULT_DELIMITER;
     let mut best_count = 0usize;
-    for &candidate in &CANDIDATE_DELIMITERS {
-        let count = first_line.bytes().filter(|&byte| byte == candidate).count();
+    for (&candidate, &count) in CANDIDATE_DELIMITERS.iter().zip(&counts) {
         if count > best_count {
             best_count = count;
             best = candidate;

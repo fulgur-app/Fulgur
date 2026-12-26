@@ -30,6 +30,7 @@ fn state_with_window_id(label: &str, window_id: i64) -> WindowsState {
                 encoding: None,
                 lossy_decode: false,
                 line_ending: None,
+                language_override: None,
             }],
             active_tab_index: Some(0),
             window_bounds: SerializedWindowBounds::default(),

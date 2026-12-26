@@ -1,6 +1,7 @@
 use super::LogFilePosition;
 use super::tail::LogTailChunk;
 use super::tail::MAX_TAIL_READ_BYTES;
+use super::tail::log_file_position;
 use super::tail::read_new_log_bytes;
 use crate::fulgur::Fulgur;
 use crate::fulgur::editor_tab::replace_editor_text;
@@ -761,6 +762,58 @@ fn test_save_after_leaving_log_view_does_not_see_tailed_appends_as_a_conflict(
     assert_eq!(
         std::fs::read_to_string(&path).expect("log file should exist"),
         "edited\n"
+    );
+}
+
+#[gpui_kit::test]
+fn test_save_in_log_view_does_not_replace_the_live_log(cx: &mut TestAppContext) {
+    let (fulgur, mut visual_cx) = setup_fulgur_with_root(cx);
+    let (dir, _) = setup_log_tab(&fulgur, &mut visual_cx, "line1\n");
+    let path = dir.path().join("tail.log");
+    let mut writer = std::fs::OpenOptions::new()
+        .append(true)
+        .open(&path)
+        .expect("open log for append");
+    let identity_before = log_file_position(&path).expect("log file").identity;
+    let notifications_before = notification_count(&mut visual_cx);
+
+    visual_cx.update(|window, cx| {
+        fulgur.update(cx, |this, cx| this.save_file(window, cx));
+    });
+    visual_cx.run_until_parked();
+
+    assert_eq!(
+        log_file_position(&path).expect("log file").identity,
+        identity_before,
+        "the log must stay the file its writer has open"
+    );
+    std::io::Write::write_all(&mut writer, b"line2\n").expect("append to log");
+    assert_eq!(
+        std::fs::read_to_string(&path).expect("read log"),
+        "line1\nline2\n",
+        "lines logged after the save must reach the log"
+    );
+    assert_eq!(
+        notification_count(&mut visual_cx),
+        notifications_before + 1,
+        "the refusal must be explained"
+    );
+}
+
+#[gpui_kit::test]
+fn test_save_in_log_view_restores_a_deleted_log(cx: &mut TestAppContext) {
+    let (fulgur, mut visual_cx) = setup_fulgur_with_root(cx);
+    let (dir, tab_id) = setup_log_tab(&fulgur, &mut visual_cx, "line1\n");
+    delete_log_file(&fulgur, &mut visual_cx, &dir, tab_id);
+
+    visual_cx.update(|window, cx| {
+        fulgur.update(cx, |this, cx| this.save_file(window, cx));
+    });
+    visual_cx.run_until_parked();
+
+    assert_eq!(
+        std::fs::read_to_string(dir.path().join("tail.log")).expect("read restored log"),
+        "line1\n"
     );
 }
 

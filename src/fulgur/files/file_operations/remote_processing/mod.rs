@@ -224,12 +224,12 @@ impl Fulgur {
                 remote_file.version.and_then(|version| version.modified()),
             );
             let file_name = remote_file.spec.file_name().to_string();
-            let language = crate::fulgur::languages::supported_languages::language_from_content(
-                &file_name,
-                &remote_file.content,
-            );
             editor_tab.title = editor_tab::TabTitle::named(file_name);
-            tab.force_language(cx, language);
+            tab.update_language(cx);
+            if let Some(editor_tab) = tab.as_editor_mut() {
+                // The placeholder sniffed its delimiter from an empty buffer.
+                editor_tab.sniff_csv_state(cx);
+            }
             cx.notify();
         });
         cx.notify();

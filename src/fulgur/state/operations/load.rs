@@ -173,6 +173,7 @@ impl Fulgur {
         let saved_encoding = tab_state.encoding.unwrap_or_else(|| UTF_8.to_string());
         let saved_lossy_decode = tab_state.lossy_decode;
         let saved_line_ending = tab_state.line_ending;
+        let saved_language = tab_state.language_override;
         let file_exists = tab_state.file_path.as_ref().is_some_and(|p| p.exists());
         let file_modified_time = tab_state
             .file_path
@@ -247,6 +248,7 @@ impl Fulgur {
                     tab.mark_awaiting_content(cx);
                 }
                 tab.color_tag = color_tag;
+                tab.restore_language_choice(cx, saved_language);
                 return Some((tab, false));
             }
             TabRestoreDecision::LoadFromFile { path } => {
@@ -312,6 +314,7 @@ impl Fulgur {
         // Tailing replaces the buffer with the file, so recovered edits stay in the editor.
         tab.log_view = !tab.modified && (tab_state.log_view || opens_as_log);
         tab.color_tag = color_tag;
+        tab.restore_language_choice(cx, saved_language);
         Some((tab, changed_on_disk))
     }
 }
