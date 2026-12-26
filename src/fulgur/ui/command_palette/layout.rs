@@ -28,6 +28,8 @@ pub struct PaletteContext {
     /// Whether the active tab can count its words (an editor tab that is
     /// neither a large file nor in log view).
     pub word_count_available: bool,
+    /// Whether the active tab shows a text the user can edit, and so a color picker bar.
+    pub color_picker_available: bool,
     /// Whether the recent files list holds at least one entry.
     pub has_recent_files: bool,
     /// Whether the Open Remote File dialog history holds at least one URL.
@@ -105,6 +107,7 @@ mod tests {
             is_large_file: false,
             log_toggle_available: true,
             word_count_available: true,
+            color_picker_available: true,
             has_recent_files: true,
             has_remote_history: true,
             has_active_sync_profile: true,

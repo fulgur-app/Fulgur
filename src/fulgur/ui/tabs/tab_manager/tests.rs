@@ -1834,6 +1834,7 @@ fn make_transfer_data() -> TabTransferData {
         read_only: false,
         awaiting_content: false,
         search: None,
+        color_picker: None,
         word_count_choice: None,
     }
 }

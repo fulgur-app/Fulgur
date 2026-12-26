@@ -1,4 +1,5 @@
 use super::state::{ColorPickerBar, ColorPickerBarEvent};
+use crate::fulgur::Fulgur;
 use crate::fulgur::i18n::ts;
 use crate::fulgur::ui::{
     components_utils::{SEARCH_BAR_HEIGHT, bar_close_section},
@@ -63,7 +64,7 @@ impl Render for ColorPickerBar {
                                 &self.hsla_input,
                                 cx,
                             ))
-                            .child(self.render_highlight_toggle_button(cx)),
+                            .child(Self::render_highlight_toggle_button(cx)),
                     ),
             )
             .child(Self::render_close_button(cx))
@@ -145,11 +146,11 @@ impl ColorPickerBar {
     ///
     /// ### Returns
     /// - `Div`: The rendered toggle button
-    fn render_highlight_toggle_button(&self, cx: &mut Context<Self>) -> Div {
-        let highlight_colors = self
-            .fulgur
-            .upgrade()
-            .is_some_and(|fulgur| fulgur.read(cx).settings.editor_settings.highlight_colors);
+    fn render_highlight_toggle_button(cx: &mut Context<Self>) -> Div {
+        let highlight_colors = Fulgur::shared_state(cx)
+            .settings
+            .editor_settings
+            .highlight_colors;
         div()
             .flex()
             .items_center()
@@ -220,7 +221,11 @@ mod gpui_tests {
         let (fulgur, mut visual_cx) = setup_fulgur_with_root(cx);
         visual_cx.update(|window, cx| {
             fulgur.update(cx, |this, cx| this.toggle_color_picker(window, cx));
-            let hex_input = fulgur.read(cx).color_picker_bar.read(cx).hex_input.clone();
+            let bar = fulgur
+                .read(cx)
+                .active_color_picker_bar(cx)
+                .expect("the bar was just shown");
+            let hex_input = bar.read(cx).hex_input.clone();
             hex_input.update(cx, |state, cx| {
                 state.set_value("#FF0000", window, cx);
                 cx.emit(InputEvent::PressEnter {
@@ -269,7 +274,7 @@ mod gpui_tests {
     fn test_color_picker_bar_hidden_by_default(cx: &mut TestAppContext) {
         let (fulgur, mut visual_cx) = setup_fulgur(cx);
         visual_cx.update(|_window, cx| {
-            assert!(!fulgur.read(cx).color_picker_bar.read(cx).is_visible());
+            assert!(!fulgur.read(cx).active_color_picker_bar_visible(cx));
         });
     }
 
@@ -280,7 +285,7 @@ mod gpui_tests {
             fulgur.update(cx, |this, cx| {
                 this.toggle_color_picker(window, cx);
             });
-            assert!(fulgur.read(cx).color_picker_bar.read(cx).is_visible());
+            assert!(fulgur.read(cx).active_color_picker_bar_visible(cx));
         });
     }
 
@@ -291,12 +296,12 @@ mod gpui_tests {
             fulgur.update(cx, |this, cx| {
                 this.toggle_color_picker(window, cx);
             });
-            assert!(fulgur.read(cx).color_picker_bar.read(cx).is_visible());
+            assert!(fulgur.read(cx).active_color_picker_bar_visible(cx));
 
             fulgur.update(cx, |this, cx| {
                 this.toggle_color_picker(window, cx);
             });
-            assert!(!fulgur.read(cx).color_picker_bar.read(cx).is_visible());
+            assert!(!fulgur.read(cx).active_color_picker_bar_visible(cx));
         });
     }
 
@@ -306,7 +311,8 @@ mod gpui_tests {
         let bar = visual_cx.update(|window, cx| {
             fulgur.update(cx, |this, cx| {
                 this.toggle_color_picker(window, cx);
-                this.color_picker_bar.clone()
+                this.active_color_picker_bar(cx)
+                    .expect("the bar was just shown")
             })
         });
         visual_cx.update(|_window, cx| {
@@ -337,7 +343,9 @@ mod gpui_tests {
                     });
                 })
                 .expect("expected active editor tab");
-                this.color_picker_bar.clone()
+                this.toggle_color_picker(window, cx);
+                this.active_color_picker_bar(cx)
+                    .expect("the bar was just shown")
             });
             bar.update(cx, |bar, cx| {
                 bar.insert_color_value("#FF0000".into(), window, cx);
@@ -355,15 +363,13 @@ mod gpui_tests {
     }
 
     #[gpui_kit::test]
-    fn test_insert_color_value_no_active_tab_does_not_panic(cx: &mut TestAppContext) {
+    fn test_toggle_without_an_active_tab_does_nothing(cx: &mut TestAppContext) {
         let (fulgur, mut visual_cx) = setup_fulgur(cx);
         visual_cx.update(|window, cx| {
-            let bar = fulgur.update(cx, |this, _cx| {
+            fulgur.update(cx, |this, cx| {
                 this.active_tab_id = None;
-                this.color_picker_bar.clone()
-            });
-            bar.update(cx, |bar, cx| {
-                bar.insert_color_value("#FF0000".into(), window, cx);
+                this.toggle_color_picker(window, cx);
+                assert!(!this.active_color_picker_bar_visible(cx));
             });
         });
     }
@@ -371,12 +377,15 @@ mod gpui_tests {
     #[gpui_kit::test]
     fn test_toggle_highlight_colors_event_flips_setting(cx: &mut TestAppContext) {
         let (fulgur, mut visual_cx) = setup_fulgur(cx);
-        let (bar, initial) = visual_cx.update(|_window, cx| {
-            let this = fulgur.read(cx);
-            (
-                this.color_picker_bar.clone(),
-                this.settings.editor_settings.highlight_colors,
-            )
+        let (bar, initial) = visual_cx.update(|window, cx| {
+            fulgur.update(cx, |this, cx| {
+                this.toggle_color_picker(window, cx);
+                (
+                    this.active_color_picker_bar(cx)
+                        .expect("the bar was just shown"),
+                    this.settings.editor_settings.highlight_colors,
+                )
+            })
         });
         visual_cx.update(|_window, cx| {
             bar.update(cx, |_, cx| {

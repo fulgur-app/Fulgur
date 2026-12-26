@@ -85,6 +85,7 @@ impl EditorTab {
             read_only: false,
             awaiting_content: false,
             search_bar: None,
+            color_picker_bar: None,
             word_counter: WordCounter::default(),
             edit_generation: 0,
             highlight_colors: settings.highlight_colors && !large_file,

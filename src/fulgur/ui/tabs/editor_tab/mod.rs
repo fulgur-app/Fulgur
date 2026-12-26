@@ -47,7 +47,9 @@ use crate::fulgur::files::line_ending::LineEnding;
 use crate::fulgur::languages::supported_languages::{SupportedLanguage, language_registry_name};
 use crate::fulgur::settings::EditorSettings;
 use crate::fulgur::sync::ssh::sftp::RemoteBaseline;
-use crate::fulgur::ui::bars::search_bar::{SearchBarSnapshot, TabSearchBar};
+use crate::fulgur::ui::bars::color_picker_bar::{ColorPickerBar, ColorPickerBarSnapshot};
+use crate::fulgur::ui::bars::owned_bar::OwnedBar;
+use crate::fulgur::ui::bars::search_bar::{SearchBar, SearchBarSnapshot};
 use crate::fulgur::ui::tabs::color_tag::ColorTag;
 use crate::fulgur::ui::tabs::tab::TabId;
 
@@ -175,7 +177,9 @@ pub struct EditorTab {
     pub awaiting_content: bool,
     /// The tab's own search bar, created on the first Find and dropped with the
     /// tab. Never persisted; a window transfer carries it as a `SearchBarSnapshot`.
-    pub(crate) search_bar: Option<TabSearchBar>,
+    pub(crate) search_bar: Option<OwnedBar<SearchBar>>,
+    /// The tab's own color picker bar.
+    pub(crate) color_picker_bar: Option<OwnedBar<ColorPickerBar>>,
     /// The tab's word counter: its own on/off choice, the last count and the
     /// pending recount. Never persisted; a window transfer carries the choice.
     pub(crate) word_counter: WordCounter,
@@ -229,6 +233,8 @@ pub struct TabTransferData {
     pub awaiting_content: bool,
     /// The search bar state, restored on arrival without moving the caret.
     pub search: Option<SearchBarSnapshot>,
+    /// The color picker bar state, restored on arrival.
+    pub color_picker: Option<ColorPickerBarSnapshot>,
     /// The tab's own word counter choice, `None` to follow the setting.
     pub word_count_choice: Option<bool>,
 }
@@ -335,6 +341,15 @@ impl EditorTab {
     /// - `false`: The buffer can be edited
     pub fn blocks_user_edits(&self) -> bool {
         self.read_only || self.log_view || self.awaiting_content
+    }
+
+    /// Whether the tab shows its buffer as a text the user can edit.
+    ///
+    /// ### Returns
+    /// - `true`: The text is on screen and accepts edits
+    /// - `false`: The buffer is locked, or shown as a CSV table
+    pub fn shows_editable_text(&self) -> bool {
+        !self.blocks_user_edits() && !self.is_in_table_view()
     }
 
     /// Whether this tab is an untitled tab holding nothing but whitespace.

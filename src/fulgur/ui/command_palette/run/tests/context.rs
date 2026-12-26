@@ -25,6 +25,7 @@ fn an_untitled_buffer_offers_an_editor_without_a_path(cx: &mut TestAppContext) {
             active_tab_index: Some(0),
             has_editor_tab: true,
             word_count_available: true,
+            color_picker_available: true,
             convertible_line_ending: Some(LineEnding::Lf),
             editable_language: Some(SupportedLanguage::Plain),
             ..PaletteContext::default()
@@ -101,6 +102,7 @@ fn a_log_view_cannot_count_its_words(cx: &mut TestAppContext) {
     });
 
     assert!(!context.word_count_available);
+    assert!(!context.color_picker_available);
 }
 
 #[gpui_kit::test]

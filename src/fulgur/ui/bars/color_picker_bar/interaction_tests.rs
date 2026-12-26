@@ -19,7 +19,8 @@ fn open_bar(cx: &mut TestAppContext) -> (Entity<ColorPickerBar>, UiDriver) {
         window.activate_window();
         fulgur.update(cx, |this, cx| {
             this.toggle_color_picker(window, cx);
-            this.color_picker_bar.clone()
+            this.active_color_picker_bar(cx)
+                .expect("the bar was just shown")
         })
     });
     ui.cx.run_until_parked();

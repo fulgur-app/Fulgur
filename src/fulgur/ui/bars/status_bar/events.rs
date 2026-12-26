@@ -103,7 +103,7 @@ mod tests {
             let this = fulgur.read(cx);
             (
                 this.status_bar.clone(),
-                this.color_picker_bar.read(cx).is_visible(),
+                this.active_color_picker_bar_visible(cx),
             )
         });
         visual_cx.update(|_window, cx| {
@@ -112,7 +112,7 @@ mod tests {
         visual_cx.run_until_parked();
 
         let after =
-            visual_cx.update(|_window, cx| fulgur.read(cx).color_picker_bar.read(cx).is_visible());
+            visual_cx.update(|_window, cx| fulgur.read(cx).active_color_picker_bar_visible(cx));
         assert_eq!(after, !initial);
     }
 }
