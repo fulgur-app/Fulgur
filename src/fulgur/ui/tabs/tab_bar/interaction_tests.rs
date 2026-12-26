@@ -5,7 +5,8 @@ use crate::fulgur::i18n::ts;
 use crate::fulgur::ui::tabs::tab::TabId;
 use crate::fulgur::window_manager::WindowManager;
 use crate::test_support::{
-    open_fulgur_with_root, open_rendered_window, register_window_in_global_manager,
+    accessible_actions_of_role, open_fulgur_with_root, open_rendered_window,
+    register_window_in_global_manager,
 };
 use gpui_kit::test::{ScopedWindow, TestWindowExt};
 use gpui_kit::{Entity, TestAppContext, VisualTestContext};
@@ -284,44 +285,12 @@ fn test_send_to_moves_the_tab_into_the_other_window(cx: &mut TestAppContext) {
     );
 }
 
-/// Collect the accessibility actions advertised by every tab node of the last frame
-///
-/// ### Arguments
-/// - `visual_cx`: The visual test context whose window was rendered with accessibility active
-///
-/// ### Returns
-/// - `Vec<Vec<String>>`: One entry per `Tab` role node, holding its advertised action names
-fn tab_node_actions(visual_cx: &mut VisualTestContext) -> Vec<Vec<String>> {
-    let tree_json = visual_cx
-        .update(|window, _cx| window.debug_a11y_tree_json())
-        .expect("accessibility must be active to read the tree");
-    let tree: serde_json::Value =
-        serde_json::from_str(&tree_json).expect("the accessibility tree must be valid JSON");
-    tree["nodes"]
-        .as_object()
-        .expect("the accessibility tree must list its nodes")
-        .values()
-        .filter(|node| node["aria"]["role"] == "Tab")
-        .map(|node| {
-            node["aria"]["on_action"]
-                .as_array()
-                .into_iter()
-                .flatten()
-                .filter_map(|action| action.as_str().map(str::to_owned))
-                .collect()
-        })
-        .collect()
-}
-
 #[gpui_kit::test]
 fn test_tabs_advertise_the_accessibility_press_action(cx: &mut TestAppContext) {
     let (fulgur, _handle, mut visual_cx) = open_fulgur_with_root(cx);
     let tab_ids = open_tabs(&fulgur, &mut visual_cx, 2);
 
-    visual_cx.simulate_accessibility_activation();
-    visual_cx.update(TestWindowExt::render_frame);
-
-    let tab_actions = tab_node_actions(&mut visual_cx);
+    let tab_actions = accessible_actions_of_role(&mut visual_cx, "Tab");
     assert_eq!(
         tab_actions.len(),
         tab_ids.len(),

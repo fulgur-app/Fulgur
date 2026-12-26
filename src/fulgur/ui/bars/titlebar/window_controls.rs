@@ -96,10 +96,30 @@ impl Control {
         }
     }
 
+    /// Do what this button stands for
+    ///
+    /// ### Arguments
+    /// - `fulgur`: Weak handle to the window's guarded close lifecycle
+    /// - `window`: The window the button belongs to
+    /// - `cx`: The application context
+    fn activate(self, fulgur: &WeakEntity<Fulgur>, window: &mut Window, cx: &mut App) {
+        match self {
+            Self::Minimize => window.minimize_window(),
+            Self::Maximize => window.zoom_window(),
+            Self::Restore => restore_window(window),
+            Self::Close => {
+                if let Some(fulgur) = fulgur.upgrade() {
+                    fulgur.update(cx, |this, cx| this.request_window_close(window, cx));
+                }
+            }
+        }
+    }
+
     /// The area the platform window has to associate with this button
     ///
     /// ### Returns
     /// - `WindowControlArea`: The matching control area
+    #[cfg(target_os = "windows")]
     fn area(self) -> gpui_kit::WindowControlArea {
         match self {
             Self::Minimize => gpui_kit::WindowControlArea::Min,
@@ -161,17 +181,19 @@ fn render_control(
         .hover(|style| style.bg(hovered_bg).text_color(emphasis))
         .active(|style| style.bg(pressed_bg).text_color(emphasis))
         .child(control.icon().icon().small());
+    let fulgur = fulgur.clone();
     #[cfg(target_os = "windows")]
     {
-        let _ = fulgur;
+        // Mouse presses go through the native control area, which assistive technology bypasses.
         button
             .window_control_area(control.area())
+            .on_a11y_action(gpui_kit::AccessibleAction::Click, move |_, window, cx| {
+                control.activate(&fulgur, window, cx);
+            })
             .into_any_element()
     }
     #[cfg(not(target_os = "windows"))]
     {
-        let _ = control.area();
-        let fulgur = fulgur.clone();
         button
             .on_mouse_down(gpui_kit::MouseButton::Left, |_, window, cx| {
                 window.prevent_default();
@@ -179,20 +201,47 @@ fn render_control(
             })
             .on_click(move |_, window, cx| {
                 cx.stop_propagation();
-                match control {
-                    Control::Minimize => window.minimize_window(),
-                    Control::Maximize | Control::Restore => window.zoom_window(),
-                    Control::Close => {
-                        if let Some(fulgur) = fulgur.upgrade() {
-                            fulgur.update(cx, |this, cx| {
-                                this.request_window_close(window, cx);
-                            });
-                        }
-                    }
-                }
+                control.activate(&fulgur, window, cx);
             })
             .into_any_element()
     }
+}
+
+/// Bring a maximized window back to its normal size
+///
+/// ### Arguments
+/// - `window`: The maximized window
+#[cfg(target_os = "windows")]
+#[allow(unsafe_code, reason = "ShowWindowAsync is a Win32 FFI call")]
+fn restore_window(window: &Window) {
+    use raw_window_handle::{HasWindowHandle, RawWindowHandle};
+    use windows::Win32::{
+        Foundation::HWND,
+        UI::WindowsAndMessaging::{SW_NORMAL, ShowWindowAsync},
+    };
+
+    let handle = match HasWindowHandle::window_handle(window).map(|handle| handle.as_raw()) {
+        Ok(RawWindowHandle::Win32(handle)) => handle,
+        Ok(_) => return,
+        Err(error) => {
+            log::error!("Failed to get the native handle of the window to restore: {error}");
+            return;
+        }
+    };
+    let hwnd = HWND(handle.hwnd.get() as *mut core::ffi::c_void);
+    // SAFETY: the handle comes from a live window, borrowed for the whole call.
+    if let Err(error) = unsafe { ShowWindowAsync(hwnd, SW_NORMAL) }.ok() {
+        log::error!("Failed to restore the window: {error}");
+    }
+}
+
+/// Bring a maximized window back to its normal size
+///
+/// ### Arguments
+/// - `window`: The maximized window
+#[cfg(not(target_os = "windows"))]
+fn restore_window(window: &Window) {
+    window.zoom_window();
 }
 
 #[cfg(test)]

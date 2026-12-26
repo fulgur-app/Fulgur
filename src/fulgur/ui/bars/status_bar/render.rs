@@ -19,9 +19,8 @@ use crate::fulgur::{
 };
 use gpui_kit::component::{ActiveTheme, Icon, StyledExt, h_flex, tooltip::Tooltip, v_flex};
 use gpui_kit::{
-    Context, InteractiveElement, IntoElement, MouseButton, MouseDownEvent, ParentElement, Render,
-    Role, StatefulInteractiveElement, Styled, TestSupportExt, Window, accesskit::Toggled, div,
-    prelude::FluentBuilder,
+    Context, InteractiveElement, IntoElement, ParentElement, Render, StatefulInteractiveElement,
+    Styled, TestSupportExt, Window, accesskit::Toggled, div, prelude::FluentBuilder,
 };
 
 impl Render for StatusBar {
@@ -45,29 +44,17 @@ impl Render for StatusBar {
         let jump_to_line_button = status_bar_button_factory(
             "status-jump-to-line",
             labels.line_col,
-            cx.theme().border,
-            cx.theme().muted,
+            StatusBarEvent::JumpToLine,
+            cx,
         )
-        .aria_label(ts!("menu.go.jump_to_line"))
-        .on_mouse_down(
-            MouseButton::Left,
-            cx.listener(|_, _event: &MouseDownEvent, _window, cx| {
-                cx.emit(StatusBarEvent::JumpToLine);
-            }),
-        );
+        .aria_label(ts!("menu.go.jump_to_line"));
         let language_button = status_bar_button_factory(
             "status-language",
             labels.language_label,
-            cx.theme().border,
-            cx.theme().muted,
+            StatusBarEvent::SelectLanguage,
+            cx,
         )
-        .aria_label(ts!("status_bar.select_language"))
-        .on_mouse_down(
-            MouseButton::Left,
-            cx.listener(|_, _event: &MouseDownEvent, _window, cx| {
-                cx.emit(StatusBarEvent::SelectLanguage);
-            }),
-        );
+        .aria_label(ts!("status_bar.select_language"));
         let (preview_button, toolbar_button) = match active_editor_tab {
             None => (
                 div().id("status-preview").test_support(),
@@ -89,28 +76,16 @@ impl Render for StatusBar {
                 let preview_button = status_bar_toggle_button_factory(
                     "status-preview",
                     ts!("status_bar.preview"),
-                    cx.theme().border,
-                    cx.theme().muted,
                     preview_active,
-                )
-                .on_mouse_down(
-                    MouseButton::Left,
-                    cx.listener(|_, _event: &MouseDownEvent, _window, cx| {
-                        cx.emit(StatusBarEvent::ToggleMarkdownPreview);
-                    }),
+                    StatusBarEvent::ToggleMarkdownPreview,
+                    cx,
                 );
                 let toolbar_button = status_bar_toggle_button_factory(
                     "status-toolbar",
                     ts!("status_bar.toolbar"),
-                    cx.theme().border,
-                    cx.theme().muted,
                     active_editor_tab.show_markdown_toolbar,
-                )
-                .on_mouse_down(
-                    MouseButton::Left,
-                    cx.listener(|_, _event: &MouseDownEvent, _window, cx| {
-                        cx.emit(StatusBarEvent::ToggleMarkdownToolbar);
-                    }),
+                    StatusBarEvent::ToggleMarkdownToolbar,
+                    cx,
                 );
                 (preview_button, toolbar_button)
             }
@@ -124,15 +99,9 @@ impl Render for StatusBar {
         let csv_view_button = status_bar_toggle_button_factory(
             "status-csv-view",
             ts!("status_bar.table"),
-            cx.theme().border,
-            cx.theme().muted,
             csv_table_active,
-        )
-        .on_mouse_down(
-            MouseButton::Left,
-            cx.listener(|_, _event: &MouseDownEvent, _window, cx| {
-                cx.emit(StatusBarEvent::ToggleCsvView);
-            }),
+            StatusBarEvent::ToggleCsvView,
+            cx,
         );
         let log_path = active_editor_tab.and_then(|tab| tab.file_path().cloned());
         let log_toggle_visible = log_path.as_deref().is_some_and(log_toggle_available);
@@ -142,28 +111,16 @@ impl Render for StatusBar {
         let log_button = status_bar_toggle_button_factory(
             "status-log-view",
             ts!("status_bar.log"),
-            cx.theme().border,
-            cx.theme().muted,
             log_view_active,
-        )
-        .on_mouse_down(
-            MouseButton::Left,
-            cx.listener(|_, _event: &MouseDownEvent, _window, cx| {
-                cx.emit(StatusBarEvent::ToggleLogView);
-            }),
+            StatusBarEvent::ToggleLogView,
+            cx,
         );
         let log_follow_button = status_bar_toggle_button_factory(
             "status-log-follow",
             ts!("status_bar.follow"),
-            cx.theme().border,
-            cx.theme().muted,
             log_follow_active,
-        )
-        .on_mouse_down(
-            MouseButton::Left,
-            cx.listener(|_, _event: &MouseDownEvent, _window, cx| {
-                cx.emit(StatusBarEvent::ToggleLogFollow);
-            }),
+            StatusBarEvent::ToggleLogFollow,
+            cx,
         );
         let is_markdown = matches!(
             current_language,
@@ -192,15 +149,7 @@ impl Render for StatusBar {
             },
             sync_button_state,
             show_spinner,
-        )
-        .id("sync-status-button")
-        .role(Role::Button)
-        .aria_label(sync_button_state.accessibility_label())
-        .on_mouse_down(
-            MouseButton::Left,
-            cx.listener(|_, _event, _window, cx| {
-                cx.emit(StatusBarEvent::OpenShareSheet);
-            }),
+            cx,
         )
         .when(!profile_statuses.is_empty(), move |this| {
             this.tooltip(move |window, cx| {
@@ -246,17 +195,11 @@ impl Render for StatusBar {
             status_bar_button_factory(
                 "status-line-ending",
                 line_ending.label(),
-                cx.theme().border,
-                cx.theme().muted,
+                StatusBarEvent::ToggleLineEnding,
+                cx,
             )
             .aria_label(convert_label.clone())
             .tooltip(move |window, cx| Tooltip::new(convert_label.clone()).build(window, cx))
-            .on_mouse_down(
-                MouseButton::Left,
-                cx.listener(|_, _event: &MouseDownEvent, _window, cx| {
-                    cx.emit(StatusBarEvent::ToggleLineEnding);
-                }),
-            )
             .into_any_element()
         });
         let word_count_button = active_editor_tab
@@ -267,31 +210,19 @@ impl Render for StatusBar {
                 status_bar_button_factory(
                     "status-word-count",
                     item.label,
-                    cx.theme().border,
-                    cx.theme().muted,
+                    StatusBarEvent::ToggleWordCount,
+                    cx,
                 )
                 .aria_toggled(Toggled::from(item.active))
                 .tooltip(move |window, cx| Tooltip::new(toggle_label.clone()).build(window, cx))
-                .on_mouse_down(
-                    MouseButton::Left,
-                    cx.listener(|_, _event: &MouseDownEvent, _window, cx| {
-                        cx.emit(StatusBarEvent::ToggleWordCount);
-                    }),
-                )
             });
         let color_picker_active = fulgur.color_picker_bar.read(cx).is_visible();
         let color_button = status_bar_toggle_button_factory(
             "status-color-picker",
             ts!("status_bar.color"),
-            cx.theme().border,
-            cx.theme().muted,
             color_picker_active,
-        )
-        .on_mouse_down(
-            MouseButton::Left,
-            cx.listener(|_, _event: &MouseDownEvent, _window, cx| {
-                cx.emit(StatusBarEvent::ToggleColorPicker);
-            }),
+            StatusBarEvent::ToggleColorPicker,
+            cx,
         );
         h_flex()
             // Keep focus where it was: without this, the focusable window root claims every click
