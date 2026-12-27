@@ -1244,8 +1244,8 @@ fn window_blur_is_off_by_default_and_survives_a_serde_round_trip() {
         .retain(|key, _| !key.starts_with("window_") && key != "content_transparency");
     let older: Settings = serde_json::from_value(json).expect("older settings should load");
     assert!(!older.app_settings.window_blur);
-    assert_eq!(older.app_settings.window_transparency, 20);
-    assert_eq!(older.app_settings.content_transparency, 10);
+    assert_eq!(older.app_settings.window_transparency, 40);
+    assert_eq!(older.app_settings.content_transparency, 20);
 
     settings.app_settings.window_blur = true;
     settings.app_settings.window_transparency = 35;

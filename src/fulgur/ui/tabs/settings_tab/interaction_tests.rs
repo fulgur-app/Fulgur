@@ -344,7 +344,7 @@ fn test_transparency_sliders_reach_every_window_only_when_frosted(cx: &mut TestA
     click_transparency_slider(1, 0.9, &mut settings_cx);
     assert_eq!(
         transparencies(&mut other_cx),
-        (20, 10),
+        (40, 20),
         "the sliders must ignore input while windows are not frosted"
     );
 
@@ -356,7 +356,7 @@ fn test_transparency_sliders_reach_every_window_only_when_frosted(cx: &mut TestA
     });
     settings_cx.run_until_parked();
     click_transparency_slider(0, 0.9, &mut settings_cx);
-    assert_eq!(transparencies(&mut other_cx), (90, 10));
-    click_transparency_slider(1, 0.4, &mut settings_cx);
-    assert_eq!(transparencies(&mut other_cx), (90, 40));
+    assert_eq!(transparencies(&mut other_cx), (90, 20));
+    click_transparency_slider(1, 0.7, &mut settings_cx);
+    assert_eq!(transparencies(&mut other_cx), (90, 70));
 }

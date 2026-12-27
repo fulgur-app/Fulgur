@@ -224,8 +224,8 @@ mod gpui_tests {
             });
             assert!(window_fill(cx).is_transparent());
             assert!(nested_fill(tab_bar, cx).is_transparent());
-            assert!((bar_fill(tab_bar, cx).a - 0.8).abs() < 1e-6);
-            assert!((content_fill(background, cx).a - 0.9).abs() < 1e-6);
+            assert!((bar_fill(tab_bar, cx).a - 0.6).abs() < 1e-6);
+            assert!((content_fill(background, cx).a - 0.8).abs() < 1e-6);
 
             cx.update_global::<SharedAppState, _>(|shared, _| {
                 shared.settings.app_settings.window_transparency = 200;
