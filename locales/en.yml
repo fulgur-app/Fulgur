@@ -129,6 +129,9 @@ settings:
         description: "Keep a separate title bar above the tab bar, or merge the tabs into the title bar."
         classic: "Separate Title Bar"
         unified: "Tabs in Title Bar"
+      window_blur:
+        title: "Frosted Window"
+        description: "Let the blurred desktop show through the title bar, tab bar and status bar. On Linux, the desktop environment must support it."
       portable_mode:
         title: "Portable Mode"
         description: "Settings, session and sync secrets are stored in this folder. Sync secrets are not encrypted (%{file}): keep the drive safe, and revoke this device from another one if the drive is lost."

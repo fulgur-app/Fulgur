@@ -4,7 +4,7 @@ mod tab;
 use super::{TabBar, TabBarEvent, tab_bar_button_factory};
 use crate::fulgur::i18n::ts;
 use crate::fulgur::ui::{
-    icons::CustomIcon, tabs::tab_drag::DraggedTab, window_drag::window_drag_region,
+    icons::CustomIcon, tabs::tab_drag::DraggedTab, window_blur, window_drag::window_drag_region,
 };
 use gpui_kit::component::ActiveTheme;
 use gpui_kit::{
@@ -36,7 +36,7 @@ impl Render for TabBar {
             .flex()
             .items_center()
             .h(TAB_BAR_HEIGHT)
-            .bg(cx.theme().tab_bar);
+            .bg(window_blur::bar_fill(cx.theme().tab_bar, cx));
         if in_title_bar {
             bar = bar.flex_1().min_w(px(0.));
         }

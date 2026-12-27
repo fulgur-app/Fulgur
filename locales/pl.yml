@@ -130,6 +130,9 @@ settings:
         description: "Zachowaj osobny pasek tytułu nad paskiem kart albo umieść karty w pasku tytułu."
         classic: "Osobny pasek tytułu"
         unified: "Karty w pasku tytułu"
+      window_blur:
+        title: "Matowe okno"
+        description: "Pokazuj rozmyty pulpit przez pasek tytułu, pasek kart i pasek stanu. W systemie Linux środowisko graficzne musi to obsługiwać."
       portable_mode:
         title: "Tryb przenośny"
         description: "Ustawienia, sesja i sekrety synchronizacji są przechowywane w tym folderze. Sekrety synchronizacji nie są szyfrowane (%{file}): chroń nośnik, a jeśli go zgubisz, unieważnij to urządzenie z innego."

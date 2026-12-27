@@ -170,6 +170,28 @@ pub fn create_application_page(entity: &Entity<Fulgur>) -> SettingPage {
             }),
         )
         .description(ts!("settings.app.general.title_bar_style.description")),
+        SettingItem::new(
+            ts!("settings.app.general.window_blur.title"),
+            SettingField::switch(
+                {
+                    let entity = entity.clone();
+                    move |cx: &App| entity.read(cx).settings.app_settings.window_blur
+                },
+                {
+                    let entity = entity.clone();
+                    move |val: bool, cx: &mut App| {
+                        entity.update(cx, |this, cx| {
+                            this.settings.app_settings.window_blur = val;
+                            if let Err(e) = this.update_and_propagate_settings(cx) {
+                                log::error!("Failed to save settings: {e}");
+                            }
+                        });
+                    }
+                },
+            )
+            .default_value(default_app_settings.window_blur),
+        )
+        .description(ts!("settings.app.general.window_blur.description")),
     ];
     general_items.extend(portable_mode_item());
 

@@ -129,6 +129,9 @@ settings:
         description: "Păstrează o bară de titlu separată deasupra barei de file sau integrează filele în bara de titlu."
         classic: "Bară de titlu separată"
         unified: "File în bara de titlu"
+      window_blur:
+        title: "Fereastră mată"
+        description: "Lasă desktopul estompat să se vadă prin bara de titlu, bara de file și bara de stare. Pe Linux, mediul desktop trebuie să accepte acest efect."
       portable_mode:
         title: "Mod portabil"
         description: "Setările, sesiunea și secretele de sincronizare sunt stocate în acest dosar. Secretele de sincronizare nu sunt criptate (%{file}): păstrați unitatea în siguranță și revocați acest dispozitiv de pe altul dacă pierdeți unitatea."

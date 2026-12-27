@@ -1,7 +1,10 @@
 // The unified layout: window controls, window badge and tab bar sharing a single row
 
 use super::CustomTitleBar;
-use crate::fulgur::{ui::window_drag::window_drag_region, window_manager::WindowManager};
+use crate::fulgur::{
+    ui::{window_blur, window_drag::window_drag_region},
+    window_manager::WindowManager,
+};
 use gpui_kit::component::{ActiveTheme, StyledExt, TITLE_BAR_HEIGHT, h_flex};
 use gpui_kit::{
     AnyElement, App, Context, InteractiveElement, IntoElement, ParentElement, Pixels, Styled,
@@ -67,7 +70,7 @@ impl CustomTitleBar {
             .w_full()
             .h(TITLE_BAR_HEIGHT)
             .items_center()
-            .bg(cx.theme().tab_bar)
+            .bg(window_blur::bar_fill(cx.theme().tab_bar, cx))
             // Windows and Linux open on the burger menu, with no room to reserve first.
             .children(Self::render_leading_slot(Self::left_padding(window), cx));
         // macOS keeps the application menus in the system menu bar and draws the window

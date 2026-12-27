@@ -48,6 +48,9 @@ pub struct AppSettings {
     /// How the title bar and the tab bar are laid out.
     #[serde(default)]
     pub title_bar_style: TitleBarStyle,
+    /// Whether the title bar, tab bar and status bar let the blurred desktop show through.
+    #[serde(default)]
+    pub window_blur: bool,
     /// Whether background events also post to the operating system's notification center.
     #[serde(default = "default_system_notifications")]
     pub system_notifications: bool,
@@ -107,6 +110,7 @@ impl AppSettings {
             persist_unsaved_buffers: default_persist_unsaved_buffers(),
             new_tab_on_startup: false,
             title_bar_style: TitleBarStyle::default(),
+            window_blur: false,
             system_notifications: default_system_notifications(),
             ui_language: None,
             default_folder: None,

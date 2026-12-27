@@ -149,7 +149,15 @@ impl Fulgur {
             .children(unified_title_bar.then(|| self.title_bar.clone()))
             .children((!unified_title_bar).then(|| self.tab_bar.clone()))
             .children(Self::render_session_persistence_warning(cx))
-            .child(self.render_content_area(active_tab_index, window, cx))
+            .child(
+                v_flex()
+                    .debug_selector(|| "content-area".into())
+                    .w_full()
+                    .flex_1()
+                    .min_h_0()
+                    .bg(cx.theme().background)
+                    .child(self.render_content_area(active_tab_index, window, cx)),
+            )
             .children(ui::motion::revealed_bar(
                 "markdown-toolbar-reveal",
                 markdown_toolbar_visible,
@@ -255,7 +263,10 @@ impl Fulgur {
                     .then(|| self.title_bar.clone()),
             )
             .child(app_content);
-        let mut root = div().size_full().child(root_content);
+        let mut root = div()
+            .size_full()
+            .bg(ui::window_blur::window_fill(cx))
+            .child(root_content);
         if let Some((position, menu)) = self
             .editor_context_menu
             .as_ref()

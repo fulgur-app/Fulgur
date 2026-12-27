@@ -127,6 +127,9 @@ settings:
         description: "Manter uma barra de título separada acima da barra de abas, ou integrar as abas à barra de título."
         classic: "Barra de título separada"
         unified: "Abas na barra de título"
+      window_blur:
+        title: "Janela fosca"
+        description: "Deixar a área de trabalho desfocada aparecer através da barra de título, da barra de abas e da barra de status. No Linux, o ambiente de desktop precisa oferecer suporte."
       portable_mode:
         title: "Modo portátil"
         description: "As configurações, a sessão e os segredos de sincronização são armazenados nesta pasta. Os segredos de sincronização não são criptografados (%{file}): guarde a unidade em segurança e revogue este dispositivo a partir de outro se perdê-la."

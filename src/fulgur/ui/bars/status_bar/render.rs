@@ -15,6 +15,7 @@ use crate::fulgur::{
         icons::CustomIcon,
         log_view::log_toggle_available,
         tabs::editor_tab::{CsvViewMode, EditorTab},
+        window_blur,
     },
 };
 use gpui_kit::component::{ActiveTheme, Icon, StyledExt, h_flex, tooltip::Tooltip, v_flex};
@@ -228,7 +229,7 @@ impl Render for StatusBar {
             // Keep focus where it was: without this, the focusable window root claims every click
             .on_any_mouse_down(|_event, window, _cx| window.prevent_default())
             .justify_between()
-            .bg(cx.theme().tab_bar)
+            .bg(window_blur::bar_fill(cx.theme().tab_bar, cx))
             .py_0()
             .my_0()
             .border_t_1()

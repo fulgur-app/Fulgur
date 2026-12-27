@@ -7,7 +7,7 @@ use crate::fulgur::ui::tabs::tab_bar::{
 };
 use crate::fulgur::{
     Fulgur, settings::TabColorStyle, tab::Tab, ui::icons::CustomIcon,
-    ui::tabs::color_tag::ColorTag, ui::tabs::tab_drag::DraggedTab,
+    ui::tabs::color_tag::ColorTag, ui::tabs::tab_drag::DraggedTab, ui::window_blur,
 };
 use gpui_kit::base::TestSupportExt;
 use gpui_kit::component::{
@@ -118,7 +118,7 @@ impl TabBar {
             tab_div = tab_div.bg(cx.theme().tab_active).border_b_0();
         } else {
             tab_div = tab_div
-                .bg(cx.theme().tab)
+                .bg(window_blur::bar_fill(cx.theme().tab, cx))
                 .hover(|this| this.bg(cx.theme().muted))
                 .cursor_pointer();
         }

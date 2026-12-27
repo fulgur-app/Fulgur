@@ -128,6 +128,9 @@ settings:
         description: "Garder une barre de titre séparée au-dessus de la barre d'onglets, ou intégrer les onglets à la barre de titre."
         classic: "Barre de titre séparée"
         unified: "Onglets dans la barre de titre"
+      window_blur:
+        title: "Fenêtre givrée"
+        description: "Laisser transparaître le bureau flouté derrière la barre de titre, la barre d'onglets et la barre d'état. Sous Linux, l'environnement de bureau doit le prendre en charge."
       portable_mode:
         title: "Mode portable"
         description: "Les paramètres, la session et les secrets de synchronisation sont stockés dans ce dossier. Les secrets de synchronisation ne sont pas chiffrés (%{file}) : protégez le support, et révoquez cet appareil depuis un autre en cas de perte."
