@@ -260,22 +260,13 @@ pub fn acknowledge_share_download(
 }
 
 #[cfg(test)]
+mod server_tests;
+
+#[cfg(test)]
 mod tests {
     use super::*;
+    use crate::fulgur::sync::share::test_support::make_share as share;
     use std::cell::Cell;
-
-    fn share(id: &str) -> SharedFileResponse {
-        SharedFileResponse {
-            id: id.to_string(),
-            source_device_id: "device".to_string(),
-            file_name: format!("{id}.txt"),
-            file_size: 0,
-            content: String::new(),
-            created_at: String::new(),
-            expires_at: String::new(),
-            source_device_name: None,
-        }
-    }
 
     #[test]
     fn an_already_claimed_share_is_not_downloaded_again() {

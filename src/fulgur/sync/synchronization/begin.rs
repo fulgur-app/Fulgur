@@ -296,21 +296,12 @@ pub fn initial_synchronization(
 }
 
 #[cfg(test)]
+mod server_tests;
+
+#[cfg(test)]
 mod tests {
     use super::*;
-
-    fn share(id: &str) -> SharedFileResponse {
-        SharedFileResponse {
-            id: id.to_string(),
-            source_device_id: "device".to_string(),
-            file_name: format!("{id}.txt"),
-            file_size: 0,
-            content: String::new(),
-            created_at: String::new(),
-            expires_at: String::new(),
-            source_device_name: None,
-        }
-    }
+    use crate::fulgur::sync::share::test_support::make_share as share;
 
     fn queued_ids(pending: &Mutex<Vec<SharedFileResponse>>) -> Vec<String> {
         pending.lock().iter().map(|s| s.id.clone()).collect()

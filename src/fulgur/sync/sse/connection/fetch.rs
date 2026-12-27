@@ -149,22 +149,74 @@ pub(super) fn fetch_pending_shares_into(
 
 #[cfg(test)]
 mod tests {
-    use super::{SseEvent, share_payload_exceeds_limit, signal_queued_shares};
-    use fulgur_common::api::shares::SharedFileResponse;
+    use super::{
+        SseEvent, SseShareState, fetch_single_share_into, share_payload_exceeds_limit,
+        signal_queued_shares,
+    };
+    use crate::fulgur::sync::share::test_support::{
+        SHARE_ID, make_http_agent, make_server_profile, make_share, make_sync_state,
+        make_token_state, share_response,
+    };
+    use crate::test_support::serve_responses;
     use futures::channel::mpsc::unbounded;
     use parking_lot::Mutex;
+    use std::sync::{Arc, atomic::Ordering};
 
-    fn make_share(id: &str) -> SharedFileResponse {
-        SharedFileResponse {
-            id: id.to_string(),
-            source_device_id: "device".to_string(),
-            file_name: format!("{id}.txt"),
-            file_size: 0,
-            content: String::new(),
-            created_at: String::new(),
-            expires_at: String::new(),
-            source_device_name: None,
-        }
+    /// Ring the doorbell for a share whose encrypted payload has a given size.
+    ///
+    /// ### Arguments
+    /// - `payload_len`: The length of the encrypted payload the server sends
+    /// - `server_max_file_size`: The limit the server advertised
+    ///
+    /// ### Returns
+    /// - `(SseShareState, usize)`: The share queues after the fetch, and the
+    ///   number of notifications sent to the user
+    fn ring_doorbell(payload_len: usize, server_max_file_size: u64) -> (SseShareState, usize) {
+        let mut share = make_share(SHARE_ID);
+        share.content = "a".repeat(payload_len);
+        let (base, server) = serve_responses(vec![share_response(&share)]);
+        let (notification_tx, mut notification_rx) = unbounded();
+        let mut share_state = SseShareState::from_sync_state(&make_sync_state());
+        share_state.notification_tx = notification_tx;
+        share_state
+            .max_file_size_bytes
+            .store(server_max_file_size, Ordering::Release);
+        fetch_single_share_into(
+            &make_server_profile(base),
+            &make_token_state(),
+            &Arc::new(make_http_agent()),
+            &share_state,
+            SHARE_ID,
+        );
+        server.join().expect("server");
+        let notifications = std::iter::from_fn(|| notification_rx.try_recv().ok()).count();
+        (share_state, notifications)
+    }
+
+    #[test]
+    fn a_doorbell_queues_the_share_and_claims_it() {
+        let (share_state, notifications) = ring_doorbell(10, 1024);
+        assert_eq!(share_state.pending_shared_files.lock()[0].id, SHARE_ID);
+        assert!(share_state.pending_ack_share_ids.lock().contains(SHARE_ID));
+        assert_eq!(notifications, 0);
+    }
+
+    #[test]
+    fn a_doorbell_for_a_payload_above_twice_the_limit_queues_nothing() {
+        let (share_state, _) = ring_doorbell(2 * 1024 + 1, 1024);
+        assert!(share_state.pending_shared_files.lock().is_empty());
+        assert!(share_state.pending_ack_share_ids.lock().contains(SHARE_ID));
+    }
+
+    #[test]
+    fn a_doorbell_for_a_response_over_the_download_cap_is_reported_once() {
+        let (share_state, notifications) = ring_doorbell(8 * 1024, 1024);
+        assert!(share_state.pending_shared_files.lock().is_empty());
+        assert!(
+            share_state.pending_ack_share_ids.lock().contains(SHARE_ID),
+            "a rejected share must never be downloaded again"
+        );
+        assert_eq!(notifications, 1);
     }
 
     #[test]

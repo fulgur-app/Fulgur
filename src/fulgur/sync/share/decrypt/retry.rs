@@ -99,20 +99,7 @@ pub(super) fn defer_batch_for_key_retry(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::fulgur::sync::share::test_support::make_sync_state;
-
-    fn make_share(id: &str) -> SharedFileResponse {
-        SharedFileResponse {
-            id: id.to_string(),
-            source_device_id: "device".to_string(),
-            file_name: format!("{id}.txt"),
-            file_size: 0,
-            content: String::new(),
-            created_at: String::new(),
-            expires_at: String::new(),
-            source_device_name: None,
-        }
-    }
+    use crate::fulgur::sync::share::test_support::{make_share, make_sync_state};
 
     fn set_retry(sync_state: &SyncState, id: &str, attempts: u32, next_retry_at: Instant) {
         sync_state.share_retry_state.lock().insert(

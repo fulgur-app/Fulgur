@@ -8,7 +8,7 @@ pub(super) mod send;
 pub(super) mod types;
 
 #[cfg(test)]
-mod test_support;
+pub(super) mod test_support;
 
 pub use ack_ledger::ShareAckLedger;
 pub use acknowledge::{acknowledge_opened_shares, retry_unacknowledged_shares};

@@ -219,8 +219,8 @@ mod tests {
             &[SHARE_ID.to_string()],
             save_receipt(Some(open_db(&dir))),
         );
-        let heads = server.join().expect("server thread");
-        assert!(heads[0].starts_with(&format!("POST /api/v2/shares/{SHARE_ID}/successful ")));
+        let requests = server.join().expect("server thread");
+        assert!(requests[0].is(&format!("POST /api/v2/shares/{SHARE_ID}/successful")));
         assert_eq!(
             sync_state.ack_ledger.share_ids(&profile.id),
             Vec::<String>::new()

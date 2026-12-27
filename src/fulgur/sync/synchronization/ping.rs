@@ -103,3 +103,49 @@ pub fn perform_ping_with_progress(
         },
     );
 }
+
+#[cfg(test)]
+mod tests {
+    use super::{SynchronizationError, ping_server};
+    use crate::fulgur::sync::share::test_support::make_http_agent;
+    use crate::test_support::{ReceivedRequest, http_response, serve_responses};
+
+    /// Ping a server that answers with a given status and body.
+    ///
+    /// ### Arguments
+    /// - `status`: The status line of the answer
+    /// - `body`: The body of the answer
+    ///
+    /// ### Returns
+    /// - `(Result<(), SynchronizationError>, ReceivedRequest)`: The outcome of
+    ///   the ping, and the request the server received
+    fn ping(status: &str, body: &str) -> (Result<(), SynchronizationError>, ReceivedRequest) {
+        let (base, server) = serve_responses(vec![http_response(status, &[], body)]);
+        let result = ping_server(&base, "token", &make_http_agent());
+        (result, server.join().expect("server").remove(0))
+    }
+
+    #[test]
+    fn a_reachable_server_accepts_the_token() {
+        let (result, request) = ping("200 OK", r#"{"ok":true}"#);
+        assert!(result.is_ok(), "{result:?}");
+        assert!(request.is("GET /api/ping"));
+        assert_eq!(request.header("authorization"), Some("Bearer token"));
+    }
+
+    #[test]
+    fn a_ping_is_not_successful_unless_the_server_says_ok() {
+        let (refused, _) = ping("200 OK", r#"{"ok":false}"#);
+        assert!(matches!(refused, Err(SynchronizationError::Other(_))));
+        let (not_fulgurant, _) = ping("200 OK", "<html></html>");
+        assert!(matches!(
+            not_fulgurant,
+            Err(SynchronizationError::InvalidResponse(_))
+        ));
+        let (unauthorized, _) = ping("401 Unauthorized", "");
+        assert!(matches!(
+            unauthorized,
+            Err(SynchronizationError::AuthenticationFailed)
+        ));
+    }
+}
