@@ -1,9 +1,14 @@
 use super::{MAX_SYNC_SHARE_PAYLOAD_BYTES, share_file};
 use crate::fulgur::settings::ServerProfile;
-use crate::fulgur::sync::share::{Device, ShareFileRequest};
+use crate::fulgur::sync::share::test_support::{
+    CACHED_TOKEN, make_server_profile, make_token_state,
+};
+use crate::fulgur::sync::share::{Device, ShareFileRequest, decompress_content};
 use crate::fulgur::sync::{access_token::TokenStateManager, synchronization::SynchronizationError};
-use crate::fulgur::utils::crypto_helper::generate_key_pair;
+use crate::fulgur::utils::crypto_helper::{decrypt_bytes, generate_key_pair, serialize};
 use crate::fulgur::utils::http_agent::new_http_agent;
+use crate::test_support::{http_response, serve_requests, serve_responses};
+use fulgur_common::api::shares::ShareFilePayload;
 use std::sync::Arc;
 
 fn make_http_agent() -> ureq::Agent {
@@ -391,4 +396,83 @@ fn test_share_file_fails_fast_on_first_invalid_device() {
         matches!(err, SynchronizationError::Other(_)),
         "First unknown device should produce Other error, got: {err:?}"
     );
+}
+
+// ========== share_file against a server ==========
+
+#[test]
+fn test_share_file_sends_content_only_the_target_device_can_read() {
+    let (base, server) = serve_responses(vec![http_response(
+        "200 OK",
+        &[],
+        r#"{"message":"ok","expiration_date":"2030-01-01"}"#,
+    )]);
+    let (private_key, public_key) = generate_key_pair();
+    let device = make_device("target", "desktop", Some(&public_key.to_string()));
+
+    let result = share_file(
+        &make_server_profile(base),
+        &make_basic_request("target"),
+        &[device],
+        &make_token_state(),
+        &make_http_agent(),
+        u64::MAX,
+    )
+    .expect("share");
+
+    assert_eq!(
+        result.successes,
+        [("target".to_string(), "2030-01-01".to_string())]
+    );
+    assert!(result.failures.is_empty());
+    let request = server.join().expect("server").remove(0);
+    assert!(request.is("POST /api/share"));
+    assert_eq!(
+        request.header("authorization"),
+        Some(format!("Bearer {CACHED_TOKEN}").as_str())
+    );
+    let payload: ShareFilePayload = serde_json::from_str(&request.body).expect("payload");
+    assert_eq!(payload.device_id, "target");
+    assert_eq!(payload.file_name, "test.txt");
+    let compressed = decrypt_bytes(&payload.content, &serialize(&private_key)).expect("decrypt");
+    assert_eq!(
+        decompress_content(&compressed, u64::MAX).expect("decompress"),
+        "hello world"
+    );
+}
+
+#[test]
+fn test_share_file_reports_each_device_separately() {
+    let (base, server) = serve_requests(2, |request| {
+        let payload: ShareFilePayload = serde_json::from_str(&request.body).expect("payload");
+        if payload.device_id == "accepted" {
+            http_response("200 OK", &[], r#"{"expiration_date":"2030-01-01"}"#)
+        } else {
+            http_response("500 Internal Server Error", &[], "")
+        }
+    });
+    let public_key = generate_key_pair().1.to_string();
+    let devices = ["accepted", "refused"].map(|id| make_device(id, "desktop", Some(&public_key)));
+    let mut request = make_basic_request("accepted");
+    request.device_ids.push("refused".to_string());
+
+    let result = share_file(
+        &make_server_profile(base),
+        &request,
+        &devices,
+        &make_token_state(),
+        &make_http_agent(),
+        u64::MAX,
+    )
+    .expect("share");
+
+    server.join().expect("server");
+    assert_eq!(
+        result.successes,
+        [("accepted".to_string(), "2030-01-01".to_string())]
+    );
+    assert!(matches!(
+        result.failures.as_slice(),
+        [(id, SynchronizationError::ServerError(500))] if id == "refused"
+    ));
 }

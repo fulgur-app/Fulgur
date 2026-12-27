@@ -453,3 +453,6 @@ fn spawn_sse_worker(
     *hooks.handle_slot.lock() = Some(handle);
     Ok(())
 }
+
+#[cfg(test)]
+mod tests;

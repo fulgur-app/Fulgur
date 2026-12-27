@@ -440,4 +440,6 @@ impl TokenStateManager {
 }
 
 #[cfg(test)]
+mod server_tests;
+#[cfg(test)]
 mod tests;

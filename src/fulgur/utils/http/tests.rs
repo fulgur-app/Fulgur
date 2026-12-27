@@ -35,14 +35,10 @@ fn send_returns_remote_body_and_user_agent() {
     let (status, body, _) = send_get(&client, &format!("{base}/a.png"), RedirectPolicy::FollowAll);
     assert_eq!(status, StatusCode::OK);
     assert_eq!(body, b"GIF89a");
-    let heads = server.join().expect("server");
-    let expected_agent = concat!("user-agent: Fulgur/", env!("CARGO_PKG_VERSION"));
-    assert!(
-        heads[0]
-            .to_ascii_lowercase()
-            .contains(&expected_agent.to_ascii_lowercase()),
-        "{}",
-        heads[0]
+    let requests = server.join().expect("server");
+    assert_eq!(
+        requests[0].header("user-agent"),
+        Some(concat!("Fulgur/", env!("CARGO_PKG_VERSION")))
     );
 }
 
