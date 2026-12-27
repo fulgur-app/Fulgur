@@ -155,7 +155,6 @@ impl Fulgur {
                     .w_full()
                     .flex_1()
                     .min_h_0()
-                    .bg(cx.theme().background)
                     .child(self.render_content_area(active_tab_index, window, cx)),
             )
             .children(ui::motion::revealed_bar(

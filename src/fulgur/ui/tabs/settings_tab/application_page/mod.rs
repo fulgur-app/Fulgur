@@ -19,13 +19,13 @@ use portable::portable_mode_item;
 use profiles_table::render_profiles_table;
 use remote::remote_history_item;
 use sync_controls::{render_add_server_button, render_master_switch, render_sync_error_banner};
-use window_transparency::window_transparency_item;
+use window_transparency::{TransparencyTarget, transparency_item};
 
 /// Create the Application settings page
 ///
 /// ### Arguments
 /// - `entity`: The Fulgur entity
-/// - `window_blur`: Whether windows are frosted, which the transparency row depends on
+/// - `window_blur`: Whether windows are frosted, which the transparency rows depend on
 ///
 /// ### Returns
 /// - `SettingPage`: The Application settings page
@@ -195,7 +195,8 @@ pub fn create_application_page(entity: &Entity<Fulgur>, window_blur: bool) -> Se
             .default_value(default_app_settings.window_blur),
         )
         .description(ts!("settings.app.general.window_blur.description")),
-        window_transparency_item(entity, window_blur),
+        transparency_item(TransparencyTarget::Window, entity, window_blur),
+        transparency_item(TransparencyTarget::Content, entity, window_blur),
     ];
     general_items.extend(portable_mode_item());
 

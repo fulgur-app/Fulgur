@@ -14,6 +14,7 @@ use crate::fulgur::ui::bars::search_bar::search_bar_button_factory;
 use crate::fulgur::ui::components_utils::SEARCH_BAR_HEIGHT;
 use crate::fulgur::ui::icons::CustomIcon;
 use crate::fulgur::ui::tabs::editor_tab::{CsvTableDelegate, CsvViewMode};
+use crate::fulgur::ui::window_blur;
 
 /// The signature shared by all `CsvTableDelegate` structural-edit methods
 type CsvTableEdit =
@@ -143,7 +144,7 @@ impl Render for CsvToolbar {
             .items_center()
             .w_full()
             .h(SEARCH_BAR_HEIGHT)
-            .bg(cx.theme().tab_bar)
+            .bg(window_blur::bar_fill(cx.theme().tab_bar, cx))
             .border_t_1()
             .border_color(border)
             .child(

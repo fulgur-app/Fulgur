@@ -129,11 +129,14 @@ settings:
         unified: "Abas na barra de título"
       window_blur:
         title: "Janela fosca (EXPERIMENTAL)"
-        description: "Deixar a área de trabalho desfocada aparecer através da barra de título, da barra de abas e da barra de status. No Linux, o ambiente de desktop precisa oferecer suporte."
+        description: "Deixar a área de trabalho desfocada aparecer através da janela. No Linux, o ambiente de desktop precisa oferecer suporte."
       window_transparency:
         title: "Transparência da janela (EXPERIMENTAL)"
-        description: "Quanto da área de trabalho desfocada aparece através de uma janela fosca."
+        description: "Quanto da área de trabalho desfocada aparece através da barra de título, da barra de abas, das barras de ferramentas e da barra de status."
         value: "%{percent}%"
+      content_transparency:
+        title: "Transparência do conteúdo (EXPERIMENTAL)"
+        description: "Nível de transparência do editor, das pré-visualizações, das configurações, das caixas de diálogo e dos painéis laterais."
       portable_mode:
         title: "Modo portátil"
         description: "As configurações, a sessão e os segredos de sincronização são armazenados nesta pasta. Os segredos de sincronização não são criptografados (%{file}): guarde a unidade em segurança e revogue este dispositivo a partir de outro se perdê-la."

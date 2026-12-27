@@ -132,11 +132,14 @@ settings:
         unified: "Karty w pasku tytułu"
       window_blur:
         title: "Matowe okno (EKSPERYMENTALNE)"
-        description: "Pokazuj rozmyty pulpit przez pasek tytułu, pasek kart i pasek stanu. W systemie Linux środowisko graficzne musi to obsługiwać."
+        description: "Pokazuj rozmyty pulpit przez okno. W systemie Linux środowisko graficzne musi to obsługiwać."
       window_transparency:
         title: "Przezroczystość okna (EKSPERYMENTALNE)"
-        description: "Jak bardzo rozmyty pulpit prześwituje przez matowe okno."
+        description: "Jak bardzo rozmyty pulpit prześwituje przez pasek tytułu, pasek kart, paski narzędzi i pasek stanu."
         value: "%{percent}%"
+      content_transparency:
+        title: "Przezroczystość zawartości (EKSPERYMENTALNE)"
+        description: "Poziom przezroczystości edytora, podglądów, ustawień, okien dialogowych i paneli bocznych."
       portable_mode:
         title: "Tryb przenośny"
         description: "Ustawienia, sesja i sekrety synchronizacji są przechowywane w tym folderze. Sekrety synchronizacji nie są szyfrowane (%{file}): chroń nośnik, a jeśli go zgubisz, unieważnij to urządzenie z innego."

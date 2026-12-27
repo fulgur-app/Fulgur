@@ -129,11 +129,14 @@ settings:
         unified: "Schede nella barra del titolo"
       window_blur:
         title: "Finestra smerigliata (SPERIMENTALE)"
-        description: "Lascia intravedere la scrivania sfocata attraverso la barra del titolo, la barra delle schede e la barra di stato. Su Linux, l'ambiente desktop deve supportarlo."
+        description: "Lascia intravedere la scrivania sfocata attraverso la finestra. Su Linux, l'ambiente desktop deve supportarlo."
       window_transparency:
         title: "Trasparenza della finestra (SPERIMENTALE)"
-        description: "Quanto la scrivania sfocata si intravede attraverso una finestra smerigliata."
+        description: "Quanto la scrivania sfocata si intravede attraverso la barra del titolo, la barra delle schede, le barre degli strumenti e la barra di stato."
         value: "%{percent}%"
+      content_transparency:
+        title: "Trasparenza del contenuto (SPERIMENTALE)"
+        description: "Livello di trasparenza dell'editor, delle anteprime, delle impostazioni, delle finestre di dialogo e dei pannelli laterali."
       portable_mode:
         title: "Modalità portatile"
         description: "Impostazioni, sessione e segreti di sincronizzazione sono salvati in questa cartella. I segreti di sincronizzazione non sono cifrati (%{file}): custodisci l'unità e, se la perdi, revoca questo dispositivo da un altro."

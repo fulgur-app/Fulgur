@@ -115,10 +115,12 @@ impl TabBar {
                 }
             });
         if is_active {
-            tab_div = tab_div.bg(cx.theme().tab_active).border_b_0();
+            tab_div = tab_div
+                .bg(window_blur::content_fill(cx.theme().tab_active, cx))
+                .border_b_0();
         } else {
             tab_div = tab_div
-                .bg(window_blur::bar_fill(cx.theme().tab, cx))
+                .bg(window_blur::nested_fill(cx.theme().tab, cx))
                 .hover(|this| this.bg(cx.theme().muted))
                 .cursor_pointer();
         }

@@ -1,45 +1,126 @@
-use crate::fulgur::{Fulgur, i18n::ts, settings::MAX_WINDOW_TRANSPARENCY};
+use crate::fulgur::{
+    Fulgur,
+    i18n::ts,
+    settings::{AppSettings, MAX_WINDOW_TRANSPARENCY},
+};
 use gpui_kit::component::{
     ActiveTheme, h_flex,
     setting::{SettingField, SettingItem},
     slider::{Slider, SliderEvent, SliderState},
 };
 use gpui_kit::{
-    App, AppContext, Entity, IntoElement, ParentElement, Styled, Subscription, Window, div,
+    App, AppContext, Entity, IntoElement, ParentElement, SharedString, Styled, Subscription,
+    Window, div,
 };
 
-/// Percentage points between two positions of the slider
+/// Percentage points between two positions of a slider
 const TRANSPARENCY_STEP: f32 = 5.0;
 
-/// Slider of the transparency row, kept across renders of the settings page
+/// Part of a frosted window whose transparency the user can choose
+#[derive(Clone, Copy)]
+pub(super) enum TransparencyTarget {
+    /// The title bar, the tab bar, the toolbars and the status bar
+    Window,
+    /// The tab content, the dialogs and the sheets
+    Content,
+}
+
+impl TransparencyTarget {
+    /// Get the key keeping the slider state across renders
+    ///
+    /// ### Returns
+    /// - `&'static str`: A key unique to the target
+    fn key(self) -> &'static str {
+        match self {
+            Self::Window => "window-transparency",
+            Self::Content => "content-transparency",
+        }
+    }
+
+    /// Get the title of the setting row
+    ///
+    /// ### Returns
+    /// - `SharedString`: The localized title
+    fn title(self) -> SharedString {
+        match self {
+            Self::Window => ts!("settings.app.general.window_transparency.title"),
+            Self::Content => ts!("settings.app.general.content_transparency.title"),
+        }
+    }
+
+    /// Get the description of the setting row
+    ///
+    /// ### Returns
+    /// - `SharedString`: The localized description
+    fn description(self) -> SharedString {
+        match self {
+            Self::Window => ts!("settings.app.general.window_transparency.description"),
+            Self::Content => ts!("settings.app.general.content_transparency.description"),
+        }
+    }
+
+    /// Read the transparency of the target
+    ///
+    /// ### Arguments
+    /// - `settings`: The application settings
+    ///
+    /// ### Returns
+    /// - `u8`: A valid percentage
+    fn read(self, settings: &AppSettings) -> u8 {
+        match self {
+            Self::Window => settings.clamped_window_transparency(),
+            Self::Content => settings.clamped_content_transparency(),
+        }
+    }
+
+    /// Change the transparency of the target
+    ///
+    /// ### Arguments
+    /// - `settings`: The application settings to change
+    /// - `transparency`: The new percentage
+    fn write(self, settings: &mut AppSettings, transparency: u8) {
+        match self {
+            Self::Window => settings.window_transparency = transparency,
+            Self::Content => settings.content_transparency = transparency,
+        }
+    }
+}
+
+/// Slider of a transparency row, kept across renders of the settings page
 struct TransparencySlider {
     slider: Entity<SliderState>,
     _subscription: Subscription,
 }
 
-/// Build the setting row choosing how much of the desktop frosted windows let through.
+/// Build the setting row choosing how much of the desktop a part of frosted windows lets through.
 ///
 /// ### Arguments
+/// - `target`: The part of the window the row is about
 /// - `entity`: The Fulgur entity holding the settings
 /// - `window_blur`: Whether windows are frosted, without which the row is disabled
 ///
 /// ### Returns
 /// - `SettingItem`: The row showing the slider and its current percentage
-pub(super) fn window_transparency_item(entity: &Entity<Fulgur>, window_blur: bool) -> SettingItem {
+pub(super) fn transparency_item(
+    target: TransparencyTarget,
+    entity: &Entity<Fulgur>,
+    window_blur: bool,
+) -> SettingItem {
     let entity = entity.clone();
     SettingItem::new(
-        ts!("settings.app.general.window_transparency.title"),
+        target.title(),
         SettingField::render(move |options, window, cx: &mut App| {
-            render_transparency_slider(&entity, options.is_disabled(), window, cx)
+            render_transparency_slider(target, &entity, options.is_disabled(), window, cx)
         }),
     )
-    .description(ts!("settings.app.general.window_transparency.description"))
+    .description(target.description())
     .disabled(!window_blur)
 }
 
-/// Render the transparency slider followed by the percentage it stands on.
+/// Render a transparency slider followed by the percentage it stands on.
 ///
 /// ### Arguments
+/// - `target`: The part of the window the slider is about
 /// - `entity`: The Fulgur entity, read for the current transparency and updated on change
 /// - `disabled`: Whether the slider ignores input
 /// - `window`: The window showing the settings
@@ -48,18 +129,15 @@ pub(super) fn window_transparency_item(entity: &Entity<Fulgur>, window_blur: boo
 /// ### Returns
 /// - `impl IntoElement`: The slider and its percentage
 fn render_transparency_slider(
+    target: TransparencyTarget,
     entity: &Entity<Fulgur>,
     disabled: bool,
     window: &mut Window,
     cx: &mut App,
 ) -> impl IntoElement + use<> {
-    let transparency = entity
-        .read(cx)
-        .settings
-        .app_settings
-        .clamped_window_transparency();
+    let transparency = target.read(&entity.read(cx).settings.app_settings);
     let current = f32::from(transparency);
-    let state = window.use_keyed_state("window-transparency", cx, |_, cx| {
+    let state = window.use_keyed_state(target.key(), cx, |_, cx| {
         let slider = cx.new(|_| {
             SliderState::new()
                 .min(0.0)
@@ -70,7 +148,9 @@ fn render_transparency_slider(
         let entity = entity.clone();
         let subscription =
             cx.subscribe(&slider, move |_, _, event: &SliderEvent, cx| match event {
-                SliderEvent::Change(value) => preview_transparency(&entity, value.end(), cx),
+                SliderEvent::Change(value) => {
+                    preview_transparency(target, &entity, value.end(), cx);
+                }
                 SliderEvent::Release(_) => save_transparency(&entity, cx),
             });
         TransparencySlider {
@@ -89,7 +169,7 @@ fn render_transparency_slider(
             div().w_32().child(
                 Slider::new(&slider)
                     .disabled(disabled)
-                    .accessibility_label(ts!("settings.app.general.window_transparency.title")),
+                    .accessibility_label(target.title()),
             ),
         )
         .child(
@@ -108,15 +188,21 @@ fn render_transparency_slider(
 /// Show a new transparency in every window without writing the settings file.
 ///
 /// ### Arguments
+/// - `target`: The part of the window to change
 /// - `entity`: The Fulgur entity to update
 /// - `value`: The slider position, a percentage
 /// - `cx`: The application context
-fn preview_transparency(entity: &Entity<Fulgur>, value: f32, cx: &mut App) {
+fn preview_transparency(
+    target: TransparencyTarget,
+    entity: &Entity<Fulgur>,
+    value: f32,
+    cx: &mut App,
+) {
     let transparency = slider_value_to_percentage(value);
     entity.update(cx, |this, cx| {
         // A drag reports every pointer move, most of which stay on the same step.
-        if this.settings.app_settings.window_transparency != transparency {
-            this.settings.app_settings.window_transparency = transparency;
+        if target.read(&this.settings.app_settings) != transparency {
+            target.write(&mut this.settings.app_settings, transparency);
             this.publish_settings(cx);
         }
     });

@@ -57,37 +57,38 @@ pub(crate) fn follow_setting(window: &Window, cx: &mut Context<Fulgur>) {
     .detach();
 }
 
-/// Get the fill painted once behind the whole window content
+/// Get the fill painted behind the whole window
 ///
 /// ### Arguments
 /// - `cx`: The application context
 ///
 /// ### Returns
-/// - `Hsla`: The theme background, or a translucent tint of the tab bar color when windows
-///   are frosted
+/// - `Hsla`: The theme background, or a fully transparent color when windows are frosted
 pub(crate) fn window_fill(cx: &App) -> Hsla {
-    let theme = cx.theme();
-    if is_enabled(cx) {
-        let transparency = cx
-            .global::<SharedAppState>()
-            .settings
-            .app_settings
-            .clamped_window_transparency();
-        theme
-            .background
-            .blend(theme.tab_bar)
-            .opacity(1.0 - f32::from(transparency) / 100.0)
-    } else {
-        theme.background
-    }
+    nested_fill(cx.theme().background, cx)
 }
 
-/// Get the fill of a surface belonging to the title bar, the tab bar or the status bar
+/// Get the fill of a bar painted straight on the window
 ///
-/// ### Description
-/// Frosted bars paint nothing and show the tint of `window_fill`. Painting a translucent
-/// color here instead would stack it on that tint, and twice where the tab bar sits in the
-/// title bar.
+/// ### Arguments
+/// - `opaque_fill`: The color the bar has when windows are not frosted
+/// - `cx`: The application context
+///
+/// ### Returns
+/// - `Hsla`: `opaque_fill`, or its translucent tint when windows are frosted
+pub(crate) fn bar_fill(opaque_fill: Hsla, cx: &App) -> Hsla {
+    if !is_enabled(cx) {
+        return opaque_fill;
+    }
+    let transparency = cx
+        .global::<SharedAppState>()
+        .settings
+        .app_settings
+        .clamped_window_transparency();
+    translucent(opaque_fill, opacity_of(transparency), cx)
+}
+
+/// Get the fill of a surface lying on another one that already shows the desktop
 ///
 /// ### Arguments
 /// - `opaque_fill`: The color the surface has when windows are not frosted
@@ -95,12 +96,85 @@ pub(crate) fn window_fill(cx: &App) -> Hsla {
 ///
 /// ### Returns
 /// - `Hsla`: `opaque_fill`, or a fully transparent color when windows are frosted
-pub(crate) fn bar_fill(opaque_fill: Hsla, cx: &App) -> Hsla {
+pub(crate) fn nested_fill(opaque_fill: Hsla, cx: &App) -> Hsla {
     if is_enabled(cx) {
         transparent_black()
     } else {
         opaque_fill
     }
+}
+
+/// Get the opacity of the content, dialogs and sheets
+///
+/// ### Arguments
+/// - `cx`: The application context
+///
+/// ### Returns
+/// - `f32`: 1 unless windows are frosted, which is also the case before the shared state exists
+pub(crate) fn content_opacity(cx: &App) -> f32 {
+    cx.try_global::<SharedAppState>()
+        .map(|shared| &shared.settings.app_settings)
+        .filter(|settings| settings.window_blur)
+        .map_or(1.0, |settings| {
+            opacity_of(settings.clamped_content_transparency())
+        })
+}
+
+/// Get the fill of a content surface painted straight on the window
+///
+/// ### Arguments
+/// - `opaque_fill`: The color the surface has when windows are not frosted
+/// - `cx`: The application context
+///
+/// ### Returns
+/// - `Hsla`: `opaque_fill`, or its translucent tint when windows are frosted
+pub(crate) fn content_fill(opaque_fill: Hsla, cx: &App) -> Hsla {
+    if is_enabled(cx) {
+        translucent(opaque_fill, content_opacity(cx), cx)
+    } else {
+        opaque_fill
+    }
+}
+
+/// Get the fill of the text editor
+///
+/// ### Arguments
+/// - `cx`: The application context
+///
+/// ### Returns
+/// - `Hsla`: The editor background of the theme, translucent when windows are frosted
+pub(crate) fn editor_fill(cx: &App) -> Hsla {
+    let theme = cx.theme();
+    let background = theme
+        .highlight_theme
+        .style
+        .editor_background
+        .unwrap_or_else(|| theme.input_background());
+    content_fill(background, cx)
+}
+
+/// Convert a transparency to the opacity of a fill
+///
+/// ### Arguments
+/// - `transparency`: A percentage from 0 to 100
+///
+/// ### Returns
+/// - `f32`: The matching opacity, from 1 to 0
+fn opacity_of(transparency: u8) -> f32 {
+    1.0 - f32::from(transparency) / 100.0
+}
+
+/// Give a fill an exact opacity, even when the theme already made it translucent
+///
+/// ### Arguments
+/// - `fill`: The color to paint, seen over the theme background
+/// - `opacity`: The opacity of the result
+/// - `cx`: The application context
+///
+/// ### Returns
+/// - `Hsla`: The color `fill` has over the theme background, at the requested opacity
+fn translucent(fill: Hsla, opacity: f32, cx: &App) -> Hsla {
+    cx.theme().background.blend(fill).opacity(opacity)
 }
 
 #[cfg(test)]
@@ -123,41 +197,42 @@ mod tests {
 
 #[cfg(all(test, feature = "gpui-test-support"))]
 mod gpui_tests {
-    use super::{bar_fill, window_fill};
+    use super::{bar_fill, content_fill, nested_fill, window_fill};
     use crate::fulgur::shared_state::SharedAppState;
     use crate::test_support::setup_test_globals;
     use gpui_kit::component::ActiveTheme;
     use gpui_kit::{BorrowAppContext, TestAppContext};
 
-    /// Verify only the frosted fills are translucent, and that the theme background dialogs
-    /// and sheets are painted with stays opaque.
+    /// Verify bars and content each follow their own transparency, over a window that paints
+    /// nothing which could add up with them.
     ///
     /// ### Arguments
     /// - `cx`: The GPUI test context
     #[gpui_kit::test]
-    fn test_only_window_and_bar_fills_follow_the_blur_setting(cx: &mut TestAppContext) {
+    fn test_fills_follow_the_frosted_window_settings(cx: &mut TestAppContext) {
         setup_test_globals(cx);
         cx.update(|cx| {
             let tab_bar = cx.theme().tab_bar;
-            assert_eq!(window_fill(cx), cx.theme().background);
+            let background = cx.theme().background;
+            assert_eq!(window_fill(cx), background);
             assert_eq!(bar_fill(tab_bar, cx), tab_bar);
+            assert_eq!(nested_fill(tab_bar, cx), tab_bar);
+            assert_eq!(content_fill(background, cx), background);
 
             cx.update_global::<SharedAppState, _>(|shared, _| {
                 shared.settings.app_settings.window_blur = true;
             });
-
-            assert!((window_fill(cx).a - 0.8).abs() < 1e-6);
-            assert!(bar_fill(tab_bar, cx).is_transparent());
-            assert!(
-                (cx.theme().background.a - 1.0).abs() < f32::EPSILON,
-                "surfaces above the content must stay opaque"
-            );
+            assert!(window_fill(cx).is_transparent());
+            assert!(nested_fill(tab_bar, cx).is_transparent());
+            assert!((bar_fill(tab_bar, cx).a - 0.8).abs() < 1e-6);
+            assert!((content_fill(background, cx).a - 0.9).abs() < 1e-6);
 
             cx.update_global::<SharedAppState, _>(|shared, _| {
                 shared.settings.app_settings.window_transparency = 200;
+                shared.settings.app_settings.content_transparency = 200;
             });
             assert!(
-                window_fill(cx).a.abs() < 1e-6,
+                bar_fill(tab_bar, cx).a.abs() < 1e-6 && content_fill(background, cx).a.abs() < 1e-6,
                 "a hand-edited value must stop at full transparency"
             );
         });

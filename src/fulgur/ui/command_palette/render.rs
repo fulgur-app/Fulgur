@@ -4,6 +4,7 @@ use super::commands::KeybindingHint;
 use super::{CommandPalette, PaletteCommand, PaletteGroup};
 use crate::fulgur::i18n::ts;
 use crate::fulgur::ui::components_utils::action_chord;
+use crate::fulgur::ui::window_blur;
 use gpui_kit::component::{
     ActiveTheme, Icon, WindowExt,
     command::{Command, CommandGroup, CommandItem},
@@ -30,7 +31,7 @@ impl CommandPalette {
     pub(super) fn open_dialog(window: &mut Window, cx: &mut Context<Self>) {
         let palette = cx.entity();
         let focus_on_mount = Rc::new(Cell::new(true));
-        window.open_dialog(cx, move |dialog, _, _| {
+        window.open_dialog(cx, move |dialog, _, cx| {
             let content_palette = palette.clone();
             let close_palette = palette.clone();
             let focus_on_mount = focus_on_mount.clone();
@@ -38,6 +39,7 @@ impl CommandPalette {
                 .close_button(false)
                 .w(px(PALETTE_WIDTH))
                 .p_0()
+                .bg(window_blur::content_fill(cx.theme().popover, cx))
                 .on_close(move |_, _, cx| {
                     close_palette.update(cx, |this, cx| {
                         this.is_open = false;
@@ -77,6 +79,7 @@ fn build_command(palette: &gpui_kit::Entity<CommandPalette>, cx: &mut App) -> Co
     layout.into_iter().fold(
         Command::new(&state)
             .bordered(false)
+            .bg(window_blur::nested_fill(cx.theme().popover, cx))
             .placeholder(ts!("palette.placeholder"))
             .max_h(px(PALETTE_MAX_LIST_HEIGHT))
             .on_confirm(move |index, window, cx| {

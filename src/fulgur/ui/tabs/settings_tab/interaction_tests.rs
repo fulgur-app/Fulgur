@@ -291,19 +291,20 @@ fn test_settings_switch_reaches_editors_in_every_window(cx: &mut TestAppContext)
     );
 }
 
-/// Click the window transparency slider at a fraction of its width.
+/// Click a transparency slider at a fraction of its width.
 ///
 /// ### Arguments
+/// - `index`: The position of the slider on the page, 0 for the window and 1 for the content
 /// - `fraction`: Where to click, strictly between 0 (left edge) and 1 (right edge)
 /// - `visual_cx`: The visual test context of the window showing the settings tab
-fn click_transparency_slider(fraction: f32, visual_cx: &mut VisualTestContext) {
+fn click_transparency_slider(index: usize, fraction: f32, visual_cx: &mut VisualTestContext) {
     let position = visual_cx.update(|window, cx| {
         window.render_frame(cx);
         let slider = window
             .find_all_by_role(Role::Slider)
             .into_iter()
-            .next()
-            .expect("the Application page must show the transparency slider");
+            .nth(index)
+            .expect("the Application page must show both transparency sliders");
         assert!(
             slider.visible(),
             "the slider must be on screen to be clicked"
@@ -319,7 +320,7 @@ fn click_transparency_slider(fraction: f32, visual_cx: &mut VisualTestContext) {
 }
 
 #[gpui_kit::test]
-fn test_transparency_slider_reaches_every_window_only_when_frosted(cx: &mut TestAppContext) {
+fn test_transparency_sliders_reach_every_window_only_when_frosted(cx: &mut TestAppContext) {
     let (settings_window, settings_handle, mut settings_cx) = open_fulgur_with_root(cx);
     register_window_in_global_manager(cx, settings_handle.window_id(), &settings_window);
     let (other_window, other_handle, mut other_cx) = open_rendered_window(cx);
@@ -329,24 +330,22 @@ fn test_transparency_slider_reaches_every_window_only_when_frosted(cx: &mut Test
     });
     settings_cx.run_until_parked();
     click_sidebar_entry(&ts!("settings.app.title"), &mut settings_cx);
-    // Tall enough to show the whole General group, whose last row is the slider.
+    // Tall enough to show the whole General group, whose last rows are the sliders.
     settings_cx.simulate_resize(size(px(1200.0), px(2000.0)));
     settings_cx.run_until_parked();
-    let transparency = |other_cx: &mut VisualTestContext| {
+    let transparencies = |other_cx: &mut VisualTestContext| {
         other_cx.update(|_window, cx| {
-            other_window
-                .read(cx)
-                .settings
-                .app_settings
-                .window_transparency
+            let settings = &other_window.read(cx).settings.app_settings;
+            (settings.window_transparency, settings.content_transparency)
         })
     };
 
-    click_transparency_slider(0.9, &mut settings_cx);
+    click_transparency_slider(0, 0.9, &mut settings_cx);
+    click_transparency_slider(1, 0.9, &mut settings_cx);
     assert_eq!(
-        transparency(&mut other_cx),
-        20,
-        "the slider must ignore input while windows are not frosted"
+        transparencies(&mut other_cx),
+        (20, 10),
+        "the sliders must ignore input while windows are not frosted"
     );
 
     settings_cx.update(|_window, cx| {
@@ -356,8 +355,8 @@ fn test_transparency_slider_reaches_every_window_only_when_frosted(cx: &mut Test
         });
     });
     settings_cx.run_until_parked();
-    click_transparency_slider(0.9, &mut settings_cx);
-    assert_eq!(transparency(&mut other_cx), 90);
-    click_transparency_slider(0.1, &mut settings_cx);
-    assert_eq!(transparency(&mut other_cx), 10);
+    click_transparency_slider(0, 0.9, &mut settings_cx);
+    assert_eq!(transparencies(&mut other_cx), (90, 10));
+    click_transparency_slider(1, 0.4, &mut settings_cx);
+    assert_eq!(transparencies(&mut other_cx), (90, 40));
 }

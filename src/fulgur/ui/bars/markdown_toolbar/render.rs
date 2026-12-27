@@ -1,5 +1,6 @@
 use super::{MarkdownToolbar, markdown_bar_button_factory};
 use crate::fulgur::i18n::ts;
+use crate::fulgur::ui::window_blur;
 use crate::fulgur::{
     ui::bars::markdown_format::MarkdownFormat,
     ui::bars::markdown_line_marker::LineMarker,
@@ -31,7 +32,7 @@ impl Render for MarkdownToolbar {
             .m_0()
             .w_full()
             .h(MARKDOWN_BAR_HEIGHT)
-            .bg(cx.theme().tab_bar)
+            .bg(window_blur::bar_fill(cx.theme().tab_bar, cx))
             .border_t_1()
             .border_color(cx.theme().border)
             .child(Self::render_format_buttons(cx))

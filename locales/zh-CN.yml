@@ -128,11 +128,14 @@ settings:
         unified: "标签页位于标题栏"
       window_blur:
         title: "磨砂窗口（实验性）"
-        description: "让模糊的桌面透过标题栏、标签栏和状态栏显示。在 Linux 上需要桌面环境支持。"
+        description: "让模糊的桌面透过窗口显示。在 Linux 上需要桌面环境支持。"
       window_transparency:
         title: "窗口透明度（实验性）"
-        description: "模糊的桌面透过磨砂窗口显示的程度。"
+        description: "模糊的桌面透过标题栏、标签栏、工具栏和状态栏显示的程度。"
         value: "%{percent}%"
+      content_transparency:
+        title: "内容透明度（实验性）"
+        description: "编辑器、预览、设置、对话框和侧边面板的透明程度。"
       portable_mode:
         title: "便携模式"
         description: "设置、会话和同步密钥都保存在此文件夹中。同步密钥未加密 (%{file})：请妥善保管该驱动器，如果丢失，请在另一台设备上吊销此设备。"
