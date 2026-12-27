@@ -788,6 +788,7 @@ notification:
       one: "%{count} rând CSV greșit format nu a putut fi analizat. Se afișează textul brut pentru a evita pierderea datelor."
       few: "%{count} rânduri CSV greșit formate nu au putut fi analizate. Se afișează textul brut pentru a evita pierderea datelor."
       other: "%{count} de rânduri CSV greșit formate nu au putut fi analizate. Se afișează textul brut pentru a evita pierderea datelor."
+    outdated_table: "Conținutul fișierului s-a schimbat în timp ce editați tabelul. Modificarea dvs. nu a fost aplicată."
   log_view:
     log_file_missing: "Fișierul jurnal al aplicației nu a fost găsit."
     save_refused: "Acest fișier este urmărit în vizualizarea jurnalului. Dezactivați vizualizarea jurnalului pentru a-l salva."

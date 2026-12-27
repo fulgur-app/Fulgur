@@ -402,9 +402,9 @@ impl EditorTab {
         if self.csv_table.is_some() {
             return None;
         }
-        let text = self.content.read(cx).text().to_string();
+        let source = self.content.read(cx).text().clone();
 
-        let outcome = parse_csv(&text, self.csv_delimiter);
+        let outcome = parse_csv(&source.to_string(), self.csv_delimiter);
         if outcome.dropped_records > 0 {
             self.csv_view_mode = CsvViewMode::Text;
             self.csv_table = None;
@@ -416,7 +416,8 @@ impl EditorTab {
 
         let content = self.content.clone();
         let dialog_input = CsvTableDelegate::new_edit_input(window, cx);
-        let delegate = CsvTableDelegate::new(outcome.data, outcome.dialect, content, dialog_input);
+        let delegate =
+            CsvTableDelegate::new(outcome.data, outcome.dialect, content, source, dialog_input);
         let columns_movable = !self.blocks_user_edits();
         let table = cx.new(|cx| {
             TableState::new(delegate, window, cx)

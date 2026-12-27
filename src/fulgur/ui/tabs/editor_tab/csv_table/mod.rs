@@ -11,13 +11,16 @@ mod tests;
 use std::ops::Range;
 
 use gpui_kit::component::{
-    input::{EditorState, TextareaState},
+    WindowExt,
+    input::{EditorState, Rope, TextareaState},
+    notification::NotificationType,
     table::{Column, TableEvent, TableState},
 };
 use gpui_kit::{App, Context, Entity, SharedString, Window, px};
 
 use super::replace_editor_text_undoable;
 use crate::fulgur::files::csv_support::{CsvData, CsvDialect, header_record, serialize_csv};
+use crate::fulgur::i18n::ts;
 
 /// Fixed width of the synthetic row-number column.
 const ROW_NUMBER_COLUMN_WIDTH: f32 = 52.0;
@@ -61,6 +64,9 @@ pub struct CsvTableDelegate {
     columns: Vec<Column>,
     dialect: CsvDialect,
     content: Entity<EditorState>,
+    /// The buffer text the model mirrors: the text it was parsed from, then the
+    /// text of its last commit.
+    synced_text: Rope,
     dialog_input: Entity<TextareaState>,
     /// The most recent selection event received via `attach_selection_tracking`.
     last_selection: Option<CsvSelection>,
@@ -79,6 +85,7 @@ impl CsvTableDelegate {
     /// - `data`: The parsed headers and rows
     /// - `dialect`: The source document's dialect, reused when serializing back to text
     /// - `content`: The canonical `EditorState` buffer to write edits back into
+    /// - `source`: The buffer text `data` was parsed from
     /// - `dialog_input`: A reusable input entity for the edit dialog
     ///
     /// ### Returns
@@ -87,6 +94,7 @@ impl CsvTableDelegate {
         data: CsvData,
         dialect: CsvDialect,
         content: Entity<EditorState>,
+        source: Rope,
         dialog_input: Entity<TextareaState>,
     ) -> Self {
         let columns = Self::compute_columns(&data.headers, &data.rows);
@@ -97,6 +105,7 @@ impl CsvTableDelegate {
             columns,
             dialect,
             content,
+            synced_text: source,
             dialog_input,
             last_selection: None,
             visible_rows: 0..0,
@@ -263,6 +272,7 @@ impl CsvTableDelegate {
         if !changed {
             self.pending_own_commits -= 1;
         }
+        self.synced_text = self.content.read(cx).text().clone();
     }
 
     /// Apply a model edit, then write the model back to the buffer and
@@ -278,7 +288,22 @@ impl CsvTableDelegate {
         cx: &mut Context<TableState<Self>>,
         edit: impl FnOnce(&mut Self) -> bool,
     ) {
-        if !self.content.read(cx).is_editable() || !edit(self) {
+        let content = self.content.read(cx);
+        if !content.is_editable() {
+            return;
+        }
+        if *content.text() != self.synced_text {
+            log::warn!("Refusing a CSV table edit: the buffer changed since the table was built");
+            window.push_notification(
+                (
+                    NotificationType::Warning,
+                    ts!("notification.csv.outdated_table"),
+                ),
+                cx,
+            );
+            return;
+        }
+        if !edit(self) {
             return;
         }
         self.refresh_columns();

@@ -780,6 +780,7 @@ notification:
     malformed_rows:
       one: "No se pudo analizar %{count} fila CSV mal formada. Se muestra el texto sin procesar para evitar la pérdida de datos."
       other: "No se pudieron analizar %{count} filas CSV mal formadas. Se muestra el texto sin procesar para evitar la pérdida de datos."
+    outdated_table: "El contenido del archivo cambió mientras editabas la tabla. Tu cambio no se aplicó."
   log_view:
     log_file_missing: "No se encontró el archivo de registro de la aplicación."
     save_refused: "Este archivo se está siguiendo en la vista de registro. Desactiva la vista de registro para guardarlo."

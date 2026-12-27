@@ -780,6 +780,7 @@ notification:
     malformed_rows:
       one: "%{count} fehlerhafte CSV-Zeile konnte nicht gelesen werden. Der Rohtext wird angezeigt, um Datenverlust zu vermeiden."
       other: "%{count} fehlerhafte CSV-Zeilen konnten nicht gelesen werden. Der Rohtext wird angezeigt, um Datenverlust zu vermeiden."
+    outdated_table: "Der Dateiinhalt hat sich geändert, während Sie die Tabelle bearbeitet haben. Ihre Änderung wurde nicht übernommen."
   log_view:
     log_file_missing: "Die Protokolldatei der Anwendung wurde nicht gefunden."
     save_refused: "Diese Datei wird in der Protokollansicht verfolgt. Schalten Sie die Protokollansicht aus, um sie zu speichern."
