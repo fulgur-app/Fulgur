@@ -781,6 +781,7 @@ notification:
     malformed_rows:
       one: "%{count} ligne CSV mal formée n'a pas pu être lue. Le texte brut est affiché pour éviter toute perte de données."
       other: "%{count} lignes CSV mal formées n'ont pas pu être lues. Le texte brut est affiché pour éviter toute perte de données."
+    outdated_table: "Le contenu du fichier a changé pendant que vous modifiiez le tableau. Votre modification n'a pas été appliquée."
   log_view:
     log_file_missing: "Le fichier journal de l'application est introuvable."
     save_refused: "Ce fichier est suivi dans la vue journal. Désactivez la vue journal pour l'enregistrer."

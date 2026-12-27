@@ -789,6 +789,7 @@ notification:
       one: "Nie udało się przetworzyć %{count} błędnego wiersza CSV. Wyświetlany jest surowy tekst, aby uniknąć utraty danych."
       few: "Nie udało się przetworzyć %{count} błędnych wierszy CSV. Wyświetlany jest surowy tekst, aby uniknąć utraty danych."
       many: "Nie udało się przetworzyć %{count} błędnych wierszy CSV. Wyświetlany jest surowy tekst, aby uniknąć utraty danych."
+    outdated_table: "Zawartość pliku zmieniła się podczas edycji tabeli. Twoja zmiana nie została zastosowana."
   log_view:
     log_file_missing: "Nie znaleziono pliku logu aplikacji."
     save_refused: "Ten plik jest śledzony w widoku logu. Wyłącz widok logu, aby go zapisać."

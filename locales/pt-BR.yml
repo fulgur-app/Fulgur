@@ -780,6 +780,7 @@ notification:
     malformed_rows:
       one: "%{count} linha CSV malformada não pôde ser analisada. Exibindo o texto bruto para evitar perda de dados."
       other: "%{count} linhas CSV malformadas não puderam ser analisadas. Exibindo o texto bruto para evitar perda de dados."
+    outdated_table: "O conteúdo do arquivo mudou enquanto você editava a tabela. Sua edição não foi aplicada."
   log_view:
     log_file_missing: "O arquivo de log do aplicativo não foi encontrado."
     save_refused: "Este arquivo está sendo acompanhado na visualização do log. Desative a visualização do log para salvá-lo."

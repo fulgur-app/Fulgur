@@ -773,6 +773,7 @@ notification:
   csv:
     malformed_rows:
       other: "无法解析 %{count} 行格式错误的 CSV。为避免数据丢失，正在显示原始文本。"
+    outdated_table: "编辑表格时文件内容已更改。你的编辑未被应用。"
   log_view:
     log_file_missing: "找不到应用程序日志文件。"
     save_refused: "此文件正在日志视图中跟随。请关闭日志视图后再保存。"

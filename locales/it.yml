@@ -780,6 +780,7 @@ notification:
     malformed_rows:
       one: "Impossibile analizzare %{count} riga CSV non valida. Viene mostrato il testo grezzo per evitare perdite di dati."
       other: "Impossibile analizzare %{count} righe CSV non valide. Viene mostrato il testo grezzo per evitare perdite di dati."
+    outdated_table: "Il contenuto del file è cambiato mentre modificavi la tabella. La tua modifica non è stata applicata."
   log_view:
     log_file_missing: "Impossibile trovare il file di log dell'applicazione."
     save_refused: "Questo file è seguito nella vista log. Disattiva la vista log per salvarlo."
