@@ -14,6 +14,9 @@ const REFRESH_WAIT_TIMEOUT: Duration = Duration::from_secs(30);
 /// Longest margin before expiry at which a token is proactively refreshed.
 const MAX_REFRESH_BUFFER: Duration = Duration::from_mins(5);
 
+/// Longest token lifetime honored, whatever the server reports, so that computing a deadline cannot overflow.
+const MAX_TOKEN_LIFETIME: Duration = Duration::from_hours(24);
+
 /// JWT access token state for thread-safe token management
 ///
 /// ### Fields
@@ -257,11 +260,13 @@ fn request_access_token(
 ///
 /// ### Arguments
 /// - `minted_at`: Local instant at which the token response was received
-/// - `lifetime`: Token lifetime reported by the server (`expires_in`)
+/// - `lifetime`: Token lifetime reported by the server (`expires_in`), capped
+///   at `MAX_TOKEN_LIFETIME`
 ///
 /// ### Returns
 /// - `Instant`: The local instant from which the token is considered stale
 fn refresh_deadline(minted_at: Instant, lifetime: Duration) -> Instant {
+    let lifetime = lifetime.min(MAX_TOKEN_LIFETIME);
     let buffer = (lifetime / 4).min(MAX_REFRESH_BUFFER);
     minted_at + lifetime.saturating_sub(buffer)
 }
