@@ -131,8 +131,12 @@ settings:
         classic: "Osobny pasek tytułu"
         unified: "Karty w pasku tytułu"
       window_blur:
-        title: "Matowe okno"
+        title: "Matowe okno (EKSPERYMENTALNE)"
         description: "Pokazuj rozmyty pulpit przez pasek tytułu, pasek kart i pasek stanu. W systemie Linux środowisko graficzne musi to obsługiwać."
+      window_transparency:
+        title: "Przezroczystość okna (EKSPERYMENTALNE)"
+        description: "Jak bardzo rozmyty pulpit prześwituje przez matowe okno."
+        value: "%{percent}%"
       portable_mode:
         title: "Tryb przenośny"
         description: "Ustawienia, sesja i sekrety synchronizacji są przechowywane w tym folderze. Sekrety synchronizacji nie są szyfrowane (%{file}): chroń nośnik, a jeśli go zgubisz, unieważnij to urządzenie z innego."

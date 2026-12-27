@@ -113,13 +113,17 @@ impl Fulgur {
     /// ### Returns
     /// - `Vec<SettingPage>`: The settings pages
     fn create_settings_pages(
+        &self,
         font_family_select: Entity<SelectState<SearchableVec<SharedString>>>,
         cx: &mut Context<Self>,
     ) -> Vec<SettingPage> {
         let entity = cx.entity();
         let mut pages = vec![
             editor_page::create_editor_page(&entity, font_family_select),
-            application_page::create_application_page(&entity),
+            application_page::create_application_page(
+                &entity,
+                self.settings.app_settings.window_blur,
+            ),
         ];
         let themes = Fulgur::shared_state(cx).themes.clone();
         if let Some(ref themes) = themes {
@@ -166,7 +170,7 @@ impl Fulgur {
                             .state(&settings_tab.state)
                             .with_size(Size::Medium)
                             .with_group_variant(GroupBoxVariant::Outline)
-                            .pages(Self::create_settings_pages(
+                            .pages(self.create_settings_pages(
                                 settings_tab.font_family_select.clone(),
                                 cx,
                             )),

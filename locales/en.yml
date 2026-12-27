@@ -130,8 +130,12 @@ settings:
         classic: "Separate Title Bar"
         unified: "Tabs in Title Bar"
       window_blur:
-        title: "Frosted Window"
+        title: "Frosted Window (EXPERIMENTAL)"
         description: "Let the blurred desktop show through the title bar, tab bar and status bar. On Linux, the desktop environment must support it."
+      window_transparency:
+        title: "Window Transparency (EXPERIMENTAL)"
+        description: "How much of the blurred desktop shows through a frosted window."
+        value: "%{percent}%"
       portable_mode:
         title: "Portable Mode"
         description: "Settings, session and sync secrets are stored in this folder. Sync secrets are not encrypted (%{file}): keep the drive safe, and revoke this device from another one if the drive is lost."

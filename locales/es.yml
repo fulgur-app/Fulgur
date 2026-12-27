@@ -128,8 +128,12 @@ settings:
         classic: "Barra de título separada"
         unified: "Pestañas en la barra de título"
       window_blur:
-        title: "Ventana esmerilada"
+        title: "Ventana esmerilada (EXPERIMENTAL)"
         description: "Dejar ver el escritorio desenfocado a través de la barra de título, la barra de pestañas y la barra de estado. En Linux, el entorno de escritorio debe admitirlo."
+      window_transparency:
+        title: "Transparencia de la ventana (EXPERIMENTAL)"
+        description: "Cuánto se ve del escritorio desenfocado a través de una ventana esmerilada."
+        value: "%{percent} %"
       portable_mode:
         title: "Modo portátil"
         description: "Los ajustes, la sesión y los secretos de sincronización se guardan en esta carpeta. Los secretos de sincronización no están cifrados (%{file}): mantén la unidad a salvo y revoca este dispositivo desde otro si la pierdes."

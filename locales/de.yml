@@ -128,8 +128,12 @@ settings:
         classic: "Separate Titelleiste"
         unified: "Tabs in der Titelleiste"
       window_blur:
-        title: "Milchglasfenster"
+        title: "Milchglasfenster (EXPERIMENTELL)"
         description: "Den unscharfen Schreibtisch durch Titelleiste, Tableiste und Statusleiste durchscheinen lassen. Unter Linux muss die Desktop-Umgebung dies unterstützen."
+      window_transparency:
+        title: "Fenstertransparenz (EXPERIMENTELL)"
+        description: "Wie stark der unscharfe Schreibtisch durch ein Milchglasfenster durchscheint."
+        value: "%{percent} %"
       portable_mode:
         title: "Portabler Modus"
         description: "Einstellungen, Sitzung und Synchronisierungsgeheimnisse werden in diesem Ordner gespeichert. Die Synchronisierungsgeheimnisse sind nicht verschlüsselt (%{file}): Bewahren Sie das Laufwerk sicher auf und widerrufen Sie dieses Gerät von einem anderen aus, falls das Laufwerk verloren geht."

@@ -129,8 +129,12 @@ settings:
         classic: "Barre de titre séparée"
         unified: "Onglets dans la barre de titre"
       window_blur:
-        title: "Fenêtre givrée"
+        title: "Fenêtre givrée (EXPÉRIMENTAL)"
         description: "Laisser transparaître le bureau flouté derrière la barre de titre, la barre d'onglets et la barre d'état. Sous Linux, l'environnement de bureau doit le prendre en charge."
+      window_transparency:
+        title: "Transparence de la fenêtre (EXPÉRIMENTAL)"
+        description: "Part du bureau flouté visible à travers une fenêtre givrée."
+        value: "%{percent} %"
       portable_mode:
         title: "Mode portable"
         description: "Les paramètres, la session et les secrets de synchronisation sont stockés dans ce dossier. Les secrets de synchronisation ne sont pas chiffrés (%{file}) : protégez le support, et révoquez cet appareil depuis un autre en cas de perte."

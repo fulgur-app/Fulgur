@@ -2,10 +2,6 @@ use crate::fulgur::{Fulgur, shared_state::SharedAppState};
 use gpui_kit::component::ActiveTheme;
 use gpui_kit::{App, Context, Hsla, Window, WindowBackgroundAppearance, transparent_black};
 
-/// Opacity of the tint laid over the blurred desktop, high enough to keep the text of the
-/// bars readable whatever is behind the window
-const FROSTED_TINT_OPACITY: f32 = 0.8;
-
 /// Whether the shared settings ask for frosted windows
 ///
 /// ### Arguments
@@ -72,10 +68,15 @@ pub(crate) fn follow_setting(window: &Window, cx: &mut Context<Fulgur>) {
 pub(crate) fn window_fill(cx: &App) -> Hsla {
     let theme = cx.theme();
     if is_enabled(cx) {
+        let transparency = cx
+            .global::<SharedAppState>()
+            .settings
+            .app_settings
+            .clamped_window_transparency();
         theme
             .background
             .blend(theme.tab_bar)
-            .opacity(FROSTED_TINT_OPACITY)
+            .opacity(1.0 - f32::from(transparency) / 100.0)
     } else {
         theme.background
     }
@@ -122,7 +123,7 @@ mod tests {
 
 #[cfg(all(test, feature = "gpui-test-support"))]
 mod gpui_tests {
-    use super::{FROSTED_TINT_OPACITY, bar_fill, window_fill};
+    use super::{bar_fill, window_fill};
     use crate::fulgur::shared_state::SharedAppState;
     use crate::test_support::setup_test_globals;
     use gpui_kit::component::ActiveTheme;
@@ -145,11 +146,19 @@ mod gpui_tests {
                 shared.settings.app_settings.window_blur = true;
             });
 
-            assert!((window_fill(cx).a - FROSTED_TINT_OPACITY).abs() < f32::EPSILON);
+            assert!((window_fill(cx).a - 0.8).abs() < 1e-6);
             assert!(bar_fill(tab_bar, cx).is_transparent());
             assert!(
                 (cx.theme().background.a - 1.0).abs() < f32::EPSILON,
                 "surfaces above the content must stay opaque"
+            );
+
+            cx.update_global::<SharedAppState, _>(|shared, _| {
+                shared.settings.app_settings.window_transparency = 200;
+            });
+            assert!(
+                window_fill(cx).a.abs() < 1e-6,
+                "a hand-edited value must stop at full transparency"
             );
         });
     }

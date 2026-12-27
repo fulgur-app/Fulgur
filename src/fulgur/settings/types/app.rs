@@ -4,6 +4,13 @@ use gpui_kit::component::scroll::ScrollbarMode;
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 
+/// Transparency of frosted windows out of the box, a percentage.
+const DEFAULT_WINDOW_TRANSPARENCY: u8 = 20;
+
+/// Highest transparency of frosted windows, a percentage: the bars then show the blurred
+/// desktop without any tint.
+pub const MAX_WINDOW_TRANSPARENCY: u8 = 100;
+
 /// How a tab's color tag is shown in the tab bar.
 #[derive(Clone, Copy, Serialize, Deserialize, PartialEq, Eq, Default)]
 pub enum TabColorStyle {
@@ -51,6 +58,10 @@ pub struct AppSettings {
     /// Whether the title bar, tab bar and status bar let the blurred desktop show through.
     #[serde(default)]
     pub window_blur: bool,
+    /// How much of the blurred desktop frosted windows let through, a percentage. Read it
+    /// through `clamped_window_transparency`, since the settings file can hold any value.
+    #[serde(default = "default_window_transparency")]
+    pub window_transparency: u8,
     /// Whether background events also post to the operating system's notification center.
     #[serde(default = "default_system_notifications")]
     pub system_notifications: bool,
@@ -87,6 +98,14 @@ fn default_persist_unsaved_buffers() -> bool {
     true
 }
 
+/// Default value for `window_transparency` setting
+///
+/// ### Returns
+/// - `u8`: `DEFAULT_WINDOW_TRANSPARENCY`
+fn default_window_transparency() -> u8 {
+    DEFAULT_WINDOW_TRANSPARENCY
+}
+
 impl Default for AppSettings {
     fn default() -> Self {
         Self::new()
@@ -111,6 +130,7 @@ impl AppSettings {
             new_tab_on_startup: false,
             title_bar_style: TitleBarStyle::default(),
             window_blur: false,
+            window_transparency: default_window_transparency(),
             system_notifications: default_system_notifications(),
             ui_language: None,
             default_folder: None,
@@ -124,6 +144,15 @@ impl AppSettings {
     #[must_use]
     pub fn uses_unified_title_bar(&self) -> bool {
         self.title_bar_style == TitleBarStyle::Unified
+    }
+
+    /// The transparency of frosted windows, kept a valid percentage
+    ///
+    /// ### Returns
+    /// - `u8`: A percentage from 0 to `MAX_WINDOW_TRANSPARENCY`
+    #[must_use]
+    pub fn clamped_window_transparency(&self) -> u8 {
+        self.window_transparency.min(MAX_WINDOW_TRANSPARENCY)
     }
 
     /// The configured default folder, when it is set and still a directory

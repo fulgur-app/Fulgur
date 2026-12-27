@@ -1241,14 +1241,17 @@ fn window_blur_is_off_by_default_and_survives_a_serde_round_trip() {
     json["app_settings"]
         .as_object_mut()
         .expect("app settings should be an object")
-        .remove("window_blur");
+        .retain(|key, _| !key.starts_with("window_"));
     let older: Settings = serde_json::from_value(json).expect("older settings should load");
     assert!(!older.app_settings.window_blur);
+    assert_eq!(older.app_settings.window_transparency, 20);
 
     settings.app_settings.window_blur = true;
+    settings.app_settings.window_transparency = 35;
     let json = serde_json::to_string(&settings).expect("settings should serialize");
     let restored: Settings = serde_json::from_str(&json).expect("settings should deserialize");
     assert!(restored.app_settings.window_blur);
+    assert_eq!(restored.app_settings.window_transparency, 35);
 }
 
 #[test]
