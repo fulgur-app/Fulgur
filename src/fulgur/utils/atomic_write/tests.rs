@@ -307,3 +307,151 @@ fn atomic_write_saves_a_writable_file_in_a_non_writable_directory() {
     assert_eq!(contents, "new contents");
     assert_eq!(entries, 1, "no temporary file may be left behind");
 }
+
+/// Run a system tool that must succeed.
+///
+/// ### Arguments
+/// - `program`: The path of the tool
+/// - `args`: The arguments before the file
+/// - `path`: The file to run the tool on
+///
+/// ### Returns
+/// - `String`: The standard output of the tool
+#[cfg(target_os = "macos")]
+fn run_tool(program: &str, args: &[&str], path: &Path) -> String {
+    let output = std::process::Command::new(program)
+        .args(args)
+        .arg(path)
+        .output()
+        .expect("the tool should start");
+    assert!(output.status.success(), "{program} failed: {output:?}");
+    String::from_utf8_lossy(&output.stdout).into_owned()
+}
+
+#[cfg(target_os = "macos")]
+#[test]
+fn atomic_write_keeps_finder_tags_and_acl() {
+    const TAGS: &str = "com.apple.metadata:_kMDItemUserTags";
+    let temp_dir = TempDir::new().expect("failed to create temp dir");
+    let file_path = temp_dir.path().join("tagged.txt");
+    fs::write(&file_path, "old").expect("failed to write initial file");
+    run_tool("/usr/bin/xattr", &["-w", TAGS, "Important"], &file_path);
+    run_tool(
+        "/bin/chmod",
+        &["+a", "everyone deny writesecurity"],
+        &file_path,
+    );
+    let old_modified = std::time::SystemTime::UNIX_EPOCH + std::time::Duration::from_secs(1_000);
+    fs::File::options()
+        .write(true)
+        .open(&file_path)
+        .and_then(|file| file.set_modified(old_modified))
+        .expect("failed to date the file");
+
+    let written = atomic_write_file(&file_path, b"new contents").expect("write should succeed");
+
+    let tags = run_tool("/usr/bin/xattr", &["-p", TAGS], &file_path);
+    assert_eq!(tags.trim(), "Important");
+    let listing = run_tool("/bin/ls", &["-le"], &file_path);
+    assert!(listing.contains("everyone deny writesecurity"), "{listing}");
+    let on_disk = fs::metadata(&file_path).expect("file should exist");
+    let modified = on_disk.modified().expect("mtime should be supported");
+    assert_ne!(modified, old_modified, "the old date must not be copied");
+    assert_eq!(
+        written.modified().expect("mtime should be supported"),
+        modified
+    );
+}
+
+#[cfg(target_os = "macos")]
+#[test]
+fn atomic_write_leaves_no_temp_file_when_an_acl_denies_the_replacement() {
+    let temp_dir = TempDir::new().expect("failed to create temp dir");
+    let file_path = temp_dir.path().join("kept.txt");
+    fs::write(&file_path, "old").expect("failed to write initial file");
+    run_tool("/bin/chmod", &["+a", "everyone deny delete"], &file_path);
+
+    let result = atomic_write_file(&file_path, b"new contents");
+    let entries = fs::read_dir(temp_dir.path())
+        .expect("directory should be readable")
+        .count();
+    run_tool("/bin/chmod", &["-N"], &file_path);
+
+    assert!(result.is_err(), "the ACL forbids replacing the file");
+    assert_eq!(entries, 1, "no temporary file may be left behind");
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn atomic_write_keeps_extended_attributes_and_acl() {
+    use rustix::fs::{XattrFlags, getxattr, setxattr};
+    use rustix::io::Errno;
+
+    const ACL: &str = "system.posix_acl_access";
+    // Version 2, then (tag, permissions, id) entries: owner rw-, user 12345 r--,
+    // group ---, mask r--, others ---.
+    const ACL_ENTRIES: [(u16, u16, u32); 5] = [
+        (0x01, 6, u32::MAX),
+        (0x02, 4, 12345),
+        (0x04, 0, u32::MAX),
+        (0x10, 4, u32::MAX),
+        (0x20, 0, u32::MAX),
+    ];
+    let mut acl = 2_u32.to_le_bytes().to_vec();
+    for (tag, permissions, id) in ACL_ENTRIES {
+        acl.extend(tag.to_le_bytes());
+        acl.extend(permissions.to_le_bytes());
+        acl.extend(id.to_le_bytes());
+    }
+    let attributes = [("user.comment", b"Important".to_vec()), (ACL, acl)];
+
+    let temp_dir = TempDir::new().expect("failed to create temp dir");
+    let file_path = temp_dir.path().join("tagged.txt");
+    fs::write(&file_path, "old").expect("failed to write initial file");
+    let supported: Vec<_> = attributes
+        .into_iter()
+        .filter(
+            |(name, value)| match setxattr(&file_path, *name, value, XattrFlags::empty()) {
+                Ok(()) => true,
+                Err(Errno::NOTSUP) => false,
+                Err(e) => panic!("failed to set {name}: {e}"),
+            },
+        )
+        .collect();
+
+    atomic_write_file(&file_path, b"new contents").expect("write should succeed");
+
+    for (name, expected) in supported {
+        let mut value = [0_u8; 256];
+        let length = getxattr(&file_path, name, &mut value[..])
+            .unwrap_or_else(|e| panic!("{name} was lost: {e}"));
+        assert_eq!(&value[..length], expected, "{name} changed");
+    }
+}
+
+#[cfg(windows)]
+#[test]
+fn atomic_write_keeps_alternate_data_streams() {
+    let temp_dir = TempDir::new().expect("failed to create temp dir");
+    let file_path = temp_dir.path().join("downloaded.txt");
+    let stream_path = temp_dir.path().join("downloaded.txt:Zone.Identifier");
+    fs::write(&file_path, "old").expect("failed to write initial file");
+    fs::write(&stream_path, "[ZoneTransfer]").expect("failed to write the stream");
+
+    let written = atomic_write_file(&file_path, b"new contents").expect("write should succeed");
+
+    assert_eq!(
+        fs::read_to_string(&file_path).expect("file should exist"),
+        "new contents"
+    );
+    assert_eq!(
+        fs::read_to_string(&stream_path).expect("the stream should survive the save"),
+        "[ZoneTransfer]"
+    );
+    let on_disk = fs::metadata(&file_path).expect("file should exist");
+    assert_eq!(
+        written.modified().expect("mtime should be supported"),
+        on_disk.modified().expect("mtime should be supported"),
+        "a stale time would make the next save report a conflict"
+    );
+}
