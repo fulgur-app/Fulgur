@@ -14,4 +14,5 @@ pub mod notifications;
 pub mod sheets;
 pub mod tabs;
 pub mod themes;
+pub(crate) mod window_blur;
 pub mod window_drag;

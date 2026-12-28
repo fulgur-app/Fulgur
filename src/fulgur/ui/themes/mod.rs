@@ -1,3 +1,4 @@
+mod content_transparency;
 mod cursor_blink;
 mod theme_files;
 
@@ -6,6 +7,7 @@ pub use theme_files::{BundledThemes, themes_directory_path, validate_theme_json}
 
 use crate::fulgur::settings::{Settings, Themes};
 use crate::fulgur::shared_state::SharedAppState;
+use content_transparency::{apply_content_transparency, observe_content_transparency_setting};
 use cursor_blink::{apply_cursor_blink, observe_cursor_blink_setting};
 use theme_files::extract_bundled_themes;
 
@@ -22,6 +24,7 @@ pub fn apply_theme_config(config: &Rc<ThemeConfig>, cx: &mut App) {
     let theme = Theme::global_mut(cx);
     theme.apply_config(config);
     Theme::change(config.mode, None, cx);
+    apply_content_transparency(cx);
 }
 
 /// Turn off the outer focus ring for every control, so focused boxed inputs keep only a
@@ -43,6 +46,7 @@ pub fn init(settings: &Settings, cx: &mut App, on_themes_loaded: impl Fn(&mut Ap
     disable_focus_rings(cx);
     apply_cursor_blink(settings.editor_settings.cursor_blink, cx);
     observe_cursor_blink_setting(cx);
+    observe_content_transparency_setting(cx);
     let theme_name = settings.app_settings.theme.clone();
     let scrollbar_show = settings.app_settings.scrollbar_show;
     let themes_directory = match themes_directory_path() {

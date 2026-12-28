@@ -11,6 +11,7 @@ use crate::fulgur::i18n::ts;
 use crate::fulgur::ui::tabs::markdown_preview_source::MarkdownPreviewSource;
 use crate::fulgur::ui::tabs::settings_tab::SettingsTab;
 use crate::fulgur::ui::tabs::tab::TabId;
+use crate::fulgur::ui::window_blur;
 use crate::fulgur::{
     Fulgur, editor_tab, languages::supported_languages::SupportedLanguage, tab::Tab,
 };
@@ -135,6 +136,8 @@ impl Fulgur {
                         .aria_label(ts!("content_area.editor"))
                         .readonly(blocks_user_edits)
                         .bordered(false)
+                        .bg(window_blur::editor_fill(cx))
+                        .rounded_none()
                         .p_0()
                         .h_full()
                         .font_family(self.settings.editor_settings.font_family.clone())
@@ -161,7 +164,7 @@ impl Fulgur {
                             .px_2();
                         let preview = self
                             .layout_markdown_preview(text_view)
-                            .bg(cx.theme().muted)
+                            .bg(window_blur::content_fill(cx.theme().muted, cx))
                             .into_any_element();
                         return v_flex()
                             .w_full()
@@ -197,6 +200,7 @@ impl Fulgur {
                         .id("settings-tab-scrollable")
                         .w_full()
                         .flex_1()
+                        .bg(window_blur::content_fill(cx.theme().background, cx))
                         .overflow_y_scrollbar()
                         .child(self.render_settings(&settings_tab, window, cx))
                         .into_any_element();
@@ -207,11 +211,16 @@ impl Fulgur {
                     return v_flex()
                         .w_full()
                         .flex_1()
+                        .bg(window_blur::content_fill(cx.theme().background, cx))
                         .child(self.wrap_markdown_preview(preview, cx))
                         .into_any_element();
                 }
             }
         }
-        v_flex().w_full().flex_1().into_any_element()
+        v_flex()
+            .w_full()
+            .flex_1()
+            .bg(window_blur::content_fill(cx.theme().background, cx))
+            .into_any_element()
     }
 }

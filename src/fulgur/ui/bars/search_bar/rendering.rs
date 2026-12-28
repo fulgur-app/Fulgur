@@ -2,6 +2,7 @@ use super::actions::MatchStep;
 use super::field::render_field;
 use super::{SearchBar, search_bar_button_factory, search_bar_toggle_button_factory};
 use crate::fulgur::i18n::{tp, ts};
+use crate::fulgur::ui::window_blur;
 use crate::fulgur::ui::{
     components_utils::{LINE_HEIGHT, SEARCH_BAR_HEIGHT, bar_close_section},
     icons::CustomIcon,
@@ -29,7 +30,7 @@ impl Render for SearchBar {
             .flex()
             .justify_between()
             .items_center()
-            .bg(cx.theme().tab_bar)
+            .bg(window_blur::bar_fill(cx.theme().tab_bar, cx))
             .p_0()
             .m_0()
             .w_full()
@@ -88,14 +89,14 @@ impl SearchBar {
                     .border_l_1()
                     .border_color(cx.theme().border)
                     .text_color(cx.theme().muted_foreground)
-                    .bg(cx.theme().tab_bar)
+                    .bg(window_blur::nested_fill(cx.theme().tab_bar, cx))
                     .child(
                         search_bar_toggle_button_factory(
                             "match-case-button",
                             ts!("search.match_case"),
                             CustomIcon::CaseSensitive,
                             cx.theme().border,
-                            cx.theme().tab_bar,
+                            window_blur::nested_fill(cx.theme().tab_bar, cx),
                             cx.theme().accent,
                             self.match_case,
                         )
@@ -111,7 +112,7 @@ impl SearchBar {
                             ts!("search.match_whole_word"),
                             CustomIcon::WholeWord,
                             cx.theme().border,
-                            cx.theme().tab_bar,
+                            window_blur::nested_fill(cx.theme().tab_bar, cx),
                             cx.theme().accent,
                             self.match_whole_word,
                         )
@@ -170,7 +171,7 @@ impl SearchBar {
                     "search-next-button",
                     ts!("search.next"),
                     CustomIcon::ChevronDown,
-                    cx.theme().tab_bar,
+                    window_blur::nested_fill(cx.theme().tab_bar, cx),
                 )
                 .on_click(cx.listener(|this, _, _window, cx| {
                     this.step_match(MatchStep::Next, cx);
@@ -208,7 +209,7 @@ impl SearchBar {
                     .p_0()
                     .m_0()
                     .h(SEARCH_BAR_HEIGHT)
-                    .bg(cx.theme().tab_bar)
+                    .bg(window_blur::nested_fill(cx.theme().tab_bar, cx))
                     .text_color(cx.theme().muted_foreground)
                     .border_l_1()
                     .border_color(cx.theme().border)

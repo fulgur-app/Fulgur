@@ -6,6 +6,20 @@ use gpui_kit::{BorrowAppContext, Context, Window};
 use std::path::PathBuf;
 
 impl Fulgur {
+    /// Publish this window's settings to every window without saving them to disk
+    ///
+    /// Meant for the intermediate values of a continuous gesture, such as a slider drag,
+    /// which must end with `update_and_propagate_settings`.
+    ///
+    /// ### Arguments
+    /// - `cx`: The application context
+    pub fn publish_settings(&self, cx: &mut Context<Self>) {
+        let settings = self.settings.clone();
+        cx.update_global::<SharedAppState, _>(|shared, _| {
+            shared.settings = settings;
+        });
+    }
+
     /// Update settings and propagate to all windows
     ///
     /// This method should be called whenever settings are changed. It will:
@@ -29,10 +43,7 @@ impl Fulgur {
         // Apply log level immediately so the change takes effect in this session.
         crate::fulgur::utils::logger::set_debug_mode(self.settings.app_settings.debug_mode);
 
-        let settings = self.settings.clone();
-        cx.update_global::<SharedAppState, _>(|shared, _| {
-            shared.settings = settings;
-        });
+        self.publish_settings(cx);
 
         let shared = Fulgur::shared_state(cx);
         shared
