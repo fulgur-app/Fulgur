@@ -855,6 +855,7 @@ notification:
     no_devices: "Brak urządzeń, którym można udostępnić plik. Poczekaj na wczytanie listy urządzeń i spróbuj ponownie."
     in_progress: "Udostępnianie %{name}"
     rejected: "%{name}: nie udało się pobrać udostępnionego pliku (%{error}). Nie zostanie podjęta kolejna próba."
+    download_failing: "%{name}: nie udało się pobrać udostępnionego pliku mimo %{attempts} prób (%{error}). Fulgur będzie dalej próbować."
     received:
       from_on: "Odebrano nowy plik: %{name} od %{source}, udostępniony %{date}"
       from: "Odebrano nowy plik: %{name} od %{source}"

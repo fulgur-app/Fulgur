@@ -6,8 +6,10 @@ use crate::fulgur::sync::share::test_support::{
 use crate::fulgur::sync::synchronization::{
     SynchronizationError, max_http_single_share_response_bytes,
 };
-use crate::test_support::{ReceivedRequest, http_response, serve_responses};
+use crate::fulgur::utils::http_agent::new_http_agent;
+use crate::test_support::{ReceivedRequest, http_response, serve_responses, serve_slowly};
 use fulgur_common::api::shares::SharedFileResponse;
+use std::time::Duration;
 
 /// Fetch `SHARE_ID` from a server giving one answer.
 ///
@@ -70,6 +72,23 @@ fn a_fetched_share_keeps_its_content_and_loses_its_path() {
         request.header("authorization"),
         Some(format!("Bearer {CACHED_TOKEN}").as_str())
     );
+}
+
+#[test]
+fn a_share_slower_than_the_agent_timeout_is_still_downloaded() {
+    let agent_timeout = Duration::from_millis(500);
+    let mut sent = make_share(SHARE_ID);
+    sent.content = "a".repeat(64 * 1024);
+    let (base, server) = serve_slowly(share_response(&sent), 6, agent_timeout / 2);
+    let result = fetch_share_by_id(
+        &make_server_profile(base),
+        &make_token_state(),
+        &new_http_agent(None, Some(agent_timeout)),
+        SHARE_ID,
+        u64::MAX,
+    );
+    assert_eq!(result.expect("share").content, sent.content);
+    server.join().expect("server");
 }
 
 #[test]

@@ -23,7 +23,7 @@ use fulgur_common::api::shares::SharedFileResponse;
 use futures::channel::mpsc::UnboundedSender;
 use parking_lot::Mutex;
 use std::{
-    collections::HashSet,
+    collections::{HashMap, HashSet},
     sync::{
         Arc,
         atomic::{AtomicU64, Ordering},
@@ -55,13 +55,16 @@ pub struct SseShareState {
     /// Claimed share ids, never fetched again until acknowledged (see
     /// `SyncState::pending_ack_share_ids`).
     pub pending_ack_share_ids: Arc<Mutex<HashSet<String>>>,
+    /// Consecutive failed downloads per share id (see
+    /// `SyncState::share_download_failures`).
+    pub share_download_failures: Arc<Mutex<HashMap<String, u32>>>,
     /// Server-advertised max file size, used to bound the bulk drain response.
     pub max_file_size_bytes: Arc<AtomicU64>,
     /// Raw `x-fulgurant-version` value, updated each time the SSE handshake
     /// succeeds. `None` means the server did not advertise a version.
     pub server_version: Arc<Mutex<Option<String>>>,
     /// Sender for user-facing notifications, used to report shares rejected
-    /// for a permanent download failure (see `SyncState::notification_tx`).
+    /// for a permanent download failure or failing repeatedly (see `SyncState::notification_tx`).
     pub notification_tx: UnboundedSender<AppNotification>,
 }
 
@@ -78,6 +81,7 @@ impl SseShareState {
         Self {
             pending_shared_files: Arc::clone(&sync_state.pending_shared_files),
             pending_ack_share_ids: Arc::clone(&sync_state.pending_ack_share_ids),
+            share_download_failures: Arc::clone(&sync_state.share_download_failures),
             max_file_size_bytes: Arc::clone(&sync_state.max_file_size_bytes),
             server_version: Arc::clone(&sync_state.server_version),
             notification_tx: sync_state.notification_tx.clone(),

@@ -839,6 +839,7 @@ notification:
     no_devices: "共有できるデバイスがありません。デバイスの一覧が読み込まれるのを待ってから、もう一度お試しください。"
     in_progress: "%{name} を共有しています"
     rejected: "%{name}: 共有ファイルをダウンロードできませんでした (%{error})。再試行はしません。"
+    download_failing: "%{name}: %{attempts} 回試行しましたが、共有ファイルをダウンロードできませんでした (%{error})。Fulgur は再試行を続けます。"
     received:
       from_on: "新しいファイルを受信しました: %{source} からの %{name} (共有日 %{date})"
       from: "新しいファイルを受信しました: %{source} からの %{name}"

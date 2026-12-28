@@ -140,6 +140,35 @@ fn read_request(stream: &TcpStream) -> ReceivedRequest {
     request
 }
 
+/// Serve a fixed number of requests, letting the caller write each response.
+///
+/// ### Arguments
+/// - `count`: The number of requests to serve, one per connection
+/// - `answer`: Writes the raw HTTP response to a request on its connection
+///
+/// ### Returns
+/// - `(String, JoinHandle<Vec<ReceivedRequest>>)`: The server's base URL, and a
+///   handle yielding each request once every response is served
+fn serve_connections(
+    count: usize,
+    mut answer: impl FnMut(&ReceivedRequest, &mut TcpStream) + Send + 'static,
+) -> (String, JoinHandle<Vec<ReceivedRequest>>) {
+    let listener = TcpListener::bind("127.0.0.1:0").expect("bind");
+    listener.set_nonblocking(true).expect("set nonblocking");
+    let base = format!("http://{}", listener.local_addr().expect("addr"));
+    let handle = thread::spawn(move || {
+        (0..count)
+            .map(|_| {
+                let mut stream = accept_request(&listener);
+                let request = read_request(&stream);
+                answer(&request, &mut stream);
+                request
+            })
+            .collect()
+    });
+    (base, handle)
+}
+
 /// Serve a fixed number of requests, computing each response from its request.
 ///
 /// ### Arguments
@@ -153,22 +182,34 @@ pub(crate) fn serve_requests(
     count: usize,
     mut respond: impl FnMut(&ReceivedRequest) -> String + Send + 'static,
 ) -> (String, JoinHandle<Vec<ReceivedRequest>>) {
-    let listener = TcpListener::bind("127.0.0.1:0").expect("bind");
-    listener.set_nonblocking(true).expect("set nonblocking");
-    let base = format!("http://{}", listener.local_addr().expect("addr"));
-    let handle = thread::spawn(move || {
-        (0..count)
-            .map(|_| {
-                let mut stream = accept_request(&listener);
-                let request = read_request(&stream);
-                stream
-                    .write_all(respond(&request).as_bytes())
-                    .expect("write");
-                request
-            })
-            .collect()
-    });
-    (base, handle)
+    serve_connections(count, move |request, stream| {
+        stream
+            .write_all(respond(request).as_bytes())
+            .expect("write");
+    })
+}
+
+/// Serve one response in equal parts, with a pause before each of them.
+///
+/// ### Arguments
+/// - `response`: The raw HTTP response
+/// - `parts`: The number of parts to split the response into
+/// - `pause`: The wait before each part
+///
+/// ### Returns
+/// - `(String, JoinHandle<Vec<ReceivedRequest>>)`: The server's base URL, and a
+///   handle yielding the request once the response is served
+pub(crate) fn serve_slowly(
+    response: String,
+    parts: usize,
+    pause: Duration,
+) -> (String, JoinHandle<Vec<ReceivedRequest>>) {
+    serve_connections(1, move |_, stream| {
+        for part in response.as_bytes().chunks(response.len().div_ceil(parts)) {
+            thread::sleep(pause);
+            stream.write_all(part).expect("write");
+        }
+    })
 }
 
 /// Serve one canned response per connection, `responses.len()` times.
