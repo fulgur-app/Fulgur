@@ -1,5 +1,7 @@
+mod attributes;
 mod cleanup;
 mod in_place;
+mod replace;
 mod temp_file;
 #[cfg(test)]
 mod tests;
@@ -52,6 +54,9 @@ enum FilePermissions {
 }
 
 /// Write file contents to a path, keeping the existing file's identity.
+///
+/// The permissions, extended attributes, ACL and, on Windows, alternate data
+/// streams of the existing file are kept as far as the system allows it.
 ///
 /// ### Arguments
 /// - `path`: the path to the file to write

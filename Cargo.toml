@@ -177,9 +177,13 @@ tikv-jemallocator = "0.8.0"
 
 [target.'cfg(target_os = "macos")'.dependencies]
 apple-native-keyring-store = { version = "1.0.3", features = ["keychain"] }
+# `fcopyfile`, which keeps Finder tags and ACLs on save (already in the tree)
+libc = "0.2.192"
 
 [target.'cfg(target_os = "linux")'.dependencies]
 dbus-secret-service-keyring-store = { version = "1.1.0", features = ["crypto-rust"] }
+# Extended attributes and POSIX ACLs kept on save (already in the tree)
+rustix = { version = "1.1.7", features = ["fs"] }
 
 [target.'cfg(target_os = "windows")'.dependencies]
 # Switch libssh2 from WinCNG (no ML-KEM) to vendored OpenSSL so Windows negotiates

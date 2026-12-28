@@ -1,5 +1,7 @@
 use super::FilePermissions;
+use super::attributes::copy_extended_attributes;
 use super::in_place::InPlaceReason;
+use super::replace::replace_existing;
 use std::ffi::OsStr;
 use std::fs::{self, Metadata, OpenOptions};
 use std::io::{ErrorKind, Write};
@@ -83,13 +85,14 @@ pub(super) fn temp_file_name(filename: &OsStr) -> String {
 /// - `target`: the resolved destination path
 /// - `contents`: the content to write in the file
 /// - `permissions`: the permissions the written file gets
-/// - `kept`: the metadata of the existing file whose permissions and ownership
-///   the write keeps, or `None` for a new file or an owner-only write
+/// - `kept`: the metadata of the existing file whose permissions, ownership and
+///   attributes the write keeps, or `None` for a new file or an owner-only write
 ///
 /// ### Errors
 /// - Returns an error if the destination has no parent directory or filename, if
 ///   the temporary file cannot be created, written or inspected, or if the rename
-///   over the destination path fails.
+///   over the destination path fails. The temporary file is left in place if the
+///   destination disappeared, since it then holds the only copy.
 ///
 /// ### Returns
 /// - `Ok(TempFileWrite::Replaced)`: the destination now holds the contents
@@ -117,6 +120,7 @@ pub(super) fn replace_with_temp_file(
 
     let existing_permissions = kept.map(Metadata::permissions);
     let tmp_path = parent.join(temp_file_name(filename));
+    let mut is_complete = false;
     let write_result = (|| -> anyhow::Result<TempFileWrite> {
         let mut open_options = OpenOptions::new();
         open_options.create_new(true).write(true);
@@ -160,6 +164,7 @@ pub(super) fn replace_with_temp_file(
                     InPlaceReason::OwnershipWouldChange,
                 ));
             }
+            copy_extended_attributes(target, &tmp_file);
         }
 
         tmp_file.write_all(contents).map_err(|e| {
@@ -194,7 +199,13 @@ pub(super) fn replace_with_temp_file(
                 e
             )
         })?;
-        fs::rename(&tmp_path, target).map_err(|e| {
+        is_complete = true;
+        let written = if kept.is_some() {
+            replace_existing(&tmp_path, target, written)
+        } else {
+            fs::rename(&tmp_path, target).map(|()| written)
+        }
+        .map_err(|e| {
             anyhow::anyhow!(
                 "Failed to replace '{}' with '{}' atomically: {}",
                 target.display(),
@@ -213,7 +224,9 @@ pub(super) fn replace_with_temp_file(
         }
         Ok(TempFileWrite::Replaced(written))
     })();
-    if !matches!(write_result, Ok(TempFileWrite::Replaced(_))) {
+    let is_replaced = matches!(write_result, Ok(TempFileWrite::Replaced(_)));
+    let is_only_copy = is_complete && kept.is_some() && !target.exists();
+    if !is_replaced && !is_only_copy {
         let _ = fs::remove_file(&tmp_path);
     }
     write_result
