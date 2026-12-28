@@ -25,6 +25,9 @@ pub struct SyncState {
     /// so shares whose acknowledgement failed, quarantined shares, and shares rejected as too large
     /// or malformed stay claimed and are never fetched again (see `share::fetch_unclaimed_share`).
     pub pending_ack_share_ids: Arc<Mutex<HashSet<String>>>,
+    /// Consecutive failed downloads per share id, used to tell the user once about a
+    /// share that keeps failing. Downloads of the initial synchronization are not counted.
+    pub share_download_failures: Arc<Mutex<HashMap<String, u32>>>,
     /// App-wide, persisted record of the saved shares whose acknowledgement is owed, retried on
     /// later decryption passes and at each (re)connection, and claimed before the begin
     /// call so a relaunch acknowledges them instead of delivering them again.
@@ -84,6 +87,7 @@ impl SyncState {
             device_name: Arc::new(Mutex::new(None)),
             pending_shared_files: Arc::new(Mutex::new(Vec::new())),
             pending_ack_share_ids: Arc::new(Mutex::new(HashSet::new())),
+            share_download_failures: Arc::new(Mutex::new(HashMap::new())),
             ack_ledger,
             pending_decrypted_files: Arc::new(Mutex::new(Vec::new())),
             share_retry_state: Arc::new(Mutex::new(HashMap::new())),

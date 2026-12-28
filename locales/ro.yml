@@ -844,6 +844,7 @@ notification:
     no_devices: "Niciun dispozitiv disponibil pentru partajare. Așteptați încărcarea listei de dispozitive și încercați din nou."
     in_progress: "Se partajează %{name}"
     rejected: "%{name}: un fișier partajat nu a putut fi descărcat (%{error}). Nu se va reîncerca."
+    download_failing: "%{name}: un fișier partajat nu a putut fi descărcat după %{attempts} încercări (%{error}). Fulgur va continua să încerce."
     received:
       from_on: "Fișier nou primit: %{name} de la %{source}, partajat pe %{date}"
       from: "Fișier nou primit: %{name} de la %{source}"

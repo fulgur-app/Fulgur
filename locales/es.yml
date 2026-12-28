@@ -836,6 +836,7 @@ notification:
     no_devices: "No hay dispositivos con los que compartir. Espera a que se cargue la lista de dispositivos e inténtalo de nuevo."
     in_progress: "Compartiendo %{name}"
     rejected: "%{name}: no se pudo descargar un archivo compartido (%{error}). No se volverá a intentar."
+    download_failing: "%{name}: no se pudo descargar un archivo compartido después de %{attempts} intentos (%{error}). Fulgur lo seguirá intentando."
     received:
       from_on: "Nuevo archivo recibido: %{name} de %{source}, compartido el %{date}"
       from: "Nuevo archivo recibido: %{name} de %{source}"

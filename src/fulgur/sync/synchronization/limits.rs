@@ -1,4 +1,17 @@
 use crate::fulgur::sync::share;
+use std::time::Duration;
+
+/// Longest silence accepted from the server while a share is downloading.
+pub const SHARE_STALL_TIMEOUT: Duration = Duration::from_secs(10);
+
+/// Time every share transfer gets on top of its size-dependent budget.
+const SHARE_TRANSFER_BASE_TIMEOUT: Duration = Duration::from_secs(10);
+
+/// Slowest transfer rate a share is given time for.
+const MIN_SHARE_TRANSFER_BYTES_PER_SECOND: u64 = 16 * 1024;
+
+/// Longest budget of a share transfer, reached when the server sets no size limit.
+const MAX_SHARE_TRANSFER_TIMEOUT: Duration = Duration::from_hours(1);
 
 /// Maximum number of bytes accepted from small JSON HTTP responses (token, ping).
 pub const MAX_HTTP_SMALL_RESPONSE_BYTES: u64 = 64 * 1024;
@@ -29,6 +42,23 @@ pub fn max_http_single_share_response_bytes(server_max_file_size: u64) -> u64 {
         .saturating_mul(2)
         .saturating_add(share::JSON_OVERHEAD_PER_SHARE_BYTES as u64)
         .saturating_add(SHARE_RESPONSE_FRAMING_BYTES)
+}
+
+/// Compute how long a share upload or download may take in total.
+///
+/// ### Arguments
+/// - `transfer_bytes`: The number of bytes to transfer, or an upper bound of it
+///
+/// ### Returns
+/// - `Duration`: The time budget, growing with the size and never above
+///   `MAX_SHARE_TRANSFER_TIMEOUT`
+#[must_use]
+pub fn share_transfer_timeout(transfer_bytes: u64) -> Duration {
+    SHARE_TRANSFER_BASE_TIMEOUT
+        .saturating_add(Duration::from_secs(
+            transfer_bytes.div_ceil(MIN_SHARE_TRANSFER_BYTES_PER_SECOND),
+        ))
+        .min(MAX_SHARE_TRANSFER_TIMEOUT)
 }
 
 /// Resolve the server-advertised `max_file_size_bytes` into a concrete cap.
@@ -68,11 +98,27 @@ pub fn store_server_max_file_size(atomic: &std::sync::atomic::AtomicU64, adverti
 #[cfg(test)]
 mod tests {
     use super::{
-        max_http_single_share_response_bytes, resolve_server_max_file_size,
+        MAX_SHARE_TRANSFER_TIMEOUT, SHARE_TRANSFER_BASE_TIMEOUT,
+        max_http_single_share_response_bytes, resolve_server_max_file_size, share_transfer_timeout,
         store_server_max_file_size,
     };
     use crate::fulgur::sync::share;
     use std::sync::atomic::{AtomicU64, Ordering};
+    use std::time::Duration;
+
+    #[test]
+    fn transfer_timeout_grows_with_the_size() {
+        assert_eq!(share_transfer_timeout(0), SHARE_TRANSFER_BASE_TIMEOUT);
+        assert_eq!(
+            share_transfer_timeout(1024 * 1024),
+            SHARE_TRANSFER_BASE_TIMEOUT + Duration::from_secs(64)
+        );
+    }
+
+    #[test]
+    fn transfer_timeout_stays_bounded_when_the_server_is_unlimited() {
+        assert_eq!(share_transfer_timeout(u64::MAX), MAX_SHARE_TRANSFER_TIMEOUT);
+    }
 
     #[test]
     fn single_share_cap_is_lifted_when_the_server_is_unlimited() {

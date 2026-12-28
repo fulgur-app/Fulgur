@@ -32,7 +32,9 @@ mod session;
 #[cfg(feature = "gpui-test-support")]
 pub use driver::{UiDriver, bind_default_keys, press_action_in, press_keys_in};
 #[cfg(test)]
-pub(crate) use http_server::{ReceivedRequest, http_response, serve_requests, serve_responses};
+pub(crate) use http_server::{
+    ReceivedRequest, http_response, serve_requests, serve_responses, serve_slowly,
+};
 #[cfg(feature = "gpui-test-support")]
 pub use session::{launch_session, launch_session_with};
 
