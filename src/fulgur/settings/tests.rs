@@ -1234,6 +1234,30 @@ fn settings_load_without_title_bar_style_defaults_to_unified() {
 }
 
 #[test]
+fn window_blur_is_off_by_default_and_survives_a_serde_round_trip() {
+    let mut settings = Settings::new();
+    assert!(!settings.app_settings.window_blur);
+    let mut json = serde_json::to_value(&settings).expect("settings should serialize");
+    json["app_settings"]
+        .as_object_mut()
+        .expect("app settings should be an object")
+        .retain(|key, _| !key.starts_with("window_") && key != "content_transparency");
+    let older: Settings = serde_json::from_value(json).expect("older settings should load");
+    assert!(!older.app_settings.window_blur);
+    assert_eq!(older.app_settings.window_transparency, 40);
+    assert_eq!(older.app_settings.content_transparency, 20);
+
+    settings.app_settings.window_blur = true;
+    settings.app_settings.window_transparency = 35;
+    settings.app_settings.content_transparency = 15;
+    let json = serde_json::to_string(&settings).expect("settings should serialize");
+    let restored: Settings = serde_json::from_str(&json).expect("settings should deserialize");
+    assert!(restored.app_settings.window_blur);
+    assert_eq!(restored.app_settings.window_transparency, 35);
+    assert_eq!(restored.app_settings.content_transparency, 15);
+}
+
+#[test]
 fn title_bar_style_survives_a_serde_round_trip() {
     let mut settings = Settings::new();
     settings.app_settings.title_bar_style = TitleBarStyle::Classic;

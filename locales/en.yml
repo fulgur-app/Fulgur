@@ -129,6 +129,16 @@ settings:
         description: "Keep a separate title bar above the tab bar, or merge the tabs into the title bar."
         classic: "Separate Title Bar"
         unified: "Tabs in Title Bar"
+      window_blur:
+        title: "Frosted Window (EXPERIMENTAL)"
+        description: "Let the blurred desktop show through the window. On Linux, the desktop environment must support it."
+      window_transparency:
+        title: "Window Transparency (EXPERIMENTAL)"
+        description: "How much of the blurred desktop shows through the title bar, tab bar, toolbars and status bar."
+        value: "%{percent}%"
+      content_transparency:
+        title: "Content Transparency (EXPERIMENTAL)"
+        description: "How much shows through the editor, previews, settings, dialogs and sheets."
       portable_mode:
         title: "Portable Mode"
         description: "Settings, session and sync secrets are stored in this folder. Sync secrets are not encrypted (%{file}): keep the drive safe, and revoke this device from another one if the drive is lost."

@@ -4,7 +4,7 @@ mod recent_files;
 mod sync;
 mod themes;
 
-pub use app::{AppSettings, TabColorStyle, TitleBarStyle};
+pub use app::{AppSettings, MAX_WINDOW_TRANSPARENCY, TabColorStyle, TitleBarStyle};
 pub use editor::{EditorSettings, MarkdownPreviewMode, MarkdownSettings};
 pub use recent_files::RecentFiles;
 pub use sync::{

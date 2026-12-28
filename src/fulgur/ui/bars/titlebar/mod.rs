@@ -1,6 +1,9 @@
 // Custom title bar with platform-specific menu bar placement
 
-use crate::fulgur::{Fulgur, ui::window_drag::WindowDragState};
+use crate::fulgur::{
+    Fulgur,
+    ui::{window_blur, window_drag::WindowDragState},
+};
 #[cfg(not(target_os = "macos"))]
 use gpui_kit::component::menu::AppMenuBar;
 use gpui_kit::component::{ActiveTheme, StyledExt, TitleBar, h_flex};
@@ -107,14 +110,13 @@ impl CustomTitleBar {
     /// - `AnyElement`: The rendered title row
     fn render_classic(&self, cx: &mut Context<Self>) -> AnyElement {
         let fulgur = self.fulgur.clone();
-        let mut title_bar =
-            TitleBar::new()
-                .bg(cx.theme().tab_bar)
-                .on_close_window(move |_, window, cx| {
-                    if let Some(fulgur) = fulgur.upgrade() {
-                        fulgur.update(cx, |this, cx| this.request_window_close(window, cx));
-                    }
-                });
+        let mut title_bar = TitleBar::new()
+            .bg(window_blur::bar_fill(cx.theme().tab_bar, cx))
+            .on_close_window(move |_, window, cx| {
+                if let Some(fulgur) = fulgur.upgrade() {
+                    fulgur.update(cx, |this, cx| this.request_window_close(window, cx));
+                }
+            });
         #[cfg(not(target_os = "macos"))]
         {
             title_bar =

@@ -4,7 +4,7 @@ mod tab;
 use super::{TabBar, TabBarEvent, tab_bar_button_factory};
 use crate::fulgur::i18n::ts;
 use crate::fulgur::ui::{
-    icons::CustomIcon, tabs::tab_drag::DraggedTab, window_drag::window_drag_region,
+    icons::CustomIcon, tabs::tab_drag::DraggedTab, window_blur, window_drag::window_drag_region,
 };
 use gpui_kit::component::ActiveTheme;
 use gpui_kit::{
@@ -32,11 +32,13 @@ impl Render for TabBar {
         let ghost_opacity = Self::sample_ghost_opacity(ghost.is_some(), window, cx);
         let fulgur = fulgur_entity.read(cx);
         let in_title_bar = fulgur.settings.app_settings.uses_unified_title_bar();
-        let mut bar = div()
-            .flex()
-            .items_center()
-            .h(TAB_BAR_HEIGHT)
-            .bg(cx.theme().tab_bar);
+        let tab_bar_color = cx.theme().tab_bar;
+        let fill = if in_title_bar {
+            window_blur::nested_fill(tab_bar_color, cx)
+        } else {
+            window_blur::bar_fill(tab_bar_color, cx)
+        };
+        let mut bar = div().flex().items_center().h(TAB_BAR_HEIGHT).bg(fill);
         if in_title_bar {
             bar = bar.flex_1().min_w(px(0.));
         }

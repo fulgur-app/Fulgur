@@ -14,7 +14,7 @@ use crate::fulgur::{
         command_palette::{CommandPalette, CommandPaletteEvent},
         menus::{CloseWindow, Quit, build_default_key_bindings, build_menus},
         tabs::tab_bar::{TabBar, TabBarEvent},
-        themes,
+        themes, window_blur,
     },
     window_manager,
 };
@@ -133,6 +133,7 @@ impl Fulgur {
                     cx.notify();
                 },
             );
+            window_blur::follow_setting(window, cx);
             Self {
                 window_id,
                 persistent_window_id,

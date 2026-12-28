@@ -129,6 +129,16 @@ settings:
         description: "Păstrează o bară de titlu separată deasupra barei de file sau integrează filele în bara de titlu."
         classic: "Bară de titlu separată"
         unified: "File în bara de titlu"
+      window_blur:
+        title: "Fereastră mată (EXPERIMENTAL)"
+        description: "Lasă desktopul estompat să se vadă prin fereastră. Pe Linux, mediul desktop trebuie să accepte acest efect."
+      window_transparency:
+        title: "Transparența ferestrei (EXPERIMENTAL)"
+        description: "Cât de mult se vede desktopul estompat prin bara de titlu, bara de file, barele de instrumente și bara de stare."
+        value: "%{percent}%"
+      content_transparency:
+        title: "Transparența conținutului (EXPERIMENTAL)"
+        description: "Nivelul de transparență al editorului, previzualizărilor, setărilor, casetelor de dialog și panourilor laterale."
       portable_mode:
         title: "Mod portabil"
         description: "Setările, sesiunea și secretele de sincronizare sunt stocate în acest dosar. Secretele de sincronizare nu sunt criptate (%{file}): păstrați unitatea în siguranță și revocați acest dispozitiv de pe altul dacă pierdeți unitatea."

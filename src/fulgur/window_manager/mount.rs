@@ -1,7 +1,8 @@
 use crate::fulgur::{Fulgur, WindowInit, window_manager::WindowManager};
 use gpui_kit::component::Root;
 use gpui_kit::{
-    App, AppContext, BorrowAppContext, DisplayId, Entity, Window, WindowBounds, WindowOptions,
+    App, AppContext, BorrowAppContext, DisplayId, Entity, Styled, Window, WindowBounds,
+    WindowOptions, transparent_black,
 };
 
 /// Build the options every Fulgur window opens with, restored or opened at runtime.
@@ -61,7 +62,8 @@ pub fn mount_fulgur_window(
     }
     on_registered(&view, cx);
     view.update(cx, |fulgur, cx| fulgur.focus_active_tab(window, cx));
-    let root = cx.new(|cx| Root::new(view.clone(), window, cx));
+    // `Fulgur` paints the window fill itself: an opaque one here would hide a frosted window.
+    let root = cx.new(|cx| Root::new(view.clone(), window, cx).bg(transparent_black()));
     let close_target = view.clone();
     window.on_window_should_close(cx, move |window, cx| {
         close_target.update(cx, |fulgur, cx| {
