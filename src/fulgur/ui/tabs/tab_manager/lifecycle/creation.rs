@@ -71,16 +71,13 @@ impl Fulgur {
     ///
     /// ### Returns
     /// - `Some(TabId)`: The id of the reusable last editor tab.
-    /// - `None`: If the last tab is missing, not an editor, has a file, or has non-whitespace content.
+    /// - `None`: If the last tab is missing, not an editor, has a file, a name or a color, or has non-whitespace content.
     fn reusable_scratch_tab_id(&self, cx: &App) -> Option<TabId> {
         let Tab::Editor(editor) = self.tabs.last()?.read(cx) else {
             return None;
         };
-        if editor.is_blank_scratch(cx) {
-            Some(editor.id)
-        } else {
-            None
-        }
+        let is_customized = !editor.title.is_untitled() || editor.color_tag.is_some();
+        (!is_customized && editor.is_blank_scratch(cx)).then_some(editor.id)
     }
 
     /// Place a freshly built editor tab, reusing a trailing empty scratch tab

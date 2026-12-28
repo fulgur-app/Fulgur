@@ -1,4 +1,8 @@
 use crate::fulgur::files::file_operations::test_helpers::setup_fulgur;
+use crate::fulgur::ui::tabs::{
+    color_tag::ColorTag,
+    editor_tab::{EditorTab, TabTitle},
+};
 use gpui_kit::TestAppContext;
 use gpui_kit::component::input::InputEvent;
 use tempfile::TempDir;
@@ -182,4 +186,61 @@ fn test_do_open_file_reuses_only_the_last_tab_position(cx: &mut TestAppContext) 
         "the earlier blank scratch tab must remain blank"
     );
     assert!(last_has_path, "the opened file must land in the last tab");
+}
+
+/// Customize the empty default tab, open a file, and check that the tab is kept
+///
+/// ### Arguments
+/// - `cx`: The test application context
+/// - `customize`: The change applied to the default tab before the file is opened
+#[cfg(feature = "gpui-test-support")]
+fn assert_customized_empty_tab_is_kept(
+    cx: &mut TestAppContext,
+    customize: impl FnOnce(&mut EditorTab),
+) {
+    let (fulgur, mut visual_cx) = setup_fulgur(cx);
+    let dir = TempDir::new().expect("failed to create temp dir");
+    let path = dir.path().join("keep_customized.rs");
+    std::fs::write(&path, "fn main() {}").expect("failed to write file");
+
+    let customized_tab_id = visual_cx.update(|window, cx| {
+        fulgur.update(cx, |this, cx| {
+            let tab_id = this.tabs[0].update(cx, |tab, _| {
+                let editor = tab.as_editor_mut().expect("expected editor tab");
+                customize(editor);
+                editor.id
+            });
+            this.do_open_file(window, cx, path);
+            tab_id
+        })
+    });
+    visual_cx.run_until_parked();
+
+    fulgur.read_with(&visual_cx, |this, cx| {
+        assert_eq!(this.tabs.len(), 2, "the file must open in a new tab");
+        assert_eq!(this.tabs[0].read(cx).id(), customized_tab_id);
+        assert!(
+            this.tabs[1]
+                .read(cx)
+                .as_editor()
+                .is_some_and(|editor| editor.file_path().is_some()),
+            "the opened file must land in the last tab"
+        );
+    });
+}
+
+#[cfg(feature = "gpui-test-support")]
+#[gpui_kit::test]
+fn test_do_open_file_keeps_a_renamed_empty_tab(cx: &mut TestAppContext) {
+    assert_customized_empty_tab_is_kept(cx, |editor| {
+        editor.title = TabTitle::named("Groceries");
+    });
+}
+
+#[cfg(feature = "gpui-test-support")]
+#[gpui_kit::test]
+fn test_do_open_file_keeps_a_colored_empty_tab(cx: &mut TestAppContext) {
+    assert_customized_empty_tab_is_kept(cx, |editor| {
+        editor.color_tag = Some(ColorTag::Red);
+    });
 }
