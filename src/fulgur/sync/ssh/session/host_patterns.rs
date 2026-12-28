@@ -3,6 +3,12 @@ use hmac::{Hmac, KeyInit, Mac};
 use sha1::Sha1;
 use ssh_key::known_hosts::{Entry as KnownHostEntry, HostPatterns};
 
+/// Key type name of every RSA key in `known_hosts`, also the name of its SHA-1 signature.
+const RSA_KEY_TYPE: &str = "ssh-rsa";
+
+/// Signature algorithms an RSA host key can be negotiated with, strongest first.
+const RSA_SIGNATURE_ALGORITHMS: [&str; 3] = ["rsa-sha2-512", "rsa-sha2-256", RSA_KEY_TYPE];
+
 /// Build an SSH host-key algorithm preference from existing `known_hosts` entries.
 ///
 /// ### Arguments
@@ -39,13 +45,22 @@ fn known_host_algorithms_for_target(
     host: &str,
     port: u16,
 ) -> Vec<String> {
-    let mut key_types: Vec<String> = Vec::new();
+    let mut algorithms: Vec<String> = Vec::new();
     for entry in entries {
-        if known_host_entry_matches_target(entry, host, port) {
-            push_unique_hostkey_alg(&mut key_types, entry.public_key().algorithm().as_ref());
+        if !known_host_entry_matches_target(entry, host, port) {
+            continue;
+        }
+        let key_algorithm = entry.public_key().algorithm();
+        let key_type = key_algorithm.as_ref();
+        if key_type == RSA_KEY_TYPE {
+            for alg in RSA_SIGNATURE_ALGORITHMS {
+                push_unique_hostkey_alg(&mut algorithms, alg);
+            }
+        } else {
+            push_unique_hostkey_alg(&mut algorithms, key_type);
         }
     }
-    key_types
+    algorithms
 }
 
 /// Check whether a `known_hosts` entry matches a target host and port.
@@ -218,9 +233,9 @@ fn default_hostkey_algorithms() -> &'static [&'static str] {
         "ecdsa-sha2-nistp256",
         "ecdsa-sha2-nistp384",
         "ecdsa-sha2-nistp521",
-        "rsa-sha2-512",
-        "rsa-sha2-256",
-        "ssh-rsa",
+        RSA_SIGNATURE_ALGORITHMS[0],
+        RSA_SIGNATURE_ALGORITHMS[1],
+        RSA_SIGNATURE_ALGORITHMS[2],
     ]
 }
 
@@ -232,6 +247,8 @@ mod tests {
         default_hostkey_algorithms, hostkey_method_preferences_from_known_hosts,
         known_host_algorithms_for_target, push_unique_hostkey_alg, wildcard_pattern_matches,
     };
+
+    const RSA_KEY_OPENSSH: &str = "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC3rCrc1gTMrKrY1gHhm1YneAjovr/9ojJIF6RTY7x0nIcK/cn5xjWnI/EBF5NY0RMA4njWOBiLIeCATcL3uOzxjUWVFaFg4KS28M2QGpYYCVa3f7S0/fVvCGXgF/QgLLdRYI3ppvRFCjZxgIRNTNlWezCFHNQ0edSU63K7TuMoaZJL7n04d/VFJKJlI8o1jxGZxRsMgk0NTVJkJ5qlx2gbEWrWlH9dxokoFMbyCSbzF8J94B+ZtMcZbwsGL5lvVoGnkROoAd+krqwJkGLDlUBK2S9pdk+aecDAwbCg/W3NS/VbAxYDjVhw7KvFU3Ba/kuzf5+kUB5VfF351R2jk9RT";
 
     /// Write `contents` to a temporary `known_hosts` file and load it through the shared loader.
     ///
@@ -277,6 +294,20 @@ example.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIJdD7y3aLq454yWBdwLWbieU1ebz9/cu
             hostkey_method_preferences_from_known_hosts(store.entries(), "example.com", 22);
 
         assert!(preferences.starts_with("ssh-ed25519,"));
+    }
+
+    #[test]
+    fn a_host_known_by_its_rsa_key_prefers_every_rsa_signature_strongest_first() {
+        let store = store_with(&format!("example.com {RSA_KEY_OPENSSH}\n"));
+
+        let preferences =
+            hostkey_method_preferences_from_known_hosts(store.entries(), "example.com", 22);
+
+        assert_eq!(
+            preferences,
+            "rsa-sha2-512,rsa-sha2-256,ssh-rsa,ssh-ed25519,\
+             ecdsa-sha2-nistp256,ecdsa-sha2-nistp384,ecdsa-sha2-nistp521"
+        );
     }
 
     #[test]
