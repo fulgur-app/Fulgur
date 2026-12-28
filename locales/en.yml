@@ -838,6 +838,7 @@ notification:
     no_devices: "No devices available to share with. Wait for the device list to load and try again."
     in_progress: "Sharing %{name}"
     rejected: "%{name}: Could not download a shared file (%{error}). It will not be retried."
+    download_failing: "%{name}: Could not download a shared file after %{attempts} attempts (%{error}). Fulgur will keep trying."
     received:
       from_on: "New file received: %{name} from %{source}, shared on %{date}"
       from: "New file received: %{name} from %{source}"

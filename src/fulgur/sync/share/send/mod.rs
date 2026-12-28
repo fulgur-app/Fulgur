@@ -7,7 +7,10 @@ use crate::fulgur::{
     settings::ServerProfile,
     sync::{
         access_token::{TokenStateManager, get_valid_token, with_valid_token},
-        synchronization::{MAX_HTTP_SMALL_RESPONSE_BYTES, SynchronizationError, handle_ureq_error},
+        synchronization::{
+            MAX_HTTP_SMALL_RESPONSE_BYTES, SynchronizationError, handle_ureq_error,
+            share_transfer_timeout,
+        },
     },
     utils::crypto_helper::{
         self, is_valid_public_key, load_private_key_from_keychain, path_deduplication_id,
@@ -16,6 +19,7 @@ use crate::fulgur::{
 use fulgur_common::api::shares::ShareFilePayload;
 use std::path::Path;
 use std::sync::Arc;
+use std::time::Duration;
 
 pub const MAX_SYNC_SHARE_PAYLOAD_BYTES: usize = 1024 * 1024;
 
@@ -89,6 +93,19 @@ fn encrypt_content_for_device(
     })
 }
 
+/// Compute the time budget of one upload among several running in parallel
+///
+/// ### Arguments
+/// - `content_len`: The length of the encrypted content of one upload in bytes
+/// - `parallel_uploads`: The number of uploads sharing the connection's bandwidth
+///
+/// ### Returns
+/// - `Duration`: The time budget covering all the parallel uploads
+fn upload_timeout(content_len: usize, parallel_uploads: usize) -> Duration {
+    let total_bytes = content_len.saturating_mul(parallel_uploads);
+    share_transfer_timeout(u64::try_from(total_bytes).unwrap_or(u64::MAX))
+}
+
 /// Send a share request to the server for a single device
 ///
 /// ### Arguments
@@ -99,10 +116,12 @@ fn encrypt_content_for_device(
 /// - `device_id`: The device ID
 /// - `deduplication_hash`: Optional keyed hash of the file path for server-side deduplication
 /// - `http_agent`: Shared HTTP agent for connection pooling
+/// - `timeout`: Maximum time for the whole request
 ///
 /// ### Returns
 /// - `Ok(String)`: The expiration date from the response
 /// - `Err(SynchronizationError)`: If the request failed
+#[allow(clippy::too_many_arguments)]
 fn send_share_request(
     share_url: &str,
     token: &str,
@@ -111,6 +130,7 @@ fn send_share_request(
     device_id: &str,
     deduplication_hash: Option<String>,
     http_agent: &ureq::Agent,
+    timeout: Duration,
 ) -> Result<String, SynchronizationError> {
     let encrypted_payload = ShareFilePayload {
         content: encrypted_content,
@@ -120,6 +140,9 @@ fn send_share_request(
     };
     let mut response = http_agent
         .post(share_url)
+        .config()
+        .timeout_global(Some(timeout))
+        .build()
         .header("Authorization", &format!("Bearer {token}"))
         .header("Content-Type", "application/json")
         .send_json(encrypted_payload)
@@ -306,6 +329,8 @@ pub fn share_file(
                                     return (device_id.clone(), Err(e));
                                 }
                             };
+                        let timeout =
+                            upload_timeout(encrypted_content.len(), request.device_ids.len());
                         let result = with_valid_token(profile, token_state, http_agent, |token| {
                             send_share_request(
                                 &share_url,
@@ -315,6 +340,7 @@ pub fn share_file(
                                 &device_id,
                                 deduplication_hash.clone(),
                                 http_agent,
+                                timeout,
                             )
                         });
                         match &result {

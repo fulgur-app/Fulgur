@@ -1,9 +1,11 @@
 use crate::fulgur::{
     settings::ServerProfile,
+    shared_state::AppNotification,
     sync::{
         access_token::TokenStateManager,
         share::{
-            ClaimedFetch, fetch_share_by_id, fetch_unclaimed_share, rejected_share_notification,
+            ClaimedFetch, failing_share_notification, fetch_share_by_id, fetch_unclaimed_share,
+            rejected_share_notification,
         },
         synchronization::list_pending_share_ids,
     },
@@ -11,9 +13,44 @@ use crate::fulgur::{
 use fulgur_common::api::shares::SharedFileResponse;
 use futures::channel::mpsc::UnboundedSender;
 use parking_lot::Mutex;
+use std::collections::HashMap;
 use std::sync::{Arc, atomic::Ordering};
 
 use super::{SseEvent, SseShareState};
+
+/// Failed downloads of the same share after which the user is told about it.
+const DOWNLOAD_FAILURES_BEFORE_NOTICE: u32 = 3;
+
+/// Count a failed share download and decide whether to tell the user.
+///
+/// ### Arguments
+/// - `failures`: The profile's failed downloads per share id
+/// - `share_id`: The share whose download failed
+///
+/// ### Returns
+/// - `true`: The share just reached `DOWNLOAD_FAILURES_BEFORE_NOTICE` failures
+/// - `false`: It failed fewer times, or the user was already told
+fn should_report_download_failure(failures: &Mutex<HashMap<String, u32>>, share_id: &str) -> bool {
+    let mut failures = failures.lock();
+    let count = failures.entry(share_id.to_owned()).or_default();
+    *count = count.saturating_add(1);
+    *count == DOWNLOAD_FAILURES_BEFORE_NOTICE
+}
+
+/// Send a notification about a share download to the user.
+///
+/// ### Arguments
+/// - `share_state`: The per-profile state holding the notification channel
+/// - `notification`: The notification to deliver
+fn notify_user(share_state: &SseShareState, notification: AppNotification) {
+    if share_state
+        .notification_tx
+        .unbounded_send(notification)
+        .is_err()
+    {
+        log::warn!("Notification channel closed, dropping share download notification");
+    }
+}
 
 /// Wake the UI-thread share delivery when shares are waiting to be decrypted.
 ///
@@ -78,6 +115,7 @@ pub(super) fn fetch_single_share_into(
             log::debug!("Fetch (doorbell): share id {share_id} already claimed, skipping");
         }
         ClaimedFetch::Fetched(share) => {
+            share_state.share_download_failures.lock().remove(share_id);
             if share_payload_exceeds_limit(share.content.len(), server_max_file_size) {
                 log::warn!(
                     "Dropping shared file '{}' from device {}: encrypted payload ({} bytes) exceeds 2x the server max ({} bytes)",
@@ -93,17 +131,17 @@ pub(super) fn fetch_single_share_into(
         }
         ClaimedFetch::Failed(e) => {
             log::warn!("Fetch (doorbell) for id {share_id} failed: {e}");
+            if should_report_download_failure(&share_state.share_download_failures, share_id) {
+                notify_user(
+                    share_state,
+                    failing_share_notification(&profile.name, DOWNLOAD_FAILURES_BEFORE_NOTICE, &e),
+                );
+            }
         }
         ClaimedFetch::Rejected(e) => {
             log::warn!("Fetch (doorbell) for id {share_id} rejected, not retrying: {e}");
-            let notification = rejected_share_notification(&profile.name, &e);
-            if share_state
-                .notification_tx
-                .unbounded_send(notification)
-                .is_err()
-            {
-                log::warn!("Notification channel closed, dropping rejected share notification");
-            }
+            share_state.share_download_failures.lock().remove(share_id);
+            notify_user(share_state, rejected_share_notification(&profile.name, &e));
         }
     }
 }
@@ -131,6 +169,10 @@ pub(super) fn fetch_pending_shares_into(
 ) {
     match list_pending_share_ids(profile, token_state, http_agent) {
         Ok(share_ids) => {
+            share_state
+                .share_download_failures
+                .lock()
+                .retain(|id, _| share_ids.contains(id));
             if share_ids.is_empty() {
                 log::debug!("Fetch (reconnect): no pending shares");
                 return;
@@ -150,14 +192,14 @@ pub(super) fn fetch_pending_shares_into(
 #[cfg(test)]
 mod tests {
     use super::{
-        SseEvent, SseShareState, fetch_single_share_into, share_payload_exceeds_limit,
-        signal_queued_shares,
+        DOWNLOAD_FAILURES_BEFORE_NOTICE, SseEvent, SseShareState, fetch_single_share_into,
+        share_payload_exceeds_limit, signal_queued_shares,
     };
     use crate::fulgur::sync::share::test_support::{
         SHARE_ID, make_http_agent, make_server_profile, make_share, make_sync_state,
         make_token_state, share_response,
     };
-    use crate::test_support::serve_responses;
+    use crate::test_support::{http_response, serve_responses};
     use futures::channel::mpsc::unbounded;
     use parking_lot::Mutex;
     use std::sync::{Arc, atomic::Ordering};
@@ -217,6 +259,37 @@ mod tests {
             "a rejected share must never be downloaded again"
         );
         assert_eq!(notifications, 1);
+    }
+
+    #[test]
+    fn a_share_that_keeps_failing_is_reported_once_and_still_retried() {
+        let attempts = DOWNLOAD_FAILURES_BEFORE_NOTICE + 2;
+        let mut responses =
+            vec![http_response("503 Service Unavailable", &[], ""); attempts as usize];
+        responses.push(share_response(&make_share(SHARE_ID)));
+        let (base, server) = serve_responses(responses);
+        let (notification_tx, mut notification_rx) = unbounded();
+        let mut share_state = SseShareState::from_sync_state(&make_sync_state());
+        share_state.notification_tx = notification_tx;
+        let profile = make_server_profile(base);
+        let token_state = make_token_state();
+        let http_agent = Arc::new(make_http_agent());
+        let ring =
+            || fetch_single_share_into(&profile, &token_state, &http_agent, &share_state, SHARE_ID);
+
+        let mut notified_at = Vec::new();
+        for attempt in 1..=attempts {
+            ring();
+            if notification_rx.try_recv().is_ok() {
+                notified_at.push(attempt);
+            }
+        }
+        ring();
+
+        server.join().expect("server");
+        assert_eq!(notified_at, [DOWNLOAD_FAILURES_BEFORE_NOTICE]);
+        assert_eq!(share_state.pending_shared_files.lock().len(), 1);
+        assert!(share_state.share_download_failures.lock().is_empty());
     }
 
     #[test]

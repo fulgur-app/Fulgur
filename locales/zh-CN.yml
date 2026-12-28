@@ -829,6 +829,7 @@ notification:
     no_devices: "没有可共享的设备。请等待设备列表加载完成后重试。"
     in_progress: "正在共享 %{name}"
     rejected: "%{name}：无法下载共享文件 (%{error})。不会重试。"
+    download_failing: "%{name}：尝试 %{attempts} 次后仍无法下载共享文件 (%{error})。Fulgur 将继续重试。"
     received:
       from_on: "收到新文件：来自 %{source} 的 %{name}，共享于 %{date}"
       from: "收到新文件：来自 %{source} 的 %{name}"

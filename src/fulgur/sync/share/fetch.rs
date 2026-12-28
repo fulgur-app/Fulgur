@@ -5,7 +5,8 @@ use crate::fulgur::{
     sync::{
         access_token::{TokenStateManager, with_valid_token},
         synchronization::{
-            SynchronizationError, handle_ureq_error, max_http_single_share_response_bytes,
+            SHARE_STALL_TIMEOUT, SynchronizationError, handle_ureq_error,
+            max_http_single_share_response_bytes, share_transfer_timeout,
         },
     },
     utils::sanitize::sanitize_filename,
@@ -141,6 +142,32 @@ pub fn rejected_share_notification(
     )
 }
 
+/// Build the notification telling the user a share keeps failing to download.
+///
+/// ### Arguments
+/// - `profile_name`: The human-readable profile name used in the message
+/// - `attempts`: The number of failed downloads so far
+/// - `error`: The error of the last download
+///
+/// ### Returns
+/// - `AppNotification`: A warning notification for the background channel
+#[must_use]
+pub fn failing_share_notification(
+    profile_name: &str,
+    attempts: u32,
+    error: &SynchronizationError,
+) -> AppNotification {
+    AppNotification::background(
+        NotificationType::Warning,
+        ts!(
+            "notification.share.download_failing",
+            name = profile_name,
+            attempts = attempts,
+            error = error.user_message()
+        ),
+    )
+}
+
 /// Fetch a single available share by ID without consuming it.
 ///
 /// ### Arguments
@@ -149,7 +176,7 @@ pub fn rejected_share_notification(
 /// - `http_agent`: Shared HTTP agent for connection pooling
 /// - `id`: The share identifier announced by the begin response or a doorbell event
 /// - `server_max_file_size`: The server-advertised max file size, or `u64::MAX`,
-///   used to size the response body cap
+///   used to size the response body cap and the time budget
 ///
 /// ### Errors
 /// - Returns a `SynchronizationError` if the profile has no server URL, `id` is
@@ -174,9 +201,15 @@ pub fn fetch_share_by_id(
         return Err(SynchronizationError::ServerUrlMissing);
     };
     let url = share_url(&server_url, id)?;
+    let max_response_bytes = max_http_single_share_response_bytes(server_max_file_size);
     let mut response = with_valid_token(profile, token_state, http_agent, |token| {
         http_agent
             .get(&url)
+            .config()
+            .timeout_global(Some(share_transfer_timeout(max_response_bytes)))
+            .timeout_resolve(Some(SHARE_STALL_TIMEOUT))
+            .timeout_per_read(Some(SHARE_STALL_TIMEOUT))
+            .build()
             .header("Authorization", &format!("Bearer {token}"))
             .call()
             .map_err(|e| handle_ureq_error(e, "Failed to fetch share by id"))
@@ -184,16 +217,17 @@ pub fn fetch_share_by_id(
     let body = response
         .body_mut()
         .with_config()
-        .limit(max_http_single_share_response_bytes(server_max_file_size))
+        .limit(max_response_bytes)
         .read_to_string()
-        .map_err(|e| {
-            log::error!("Failed to read share response body for id {id}: {e}");
-            match e {
-                ureq::Error::BodyExceedsLimit(limit_bytes) => {
-                    SynchronizationError::ShareTooLarge { limit_bytes }
-                }
-                e => SynchronizationError::Other(e.to_string()),
+        .map_err(|e| match e {
+            ureq::Error::BodyExceedsLimit(limit_bytes) => {
+                log::error!("Share response body for id {id} exceeds {limit_bytes} bytes");
+                SynchronizationError::ShareTooLarge { limit_bytes }
             }
+            e => handle_ureq_error(
+                e,
+                &format!("Failed to read share response body for id {id}"),
+            ),
         })?;
     let mut share = serde_json::from_str::<SharedFileResponse>(&body).map_err(|e| {
         log::error!("Failed to parse share response body for id {id}: {e}");

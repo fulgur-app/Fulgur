@@ -1,4 +1,4 @@
-use super::{MAX_SYNC_SHARE_PAYLOAD_BYTES, share_file};
+use super::{MAX_SYNC_SHARE_PAYLOAD_BYTES, share_file, upload_timeout};
 use crate::fulgur::settings::ServerProfile;
 use crate::fulgur::sync::share::test_support::{
     CACHED_TOKEN, make_server_profile, make_token_state,
@@ -7,9 +7,10 @@ use crate::fulgur::sync::share::{Device, ShareFileRequest, decompress_content};
 use crate::fulgur::sync::{access_token::TokenStateManager, synchronization::SynchronizationError};
 use crate::fulgur::utils::crypto_helper::{decrypt_bytes, generate_key_pair, serialize};
 use crate::fulgur::utils::http_agent::new_http_agent;
-use crate::test_support::{http_response, serve_requests, serve_responses};
+use crate::test_support::{http_response, serve_requests, serve_responses, serve_slowly};
 use fulgur_common::api::shares::ShareFilePayload;
 use std::sync::Arc;
+use std::time::Duration;
 
 fn make_http_agent() -> ureq::Agent {
     new_http_agent(None, None)
@@ -439,6 +440,37 @@ fn test_share_file_sends_content_only_the_target_device_can_read() {
         decompress_content(&compressed, u64::MAX).expect("decompress"),
         "hello world"
     );
+}
+
+#[test]
+fn test_share_file_outlasts_the_agent_timeout() {
+    let agent_timeout = Duration::from_millis(500);
+    let response = http_response("200 OK", &[], r#"{"expiration_date":"2030-01-01"}"#);
+    let (base, server) = serve_slowly(response, 1, agent_timeout * 3);
+    let public_key = generate_key_pair().1.to_string();
+
+    let result = share_file(
+        &make_server_profile(base),
+        &make_basic_request("target"),
+        &[make_device("target", "desktop", Some(&public_key))],
+        &make_token_state(),
+        &new_http_agent(None, Some(agent_timeout)),
+        u64::MAX,
+    )
+    .expect("share");
+
+    server.join().expect("server");
+    assert_eq!(result.successes.len(), 1);
+}
+
+#[test]
+fn test_upload_timeout_covers_the_uploads_sharing_the_bandwidth() {
+    let content_len = 1024 * 1024;
+    assert_eq!(
+        upload_timeout(content_len, 4),
+        upload_timeout(content_len * 4, 1)
+    );
+    assert!(upload_timeout(content_len, 4) > upload_timeout(content_len, 1));
 }
 
 #[test]

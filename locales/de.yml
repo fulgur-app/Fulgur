@@ -836,6 +836,7 @@ notification:
     no_devices: "Keine Geräte zum Teilen verfügbar. Warten Sie, bis die Geräteliste geladen ist, und versuchen Sie es erneut."
     in_progress: "%{name} wird geteilt"
     rejected: "%{name}: Eine geteilte Datei konnte nicht heruntergeladen werden (%{error}). Es wird kein neuer Versuch unternommen."
+    download_failing: "%{name}: Eine geteilte Datei konnte nach %{attempts} Versuchen nicht heruntergeladen werden (%{error}). Fulgur versucht es weiter."
     received:
       from_on: "Neue Datei empfangen: %{name} von %{source}, geteilt am %{date}"
       from: "Neue Datei empfangen: %{name} von %{source}"

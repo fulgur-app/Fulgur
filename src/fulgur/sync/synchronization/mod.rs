@@ -16,8 +16,9 @@ pub use error::{
     SynchronizationError, SynchronizationStatus, handle_ureq_error, is_authentication_rejection,
 };
 pub use limits::{
-    MAX_HTTP_DEVICES_RESPONSE_BYTES, MAX_HTTP_SMALL_RESPONSE_BYTES,
-    max_http_single_share_response_bytes, resolve_server_max_file_size, store_server_max_file_size,
+    MAX_HTTP_DEVICES_RESPONSE_BYTES, MAX_HTTP_SMALL_RESPONSE_BYTES, SHARE_STALL_TIMEOUT,
+    max_http_single_share_response_bytes, resolve_server_max_file_size, share_transfer_timeout,
+    store_server_max_file_size,
 };
 pub use outcome::{
     apply_initial_sync_outcome, record_fulgurant_version, record_server_min_fulgur_version,
