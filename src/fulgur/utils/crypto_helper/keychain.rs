@@ -147,6 +147,16 @@ pub fn load_device_api_key_from_keychain(
     load_from_keychain(&device_api_key_user(profile_id)).map(|opt| opt.map(Zeroizing::new))
 }
 
+/// Makes reads of a profile's device API key fail in tests, or succeed again.
+///
+/// ### Arguments
+/// - `profile_id`: The profile id used to namespace the keychain entry.
+/// - `unreadable`: Whether reading the key must fail.
+#[cfg(all(test, feature = "gpui-test-support"))]
+pub fn set_device_api_key_unreadable(profile_id: &str, unreadable: bool) {
+    super::backend::set_in_memory_entry_unreadable(&device_api_key_user(profile_id), unreadable);
+}
+
 /// Loads a value from the keychain
 ///
 /// ### Arguments
@@ -159,6 +169,10 @@ pub fn load_device_api_key_from_keychain(
 ///   could not be removed
 pub(super) fn load_from_keychain(user: &str) -> anyhow::Result<Option<String>> {
     if should_use_in_memory_keychain() {
+        #[cfg(all(test, feature = "gpui-test-support"))]
+        if super::backend::is_in_memory_entry_unreadable(user) {
+            anyhow::bail!("Failed to load '{user}' from keychain: simulated read failure");
+        }
         return Ok(load_from_in_memory_keychain(user));
     }
     if portable::is_portable() {

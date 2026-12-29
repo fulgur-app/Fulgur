@@ -10,6 +10,7 @@ use crate::fulgur::ui::sheets::edit_profile::form_state::{
 };
 use crate::fulgur::utils::crypto_helper::{
     load_device_api_key_from_keychain, save_device_api_key_to_keychain,
+    set_device_api_key_unreadable,
 };
 use crate::test_support::{
     dispatch_dialog_action, has_active_dialog, open_rendered_window, setup_test_globals_with,
@@ -152,6 +153,27 @@ fn cancel_restores_the_key_replaced_by_a_failed_save(cx: &mut TestAppContext) {
 
     visual_cx.update(|window, cx| handle_cancel(&fulgur, &state, window, cx));
 
+    assert_eq!(stored_key(id).as_deref(), Some(ORIGINAL_KEY));
+    save_device_api_key_to_keychain(id, None).expect("clean keychain");
+}
+
+#[gpui_kit::test]
+fn save_and_cancel_keep_a_stored_key_that_cannot_be_read(cx: &mut TestAppContext) {
+    let id = "handlers-save-unreadable";
+    let (fulgur, mut visual_cx) =
+        open_window_with_profile(Some(inactive_profile(id, "Before")), cx);
+    save_device_api_key_to_keychain(id, Some(ORIGINAL_KEY)).expect("seed keychain");
+    let state = open_form(&mut visual_cx, id, false, "After", "");
+    set_device_api_key_unreadable(id, true);
+
+    visual_cx.update(|window, cx| handle_save(&fulgur, &state, window, cx));
+    let name_after_save = find_profile(&fulgur, &mut visual_cx, id).map(|profile| profile.name);
+    set_device_api_key_unreadable(id, false);
+    let key_after_save = stored_key(id);
+    visual_cx.update(|window, cx| handle_cancel(&fulgur, &state, window, cx));
+
+    assert_eq!(name_after_save.as_deref(), Some("Before"));
+    assert_eq!(key_after_save.as_deref(), Some(ORIGINAL_KEY));
     assert_eq!(stored_key(id).as_deref(), Some(ORIGINAL_KEY));
     save_device_api_key_to_keychain(id, None).expect("clean keychain");
 }
