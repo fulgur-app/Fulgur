@@ -6,12 +6,15 @@ use gpui_kit::{Context, ParentElement, Styled, Window, div, px};
 use crate::fulgur::{Fulgur, editor_tab, i18n::ts};
 
 impl Fulgur {
-    /// Show the jump to line dialog
+    /// Show the jump to line dialog, or do nothing when the active tab is not an editor tab
     ///
     /// ### Arguments
     /// - `window`: The window to show the dialog in
     /// - `cx`: The application context
     pub fn show_jump_to_line_dialog(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.get_active_editor_tab(cx).is_none() {
+            return;
+        }
         self.jump_to_line_input.update(cx, |input_state, cx| {
             input_state.set_placeholder(ts!("dialog.jump_to_line.placeholder"), window, cx);
             input_state.set_value("", window, cx);

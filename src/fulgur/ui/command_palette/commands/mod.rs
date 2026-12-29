@@ -282,15 +282,16 @@ impl PaletteCommand {
             | Self::FindInFile
             | Self::FindAndReplace
             | Self::JumpToLine
-            | Self::SelectLanguage
-            | Self::AddCursorAbove
+            | Self::DuplicateActiveTab => context.has_editor_tab,
+            Self::SelectLanguage => context.has_editor_tab && !context.is_large_file,
+            Self::AddCursorAbove
             | Self::AddCursorBelow
             | Self::AddNextOccurrence
             | Self::SelectAllOccurrences
-            | Self::SplitSelectionIntoLines
-            | Self::DuplicateActiveTab => context.has_editor_tab,
+            | Self::SplitSelectionIntoLines => context.has_selectable_text,
             Self::ShareFile => context.has_editor_tab && context.has_active_sync_profile,
-            Self::CloseFile | Self::CloseAllFiles | Self::RenameActiveTab => context.tab_count > 0,
+            Self::CloseFile | Self::CloseAllFiles => context.tab_count > 0,
+            Self::RenameActiveTab => context.is_renameable,
             Self::ClearRecentFiles => context.has_recent_files,
             Self::ClearRemoteHistory => context.has_remote_history,
             Self::ToggleFold | Self::FoldAll | Self::UnfoldAll => context.fold_depth > 0,

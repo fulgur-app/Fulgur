@@ -105,6 +105,24 @@ fn test_status_bar_opens_jump_to_line_with_its_input_focused(cx: &mut TestAppCon
 }
 
 #[gpui_kit::test]
+fn test_jump_to_line_stays_closed_on_a_settings_tab(cx: &mut TestAppContext) {
+    let mut ui = open_focused_three_line_editor(cx);
+    let fulgur = ui.fulgur.clone();
+    ui.cx.update(|window, cx| {
+        fulgur.update(cx, |this, cx| {
+            this.open_settings(window, cx);
+            this.show_jump_to_line_dialog(window, cx);
+        });
+    });
+    ui.cx.run_until_parked();
+
+    assert!(
+        !ui.has_dialog(),
+        "a tab without text lines has nowhere to jump to"
+    );
+}
+
+#[gpui_kit::test]
 fn test_typing_under_a_dialog_never_reaches_the_editor(cx: &mut TestAppContext) {
     let mut ui = open_jump_to_line(cx);
 

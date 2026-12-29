@@ -15,6 +15,11 @@ pub struct PaletteContext {
     pub active_tab_index: Option<usize>,
     /// Whether the active tab is an editor tab.
     pub has_editor_tab: bool,
+    /// Whether the active tab can be renamed (an editor tab with no associated file).
+    pub is_renameable: bool,
+    /// Whether the active tab shows its buffer as text, so its selections can change
+    /// (an editor tab that is not showing its CSV table).
+    pub has_selectable_text: bool,
     /// Whether the active tab holds a file on the local filesystem.
     pub has_local_path: bool,
     /// Whether the active tab's language is one of the Markdown flavours.
@@ -101,6 +106,8 @@ mod tests {
             tab_count: 3,
             active_tab_index: Some(1),
             has_editor_tab: true,
+            is_renameable: true,
+            has_selectable_text: true,
             has_local_path: true,
             is_markdown: true,
             is_csv: true,
@@ -258,7 +265,7 @@ mod tests {
     }
 
     #[test]
-    fn the_large_file_guard_hides_the_preview_and_table_toggles() {
+    fn the_large_file_guard_hides_the_commands_it_turns_off() {
         let context = PaletteContext {
             is_large_file: true,
             ..permissive_context()
@@ -269,6 +276,7 @@ mod tests {
 
         assert!(!offered.contains(&PaletteCommand::ToggleMarkdownPreview));
         assert!(!offered.contains(&PaletteCommand::ToggleCsvView));
+        assert!(!offered.contains(&PaletteCommand::SelectLanguage));
         // The toolbar is text editing, not rendering, so the guard does not apply to it.
         assert!(offered.contains(&PaletteCommand::ToggleMarkdownToolbar));
     }
@@ -307,19 +315,32 @@ mod tests {
     }
 
     #[test]
-    fn the_multi_cursor_commands_need_an_editor_tab() {
-        let no_tab = PaletteContext {
-            has_editor_tab: false,
+    fn the_multi_cursor_commands_need_a_selectable_text() {
+        let hidden_text = PaletteContext {
+            has_selectable_text: false,
             ..permissive_context()
         };
         for command in [
             PaletteCommand::AddCursorAbove,
             PaletteCommand::AddCursorBelow,
+            PaletteCommand::AddNextOccurrence,
+            PaletteCommand::SelectAllOccurrences,
+            PaletteCommand::SplitSelectionIntoLines,
         ] {
-            assert!(!command.is_available(&no_tab));
-            assert!(command.is_available(&permissive_context()));
+            assert!(!command.is_available(&hidden_text), "{command:?}");
+            assert!(command.is_available(&permissive_context()), "{command:?}");
             assert_eq!(command.group(), PaletteGroup::Edit);
         }
+    }
+
+    #[test]
+    fn renaming_needs_a_renameable_tab() {
+        let file_backed = PaletteContext {
+            is_renameable: false,
+            ..permissive_context()
+        };
+        assert!(!PaletteCommand::RenameActiveTab.is_available(&file_backed));
+        assert!(PaletteCommand::RenameActiveTab.is_available(&permissive_context()));
     }
 
     #[test]
