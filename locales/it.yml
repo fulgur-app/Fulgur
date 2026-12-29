@@ -111,6 +111,9 @@ settings:
       new_tab_on_startup:
         title: "Nuova scheda all'avvio"
         description: "Apri una nuova scheda vuota dopo le schede ripristinate all'avvio di Fulgur."
+      new_tab_on_close:
+        title: "Nuova scheda alla chiusura"
+        description: "Apri una nuova scheda vuota quando si chiude una scheda, a meno che l'ultima non sia già vuota."
       system_notifications:
         title: "Notifiche di sistema"
         description: "Mostra anche gli eventi in background, come la sincronizzazione e i file ricevuti, nel centro notifiche del sistema."

@@ -113,6 +113,9 @@ settings:
       new_tab_on_startup:
         title: "Filă nouă la pornire"
         description: "Deschide o filă nouă goală după filele restaurate la pornirea Fulgur."
+      new_tab_on_close:
+        title: "Filă nouă la închidere"
+        description: "Deschide o filă nouă goală la închiderea unei file, cu excepția cazului în care ultima filă este deja goală."
       system_notifications:
         title: "Notificări de sistem"
         description: "Afișează și evenimentele din fundal, cum ar fi sincronizarea și fișierele primite, în centrul de notificări al sistemului."

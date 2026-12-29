@@ -111,6 +111,9 @@ settings:
       new_tab_on_startup:
         title: "Neuer Tab beim Start"
         description: "Beim Start von Fulgur nach den wiederhergestellten Tabs einen neuen leeren Tab öffnen."
+      new_tab_on_close:
+        title: "Neuer Tab beim Schließen"
+        description: "Beim Schließen eines Tabs einen neuen leeren Tab öffnen, sofern der letzte Tab nicht bereits leer ist."
       system_notifications:
         title: "Systembenachrichtigungen"
         description: "Hintergrundereignisse wie Synchronisierung und empfangene Dateien auch in der Mitteilungszentrale des Systems anzeigen."

@@ -21,11 +21,11 @@ impl Fulgur {
 
         if self.check_tab_modified(tab_id, cx) {
             self.show_unsaved_changes_dialog(window, cx, move |this, window, cx| {
-                this.remove_tab_by_id(tab_id, window, cx);
+                this.close_single_tab(tab_id, window, cx);
                 this.save_state_async(cx, window);
             });
         } else {
-            self.remove_tab_by_id(tab_id, window, cx);
+            self.close_single_tab(tab_id, window, cx);
             self.focus_active_tab(window, cx);
             self.save_state_async(cx, window);
         }
@@ -75,7 +75,13 @@ impl Fulgur {
         if self.tabs.is_empty() {
             return;
         }
-        let tab_ids: Vec<TabId> = self.tabs.iter().map(|t| t.read(cx).id()).collect();
+        let spared_blank_id = self.blank_tab_spared_by_bulk_close(cx);
+        let tab_ids: Vec<TabId> = self
+            .tabs
+            .iter()
+            .map(|t| t.read(cx).id())
+            .filter(|id| Some(*id) != spared_blank_id)
+            .collect();
         for tab_id in tab_ids {
             if !self.tabs.iter().any(|t| t.read(cx).id() == tab_id) {
                 continue;
@@ -88,7 +94,7 @@ impl Fulgur {
                     self.set_active_tab(pos, window, cx);
                 }
                 self.show_unsaved_changes_dialog(window, cx, move |this, window, cx| {
-                    this.remove_tab_by_id(tab_id, window, cx);
+                    this.remove_closed_tab(tab_id, window, cx);
                     if this.tabs.is_empty() {
                         this.active_tab_id = None;
                         this.save_state_async(cx, window);
@@ -99,7 +105,7 @@ impl Fulgur {
                 });
                 return;
             }
-            self.remove_tab_by_id(tab_id, window, cx);
+            self.remove_closed_tab(tab_id, window, cx);
         }
         if self.tabs.is_empty() {
             self.active_tab_id = None;
@@ -142,7 +148,7 @@ impl Fulgur {
                     self.set_active_tab(pos, window, cx);
                 }
                 self.show_unsaved_changes_dialog(window, cx, move |this, window, cx| {
-                    this.remove_tab_by_id(tab_id, window, cx);
+                    this.remove_closed_tab(tab_id, window, cx);
                     if let Some(boundary_index) = this.tab_index_of(keep_id, cx)
                         && boundary_index > 0
                     {
@@ -154,7 +160,7 @@ impl Fulgur {
                 });
                 return;
             }
-            self.remove_tab_by_id(tab_id, window, cx);
+            self.remove_closed_tab(tab_id, window, cx);
         }
         self.save_state_async(cx, window);
         self.focus_active_tab(window, cx);
@@ -178,10 +184,12 @@ impl Fulgur {
         }
         let keep_id = self.tabs[index].read(cx).id();
         let spared_source_id = self.preview_source_id(keep_id, cx);
+        let spared_blank_id = self.blank_tab_spared_by_bulk_close(cx);
         let tab_ids: Vec<TabId> = self.tabs[(index + 1)..]
             .iter()
             .map(|t| t.read(cx).id())
             .filter(|id| Some(*id) != spared_source_id)
+            .filter(|id| Some(*id) != spared_blank_id)
             .collect();
         for tab_id in tab_ids {
             if !self.tabs.iter().any(|t| t.read(cx).id() == tab_id) {
@@ -195,7 +203,7 @@ impl Fulgur {
                     self.set_active_tab(pos, window, cx);
                 }
                 self.show_unsaved_changes_dialog(window, cx, move |this, window, cx| {
-                    this.remove_tab_by_id(tab_id, window, cx);
+                    this.remove_closed_tab(tab_id, window, cx);
                     if let Some(boundary_index) = this.tab_index_of(keep_id, cx)
                         && boundary_index + 1 < this.tabs.len()
                     {
@@ -207,7 +215,7 @@ impl Fulgur {
                 });
                 return;
             }
-            self.remove_tab_by_id(tab_id, window, cx);
+            self.remove_closed_tab(tab_id, window, cx);
         }
         self.save_state_async(cx, window);
         self.focus_active_tab(window, cx);
@@ -230,11 +238,13 @@ impl Fulgur {
             return;
         }
         let spared_source_id = self.preview_source_id(keep_id, cx);
+        let spared_blank_id = self.blank_tab_spared_by_bulk_close(cx);
         let tab_ids: Vec<TabId> = self
             .tabs
             .iter()
             .map(|t| t.read(cx).id())
             .filter(|id| *id != keep_id && Some(*id) != spared_source_id)
+            .filter(|id| Some(*id) != spared_blank_id)
             .collect();
         for tab_id in tab_ids {
             if !self.tabs.iter().any(|t| t.read(cx).id() == tab_id) {
@@ -248,7 +258,7 @@ impl Fulgur {
                     self.set_active_tab(pos, window, cx);
                 }
                 self.show_unsaved_changes_dialog(window, cx, move |this, window, cx| {
-                    this.remove_tab_by_id(tab_id, window, cx);
+                    this.remove_closed_tab(tab_id, window, cx);
                     if this.tab_index_of(keep_id, cx).is_some() {
                         this.close_other_tabs(keep_id, window, cx);
                         return;
@@ -258,13 +268,91 @@ impl Fulgur {
                 });
                 return;
             }
-            self.remove_tab_by_id(tab_id, window, cx);
+            self.remove_closed_tab(tab_id, window, cx);
         }
         if let Some(keep_index) = self.tab_index_of(keep_id, cx) {
             self.set_active_tab(keep_index, window, cx);
         }
         self.save_state_async(cx, window);
         cx.notify();
+    }
+
+    /// Return the trailing blank tab a bulk close leaves open
+    ///
+    /// ### Arguments
+    /// - `cx`: The application context
+    ///
+    /// ### Returns
+    /// - `Some(TabId)`: The trailing blank tab to leave open
+    /// - `None`: If the setting is off, or the last tab is not blank
+    fn blank_tab_spared_by_bulk_close(&self, cx: &gpui_kit::App) -> Option<TabId> {
+        self.settings
+            .app_settings
+            .new_tab_on_close
+            .then(|| self.reusable_scratch_tab_id(cx))
+            .flatten()
+    }
+
+    /// Remove the one tab the user closed, focusing the new tab this may open
+    ///
+    /// ### Description
+    /// The new tab only takes the focus over from a closed active tab, so closing a
+    /// background tab leaves the user where they are.
+    ///
+    /// ### Arguments
+    /// - `tab_id`: The ID of the tab to remove
+    /// - `window`: The window context
+    /// - `cx`: The application context
+    fn close_single_tab(&mut self, tab_id: TabId, window: &mut Window, cx: &mut Context<Self>) {
+        let previous_active_id = self.active_tab_id;
+        let opened_id = self.remove_closed_tab(tab_id, window, cx);
+        // Looked up after the removal, which also closes the preview linked to an editor.
+        let closed_active_tab =
+            previous_active_id.is_some_and(|id| self.tab_index_of(id, cx).is_none());
+        if closed_active_tab && let Some(opened_id) = opened_id {
+            self.activate_tab(opened_id, window, cx);
+        }
+    }
+
+    /// Remove a tab the user closed, opening a new one if the settings ask for it
+    ///
+    /// ### Description
+    /// The new tab is appended in the background, unless no other tab is left. Closing a
+    /// blank tab never opens a replacement, unless the user renamed or colored it.
+    /// Removals the user did not ask for (transfers, failed loads, scratch reuse) must call
+    /// `remove_tab_by_id` instead.
+    ///
+    /// ### Arguments
+    /// - `tab_id`: The ID of the tab to remove
+    /// - `window`: The window context
+    /// - `cx`: The application context
+    ///
+    /// ### Returns
+    /// - `Some(TabId)`: The id of the new tab this opened
+    /// - `None`: If no new tab was opened
+    fn remove_closed_tab(
+        &mut self,
+        tab_id: TabId,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Option<TabId> {
+        self.tab_index_of(tab_id, cx)?;
+        let was_pristine = self
+            .editor_tab(tab_id, cx)
+            .is_some_and(|editor| editor.is_pristine_scratch(cx));
+        self.remove_tab_by_id(tab_id, window, cx);
+        if was_pristine
+            || !self.settings.app_settings.new_tab_on_close
+            || self.reusable_scratch_tab_id(cx).is_some()
+        {
+            return None;
+        }
+        let opened_id = self.push_untitled_tab(window, cx);
+        if self.active_tab_id.is_none() {
+            self.activate_tab(opened_id, window, cx);
+        }
+        cx.notify();
+        Some(opened_id)
     }
 
     /// Find the source editor of a Markdown preview tab

@@ -370,6 +370,18 @@ impl EditorTab {
                 .all(|chunk| chunk.chars().all(char::is_whitespace))
     }
 
+    /// Whether this tab is a blank scratch tab the user neither renamed nor colored.
+    ///
+    /// ### Arguments
+    /// - `cx`: The application context
+    ///
+    /// ### Returns
+    /// - `true`: The tab is as good as a new one, so nothing is lost by replacing it
+    /// - `false`: The tab holds a file, meaningful content, a name or a color
+    pub fn is_pristine_scratch(&self, cx: &App) -> bool {
+        self.title.is_untitled() && self.color_tag.is_none() && self.is_blank_scratch(cx)
+    }
+
     /// Return the local filesystem path, if this tab holds a local file.
     ///
     /// ### Returns

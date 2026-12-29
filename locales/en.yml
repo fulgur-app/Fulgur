@@ -113,6 +113,9 @@ settings:
       new_tab_on_startup:
         title: "New Tab on Startup"
         description: "Open a new empty tab after the restored tabs when Fulgur starts."
+      new_tab_on_close:
+        title: "New Tab on Close"
+        description: "Open a new empty tab when closing a tab, unless the last tab is already empty."
       system_notifications:
         title: "System Notifications"
         description: "Also show background events, such as sync and received files, in the system notification center."
