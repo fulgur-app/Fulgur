@@ -130,7 +130,7 @@ fn event_concerns(event: &FileWatchEvent, path: &Path) -> bool {
             paths_equal(event_path, path)
         }
         FileWatchEvent::Renamed { from, to } => paths_equal(from, path) || paths_equal(to, path),
-        FileWatchEvent::Error(_) => false,
+        FileWatchEvent::Rescan | FileWatchEvent::Error(_) => false,
     }
 }
 
