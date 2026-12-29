@@ -1,10 +1,13 @@
 mod disk_signature;
+mod event_channel;
 mod notify_events;
 #[cfg(not(any(target_os = "macos", target_os = "windows")))]
 mod recreation;
 
 use disk_signature::DiskSignature;
-use futures::channel::mpsc::{Receiver, Sender, channel};
+pub(super) use event_channel::FileWatchEventSender;
+use event_channel::event_channel;
+use futures::channel::mpsc::Receiver;
 use notify::{Error as NotifyError, Event, RecommendedWatcher, RecursiveMode, Watcher};
 use std::collections::HashMap;
 #[cfg(not(any(target_os = "macos", target_os = "windows")))]
@@ -39,7 +42,12 @@ pub(super) type PendingRenameSlot = Arc<Mutex<Option<PendingRenameFrom>>>;
 pub enum FileWatchEvent {
     Modified(PathBuf),
     Deleted(PathBuf),
-    Renamed { from: PathBuf, to: PathBuf },
+    Renamed {
+        from: PathBuf,
+        to: PathBuf,
+    },
+    /// Events were lost, so any watched file may have changed unnoticed.
+    Rescan,
     Error(String),
 }
 
@@ -47,7 +55,7 @@ pub struct FileWatcher {
     watcher: Option<RecommendedWatcher>,
     /// Watched paths with the last disk signature the editor knows about.
     watched_paths: HashMap<PathBuf, Option<DiskSignature>>,
-    pub(super) event_tx: Sender<FileWatchEvent>,
+    pub(super) event_tx: FileWatchEventSender,
     /// Pending rename source for backends that split rename events into separate
     /// From and To notifications (Linux inotify, Windows) rather than a single two-path event.
     pub(super) pending_rename_from: PendingRenameSlot,
@@ -66,7 +74,7 @@ impl FileWatcher {
     ///   - `Receiver<FileWatchEvent>`: The event receiver to receive the file watch events from the file watcher
     #[must_use]
     pub fn new() -> (Self, Receiver<FileWatchEvent>) {
-        let (event_tx, event_rx) = channel(FILE_WATCH_EVENT_CHANNEL_CAPACITY);
+        let (event_tx, event_rx) = event_channel(FILE_WATCH_EVENT_CHANNEL_CAPACITY);
         let watcher = Self {
             watcher: None,
             watched_paths: HashMap::new(),
@@ -98,11 +106,20 @@ impl FileWatcher {
                     Self::handle_notify_event(event, &mut event_tx, &pending_rename_from);
                 }
                 Err(e) => {
-                    Self::send_event(&mut event_tx, FileWatchEvent::Error(e.to_string()));
+                    event_tx.send(FileWatchEvent::Error(e.to_string()));
                 }
             })?;
         self.watcher = Some(watcher);
         Ok(())
+    }
+
+    /// List the files registered with this watcher
+    ///
+    /// ### Returns
+    /// - `Vec<PathBuf>`: The watched files, in no particular order
+    #[must_use]
+    pub fn watched_files(&self) -> Vec<PathBuf> {
+        self.watched_paths.keys().cloned().collect()
     }
 
     /// Whether a path is currently registered with this watcher
@@ -116,22 +133,6 @@ impl FileWatcher {
     #[cfg(test)]
     pub(crate) fn is_watching(&self, path: &std::path::Path) -> bool {
         self.watched_paths.contains_key(path)
-    }
-
-    /// Send a file watch event over the bounded channel, dropping it if the channel is full.
-    ///
-    /// ### Arguments
-    /// - `event_tx`: The bounded event sender
-    /// - `event`: The file watch event to send
-    fn send_event(event_tx: &mut Sender<FileWatchEvent>, event: FileWatchEvent) {
-        if let Err(e) = event_tx.try_send(event)
-            && e.is_full()
-        {
-            log::warn!(
-                "File watch event channel full, dropping event: {:?}",
-                e.into_inner()
-            );
-        }
     }
 
     /// Starts watching a file
