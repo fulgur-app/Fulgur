@@ -129,7 +129,8 @@ pub(super) fn read_device_key_source(state: &ProfileFormState, cx: &App) -> Devi
 /// - `cx`: The application context.
 ///
 /// ### Errors
-/// - Returns the underlying keychain error if the write fails.
+/// - Returns the underlying keychain error if the previous key cannot be read or the
+///   write fails.
 ///
 /// ### Returns
 /// - `Ok(())`: The keychain matches the form's choice.
@@ -140,7 +141,7 @@ pub(super) fn apply_device_key_edit(state: &ProfileFormState, cx: &App) -> anyho
         DeviceKeyEdit::Remove => None,
         DeviceKeyEdit::Set(key) => Some(key),
     };
-    snapshot_device_key_for_rollback(state);
+    snapshot_device_key_for_rollback(state)?;
     save_device_api_key_to_keychain(&state.profile_id, new_key.as_deref())
 }
 
@@ -148,21 +149,19 @@ pub(super) fn apply_device_key_edit(state: &ProfileFormState, cx: &App) -> anyho
 ///
 /// ### Arguments
 /// - `state`: The shared form state holding the rollback slot.
-fn snapshot_device_key_for_rollback(state: &ProfileFormState) {
+///
+/// ### Errors
+/// - Returns the underlying keychain error if the existing key cannot be read.
+///
+/// ### Returns
+/// - `Ok(())`: The rollback slot holds the key stored before the first write.
+/// - `Err(anyhow::Error)`: The existing key could not be read; the slot is unchanged.
+fn snapshot_device_key_for_rollback(state: &ProfileFormState) -> anyhow::Result<()> {
     let mut rollback = state.device_key_rollback.lock();
     if matches!(*rollback, KeyRollback::NoWrite) {
-        let previous = match load_device_api_key_from_keychain(&state.profile_id) {
-            Ok(key) => key,
-            Err(e) => {
-                log::warn!(
-                    "Failed to read existing device key for rollback snapshot for profile '{}': {e}",
-                    state.profile_id
-                );
-                None
-            }
-        };
-        *rollback = KeyRollback::Written(previous);
+        *rollback = KeyRollback::Written(load_device_api_key_from_keychain(&state.profile_id)?);
     }
+    Ok(())
 }
 
 /// Restore the keychain device key to its pre-Save snapshot, then clear the snapshot so a
@@ -458,7 +457,7 @@ pub(super) mod gpui_tests {
             Some("original-key"),
             false,
             |state| {
-                snapshot_device_key_for_rollback(state);
+                snapshot_device_key_for_rollback(state).expect("snapshot");
                 rollback_device_key(state).expect("rollback");
             },
             cx,

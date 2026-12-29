@@ -10,6 +10,8 @@ pub use crypto::{
     is_post_quantum_key_upgrade, is_valid_public_key, path_deduplication_id,
     public_key_fingerprint, serialize,
 };
+#[cfg(all(test, feature = "gpui-test-support"))]
+pub use keychain::set_device_api_key_unreadable;
 pub use keychain::{
     load_device_api_key_from_keychain, load_private_key_from_keychain,
     save_device_api_key_to_keychain, save_private_key_to_keychain,

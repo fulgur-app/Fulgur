@@ -263,6 +263,44 @@ pub(super) fn load_from_in_memory_keychain(user: &str) -> Option<String> {
     keychain.get(&in_memory_key(user)).cloned()
 }
 
+/// Returns the in-memory entries whose reads fail, to simulate a locked keychain.
+///
+/// ### Returns
+/// - `&'static Mutex<HashSet<String>>`: The keychain entry names marked as unreadable.
+#[cfg(all(test, feature = "gpui-test-support"))]
+fn unreadable_entries() -> &'static Mutex<std::collections::HashSet<String>> {
+    static ENTRIES: OnceLock<Mutex<std::collections::HashSet<String>>> = OnceLock::new();
+    ENTRIES.get_or_init(Mutex::default)
+}
+
+/// Tells whether a test marked an in-memory keychain entry as unreadable.
+///
+/// ### Arguments
+/// - `user`: The keychain entry name.
+///
+/// ### Returns
+/// - `true`: Reading the entry must fail.
+/// - `false`: The entry is read normally.
+#[cfg(all(test, feature = "gpui-test-support"))]
+pub(super) fn is_in_memory_entry_unreadable(user: &str) -> bool {
+    unreadable_entries().lock().contains(user)
+}
+
+/// Makes reads of one in-memory keychain entry fail, or succeed again. Writes still work.
+///
+/// ### Arguments
+/// - `user`: The keychain entry name.
+/// - `unreadable`: Whether reading the entry must fail.
+#[cfg(all(test, feature = "gpui-test-support"))]
+pub(super) fn set_in_memory_entry_unreadable(user: &str, unreadable: bool) {
+    let mut entries = unreadable_entries().lock();
+    if unreadable {
+        entries.insert(user.to_string());
+    } else {
+        entries.remove(user);
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::{
