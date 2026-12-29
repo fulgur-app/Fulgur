@@ -111,6 +111,9 @@ settings:
       new_tab_on_startup:
         title: "Nova aba ao iniciar"
         description: "Abrir uma nova aba vazia após as abas restauradas quando o Fulgur iniciar."
+      new_tab_on_close:
+        title: "Nova aba ao fechar"
+        description: "Abrir uma nova aba vazia ao fechar uma aba, a menos que a última já esteja vazia."
       system_notifications:
         title: "Notificações do sistema"
         description: "Mostrar também os eventos em segundo plano, como a sincronização e os arquivos recebidos, na central de notificações do sistema."

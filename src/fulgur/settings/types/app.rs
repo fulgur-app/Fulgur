@@ -55,6 +55,9 @@ pub struct AppSettings {
     /// Whether every restored window opens a new empty tab after its restored tabs.
     #[serde(default)]
     pub new_tab_on_startup: bool,
+    /// Whether closing a tab opens a new empty tab, unless the last tab already is one.
+    #[serde(default)]
+    pub new_tab_on_close: bool,
     /// How the title bar and the tab bar are laid out.
     #[serde(default)]
     pub title_bar_style: TitleBarStyle,
@@ -143,6 +146,7 @@ impl AppSettings {
             tab_color_style: TabColorStyle::TextColor,
             persist_unsaved_buffers: default_persist_unsaved_buffers(),
             new_tab_on_startup: false,
+            new_tab_on_close: false,
             title_bar_style: TitleBarStyle::default(),
             window_blur: false,
             window_transparency: default_window_transparency(),

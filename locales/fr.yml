@@ -112,6 +112,9 @@ settings:
       new_tab_on_startup:
         title: "Nouvel onglet au démarrage"
         description: "Ouvrir un nouvel onglet vide après les onglets restaurés au démarrage de Fulgur."
+      new_tab_on_close:
+        title: "Nouvel onglet à la fermeture"
+        description: "Ouvrir un nouvel onglet vide à la fermeture d'un onglet, sauf si le dernier onglet est déjà vide."
       system_notifications:
         title: "Notifications système"
         description: "Afficher aussi les événements en arrière-plan, comme la synchronisation et les fichiers reçus, dans le centre de notifications du système."

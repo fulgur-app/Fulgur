@@ -114,6 +114,9 @@ settings:
       new_tab_on_startup:
         title: "Nowa karta przy uruchomieniu"
         description: "Otwórz nową pustą kartę po przywróconych kartach podczas uruchamiania Fulgur."
+      new_tab_on_close:
+        title: "Nowa karta przy zamykaniu"
+        description: "Otwórz nową pustą kartę przy zamykaniu karty, chyba że ostatnia karta jest już pusta."
       system_notifications:
         title: "Powiadomienia systemowe"
         description: "Pokazuj także zdarzenia w tle, takie jak synchronizacja i odebrane pliki, w centrum powiadomień systemu."

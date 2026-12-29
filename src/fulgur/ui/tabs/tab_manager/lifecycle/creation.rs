@@ -29,7 +29,11 @@ impl Fulgur {
     ///
     /// ### Returns
     /// - `TabId`: The id of the appended tab
-    fn push_untitled_tab(&mut self, window: &mut Window, cx: &mut Context<Self>) -> TabId {
+    pub(super) fn push_untitled_tab(
+        &mut self,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> TabId {
         let id = self.allocate_tab_id();
         let tab = Tab::Editor(EditorTab::new(
             id,
@@ -72,12 +76,11 @@ impl Fulgur {
     /// ### Returns
     /// - `Some(TabId)`: The id of the reusable last editor tab.
     /// - `None`: If the last tab is missing, not an editor, has a file, a name or a color, or has non-whitespace content.
-    fn reusable_scratch_tab_id(&self, cx: &App) -> Option<TabId> {
+    pub(super) fn reusable_scratch_tab_id(&self, cx: &App) -> Option<TabId> {
         let Tab::Editor(editor) = self.tabs.last()?.read(cx) else {
             return None;
         };
-        let is_customized = !editor.title.is_untitled() || editor.color_tag.is_some();
-        (!is_customized && editor.is_blank_scratch(cx)).then_some(editor.id)
+        editor.is_pristine_scratch(cx).then_some(editor.id)
     }
 
     /// Place a freshly built editor tab, reusing a trailing empty scratch tab

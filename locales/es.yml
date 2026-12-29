@@ -111,6 +111,9 @@ settings:
       new_tab_on_startup:
         title: "Nueva pestaña al iniciar"
         description: "Abrir una nueva pestaña vacía después de las pestañas restauradas al iniciar Fulgur."
+      new_tab_on_close:
+        title: "Nueva pestaña al cerrar"
+        description: "Abrir una nueva pestaña vacía al cerrar una pestaña, salvo que la última ya esté vacía."
       system_notifications:
         title: "Notificaciones del sistema"
         description: "Mostrar también los eventos en segundo plano, como la sincronización y los archivos recibidos, en el centro de notificaciones del sistema."
