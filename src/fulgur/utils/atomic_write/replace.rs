@@ -58,16 +58,21 @@ pub(super) fn replace_existing(
     target: &Path,
     written: Metadata,
 ) -> io::Result<Metadata> {
-    use std::fs::File;
+    use std::fs::OpenOptions;
+    use std::os::windows::fs::OpenOptionsExt;
     use windows::{
         Win32::Storage::FileSystem::{
-            REPLACEFILE_IGNORE_ACL_ERRORS, REPLACEFILE_IGNORE_MERGE_ERRORS, ReplaceFileW,
+            FILE_READ_ATTRIBUTES, REPLACEFILE_IGNORE_ACL_ERRORS, REPLACEFILE_IGNORE_MERGE_ERRORS,
+            ReplaceFileW,
         },
         core::{HSTRING, PCWSTR},
     };
 
-    // Opened by std with every share mode, so it does not block the replacement.
-    let replacement = File::open(tmp_path)?;
+    // `ReplaceFileW` opens this file without sharing it, so any handle with read access
+    // makes it fail. One limited to the attributes is exempt from the sharing checks.
+    let replacement = OpenOptions::new()
+        .access_mode(FILE_READ_ATTRIBUTES.0)
+        .open(tmp_path)?;
     let target_name = HSTRING::from(target);
     let tmp_name = HSTRING::from(tmp_path);
     // SAFETY: both names are null-terminated and outlive the call.
