@@ -62,6 +62,7 @@ impl Fulgur {
     /// ### Description
     /// - If the event is a modification or a deletion, the path is re-checked once its events go quiet (see `run_file_change_check`)
     /// - If the event is a rename, it shows a notification that the file was renamed
+    /// - If events were lost, every watched file is re-checked (see `recheck_watched_files`)
     /// - If the event is an error, it logs the error
     ///
     /// ### Arguments
@@ -106,6 +107,7 @@ impl Fulgur {
                     Self::show_notification_file_renamed(&from, &to, window, cx);
                 }
             }
+            FileWatchEvent::Rescan => self.recheck_watched_files(window, cx),
             FileWatchEvent::Error(msg) => {
                 log::error!("File watcher error: {msg}");
             }
@@ -115,12 +117,107 @@ impl Fulgur {
 
 #[cfg(all(test, feature = "gpui-test-support"))]
 mod tests {
-    use super::test_support::deliver;
+    use super::test_support::{deliver, existing_file, first_tab_text, open_dirty_active_tab};
+    use crate::fulgur::Fulgur;
     use crate::fulgur::editor_tab::TabLocation;
-    use crate::fulgur::files::file_watcher::FileWatchEvent;
-    use crate::fulgur::files::file_watcher::test_helpers::{setup_fulgur, temp_test_path};
+    use crate::fulgur::files::file_watcher::test_helpers::{
+        settle_file_checks, setup_fulgur, temp_test_path,
+    };
+    use crate::fulgur::files::file_watcher::{FileWatchEvent, FileWatcher};
     use crate::fulgur::languages::supported_languages::SupportedLanguage;
-    use gpui_kit::TestAppContext;
+    use gpui_kit::{Entity, TestAppContext, VisualTestContext};
+    use std::path::Path;
+    use tempfile::TempDir;
+
+    /// Watch a file without the OS watcher and mark the first tab as unmodified.
+    ///
+    /// ### Arguments
+    /// - `fulgur`: The Fulgur entity under test
+    /// - `visual_cx`: The visual test context driving the window
+    /// - `path`: The file to back the first tab and watch
+    fn open_watched_clean_tab(
+        fulgur: &Entity<Fulgur>,
+        visual_cx: &mut VisualTestContext,
+        path: &Path,
+    ) {
+        open_dirty_active_tab(fulgur, visual_cx, path);
+        visual_cx.update(|_window, cx| {
+            fulgur.update(cx, |this, cx| {
+                let tab = this.tabs.first().expect("expected a tab").clone();
+                tab.update(cx, |tab, _| {
+                    let editor_tab = tab.as_editor_mut().expect("expected an editor tab");
+                    editor_tab.set_original_content_from_str("local-edits");
+                    editor_tab.modified = false;
+                });
+                let (mut watcher, _events) = FileWatcher::new();
+                watcher.track_without_os_watch(path);
+                this.file_watch_state.file_watcher = Some(watcher);
+            });
+        });
+    }
+
+    #[gpui_kit::test]
+    fn test_rescan_reloads_only_files_that_changed(cx: &mut TestAppContext) {
+        let (fulgur, mut visual_cx) = setup_fulgur(cx);
+        let dir = TempDir::new().expect("failed to create temp dir");
+        let path = existing_file(&dir, "rescan.txt");
+        open_watched_clean_tab(&fulgur, &mut visual_cx, &path);
+
+        deliver(&fulgur, &mut visual_cx, FileWatchEvent::Rescan);
+        settle_file_checks(&mut visual_cx);
+        assert_eq!(
+            first_tab_text(&fulgur, &mut visual_cx),
+            "local-edits",
+            "a file that did not change must not be reloaded by a rescan"
+        );
+
+        std::fs::write(&path, "changed while events were lost").expect("failed to rewrite");
+        deliver(&fulgur, &mut visual_cx, FileWatchEvent::Rescan);
+        settle_file_checks(&mut visual_cx);
+        assert_eq!(
+            first_tab_text(&fulgur, &mut visual_cx),
+            "changed while events were lost"
+        );
+    }
+
+    #[gpui_kit::test]
+    fn test_rescan_reports_a_deleted_file_once(cx: &mut TestAppContext) {
+        let (fulgur, mut visual_cx) = setup_fulgur(cx);
+        let dir = TempDir::new().expect("failed to create temp dir");
+        let path = existing_file(&dir, "rescan_deleted.txt");
+        open_watched_clean_tab(&fulgur, &mut visual_cx, &path);
+        std::fs::remove_file(&path).expect("failed to delete test file");
+
+        deliver(&fulgur, &mut visual_cx, FileWatchEvent::Rescan);
+        settle_file_checks(&mut visual_cx);
+        visual_cx.update(|_window, cx| {
+            let editor_missing = fulgur.read(cx).tabs[0]
+                .read(cx)
+                .as_editor()
+                .is_some_and(|editor_tab| editor_tab.file_missing);
+            assert!(
+                editor_missing,
+                "a deletion whose event was lost must be noticed"
+            );
+        });
+
+        deliver(&fulgur, &mut visual_cx, FileWatchEvent::Rescan);
+        fulgur.read_with(&visual_cx, |this, _| {
+            assert!(
+                this.file_watch_state.scheduled_checks.is_empty(),
+                "a file already reported as deleted must not be reported again"
+            );
+        });
+
+        std::fs::write(&path, "recreated").expect("failed to recreate test file");
+        deliver(&fulgur, &mut visual_cx, FileWatchEvent::Rescan);
+        fulgur.read_with(&visual_cx, |this, _| {
+            assert!(
+                this.file_watch_state.scheduled_checks.contains_key(&path),
+                "a missing file that came back must be checked"
+            );
+        });
+    }
 
     #[gpui_kit::test]
     fn test_handle_file_watch_event_renamed_updates_path_and_title(cx: &mut TestAppContext) {

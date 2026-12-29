@@ -1,8 +1,10 @@
-use super::watcher::{FileWatchEvent, FileWatcher, PENDING_RENAME_TIMEOUT, PendingRenameSlot};
+use super::watcher::{
+    FileWatchEvent, FileWatchEventSender, FileWatcher, PENDING_RENAME_TIMEOUT, PendingRenameSlot,
+};
 use crate::fulgur::Fulgur;
 use crate::fulgur::tab::Tab;
 use futures::StreamExt;
-use futures::channel::mpsc::{Receiver, Sender};
+use futures::channel::mpsc::Receiver;
 use futures::future::Either;
 use gpui_kit::{Context, Task, Window};
 use std::path::PathBuf;
@@ -33,10 +35,10 @@ impl Fulgur {
             }
         }
         let pending_rename_from = Arc::clone(&watcher.pending_rename_from);
-        let flush_tx = watcher.event_tx.clone();
+        let event_tx = watcher.event_tx.clone();
         self.file_watch_state.file_watcher = Some(watcher);
         self.file_watch_state.consumer_task =
-            Some(self.spawn_file_watch_consumer(receiver, pending_rename_from, flush_tx, cx));
+            Some(self.spawn_file_watch_consumer(receiver, pending_rename_from, event_tx, cx));
     }
 
     /// Start the file watcher of a window that just opened if the Watch Files setting is on
@@ -108,6 +110,34 @@ impl Fulgur {
         }
     }
 
+    /// Schedule a check of every watched file after watch events were lost,
+    /// except files already known to be missing and still gone
+    ///
+    /// ### Arguments
+    /// - `window`: The window context
+    /// - `cx`: The application context
+    pub(super) fn recheck_watched_files(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(watcher) = &self.file_watch_state.file_watcher else {
+            return;
+        };
+        let mut paths = watcher.watched_files();
+        paths.retain(|path| {
+            let known_missing = self
+                .find_tab_by_path(path, cx)
+                .and_then(|tab_index| self.tabs.get(tab_index))
+                .and_then(|tab| tab.read(cx).as_editor())
+                .is_some_and(|editor_tab| editor_tab.file_missing);
+            !known_missing || path.exists()
+        });
+        log::info!(
+            "File watch events were lost, re-checking {} watched files",
+            paths.len()
+        );
+        for path in paths {
+            self.schedule_file_change_check(path, window, cx);
+        }
+    }
+
     /// Stop the file watcher and cancel the event consumer task
     pub fn stop_file_watcher(&mut self) {
         if let Some(mut watcher) = self.file_watch_state.file_watcher.take() {
@@ -163,7 +193,8 @@ impl Fulgur {
     /// ### Arguments
     /// - `events`: The receiver side of the watcher's event channel
     /// - `pending_rename_from`: The watcher's pending split-rename accumulator
-    /// - `flush_tx`: Sender used to emit the synthesized `Deleted` event on expiry
+    /// - `event_tx`: The watcher's event sender, used to emit the synthesized `Deleted`
+    ///   event on expiry and to learn that events were dropped
     /// - `cx`: The application context used to spawn the task
     ///
     /// ### Returns
@@ -172,7 +203,7 @@ impl Fulgur {
         &self,
         mut events: Receiver<FileWatchEvent>,
         pending_rename_from: PendingRenameSlot,
-        mut flush_tx: Sender<FileWatchEvent>,
+        mut event_tx: FileWatchEventSender,
         cx: &mut Context<Self>,
     ) -> Task<()> {
         let window_id = self.window_id;
@@ -188,7 +219,7 @@ impl Fulgur {
                         Either::Right(((), _)) => {
                             FileWatcher::expire_pending_rename_from(
                                 &pending_rename_from,
-                                &mut flush_tx,
+                                &mut event_tx,
                             );
                             continue;
                         }
@@ -199,6 +230,7 @@ impl Fulgur {
                 let Some(event) = event else {
                     break;
                 };
+                let events_lost = event_tx.take_events_lost();
                 let handle = cx.update(|cx| {
                     cx.windows()
                         .into_iter()
@@ -210,6 +242,9 @@ impl Fulgur {
                 let delivered = handle.update(cx, |_, window, cx| {
                     view.update(cx, |this, cx| {
                         this.handle_file_watch_event(event, window, cx);
+                        if events_lost {
+                            this.handle_file_watch_event(FileWatchEvent::Rescan, window, cx);
+                        }
                         cx.notify();
                     })
                 });

@@ -1,5 +1,6 @@
-use super::{FileWatchEvent, FileWatcher, PENDING_RENAME_TIMEOUT, PendingRenameFrom};
-use futures::channel::mpsc::Sender;
+use super::{
+    FileWatchEvent, FileWatchEventSender, FileWatcher, PENDING_RENAME_TIMEOUT, PendingRenameFrom,
+};
 use notify::{Event, EventKind};
 use std::path::PathBuf;
 use std::sync::Mutex;
@@ -14,7 +15,7 @@ impl FileWatcher {
     /// - `event_tx`: The event sender used to emit the synthesized `Deleted` event
     pub(in crate::fulgur::files::file_watcher) fn expire_pending_rename_from(
         pending_rename_from: &Mutex<Option<PendingRenameFrom>>,
-        event_tx: &mut Sender<FileWatchEvent>,
+        event_tx: &mut FileWatchEventSender,
     ) {
         let stale = pending_rename_from.lock().ok().and_then(|mut pending| {
             let is_stale = pending
@@ -23,7 +24,7 @@ impl FileWatcher {
             if is_stale { pending.take() } else { None }
         });
         if let Some(stale) = stale {
-            Self::send_event(event_tx, FileWatchEvent::Deleted(stale.path));
+            event_tx.send(FileWatchEvent::Deleted(stale.path));
         }
     }
 
@@ -70,6 +71,7 @@ impl FileWatcher {
     /// - If the event is a creation after a rename or save, it sends a Modified event to the event sender
     /// - If the event is a writer closing the file (Linux `IN_CLOSE_WRITE`), it sends a Modified event to the event sender
     /// - If the event is a metadata-only change (extended attributes, permissions, timestamps), it ignores it
+    /// - If the backend reports that it dropped events (rescan flag), it sends a Rescan event to the event sender
     /// - If the event is other, it ignores it
     /// - Ignore other event types (access, etc.)
     ///
@@ -89,7 +91,7 @@ impl FileWatcher {
     /// - `pending_rename_from`: Accumulator for the split-rename `From` half
     pub(super) fn handle_notify_event(
         event: Event,
-        event_tx: &mut Sender<FileWatchEvent>,
+        event_tx: &mut FileWatchEventSender,
         pending_rename_from: &Mutex<Option<PendingRenameFrom>>,
     ) {
         use notify::event::{AccessKind, AccessMode, ModifyKind, RenameMode};
@@ -97,13 +99,18 @@ impl FileWatcher {
         // Any incoming event is a chance to flush a From whose matching To never came.
         Self::expire_pending_rename_from(pending_rename_from, event_tx);
 
+        if event.need_rescan() {
+            event_tx.send(FileWatchEvent::Rescan);
+            return;
+        }
+
         match event.kind {
             EventKind::Modify(ModifyKind::Name(rename_mode)) => {
                 if event.paths.len() == 2 {
                     // Both paths arrive in one event, already paired by the backend
                     let from = event.paths[0].clone();
                     let to = event.paths[1].clone();
-                    Self::send_event(event_tx, FileWatchEvent::Renamed { from, to });
+                    event_tx.send(FileWatchEvent::Renamed { from, to });
                 } else if event.paths.len() == 1 {
                     match rename_mode {
                         RenameMode::From => {
@@ -117,7 +124,7 @@ impl FileWatcher {
                                 })
                             });
                             if let Some(replaced) = replaced {
-                                Self::send_event(event_tx, FileWatchEvent::Deleted(replaced.path));
+                                event_tx.send(FileWatchEvent::Deleted(replaced.path));
                             }
                         }
                         RenameMode::To => {
@@ -127,7 +134,7 @@ impl FileWatcher {
                                 event.paths[0].clone(),
                                 event.attrs.tracker(),
                             ) {
-                                Self::send_event(event_tx, resolved);
+                                event_tx.send(resolved);
                             }
                         }
                         _ => {
@@ -135,15 +142,12 @@ impl FileWatcher {
                             if let Ok(mut pending) = pending_rename_from.lock()
                                 && let Some(stale) = pending.take()
                             {
-                                Self::send_event(event_tx, FileWatchEvent::Deleted(stale.path));
+                                event_tx.send(FileWatchEvent::Deleted(stale.path));
                             }
                             // macOS FSEvents reports a move, rename, or delete-to-Trash of a
                             // watched file as a single-path `RenameMode::Any` with no destination.
                             if rename_mode == RenameMode::Any {
-                                Self::send_event(
-                                    event_tx,
-                                    FileWatchEvent::Deleted(event.paths[0].clone()),
-                                );
+                                event_tx.send(FileWatchEvent::Deleted(event.paths[0].clone()));
                             }
                         }
                     }
@@ -158,12 +162,12 @@ impl FileWatcher {
             | EventKind::Create(_)
             | EventKind::Access(AccessKind::Close(AccessMode::Write)) => {
                 for path in event.paths {
-                    Self::send_event(event_tx, FileWatchEvent::Modified(path));
+                    event_tx.send(FileWatchEvent::Modified(path));
                 }
             }
             EventKind::Remove(_) => {
                 for path in event.paths {
-                    Self::send_event(event_tx, FileWatchEvent::Deleted(path));
+                    event_tx.send(FileWatchEvent::Deleted(path));
                 }
             }
             _ => {}
@@ -175,14 +179,16 @@ impl FileWatcher {
 mod tests {
     use super::super::{
         FILE_WATCH_EVENT_CHANNEL_CAPACITY, FileWatchEvent, FileWatcher, PendingRenameFrom,
+        event_channel::event_channel,
     };
     use crate::fulgur::files::file_watcher::test_helpers::temp_test_path;
-    use futures::channel::mpsc::{TryRecvError, channel};
+    use futures::channel::mpsc::TryRecvError;
     use gpui_kit::TestAppContext;
     use notify::{
         Event, EventKind,
         event::{
-            AccessKind, AccessMode, DataChange, MetadataKind, ModifyKind, RemoveKind, RenameMode,
+            AccessKind, AccessMode, DataChange, Flag, MetadataKind, ModifyKind, RemoveKind,
+            RenameMode,
         },
     };
     use std::{
@@ -192,7 +198,7 @@ mod tests {
 
     #[gpui_kit::test]
     fn test_handle_notify_event_maps_modify_to_modified(_cx: &mut TestAppContext) {
-        let (mut event_tx, mut event_rx) = channel(FILE_WATCH_EVENT_CHANNEL_CAPACITY);
+        let (mut event_tx, mut event_rx) = event_channel(FILE_WATCH_EVENT_CHANNEL_CAPACITY);
         let pending_rename_from = Mutex::new(None);
         let path = temp_test_path("fulgur_notify_modify.txt");
         let event = Event::new(EventKind::Modify(ModifyKind::Data(DataChange::Content)))
@@ -206,7 +212,7 @@ mod tests {
 
     #[gpui_kit::test]
     fn test_handle_notify_event_maps_close_write_to_modified(_cx: &mut TestAppContext) {
-        let (mut event_tx, mut event_rx) = channel(FILE_WATCH_EVENT_CHANNEL_CAPACITY);
+        let (mut event_tx, mut event_rx) = event_channel(FILE_WATCH_EVENT_CHANNEL_CAPACITY);
         let pending_rename_from = Mutex::new(None);
         let path = temp_test_path("fulgur_notify_close_write.txt");
         let event = Event::new(EventKind::Access(AccessKind::Close(AccessMode::Write)))
@@ -220,7 +226,7 @@ mod tests {
 
     #[gpui_kit::test]
     fn test_handle_notify_event_maps_remove_to_deleted(_cx: &mut TestAppContext) {
-        let (mut event_tx, mut event_rx) = channel(FILE_WATCH_EVENT_CHANNEL_CAPACITY);
+        let (mut event_tx, mut event_rx) = event_channel(FILE_WATCH_EVENT_CHANNEL_CAPACITY);
         let pending_rename_from = Mutex::new(None);
         let path = temp_test_path("fulgur_notify_deleted.txt");
         let event = Event::new(EventKind::Remove(RemoveKind::File)).add_path(path.clone());
@@ -233,7 +239,7 @@ mod tests {
 
     #[gpui_kit::test]
     fn test_handle_notify_event_maps_macos_rename_any_to_deleted(_cx: &mut TestAppContext) {
-        let (mut event_tx, mut event_rx) = channel(FILE_WATCH_EVENT_CHANNEL_CAPACITY);
+        let (mut event_tx, mut event_rx) = event_channel(FILE_WATCH_EVENT_CHANNEL_CAPACITY);
         let pending_rename_from = Mutex::new(None);
         let path = temp_test_path("fulgur_notify_rename_any.txt");
         // macOS FSEvents reports a delete-to-Trash, move, or rename of a watched
@@ -249,7 +255,7 @@ mod tests {
 
     #[gpui_kit::test]
     fn test_handle_notify_event_maps_rename_both_to_renamed(_cx: &mut TestAppContext) {
-        let (mut event_tx, mut event_rx) = channel(FILE_WATCH_EVENT_CHANNEL_CAPACITY);
+        let (mut event_tx, mut event_rx) = event_channel(FILE_WATCH_EVENT_CHANNEL_CAPACITY);
         let pending_rename_from = Mutex::new(None);
         let from = temp_test_path("fulgur_notify_old.txt");
         let to = temp_test_path("fulgur_notify_new.txt");
@@ -268,7 +274,7 @@ mod tests {
 
     #[gpui_kit::test]
     fn test_handle_notify_event_pairs_linux_split_rename(_cx: &mut TestAppContext) {
-        let (mut event_tx, mut event_rx) = channel(FILE_WATCH_EVENT_CHANNEL_CAPACITY);
+        let (mut event_tx, mut event_rx) = event_channel(FILE_WATCH_EVENT_CHANNEL_CAPACITY);
         let pending_rename_from = Mutex::new(None);
         let from = temp_test_path("fulgur_notify_linux_from.txt");
         let to = temp_test_path("fulgur_notify_linux_to.txt");
@@ -292,7 +298,7 @@ mod tests {
 
     #[gpui_kit::test]
     fn test_handle_notify_event_same_path_split_rename_is_modified(_cx: &mut TestAppContext) {
-        let (mut event_tx, mut event_rx) = channel(FILE_WATCH_EVENT_CHANNEL_CAPACITY);
+        let (mut event_tx, mut event_rx) = event_channel(FILE_WATCH_EVENT_CHANNEL_CAPACITY);
         let pending_rename_from = Mutex::new(None);
         let path = temp_test_path("fulgur_notify_safe_save.txt");
         // Windows safe save by another program: the original is renamed aside, then a
@@ -312,7 +318,7 @@ mod tests {
 
     #[gpui_kit::test]
     fn test_handle_notify_event_untracked_split_rename_is_not_paired(_cx: &mut TestAppContext) {
-        let (mut event_tx, mut event_rx) = channel(FILE_WATCH_EVENT_CHANNEL_CAPACITY);
+        let (mut event_tx, mut event_rx) = event_channel(FILE_WATCH_EVENT_CHANNEL_CAPACITY);
         let pending_rename_from = Mutex::new(None);
         let from = temp_test_path("fulgur_notify_untracked_from.txt");
         let to = temp_test_path("fulgur_notify_untracked_to.txt");
@@ -333,7 +339,7 @@ mod tests {
 
     #[gpui_kit::test]
     fn test_handle_notify_event_mismatched_trackers_are_not_paired(_cx: &mut TestAppContext) {
-        let (mut event_tx, mut event_rx) = channel(FILE_WATCH_EVENT_CHANNEL_CAPACITY);
+        let (mut event_tx, mut event_rx) = event_channel(FILE_WATCH_EVENT_CHANNEL_CAPACITY);
         let pending_rename_from = Mutex::new(None);
         let from = temp_test_path("fulgur_notify_mismatch_from.txt");
         let to = temp_test_path("fulgur_notify_mismatch_to.txt");
@@ -355,7 +361,7 @@ mod tests {
 
     #[gpui_kit::test]
     fn test_handle_notify_event_second_from_flushes_first(_cx: &mut TestAppContext) {
-        let (mut event_tx, mut event_rx) = channel(FILE_WATCH_EVENT_CHANNEL_CAPACITY);
+        let (mut event_tx, mut event_rx) = event_channel(FILE_WATCH_EVENT_CHANNEL_CAPACITY);
         let pending_rename_from = Mutex::new(None);
         let first = temp_test_path("fulgur_notify_first_from.txt");
         let second = temp_test_path("fulgur_notify_second_from.txt");
@@ -373,7 +379,7 @@ mod tests {
 
     #[gpui_kit::test]
     fn test_handle_notify_event_expires_stale_pending_rename(_cx: &mut TestAppContext) {
-        let (mut event_tx, mut event_rx) = channel(FILE_WATCH_EVENT_CHANNEL_CAPACITY);
+        let (mut event_tx, mut event_rx) = event_channel(FILE_WATCH_EVENT_CHANNEL_CAPACITY);
         let stale_from = temp_test_path("fulgur_notify_stale_from.txt");
         let stored_at = Instant::now()
             .checked_sub(Duration::from_secs(1))
@@ -428,7 +434,7 @@ mod tests {
 
     #[gpui_kit::test]
     fn test_handle_notify_event_ignores_metadata_only_changes(_cx: &mut TestAppContext) {
-        let (mut event_tx, mut event_rx) = channel(FILE_WATCH_EVENT_CHANNEL_CAPACITY);
+        let (mut event_tx, mut event_rx) = event_channel(FILE_WATCH_EVENT_CHANNEL_CAPACITY);
         let pending_rename_from = Mutex::new(None);
         let path = temp_test_path("fulgur_notify_metadata.txt");
         let event = Event::new(EventKind::Modify(ModifyKind::Metadata(
@@ -440,5 +446,18 @@ mod tests {
             matches!(event_rx.try_recv(), Err(TryRecvError::Empty)),
             "an extended-attribute change must not be reported as a modification"
         );
+    }
+
+    #[gpui_kit::test]
+    fn test_handle_notify_event_maps_rescan_flag_to_rescan(_cx: &mut TestAppContext) {
+        let (mut event_tx, mut event_rx) = event_channel(FILE_WATCH_EVENT_CHANNEL_CAPACITY);
+        let pending_rename_from = Mutex::new(None);
+        // FSEvents attaches the path of an ancestor directory; the others attach none.
+        let event = Event::new(EventKind::Other)
+            .add_path(temp_test_path("fulgur_notify_rescan"))
+            .set_flag(Flag::Rescan);
+        FileWatcher::handle_notify_event(event, &mut event_tx, &pending_rename_from);
+        assert!(matches!(event_rx.try_recv(), Ok(FileWatchEvent::Rescan)));
+        assert!(matches!(event_rx.try_recv(), Err(TryRecvError::Empty)));
     }
 }
