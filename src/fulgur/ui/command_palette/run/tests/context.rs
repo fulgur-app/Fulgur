@@ -5,12 +5,50 @@ use crate::fulgur::{
     languages::supported_languages::SupportedLanguage,
     settings::ServerProfile,
     ui::command_palette::{PaletteCommand, PaletteContext},
-    ui::tabs::editor_tab::TabLocation,
+    ui::tabs::editor_tab::{CsvViewMode, TabLocation},
 };
 use crate::test_support::{setup_fulgur, temp_test_path};
 use gpui_kit::TestAppContext;
 
 // ========== palette_context ==========
+
+#[gpui_kit::test]
+fn a_file_backed_tab_cannot_be_renamed(cx: &mut TestAppContext) {
+    let (fulgur, mut visual_cx) = setup_fulgur(cx);
+
+    let context = context_with_active_editor(&fulgur, &mut visual_cx, |editor| {
+        editor.location = TabLocation::Local(temp_test_path("fulgur-palette-named.txt"));
+    });
+
+    assert!(!context.is_renameable);
+    assert!(context.has_selectable_text);
+}
+
+#[gpui_kit::test]
+fn a_csv_table_hides_the_selectable_text(cx: &mut TestAppContext) {
+    let (fulgur, mut visual_cx) = setup_fulgur(cx);
+
+    let (table, text) = visual_cx.update(|window, cx| {
+        fulgur.update(cx, |this, cx| {
+            this.update_active_editor_tab(cx, |editor, cx| {
+                editor.language = SupportedLanguage::Csv;
+                editor.csv_view_mode = CsvViewMode::Table;
+                let warning = editor.ensure_csv_table(window, cx);
+                assert!(warning.is_none(), "the table should be built");
+            })
+            .expect("the test window should start on an editor tab");
+            let table = this.palette_context(cx);
+            this.update_active_editor_tab(cx, |editor, _| {
+                editor.csv_view_mode = CsvViewMode::Text;
+            })
+            .expect("the CSV tab should still be active");
+            (table, this.palette_context(cx))
+        })
+    });
+
+    assert!(!table.has_selectable_text);
+    assert!(text.has_selectable_text);
+}
 
 #[gpui_kit::test]
 fn an_untitled_buffer_offers_an_editor_without_a_path(cx: &mut TestAppContext) {
@@ -24,6 +62,8 @@ fn an_untitled_buffer_offers_an_editor_without_a_path(cx: &mut TestAppContext) {
             tab_count: 1,
             active_tab_index: Some(0),
             has_editor_tab: true,
+            is_renameable: true,
+            has_selectable_text: true,
             word_count_available: true,
             color_picker_available: true,
             convertible_line_ending: Some(LineEnding::Lf),

@@ -40,6 +40,8 @@ impl Fulgur {
             tab_count: self.tabs.len(),
             active_tab_index: self.active_tab_index(cx),
             has_editor_tab: editor_tab.is_some(),
+            is_renameable: editor_tab.is_some_and(EditorTab::is_renameable),
+            has_selectable_text: editor_tab.and_then(EditorTab::selectable_content).is_some(),
             has_local_path: file_path.is_some(),
             is_markdown: matches!(
                 language,
