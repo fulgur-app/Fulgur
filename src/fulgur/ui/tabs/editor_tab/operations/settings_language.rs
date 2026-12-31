@@ -28,10 +28,11 @@ impl EditorTab {
         settings: &EditorSettings,
     ) {
         let large_file = self.large_file;
+        let soft_wrap = self.soft_wrap_active(settings.soft_wrap);
         self.content.update(cx, |input_state, cx| {
             input_state.set_line_number(settings.show_line_numbers, window, cx);
             input_state.set_indent_guides(settings.show_indent_guides && !large_file, window, cx);
-            input_state.set_soft_wrap(settings.soft_wrap && !large_file, window, cx);
+            input_state.set_soft_wrap(soft_wrap, window, cx);
             input_state.set_show_whitespaces(settings.show_whitespaces && !large_file, window, cx);
             input_state.set_auto_close(settings.auto_close_pairs, window, cx);
             input_state.set_smart_indent(settings.smart_indent, window, cx);

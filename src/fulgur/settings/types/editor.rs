@@ -180,4 +180,20 @@ impl EditorSettings {
             show_word_count: false,
         }
     }
+
+    /// Copy these settings with the soft wrap choice of a single tab applied, so
+    /// its editor is built wrapped or not instead of being switched afterwards
+    ///
+    /// ### Arguments
+    /// - `soft_wrap_override`: The tab's own choice, `None` to keep the setting
+    ///
+    /// ### Returns
+    /// - `EditorSettings`: The settings to build the tab's editor with
+    #[must_use]
+    pub(crate) fn with_soft_wrap_override(&self, soft_wrap_override: Option<bool>) -> Self {
+        Self {
+            soft_wrap: soft_wrap_override.unwrap_or(self.soft_wrap),
+            ..self.clone()
+        }
+    }
 }

@@ -32,6 +32,7 @@ fn untitled_tab(tab_id: u64, content: &str) -> TabState {
         lossy_decode: false,
         line_ending: None,
         language_override: None,
+        soft_wrap_override: None,
     }
 }
 

@@ -61,6 +61,7 @@ impl EditorTab {
             saved_line_ending: LineEnding::Lf,
             language,
             language_override: None,
+            soft_wrap_override: None,
             show_markdown_toolbar: settings.markdown_settings.show_markdown_toolbar,
             show_markdown_preview: settings.markdown_settings.show_markdown_preview,
             file_size_bytes: None,
@@ -173,6 +174,7 @@ impl EditorTab {
             saved_line_ending: LineEnding::Lf,
             language,
             language_override: None,
+            soft_wrap_override: None,
             show_markdown_toolbar: settings.markdown_settings.show_markdown_toolbar,
             show_markdown_preview: settings.markdown_settings.show_markdown_preview,
             file_size_bytes: None,
@@ -200,7 +202,7 @@ impl EditorTab {
     /// Create a new tab as a duplicate of an existing editor tab.
     ///
     /// The new tab has no file path (forcing "Save As..." on first save), is marked as modified,
-    /// and inherits the language and encoding from the source tab.
+    /// and inherits the language, encoding and soft wrap choice from the source tab.
     ///
     /// ### Arguments
     /// - `params`: The parameters collected from the source tab
@@ -226,7 +228,7 @@ impl EditorTab {
                 cx,
                 language_registry_name(&params.language),
                 Some(params.current_content),
-                settings,
+                &settings.with_soft_wrap_override(params.soft_wrap_override),
                 large_file,
             )
         });
@@ -245,6 +247,7 @@ impl EditorTab {
             saved_line_ending: params.line_ending,
             language: params.language,
             language_override: params.language_override,
+            soft_wrap_override: params.soft_wrap_override,
             show_markdown_toolbar: settings.markdown_settings.show_markdown_toolbar,
             show_markdown_preview: settings.markdown_settings.show_markdown_preview,
             file_size_bytes: None,

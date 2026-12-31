@@ -27,6 +27,7 @@ fn tab(tab_id: u64, title: &str, content: Option<&str>) -> TabState {
         lossy_decode: false,
         line_ending: None,
         language_override: None,
+        soft_wrap_override: None,
     }
 }
 
@@ -212,6 +213,32 @@ fn tab_language_override_roundtrips_without_rewriting_content() {
         db.load().expect("load snapshot").windows[0].tabs[0].language_override,
         Some(SupportedLanguage::Svg)
     );
+}
+
+#[test]
+fn tab_soft_wrap_override_roundtrips_without_rewriting_content() {
+    let mut db = memory_db();
+    let stored_choice =
+        |db: &StateDb| db.load().expect("load snapshot").windows[0].tabs[0].soft_wrap_override;
+    let mut inserted = tab(0, "notes.md", Some("body"));
+    inserted.soft_wrap_override = Some(true);
+    db.apply(&state_with(1, vec![inserted.clone()]))
+        .expect("initial apply");
+    assert_eq!(stored_choice(&db), Some(true));
+
+    inserted.soft_wrap_override = Some(false);
+    let stats = db
+        .apply(&state_with(1, vec![inserted.clone()]))
+        .expect("apply soft wrap choice");
+    assert_eq!(stats.tabs_content_written, 0);
+    assert_eq!(stats.tabs_metadata_updated, 1);
+    assert_eq!(stored_choice(&db), Some(false));
+
+    inserted.content = Some(TabContent::from("other body"));
+    inserted.soft_wrap_override = None;
+    db.apply(&state_with(1, vec![inserted]))
+        .expect("apply content and soft wrap change");
+    assert_eq!(stored_choice(&db), None);
 }
 
 #[test]

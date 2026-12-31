@@ -390,6 +390,9 @@ palette:
     toggle_word_count:
       label: "Wortanzahl umschalten"
       keywords: "wörter, zählen, statistik"
+    toggle_soft_wrap:
+      label: "Zeilenumbruch umschalten"
+      keywords: "umbruch, umbrechen, lange zeilen"
     toggle_fps_hud:
       label: "FPS-Monitor umschalten"
       keywords: "fps, framezeit, leistung, hud, gpu, cpu, speicher"
@@ -709,6 +712,8 @@ status_bar:
     one: "%{count} Wort"
     other: "%{count} Wörter"
   toggle_word_count: "Wortanzahl für diese Datei umschalten"
+  wrap: "Umbruch"
+  toggle_soft_wrap: "Zeilenumbruch für diese Datei umschalten"
   convert_line_endings: "Zeilenenden in %{style} umwandeln"
   sync:
     connected: "Synchronisierung verbunden, Freigabe öffnen"

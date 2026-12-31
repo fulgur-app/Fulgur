@@ -161,6 +161,11 @@ impl Fulgur {
         let saved_lossy_decode = tab_state.lossy_decode;
         let saved_line_ending = tab_state.line_ending;
         let saved_language = tab_state.language_override;
+        let soft_wrap_override = tab_state.soft_wrap_override;
+        let settings = self
+            .settings
+            .editor_settings
+            .with_soft_wrap_override(soft_wrap_override);
         let persisted_baseline = tab_state
             .last_saved
             .as_deref()
@@ -188,7 +193,7 @@ impl Fulgur {
                     },
                     window,
                     cx,
-                    &self.settings.editor_settings,
+                    &settings,
                 );
                 if is_modified {
                     tab.mark_saved_baseline_unknown();
@@ -196,19 +201,14 @@ impl Fulgur {
                     tab.mark_awaiting_content(cx);
                 }
                 tab.color_tag = color_tag;
+                tab.soft_wrap_override = soft_wrap_override;
                 tab.restore_language_choice(cx, saved_language);
                 return Some(tab);
             }
             TabRestoreDecision::LoadFromFile { path } => {
                 // A clean tab persists no buffer: its file is read in the
                 // background once the window is built (`load_state`).
-                EditorTab::from_file_awaiting_content(
-                    tab_id,
-                    path,
-                    window,
-                    cx,
-                    &self.settings.editor_settings,
-                )
+                EditorTab::from_file_awaiting_content(tab_id, path, window, cx, &settings)
             }
             TabRestoreDecision::UseSavedContentWithPath { path, content } => {
                 let (content, line_ending) = LineEnding::restore(content, saved_line_ending);
@@ -226,7 +226,7 @@ impl Fulgur {
                     },
                     window,
                     cx,
-                    &self.settings.editor_settings,
+                    &settings,
                 );
                 tab.lossy_decode = saved_lossy_decode;
                 if persisted_baseline.is_none() {
@@ -247,7 +247,7 @@ impl Fulgur {
                         .map_or(TabLocation::Untitled, TabLocation::Shared),
                     window,
                     cx,
-                    &self.settings.editor_settings,
+                    &settings,
                 );
                 tab.adopt_line_ending(line_ending);
                 tab
@@ -261,6 +261,7 @@ impl Fulgur {
         // Tailing replaces the buffer with the file, so recovered edits stay in the editor.
         tab.log_view = !tab.modified && (tab_state.log_view || opens_as_log);
         tab.color_tag = color_tag;
+        tab.soft_wrap_override = soft_wrap_override;
         tab.restore_language_choice(cx, saved_language);
         Some(tab)
     }

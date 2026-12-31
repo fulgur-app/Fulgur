@@ -111,6 +111,7 @@ impl PaletteCommand {
             Self::ToggleLogView => ts!("palette.command.toggle_log_view.label"),
             Self::ToggleColorPicker => ts!("palette.command.toggle_color_picker.label"),
             Self::ToggleWordCount => ts!("palette.command.toggle_word_count.label"),
+            Self::ToggleSoftWrap => ts!("palette.command.toggle_soft_wrap.label"),
             #[cfg(feature = "fps-hud")]
             Self::ToggleFpsHud => ts!("palette.command.toggle_fps_hud.label"),
             Self::ViewLog => ts!("palette.command.view_log.label"),
@@ -206,6 +207,7 @@ impl PaletteCommand {
                 rust_i18n::t!("palette.command.toggle_color_picker.keywords")
             }
             Self::ToggleWordCount => rust_i18n::t!("palette.command.toggle_word_count.keywords"),
+            Self::ToggleSoftWrap => rust_i18n::t!("palette.command.toggle_soft_wrap.keywords"),
             #[cfg(feature = "fps-hud")]
             Self::ToggleFpsHud => rust_i18n::t!("palette.command.toggle_fps_hud.keywords"),
             Self::ViewLog => rust_i18n::t!("palette.command.view_log.keywords"),
@@ -280,6 +282,7 @@ impl PaletteCommand {
             Self::ToggleMarkdownToolbar | Self::OpenSettings => CustomIcon::Menu,
             Self::ToggleCsvView => CustomIcon::Table,
             Self::ToggleWordCount => CustomIcon::WholeWord,
+            Self::ToggleSoftWrap => CustomIcon::Menu,
             Self::ToggleColorPicker | Self::SelectTheme => CustomIcon::Palette,
             Self::GetMoreThemes => CustomIcon::Globe,
             Self::NextTab | Self::CloseTabsToRight => CustomIcon::ChevronRight,
@@ -351,6 +354,7 @@ impl PaletteCommand {
             | Self::ToggleCsvView
             | Self::ToggleLogView
             | Self::ToggleWordCount
+            | Self::ToggleSoftWrap
             | Self::RenameActiveTab
             | Self::DuplicateActiveTab
             | Self::CopyActiveTabPath

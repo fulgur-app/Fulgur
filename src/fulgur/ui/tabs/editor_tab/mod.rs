@@ -6,6 +6,7 @@ mod location;
 mod multi_selection;
 mod navigation;
 mod operations;
+mod soft_wrap;
 mod title;
 mod word_count;
 
@@ -13,6 +14,8 @@ mod word_count;
 mod multi_cursor_interaction_tests;
 #[cfg(all(test, feature = "gpui-test-support"))]
 mod read_only_tests;
+#[cfg(all(test, feature = "gpui-test-support"))]
+mod soft_wrap_tests;
 #[cfg(all(test, feature = "gpui-test-support"))]
 mod tests;
 #[cfg(all(test, feature = "gpui-test-support"))]
@@ -135,6 +138,9 @@ pub struct EditorTab {
     /// The language the user picked in the language sheet, which detection must
     /// not replace. `None` while the language follows the file.
     pub(crate) language_override: Option<SupportedLanguage>,
+    /// The soft wrap choice made for this tab alone, `None` to follow the
+    /// `soft_wrap` setting.
+    pub(crate) soft_wrap_override: Option<bool>,
     pub show_markdown_toolbar: bool,
     pub show_markdown_preview: bool,
     pub file_size_bytes: Option<u64>,
@@ -217,6 +223,8 @@ pub struct TabTransferData {
     pub lossy_decode: bool,
     pub language: SupportedLanguage,
     pub language_override: Option<SupportedLanguage>,
+    /// The tab's own soft wrap choice, `None` to follow the setting.
+    pub soft_wrap_override: Option<bool>,
     pub show_markdown_toolbar: bool,
     pub show_markdown_preview: bool,
     pub file_size_bytes: Option<u64>,
@@ -249,6 +257,8 @@ pub struct FromDuplicateParams {
     pub lossy_decode: bool,
     pub language: SupportedLanguage,
     pub language_override: Option<SupportedLanguage>,
+    /// The tab's own soft wrap choice, `None` to follow the setting.
+    pub soft_wrap_override: Option<bool>,
 }
 
 /// Compute the initial CSV view mode and delimiter for a freshly opened tab.

@@ -390,6 +390,9 @@ palette:
     toggle_word_count:
       label: "Alternar contagem de palavras"
       keywords: "palavras, contar, estatísticas"
+    toggle_soft_wrap:
+      label: "Alternar quebra de linha"
+      keywords: "quebra, quebrar, linhas longas"
     toggle_fps_hud:
       label: "Alternar monitor de FPS"
       keywords: "fps, tempo de quadro, desempenho, hud, gpu, cpu, memória"
@@ -709,6 +712,8 @@ status_bar:
     one: "%{count} palavra"
     other: "%{count} palavras"
   toggle_word_count: "Alternar contagem de palavras deste arquivo"
+  wrap: "Quebra"
+  toggle_soft_wrap: "Alternar quebra de linha deste arquivo"
   convert_line_endings: "Converter fins de linha para %{style}"
   sync:
     connected: "Sincronização conectada, abrir compartilhamento"

@@ -217,6 +217,20 @@ impl Render for StatusBar {
                 .aria_toggled(Toggled::from(item.active))
                 .tooltip(move |window, cx| Tooltip::new(toggle_label.clone()).build(window, cx))
             });
+        let soft_wrap_button = active_editor_tab
+            .filter(|tab| tab.soft_wrap_available())
+            .map(|tab| {
+                let toggle_label = ts!("status_bar.toggle_soft_wrap");
+                status_bar_toggle_button_factory(
+                    "status-soft-wrap",
+                    ts!("status_bar.wrap"),
+                    tab.soft_wrap_active(fulgur.settings.editor_settings.soft_wrap),
+                    StatusBarEvent::ToggleSoftWrap,
+                    cx,
+                )
+                .aria_label(toggle_label.clone())
+                .tooltip(move |window, cx| Tooltip::new(toggle_label.clone()).build(window, cx))
+            });
         let color_picker_active = fulgur.active_color_picker_bar_visible(cx);
         let color_button = status_bar_toggle_button_factory(
             "status-color-picker",
@@ -274,6 +288,7 @@ impl Render for StatusBar {
                     .when(fulgur.color_picker_available(cx), |this| {
                         this.child(color_button)
                     })
+                    .children(soft_wrap_button)
                     .children(word_count_button)
                     .child(jump_to_line_button)
                     .child(status_bar_right_item_factory(

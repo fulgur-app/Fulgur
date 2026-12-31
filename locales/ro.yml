@@ -392,6 +392,9 @@ palette:
     toggle_word_count:
       label: "Comută numărul de cuvinte"
       keywords: "cuvinte, numărare, statistici"
+    toggle_soft_wrap:
+      label: "Comută încadrarea rândurilor"
+      keywords: "încadrare, rânduri lungi"
     toggle_fps_hud:
       label: "Comută monitorul FPS"
       keywords: "fps, timp de cadru, performanță, hud, gpu, cpu, memorie"
@@ -715,6 +718,8 @@ status_bar:
     few: "%{count} cuvinte"
     other: "%{count} de cuvinte"
   toggle_word_count: "Comută numărul de cuvinte pentru acest fișier"
+  wrap: "Încadrare"
+  toggle_soft_wrap: "Comută încadrarea rândurilor pentru acest fișier"
   convert_line_endings: "Convertește capetele de rând în %{style}"
   sync:
     connected: "Sincronizare conectată, deschide partajarea"

@@ -390,6 +390,9 @@ palette:
     toggle_word_count:
       label: "Alternar recuento de palabras"
       keywords: "palabras, contar, estadísticas"
+    toggle_soft_wrap:
+      label: "Alternar ajuste de línea"
+      keywords: "ajuste, ajustar, líneas largas"
     toggle_fps_hud:
       label: "Alternar monitor de FPS"
       keywords: "fps, tiempo de fotograma, rendimiento, hud, gpu, cpu, memoria"
@@ -709,6 +712,8 @@ status_bar:
     one: "%{count} palabra"
     other: "%{count} palabras"
   toggle_word_count: "Alternar recuento de palabras de este archivo"
+  wrap: "Ajuste"
+  toggle_soft_wrap: "Alternar ajuste de línea de este archivo"
   convert_line_endings: "Convertir finales de línea a %{style}"
   sync:
     connected: "Sincronización conectada, abrir uso compartido"

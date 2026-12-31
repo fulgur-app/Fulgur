@@ -393,6 +393,9 @@ palette:
     toggle_word_count:
       label: "Przełącz liczbę słów"
       keywords: "słowa, liczenie, statystyki"
+    toggle_soft_wrap:
+      label: "Przełącz zawijanie wierszy"
+      keywords: "zawijanie, zawijaj, długie wiersze"
     toggle_fps_hud:
       label: "Przełącz monitor FPS"
       keywords: "fps, czas klatki, wydajność, hud, gpu, cpu, pamięć"
@@ -716,6 +719,8 @@ status_bar:
     few: "%{count} słowa"
     many: "%{count} słów"
   toggle_word_count: "Przełącz liczbę słów dla tego pliku"
+  wrap: "Zawijanie"
+  toggle_soft_wrap: "Przełącz zawijanie wierszy dla tego pliku"
   convert_line_endings: "Konwertuj końce wierszy na %{style}"
   sync:
     connected: "Synchronizacja połączona, otwórz udostępnianie"

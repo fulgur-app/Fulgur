@@ -61,6 +61,7 @@ fn restore_keeps_active_tab_identity_when_an_earlier_tab_is_closed(cx: &mut Test
                     lossy_decode: false,
                     line_ending: None,
                     language_override: None,
+                    soft_wrap_override: None,
                 },
                 TabState {
                     tab_id: 11,
@@ -76,6 +77,7 @@ fn restore_keeps_active_tab_identity_when_an_earlier_tab_is_closed(cx: &mut Test
                     lossy_decode: false,
                     line_ending: None,
                     language_override: None,
+                    soft_wrap_override: None,
                 },
                 TabState {
                     tab_id: 12,
@@ -91,6 +93,7 @@ fn restore_keeps_active_tab_identity_when_an_earlier_tab_is_closed(cx: &mut Test
                     lossy_decode: false,
                     line_ending: None,
                     language_override: None,
+                    soft_wrap_override: None,
                 },
             ],
             active_tab_index: Some(1),

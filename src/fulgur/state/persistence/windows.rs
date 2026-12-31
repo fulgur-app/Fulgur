@@ -226,6 +226,7 @@ mod tests {
             lossy_decode: false,
             line_ending: None,
             language_override: None,
+            soft_wrap_override: None,
         }
     }
 
@@ -365,6 +366,7 @@ mod tests {
                         lossy_decode: false,
                         line_ending: None,
                         language_override: None,
+                        soft_wrap_override: None,
                     }],
                     active_tab_index: Some(0),
                     window_bounds: SerializedWindowBounds {

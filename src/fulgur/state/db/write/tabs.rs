@@ -37,6 +37,7 @@ struct StoredTab {
     lossy_decode: bool,
     line_ending: Option<String>,
     language_override: Option<String>,
+    soft_wrap_override: Option<bool>,
 }
 
 /// Reconcile the tab rows of one window with the snapshot.
@@ -120,7 +121,7 @@ fn read_stored_tabs(
             "SELECT id, position, title, file_path, last_saved, log_view, color_tag,
                     remote_host, remote_port, remote_user, remote_path, content_hash, content_len,
                     share_device_name, share_shared_at, share_size, encoding, lossy_decode,
-                    line_ending, language_override
+                    line_ending, language_override, soft_wrap_override
              FROM tabs WHERE window_id = ?1",
         )
         .map_err(|e| anyhow!("Failed to prepare the stored tab query: {e}"))?;
@@ -145,6 +146,7 @@ fn read_stored_tabs(
                 lossy_decode: row.get(17)?,
                 line_ending: row.get(18)?,
                 language_override: row.get(19)?,
+                soft_wrap_override: row.get(20)?,
             };
             let hash: Option<i64> = row.get(11)?;
             let len: Option<i64> = row.get(12)?;
@@ -220,6 +222,7 @@ fn stored_tab_from_snapshot(
         language_override: tab
             .language_override
             .map(|language| language.key().to_string()),
+        soft_wrap_override: tab.soft_wrap_override,
     }
 }
 
@@ -279,9 +282,10 @@ fn insert_tab(
         "INSERT INTO tabs (window_id, id, position, title, file_path, content, content_hash,
                            content_len, last_saved, log_view, color_tag, remote_host, remote_port,
                            remote_user, remote_path, share_device_name, share_shared_at, share_size,
-                           encoding, lossy_decode, line_ending, language_override)
+                           encoding, lossy_decode, line_ending, language_override,
+                           soft_wrap_override)
          VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18,
-                 ?19, ?20, ?21, ?22)
+                 ?19, ?20, ?21, ?22, ?23)
          ON CONFLICT(window_id, id) DO UPDATE SET
              position = excluded.position,
              title = excluded.title,
@@ -302,7 +306,8 @@ fn insert_tab(
              encoding = excluded.encoding,
              lossy_decode = excluded.lossy_decode,
              line_ending = excluded.line_ending,
-             language_override = excluded.language_override",
+             language_override = excluded.language_override,
+             soft_wrap_override = excluded.soft_wrap_override",
         params![
             window_id,
             id,
@@ -326,6 +331,7 @@ fn insert_tab(
             desired.lossy_decode,
             desired.line_ending,
             desired.language_override,
+            desired.soft_wrap_override,
         ],
     )
     .map_err(|e| anyhow!("Failed to insert tab {id}: {e}"))?;
@@ -363,7 +369,8 @@ fn update_tab(
                          color_tag = ?11, remote_host = ?12, remote_port = ?13, remote_user = ?14,
                          remote_path = ?15, share_device_name = ?16, share_shared_at = ?17,
                          share_size = ?18, encoding = ?19, lossy_decode = ?20,
-                         line_ending = ?21, language_override = ?22
+                         line_ending = ?21, language_override = ?22,
+                         soft_wrap_override = ?23
          WHERE window_id = ?1 AND id = ?2",
         params![
             window_id,
@@ -388,6 +395,7 @@ fn update_tab(
             desired.lossy_decode,
             desired.line_ending,
             desired.language_override,
+            desired.soft_wrap_override,
         ],
     )
     .map_err(|e| anyhow!("Failed to update tab {id}: {e}"))?;
@@ -420,7 +428,8 @@ fn update_tab_metadata(
                          log_view = ?7, color_tag = ?8, remote_host = ?9, remote_port = ?10,
                          remote_user = ?11, remote_path = ?12, share_device_name = ?13,
                          share_shared_at = ?14, share_size = ?15, encoding = ?16,
-                         lossy_decode = ?17, line_ending = ?18, language_override = ?19
+                         lossy_decode = ?17, line_ending = ?18, language_override = ?19,
+                         soft_wrap_override = ?20
          WHERE window_id = ?1 AND id = ?2",
         params![
             window_id,
@@ -442,6 +451,7 @@ fn update_tab_metadata(
             desired.lossy_decode,
             desired.line_ending,
             desired.language_override,
+            desired.soft_wrap_override,
         ],
     )
     .map_err(|e| anyhow!("Failed to update tab metadata for {id}: {e}"))?;
