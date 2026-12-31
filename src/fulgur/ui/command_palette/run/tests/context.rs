@@ -65,6 +65,7 @@ fn an_untitled_buffer_offers_an_editor_without_a_path(cx: &mut TestAppContext) {
             is_renameable: true,
             has_selectable_text: true,
             word_count_available: true,
+            soft_wrap_available: true,
             color_picker_available: true,
             convertible_line_ending: Some(LineEnding::Lf),
             editable_language: Some(SupportedLanguage::Plain),
@@ -117,6 +118,19 @@ fn a_csv_tab_is_flagged_as_csv(cx: &mut TestAppContext) {
 
     assert!(context.is_csv);
     assert!(!context.is_markdown);
+    assert!(context.soft_wrap_available);
+}
+
+#[gpui_kit::test]
+fn a_csv_table_cannot_be_soft_wrapped(cx: &mut TestAppContext) {
+    let (fulgur, mut visual_cx) = setup_fulgur(cx);
+
+    let context = context_with_active_editor(&fulgur, &mut visual_cx, |editor| {
+        editor.language = SupportedLanguage::Csv;
+        editor.csv_view_mode = CsvViewMode::Table;
+    });
+
+    assert!(!context.soft_wrap_available);
 }
 
 #[gpui_kit::test]
@@ -131,6 +145,7 @@ fn the_large_file_guard_reaches_the_context(cx: &mut TestAppContext) {
     assert!(context.is_large_file);
     assert!(context.is_markdown);
     assert!(!context.word_count_available);
+    assert!(!context.soft_wrap_available);
 }
 
 #[gpui_kit::test]
@@ -143,6 +158,7 @@ fn a_log_view_cannot_count_its_words(cx: &mut TestAppContext) {
 
     assert!(!context.word_count_available);
     assert!(!context.color_picker_available);
+    assert!(context.soft_wrap_available);
 }
 
 #[gpui_kit::test]

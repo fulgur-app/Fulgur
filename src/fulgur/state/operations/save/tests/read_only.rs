@@ -59,6 +59,7 @@ fn untitled_tab_state(content: &str) -> TabState {
         lossy_decode: false,
         line_ending: None,
         language_override: None,
+        soft_wrap_override: None,
     }
 }
 
@@ -81,6 +82,7 @@ fn read_only_session_locks_restored_tabs_without_persisting_the_lock(cx: &mut Te
         lossy_decode: false,
         line_ending: None,
         language_override: None,
+        soft_wrap_override: None,
     };
     let (fulgur, mut visual_cx) = setup_fulgur(cx);
 

@@ -97,6 +97,7 @@ impl Fulgur {
             lossy_decode: editor.lossy_decode,
             language: editor.language,
             language_override: editor.language_override,
+            soft_wrap_override: editor.soft_wrap_override,
             show_markdown_toolbar: editor.show_markdown_toolbar,
             show_markdown_preview: editor.show_markdown_preview,
             file_size_bytes: editor.file_size_bytes,

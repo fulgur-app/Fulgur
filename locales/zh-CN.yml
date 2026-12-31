@@ -389,6 +389,9 @@ palette:
     toggle_word_count:
       label: "切换字数统计"
       keywords: "单词, 字数, 统计"
+    toggle_soft_wrap:
+      label: "切换自动换行"
+      keywords: "换行, 折行, 长行"
     toggle_fps_hud:
       label: "切换 FPS 监视器"
       keywords: "fps, 帧时间, 性能, hud, gpu, cpu, 内存"
@@ -704,6 +707,8 @@ status_bar:
   word_count:
     other: "%{count} 个单词"
   toggle_word_count: "切换此文件的字数统计"
+  wrap: "换行"
+  toggle_soft_wrap: "切换此文件的自动换行"
   convert_line_endings: "将换行符转换为 %{style}"
   sync:
     connected: "同步已连接，打开共享"

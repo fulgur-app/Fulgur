@@ -20,6 +20,7 @@ pub(crate) enum StatusBarEvent {
     ToggleColorPicker,
     ToggleLineEnding,
     ToggleWordCount,
+    ToggleSoftWrap,
 }
 
 impl EventEmitter<StatusBarEvent> for StatusBar {}

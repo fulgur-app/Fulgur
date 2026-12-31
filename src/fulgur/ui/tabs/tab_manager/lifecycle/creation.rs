@@ -144,7 +144,7 @@ impl Fulgur {
 
     /// Duplicate a tab and insert it immediately to the right of the original
     ///
-    /// The duplicate is an editor tab with the same content, language, and encoding, but no
+    /// The duplicate is an editor tab with the same content, language, encoding, and soft wrap choice, but no
     /// file path (it is treated as unsaved). Only editor tabs can be duplicated; calling this
     /// with the index of a non-editor tab is a no-op.
     ///
@@ -159,6 +159,7 @@ impl Fulgur {
         let current_content = editor_tab.content.read(cx).text().to_string();
         let language = editor_tab.language;
         let language_override = editor_tab.language_override;
+        let soft_wrap_override = editor_tab.soft_wrap_override;
         let title = editor_tab.title.clone();
         let encoding = editor_tab.encoding.clone();
         let line_ending = editor_tab.line_ending;
@@ -176,6 +177,7 @@ impl Fulgur {
                 lossy_decode,
                 language,
                 language_override,
+                soft_wrap_override,
             },
             window,
             cx,

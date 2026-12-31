@@ -69,6 +69,7 @@ fn test_buttons_of_a_markdown_tab_advertise_the_accessibility_press(cx: &mut Tes
             "status-language",
             "status-line-ending",
             "status-word-count",
+            "status-soft-wrap",
             "status-color-picker",
             "status-preview",
             "status-toolbar",

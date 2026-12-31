@@ -49,6 +49,7 @@ impl Fulgur {
                 }
             }
             StatusBarEvent::ToggleWordCount => self.toggle_word_count(cx),
+            StatusBarEvent::ToggleSoftWrap => self.toggle_soft_wrap(window, cx),
         }
     }
 
@@ -62,6 +63,24 @@ impl Fulgur {
                 editor_tab.toggle_word_count(cx);
             }
         });
+    }
+
+    /// Switch soft wrap on or off for the active editor tab alone.
+    ///
+    /// ### Arguments
+    /// - `window`: The window context
+    /// - `cx`: The application context
+    pub(crate) fn toggle_soft_wrap(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let default_enabled = self.settings.editor_settings.soft_wrap;
+        let toggled = self.update_active_editor_tab(cx, |editor_tab, cx| {
+            let toggled = editor_tab.toggle_soft_wrap(default_enabled, window, cx);
+            cx.notify();
+            toggled
+        });
+        if toggled == Some(true) {
+            // The choice is persisted, but emits no `InputEvent::Change`.
+            crate::fulgur::state::schedule_session_autosave(cx);
+        }
     }
 
     /// Convert the active editor tab's line endings, as a user edit.

@@ -92,6 +92,7 @@ pub enum PaletteCommand {
     ToggleLogView,
     ToggleColorPicker,
     ToggleWordCount,
+    ToggleSoftWrap,
     /// Show or hide the debug performance HUD, only built with the `fps-hud` feature.
     #[cfg(feature = "fps-hud")]
     ToggleFpsHud,
@@ -118,7 +119,7 @@ impl PaletteCommand {
     ///
     /// Grouping is derived from [`Self::group`], so a command added here lands in its
     /// group automatically and cannot go missing from the palette.
-    pub const ALL: [Self; 62 + cfg!(feature = "fps-hud") as usize] = [
+    pub const ALL: [Self; 63 + cfg!(feature = "fps-hud") as usize] = [
         Self::NewFile,
         Self::NewWindow,
         Self::OpenFile,
@@ -165,6 +166,7 @@ impl PaletteCommand {
         Self::ToggleLogView,
         Self::ToggleColorPicker,
         Self::ToggleWordCount,
+        Self::ToggleSoftWrap,
         #[cfg(feature = "fps-hud")]
         Self::ToggleFpsHud,
         Self::ViewLog,
@@ -229,6 +231,7 @@ impl PaletteCommand {
             | Self::ToggleLogView
             | Self::ToggleColorPicker
             | Self::ToggleWordCount
+            | Self::ToggleSoftWrap
             | Self::ViewLog
             | Self::OpenConfigFolder
             | Self::SelectTheme
@@ -320,6 +323,7 @@ impl PaletteCommand {
             Self::ToggleLogView => context.log_toggle_available,
             Self::ToggleColorPicker => context.color_picker_available,
             Self::ToggleWordCount => context.word_count_available,
+            Self::ToggleSoftWrap => context.soft_wrap_available,
             Self::NextTab | Self::PreviousTab | Self::CloseOtherTabs => context.tab_count > 1,
             Self::CopyActiveTabPath | Self::ShowActiveTabInFileManager => context.has_local_path,
             Self::CloseTabsToLeft => match context.active_tab_index {

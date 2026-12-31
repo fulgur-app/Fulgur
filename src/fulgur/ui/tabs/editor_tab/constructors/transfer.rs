@@ -41,7 +41,7 @@ impl EditorTab {
                 cx,
                 language_registry_name(&data.language),
                 Some(data.content),
-                settings,
+                &settings.with_soft_wrap_override(data.soft_wrap_override),
                 large_file,
             )
         });
@@ -61,6 +61,7 @@ impl EditorTab {
             saved_line_ending: data.saved_line_ending,
             language: data.language,
             language_override: data.language_override,
+            soft_wrap_override: data.soft_wrap_override,
             show_markdown_toolbar: data.show_markdown_toolbar,
             show_markdown_preview: data.show_markdown_preview,
             file_size_bytes: data.file_size_bytes,

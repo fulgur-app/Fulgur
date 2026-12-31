@@ -392,6 +392,9 @@ palette:
     toggle_word_count:
       label: "Toggle word count"
       keywords: "words, count, statistics"
+    toggle_soft_wrap:
+      label: "Toggle soft wrap"
+      keywords: "word wrap, wrap, long lines"
     toggle_fps_hud:
       label: "Toggle FPS monitor"
       keywords: "fps, frame time, performance, hud, gpu, cpu, memory"
@@ -711,6 +714,8 @@ status_bar:
     one: "%{count} word"
     other: "%{count} words"
   toggle_word_count: "Toggle word count for this file"
+  wrap: "Wrap"
+  toggle_soft_wrap: "Toggle soft wrap for this file"
   convert_line_endings: "Convert line endings to %{style}"
   sync:
     connected: "Synchronization connected, open sharing"

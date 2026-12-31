@@ -91,6 +91,7 @@ fn restored_local_recovery_survives_newer_file_and_raises_conflict(cx: &mut Test
         lossy_decode: false,
         line_ending: None,
         language_override: None,
+        soft_wrap_override: None,
     };
     let (fulgur, mut visual_cx) = setup_fulgur(cx);
 
@@ -184,6 +185,7 @@ fn restore_recovery(
         lossy_decode: false,
         line_ending: None,
         language_override: None,
+        soft_wrap_override: None,
     };
     restore_and_snapshot(fulgur, cx, startup_snapshot(restored));
 }
@@ -342,6 +344,7 @@ fn conflict_of_an_inactive_restored_tab_waits_for_its_activation(cx: &mut TestAp
         lossy_decode: false,
         line_ending: None,
         language_override: None,
+        soft_wrap_override: None,
     };
     let mut state = startup_snapshot(recovery(7, &active_path));
     state.windows[0].tabs.push(recovery(8, &inactive_path));

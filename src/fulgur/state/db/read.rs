@@ -78,7 +78,7 @@ impl StateDb {
                 "SELECT id, title, file_path, content, last_saved, log_view, color_tag,
                         remote_host, remote_port, remote_user, remote_path,
                         share_device_name, share_shared_at, share_size, encoding, lossy_decode,
-                        line_ending, language_override
+                        line_ending, language_override, soft_wrap_override
                  FROM tabs
                  WHERE window_id = ?1
                  ORDER BY position, id",
@@ -179,5 +179,6 @@ fn tab_state_from_row(
             .get::<_, Option<String>>(17)?
             .as_deref()
             .and_then(SupportedLanguage::from_key),
+        soft_wrap_override: row.get(18)?,
     })
 }

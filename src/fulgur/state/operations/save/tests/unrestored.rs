@@ -34,6 +34,7 @@ fn saved_window(window_id: i64, text: &str) -> WindowState {
         lossy_decode: false,
         line_ending: None,
         language_override: None,
+        soft_wrap_override: None,
     };
     WindowState {
         window_id,

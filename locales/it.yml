@@ -390,6 +390,9 @@ palette:
     toggle_word_count:
       label: "Mostra/nascondi conteggio parole"
       keywords: "parole, contare, statistiche"
+    toggle_soft_wrap:
+      label: "Attiva/disattiva a capo automatico"
+      keywords: "a capo, righe lunghe"
     toggle_fps_hud:
       label: "Mostra/nascondi monitor FPS"
       keywords: "fps, tempo di frame, prestazioni, hud, gpu, cpu, memoria"
@@ -709,6 +712,8 @@ status_bar:
     one: "%{count} parola"
     other: "%{count} parole"
   toggle_word_count: "Mostra/nascondi conteggio parole per questo file"
+  wrap: "A capo"
+  toggle_soft_wrap: "Attiva/disattiva a capo automatico per questo file"
   convert_line_endings: "Converti fine riga in %{style}"
   sync:
     connected: "Sincronizzazione connessa, apri la condivisione"

@@ -206,3 +206,19 @@ fn a_whitespace_cleanup_leaves_a_read_only_tab_alone(cx: &mut TestAppContext) {
         });
     });
 }
+
+#[gpui_kit::test]
+fn toggling_soft_wrap_flips_the_active_tab_choice(cx: &mut TestAppContext) {
+    let (fulgur, mut visual_cx) = setup_fulgur(cx);
+
+    visual_cx.update(|window, cx| {
+        fulgur.update(cx, |this, cx| {
+            this.settings.editor_settings.soft_wrap = false;
+            for expected in [Some(true), Some(false)] {
+                run(this, PaletteCommand::ToggleSoftWrap, window, cx);
+                let editor = this.get_active_editor_tab(cx).expect("editor tab");
+                assert_eq!(editor.soft_wrap_override, expected);
+            }
+        });
+    });
+}

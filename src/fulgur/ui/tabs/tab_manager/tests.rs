@@ -1820,6 +1820,7 @@ fn make_transfer_data() -> TabTransferData {
         lossy_decode: false,
         language: SupportedLanguage::Rust,
         language_override: None,
+        soft_wrap_override: None,
         show_markdown_toolbar: false,
         show_markdown_preview: false,
         file_size_bytes: None,

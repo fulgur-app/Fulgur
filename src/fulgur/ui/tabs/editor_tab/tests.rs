@@ -52,6 +52,7 @@ fn make_transfer_data() -> TabTransferData {
         lossy_decode: false,
         language: SupportedLanguage::Rust,
         language_override: None,
+        soft_wrap_override: None,
         show_markdown_toolbar: true,
         show_markdown_preview: false,
         file_size_bytes: Some(12),
@@ -223,6 +224,7 @@ fn test_editor_tab_from_duplicate_construction(cx: &mut TestAppContext) {
         lossy_decode: false,
         language: SupportedLanguage::Rust,
         language_override: None,
+        soft_wrap_override: None,
     };
 
     open_test_window(cx, WindowOptions::default(), move |window, cx| {
@@ -607,6 +609,7 @@ fn test_from_transfer_untitled_no_file_metadata(cx: &mut TestAppContext) {
         lossy_decode: false,
         language: SupportedLanguage::Plain,
         language_override: None,
+        soft_wrap_override: None,
         show_markdown_toolbar: false,
         show_markdown_preview: false,
         file_size_bytes: None,
@@ -652,6 +655,7 @@ fn test_from_transfer_modified_state_preserved(cx: &mut TestAppContext) {
         lossy_decode: false,
         language: SupportedLanguage::Markdown,
         language_override: None,
+        soft_wrap_override: None,
         show_markdown_toolbar: false,
         show_markdown_preview: false,
         file_size_bytes: None,
@@ -700,6 +704,7 @@ fn test_from_transfer_preserves_language(cx: &mut TestAppContext) {
         lossy_decode: false,
         language: SupportedLanguage::Python,
         language_override: None,
+        soft_wrap_override: None,
         show_markdown_toolbar: false,
         show_markdown_preview: false,
         file_size_bytes: None,
@@ -742,6 +747,7 @@ fn test_from_transfer_preserves_markdown_flags(cx: &mut TestAppContext) {
         lossy_decode: false,
         language: SupportedLanguage::Markdown,
         language_override: None,
+        soft_wrap_override: None,
         show_markdown_toolbar: true,
         show_markdown_preview: true,
         file_size_bytes: None,

@@ -33,6 +33,9 @@ pub struct PaletteContext {
     /// Whether the active tab can count its words (an editor tab that is
     /// neither a large file nor in log view).
     pub word_count_available: bool,
+    /// Whether soft wrap can be toggled on the active tab (an editor tab that is
+    /// neither a large file nor showing its CSV table).
+    pub soft_wrap_available: bool,
     /// Whether the active tab shows a text the user can edit, and so a color picker bar.
     pub color_picker_available: bool,
     /// Whether the recent files list holds at least one entry.
@@ -114,6 +117,7 @@ mod tests {
             is_large_file: false,
             log_toggle_available: true,
             word_count_available: true,
+            soft_wrap_available: true,
             color_picker_available: true,
             has_recent_files: true,
             has_remote_history: true,

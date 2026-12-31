@@ -218,6 +218,9 @@ pub struct TabState {
     /// The language the user picked, if any. `None` detects it from the file.
     #[serde(default)]
     pub language_override: Option<SupportedLanguage>,
+    /// The soft wrap choice made for this tab, if any. `None` follows the setting.
+    #[serde(default)]
+    pub soft_wrap_override: Option<bool>,
 }
 
 #[cfg(test)]

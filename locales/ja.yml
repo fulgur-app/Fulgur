@@ -389,6 +389,9 @@ palette:
     toggle_word_count:
       label: "単語数を切り替え"
       keywords: "単語, 数える, 統計"
+    toggle_soft_wrap:
+      label: "折り返しを切り替え"
+      keywords: "折り返し, 改行, 長い行"
     toggle_fps_hud:
       label: "FPS モニターを切り替え"
       keywords: "fps, フレーム時間, パフォーマンス, hud, gpu, cpu, メモリ"
@@ -704,6 +707,8 @@ status_bar:
   word_count:
     other: "%{count} 語"
   toggle_word_count: "このファイルの単語数を切り替え"
+  wrap: "折り返し"
+  toggle_soft_wrap: "このファイルの折り返しを切り替え"
   convert_line_endings: "改行コードを %{style} に変換"
   sync:
     connected: "同期: 接続済み、共有を開く"

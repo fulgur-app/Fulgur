@@ -391,6 +391,9 @@ palette:
     toggle_word_count:
       label: "Afficher ou masquer le nombre de mots"
       keywords: "mots, compter, statistiques"
+    toggle_soft_wrap:
+      label: "Activer ou désactiver le retour à la ligne automatique"
+      keywords: "retour à la ligne, lignes longues"
     toggle_fps_hud:
       label: "Afficher ou masquer le moniteur FPS"
       keywords: "fps, temps de trame, performances, hud, gpu, cpu, mémoire"
@@ -710,6 +713,8 @@ status_bar:
     one: "%{count} mot"
     other: "%{count} mots"
   toggle_word_count: "Afficher ou masquer le nombre de mots de ce fichier"
+  wrap: "Retour auto"
+  toggle_soft_wrap: "Activer ou désactiver le retour à la ligne automatique de ce fichier"
   convert_line_endings: "Convertir les fins de ligne en %{style}"
   sync:
     connected: "Synchronisation connectée, ouvrir le partage"

@@ -41,6 +41,7 @@ fn restore_consumes_the_window_slot_and_keeps_other_slots(cx: &mut TestAppContex
             lossy_decode: false,
             line_ending: None,
             language_override: None,
+            soft_wrap_override: None,
         }],
         active_tab_index: Some(0),
         window_bounds: SerializedWindowBounds::default(),
@@ -59,6 +60,7 @@ fn restore_consumes_the_window_slot_and_keeps_other_slots(cx: &mut TestAppContex
         lossy_decode: false,
         line_ending: None,
         language_override: None,
+        soft_wrap_override: None,
     });
     state.windows.push(untouched_window);
     let (fulgur, mut visual_cx) = setup_fulgur(cx);
@@ -116,6 +118,7 @@ fn restored_local_recovery_survives_repeated_snapshots(cx: &mut TestAppContext) 
         lossy_decode: false,
         line_ending: None,
         language_override: None,
+        soft_wrap_override: None,
     };
     let (fulgur, mut visual_cx) = setup_fulgur(cx);
 
@@ -152,6 +155,7 @@ fn restored_local_recovery_keeps_encoding_and_lossy_flag(cx: &mut TestAppContext
         lossy_decode: true,
         line_ending: None,
         language_override: None,
+        soft_wrap_override: None,
     };
     let (fulgur, mut visual_cx) = setup_fulgur(cx);
 
@@ -182,6 +186,7 @@ fn recovery_of_a_file_missing_at_launch_keeps_its_path_and_encoding(cx: &mut Tes
         lossy_decode: true,
         line_ending: Some(LineEnding::Crlf),
         language_override: None,
+        soft_wrap_override: None,
     };
     let (fulgur, mut visual_cx) = setup_fulgur(cx);
 
@@ -242,6 +247,7 @@ fn untitled_recovery(content: &str, line_ending: Option<LineEnding>) -> TabState
         lossy_decode: false,
         line_ending,
         language_override: None,
+        soft_wrap_override: None,
     }
 }
 
@@ -277,6 +283,20 @@ fn restored_recovery_applies_its_language_override(cx: &mut TestAppContext) {
 }
 
 #[gpui_kit::test]
+fn restored_tabs_keep_their_soft_wrap_choice(cx: &mut TestAppContext) {
+    let (fulgur, mut visual_cx) = setup_fulgur(cx);
+    for choice in [None, Some(false), Some(true)] {
+        let mut restored = untitled_recovery("body", Some(LineEnding::Lf));
+        restored.soft_wrap_override = choice;
+
+        let snapshot = restore_and_snapshot(&fulgur, &mut visual_cx, startup_snapshot(restored));
+
+        let restored = snapshot.tabs.last().expect("a restored tab");
+        assert_eq!(restored.soft_wrap_override, choice);
+    }
+}
+
+#[gpui_kit::test]
 fn restored_legacy_recovery_is_normalized_to_its_line_ending(cx: &mut TestAppContext) {
     let (fulgur, mut visual_cx) = setup_fulgur(cx);
     let restored = untitled_recovery("a\r\nb", None);
@@ -308,6 +328,7 @@ fn restored_remote_tab_keeps_encoding_and_lossy_flag(cx: &mut TestAppContext) {
         lossy_decode: true,
         line_ending: None,
         language_override: None,
+        soft_wrap_override: None,
     };
     let (fulgur, mut visual_cx) = setup_fulgur(cx);
 
@@ -338,6 +359,7 @@ fn only_a_restored_remote_tab_without_edits_awaits_its_content(cx: &mut TestAppC
         lossy_decode: false,
         line_ending: None,
         language_override: None,
+        soft_wrap_override: None,
     };
     let (fulgur, mut visual_cx) = setup_fulgur(cx);
     let mut state = startup_snapshot(remote_tab(7, None));
@@ -383,6 +405,7 @@ fn restored_remote_recovery_survives_repeated_snapshots(cx: &mut TestAppContext)
         lossy_decode: false,
         line_ending: None,
         language_override: None,
+        soft_wrap_override: None,
     };
     let (fulgur, mut visual_cx) = setup_fulgur(cx);
 
@@ -416,6 +439,7 @@ fn restored_shared_tab_keeps_its_origin(cx: &mut TestAppContext) {
         lossy_decode: false,
         line_ending: None,
         language_override: None,
+        soft_wrap_override: None,
     };
     let (fulgur, mut visual_cx) = setup_fulgur(cx);
 
@@ -441,6 +465,7 @@ fn restored_untitled_tab_installs_color_provider(cx: &mut TestAppContext) {
         lossy_decode: false,
         line_ending: None,
         language_override: None,
+        soft_wrap_override: None,
     };
     let (fulgur, mut visual_cx) = setup_fulgur(cx);
 
@@ -495,6 +520,7 @@ fn clean_local_tab(tab_id: u64, path: &Path) -> TabState {
         lossy_decode: false,
         line_ending: None,
         language_override: None,
+        soft_wrap_override: None,
     }
 }
 

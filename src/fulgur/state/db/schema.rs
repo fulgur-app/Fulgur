@@ -5,7 +5,7 @@ use rusqlite::{Connection, TransactionBehavior};
 
 /// Schema version this build expects. Bumping it requires appending a step to
 /// `MIGRATIONS`; the existing steps must never be edited.
-pub const SCHEMA_VERSION: i64 = 8;
+pub const SCHEMA_VERSION: i64 = 9;
 
 /// Ordered schema migrations. Index `n` upgrades `user_version` from `n` to
 /// `n + 1`, so a fresh database runs every step in order.
@@ -18,6 +18,7 @@ const MIGRATIONS: &[&str] = &[
     include_str!("migrations/006_tab_line_ending.sql"),
     include_str!("migrations/007_unacknowledged_shares.sql"),
     include_str!("migrations/008_tab_language_override.sql"),
+    include_str!("migrations/009_tab_soft_wrap_override.sql"),
 ];
 
 /// How long a connection waits for a lock held by another connection.
@@ -418,6 +419,35 @@ mod tests {
             )
             .expect("read the new language column");
         assert_eq!(language, None, "existing tabs must keep detecting it");
+    }
+
+    #[test]
+    fn upgrading_from_version_eight_leaves_existing_tabs_following_the_soft_wrap_setting() {
+        let mut conn = Connection::open_in_memory().expect("open in-memory database");
+        apply_pragmas(&conn).expect("apply pragmas");
+        for migration in &super::MIGRATIONS[..8] {
+            conn.execute_batch(migration)
+                .expect("apply the first eight migrations");
+        }
+        conn.pragma_update(None, "user_version", 8)
+            .expect("record version eight");
+        conn.execute_batch(
+            "INSERT INTO windows (id, position, bounds_state, bounds_x, bounds_y, bounds_width, bounds_height)
+             VALUES (1, 0, 'Windowed', 0.0, 0.0, 100.0, 100.0);
+             INSERT INTO tabs (window_id, id, position, title, log_view) VALUES (1, 0, 0, 'a.txt', 0);",
+        )
+        .expect("seed a version eight tab");
+
+        assert!(migrate(&mut conn).expect("migrate to the current version"));
+
+        let soft_wrap: Option<bool> = conn
+            .query_row(
+                "SELECT soft_wrap_override FROM tabs WHERE id = 0",
+                [],
+                |row| row.get(0),
+            )
+            .expect("read the new soft wrap column");
+        assert_eq!(soft_wrap, None, "existing tabs must follow the setting");
     }
 
     #[test]
