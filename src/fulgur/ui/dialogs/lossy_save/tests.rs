@@ -5,7 +5,9 @@ use crate::fulgur::{
     tab::{Tab, TabId},
     ui::components_utils::UTF_8,
 };
-use crate::test_support::{dispatch_dialog_action, has_active_dialog, setup_fulgur_with_root};
+use crate::test_support::{
+    dispatch_dialog_action, has_active_dialog, press_keys_in, setup_fulgur_with_root,
+};
 use gpui_kit::base::actions::{Cancel, Confirm};
 use gpui_kit::{Entity, TestAppContext, VisualTestContext};
 use std::path::{Path, PathBuf};
@@ -197,6 +199,26 @@ fn test_lossy_decoded_tab_confirm_clears_flag_and_writes_utf8(cx: &mut TestAppCo
     assert_eq!(tab.encoding, UTF_8);
     assert!(!tab.lossy_decode, "converting to UTF-8 must clear the flag");
     assert!(!tab.modified);
+}
+
+#[gpui_kit::test]
+fn test_enter_alone_never_overwrites_a_lossily_decoded_file(cx: &mut TestAppContext) {
+    let (fulgur, mut visual_cx) = setup_fulgur_with_root(cx);
+    let dir = TempDir::new().expect("failed to create temp dir");
+    let path = dir.path().join("lossy_decoded.txt");
+    let tab_id = open_legacy_tab(&fulgur, &mut visual_cx, &path, "café", true);
+    save_active_tab(&fulgur, &mut visual_cx);
+    assert!(has_active_dialog(&mut visual_cx));
+
+    press_keys_in(&mut visual_cx, "enter");
+
+    assert!(!has_active_dialog(&mut visual_cx));
+    assert_eq!(
+        std::fs::read(&path).expect("file should exist"),
+        LEGACY_BYTES,
+        "the original bytes cannot be recovered once overwritten"
+    );
+    assert!(snapshot_tab(&fulgur, &mut visual_cx, tab_id).modified);
 }
 
 #[gpui_kit::test]

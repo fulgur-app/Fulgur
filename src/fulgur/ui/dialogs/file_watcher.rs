@@ -243,7 +243,7 @@ impl Fulgur {
                         .cancel_text(ts!("dialog.file_conflict.keep_local"))
                         .cancel_variant(ButtonVariant::Secondary)
                         .ok_text(ts!("dialog.file_already_open.reload"))
-                        .ok_variant(ButtonVariant::Primary),
+                        .ok_variant(ButtonVariant::Danger),
                 )
                 .close_button(false)
                 .child(
