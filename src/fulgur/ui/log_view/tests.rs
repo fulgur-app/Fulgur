@@ -817,6 +817,156 @@ fn test_save_in_log_view_restores_a_deleted_log(cx: &mut TestAppContext) {
     );
 }
 
+/// Append text to a file as a logging program would, then let polls run.
+///
+/// ### Arguments
+/// - `visual_cx`: The visual test context
+/// - `path`: The file to append to
+/// - `text`: The text to append
+fn append_and_poll(visual_cx: &mut VisualTestContext, path: &Path, text: &str) {
+    let mut file = std::fs::OpenOptions::new()
+        .append(true)
+        .open(path)
+        .expect("open file for append");
+    std::io::Write::write_all(&mut file, text.as_bytes()).expect("append to file");
+    drop(file);
+    visual_cx
+        .background_executor
+        .advance_clock(Duration::from_secs(1));
+    visual_cx.run_until_parked();
+}
+
+/// Poll the log tab as production does, then ask to save it elsewhere.
+///
+/// ### Arguments
+/// - `fulgur`: The window entity under test
+/// - `visual_cx`: The visual test context
+/// - `tab_id`: The active log tab
+fn start_polling_and_request_save_as(
+    fulgur: &Entity<Fulgur>,
+    visual_cx: &mut VisualTestContext,
+    tab_id: TabId,
+) {
+    visual_cx.update(|window, cx| {
+        fulgur.update(cx, |this, cx| {
+            this.resume_log_view(tab_id, window, cx);
+            assert!(this.log_tail_cancel.contains_key(&tab_id));
+            this.save_file_as(window, cx);
+        });
+    });
+}
+
+#[gpui_kit::test]
+fn test_save_as_from_log_view_follows_the_copy_instead_of_the_old_log(cx: &mut TestAppContext) {
+    let (fulgur, mut visual_cx) = setup_fulgur(cx);
+    let (dir, tab_id) = setup_log_tab(&fulgur, &mut visual_cx, "line1\n");
+    let copy = dir.path().join("copy.log");
+    visual_cx.update(|_, cx| {
+        fulgur.update(cx, |this, cx| {
+            this.update_editor_tab(tab_id, cx, |editor, _| editor.log_follow = false);
+        });
+    });
+    start_polling_and_request_save_as(&fulgur, &mut visual_cx, tab_id);
+    visual_cx.simulate_new_path_selection(|_| Some(copy.clone()));
+    visual_cx.run_until_parked();
+
+    append_and_poll(&mut visual_cx, &dir.path().join("tail.log"), "old log\n");
+    assert_eq!(
+        read_tab(&fulgur, &mut visual_cx, tab_id),
+        ("line1\n".to_string(), false),
+        "the old log must no longer reach the tab"
+    );
+    assert_eq!(
+        std::fs::read_to_string(&copy).expect("read copy"),
+        "line1\n"
+    );
+
+    append_and_poll(&mut visual_cx, &copy, "new log\n");
+    assert_eq!(
+        read_tab(&fulgur, &mut visual_cx, tab_id),
+        ("line1\nnew log\n".to_string(), false),
+        "the tab must follow the file it now stands for"
+    );
+    visual_cx.update(|_, cx| {
+        let editor = fulgur.read(cx).editor_tab(tab_id, cx).expect("editor tab");
+        assert!(editor.log_view);
+        assert!(!editor.log_follow, "a paused follow must stay paused");
+    });
+}
+
+#[gpui_kit::test]
+fn test_save_as_from_log_view_to_a_non_log_file_leaves_log_view(cx: &mut TestAppContext) {
+    let (fulgur, mut visual_cx) = setup_fulgur(cx);
+    let (dir, tab_id) = setup_log_tab(&fulgur, &mut visual_cx, "line1\n");
+    start_polling_and_request_save_as(&fulgur, &mut visual_cx, tab_id);
+    let copy = dir.path().join("copy.md");
+    visual_cx.simulate_new_path_selection(|_| Some(copy));
+    visual_cx.run_until_parked();
+
+    append_and_poll(&mut visual_cx, &dir.path().join("tail.log"), "old log\n");
+    assert_eq!(
+        read_tab(&fulgur, &mut visual_cx, tab_id),
+        ("line1\n".to_string(), false)
+    );
+    visual_cx.update(|_, cx| {
+        let this = fulgur.read(cx);
+        let editor = this.editor_tab(tab_id, cx).expect("editor tab");
+        assert!(!editor.log_view);
+        assert!(editor.content.read(cx).is_editable());
+        assert!(!this.log_tail_state.contains_key(&tab_id));
+        assert!(!this.log_tail_cancel.contains_key(&tab_id));
+    });
+}
+
+#[gpui_kit::test]
+fn test_save_as_of_an_inactive_log_tab_polls_the_copy_only_once_active(cx: &mut TestAppContext) {
+    let (fulgur, mut visual_cx) = setup_fulgur(cx);
+    let (dir, tab_id) = setup_log_tab(&fulgur, &mut visual_cx, "line1\n");
+    start_polling_and_request_save_as(&fulgur, &mut visual_cx, tab_id);
+    visual_cx.update(|window, cx| fulgur.update(cx, |this, cx| this.new_tab(window, cx)));
+    let copy = dir.path().join("copy.log");
+    visual_cx.simulate_new_path_selection(|_| Some(copy.clone()));
+    visual_cx.run_until_parked();
+
+    append_and_poll(&mut visual_cx, &copy, "new log\n");
+    visual_cx.update(|window, cx| {
+        fulgur.update(cx, |this, cx| {
+            assert!(
+                !this.log_tail_cancel.contains_key(&tab_id),
+                "an inactive tab must not poll"
+            );
+            this.activate_tab(tab_id, window, cx);
+        });
+    });
+    visual_cx.run_until_parked();
+    assert_eq!(
+        read_tab(&fulgur, &mut visual_cx, tab_id),
+        ("line1\nnew log\n".to_string(), false)
+    );
+}
+
+#[gpui_kit::test]
+fn test_lines_tailed_during_a_save_as_are_dropped_for_the_copy(cx: &mut TestAppContext) {
+    let (fulgur, mut visual_cx) = setup_fulgur(cx);
+    let (dir, tab_id) = setup_log_tab(&fulgur, &mut visual_cx, "line1\n");
+    let copy = dir.path().join("copy.log");
+    std::fs::write(&copy, "line1\n").expect("write copy");
+
+    visual_cx.update(|window, cx| {
+        fulgur.update(cx, |this, cx| {
+            this.apply_log_tail_chunk(tab_id, &appended("late\n", 6), window, cx);
+            this.retarget_tab_to_saved_file(tab_id, &copy, window, cx);
+        });
+    });
+    visual_cx.run_until_parked();
+
+    assert_eq!(
+        read_tab(&fulgur, &mut visual_cx, tab_id),
+        ("line1\n".to_string(), false),
+        "the tab must show what the copy holds"
+    );
+}
+
 /// Return the byte length one past the large-file threshold.
 ///
 /// ### Returns

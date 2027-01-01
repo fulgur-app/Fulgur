@@ -145,16 +145,18 @@ impl Fulgur {
     }
 
     /// Point a tab at the local file it was just saved to, and watch that file
-    /// instead of its previous one.
+    /// instead of its previous one. A tab in log view stops following its old log.
     ///
     /// ### Arguments
     /// - `tab_id`: Stable identifier of the saved editor tab
     /// - `path`: The canonical path the tab was written to
+    /// - `window`: The window context
     /// - `cx`: The application context
     pub(crate) fn retarget_tab_to_saved_file(
         &mut self,
         tab_id: TabId,
         path: &Path,
+        window: &mut Window,
         cx: &mut Context<Self>,
     ) {
         let old_path = self
@@ -164,6 +166,7 @@ impl Fulgur {
             editor_tab.retarget_local(path.to_path_buf(), cx);
             cx.notify();
         });
+        self.retarget_log_tail(tab_id, window, cx);
         cx.notify();
         // After the retarget, so the tab no longer counts as backing its old path.
         if let Some(old_path) = old_path {
@@ -291,7 +294,7 @@ impl Fulgur {
                         editor_tab.lossy_decode = false;
                         saved.record_on(editor_tab, &written, cx);
                     });
-                    self.retarget_tab_to_saved_file(tab_id, path, cx);
+                    self.retarget_tab_to_saved_file(tab_id, path, window, cx);
                     // After the retarget, so the new path is already watched.
                     self.record_known_disk_state(path, &written, window, cx);
                     self.close_tabs_superseded_by_save_as(path, tab_id, window, cx);

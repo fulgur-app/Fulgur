@@ -3,16 +3,51 @@
 use crate::fulgur::files::line_ending::LineEnding;
 use crate::fulgur::i18n::ts;
 use crate::fulgur::ui::tabs::tab::TabId;
+use encoding_rs::Encoding;
 use gpui_kit::component::input::RopeExt;
 use gpui_kit::component::{WindowExt, notification::NotificationType};
-use gpui_kit::{Context, Window};
+use gpui_kit::{App, Context, Window};
+use std::path::Path;
 use std::time::Duration;
 
 use super::LogTailState;
 use super::polling::snap_to_last_line;
 use super::tail::{log_file_position, log_toggle_available, tail_encoding};
 use crate::fulgur::Fulgur;
+use crate::fulgur::ui::tabs::editor_tab::EditorTab;
 use crate::fulgur::utils::logger;
+
+/// Seed the tail state of a tab from the file it is about to follow.
+///
+/// ### Arguments
+/// - `editor`: The tab whose buffer is compared with the file
+/// - `path`: The file to follow
+/// - `encoding`: The encoding to decode the file with
+/// - `cx`: The application context
+///
+/// ### Returns
+/// - `LogTailState`: Positioned at the end of the file when the buffer has the
+///   file's byte length, otherwise awaiting a full reread
+fn seed_tail_state(
+    editor: &EditorTab,
+    path: &Path,
+    encoding: &'static Encoding,
+    cx: &App,
+) -> LogTailState {
+    let text = editor.content.read(cx).text();
+    // A CRLF buffer holds one `\r` less per line break than its file.
+    let stripped_carriage_returns = match editor.line_ending {
+        LineEnding::Crlf => text.lines_len() - 1,
+        LineEnding::Lf | LineEnding::Mixed => 0,
+    };
+    let buffer_len = (text.len() + stripped_carriage_returns) as u64;
+    match log_file_position(path) {
+        Some(position) if position.byte_offset == buffer_len => {
+            LogTailState::new(position, encoding)
+        }
+        _ => LogTailState::awaiting_reseed(encoding),
+    }
+}
 
 impl Fulgur {
     /// Open Fulgur's own current log file, which opens in log view as any `.log` file.
@@ -120,13 +155,12 @@ impl Fulgur {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let Some((path, content, encoding_label, line_ending, modified)) =
+        let Some((path, content, encoding_label, modified)) =
             self.editor_tab(tab_id, cx).and_then(|editor| {
                 Some((
                     editor.file_path().cloned()?,
                     editor.content.clone(),
                     editor.encoding.clone(),
-                    editor.line_ending,
                     editor.modified,
                 ))
             })
@@ -151,18 +185,11 @@ impl Fulgur {
             });
             return;
         };
-        let text = content.read(cx).text();
-        // A CRLF buffer holds one `\r` less per line break than its file.
-        let stripped_carriage_returns = match line_ending {
-            LineEnding::Crlf => text.lines_len() - 1,
-            LineEnding::Lf | LineEnding::Mixed => 0,
-        };
-        let buffer_len = (text.len() + stripped_carriage_returns) as u64;
-        let tail_state = match log_file_position(&path) {
-            Some(position) if position.byte_offset == buffer_len => {
-                LogTailState::new(position, encoding)
-            }
-            _ => LogTailState::awaiting_reseed(encoding),
+        let Some(tail_state) = self
+            .editor_tab(tab_id, cx)
+            .map(|editor| seed_tail_state(editor, &path, encoding, cx))
+        else {
+            return;
         };
         let highlight_colors = self.settings.editor_settings.highlight_colors;
         self.update_editor_tab(tab_id, cx, |editor, cx| {
@@ -229,6 +256,41 @@ impl Fulgur {
         if !self.log_tail_state.contains_key(&tab_id) {
             self.activate_log_view(tab_id, window, cx);
         } else if let Some(path) = path {
+            self.start_log_poll_task(tab_id, path, window, cx);
+        }
+    }
+
+    /// Make a log tab follow the file it was just saved to instead of its old log.
+    ///
+    /// ### Arguments
+    /// - `tab_id`: The tab that now points at the new file
+    /// - `window`: The active window
+    /// - `cx`: The application context
+    pub(crate) fn retarget_log_tail(
+        &mut self,
+        tab_id: TabId,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(editor) = self.editor_tab(tab_id, cx).filter(|tab| tab.log_view) else {
+            return;
+        };
+        let target = editor
+            .file_path()
+            .filter(|path| log_toggle_available(path))
+            .cloned()
+            .zip(tail_encoding(&editor.encoding));
+        let Some((path, encoding)) = target else {
+            self.deactivate_log_view(tab_id, cx);
+            return;
+        };
+        let tail_state = seed_tail_state(editor, &path, encoding, cx);
+        self.stop_log_poll_task(tab_id);
+        self.log_tail_state.insert(tab_id, tail_state);
+        // Lines tailed from the old log during the write are not user edits: the
+        // pending reread drops them.
+        self.update_editor_tab(tab_id, cx, |editor, cx| editor.mark_as_saved(cx));
+        if self.active_tab_id == Some(tab_id) {
             self.start_log_poll_task(tab_id, path, window, cx);
         }
     }
