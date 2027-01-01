@@ -52,9 +52,10 @@ impl Fulgur {
                     DialogButtonProps::default()
                         .show_cancel(true)
                         .cancel_text(ts!("dialog.ssh.unknown_host.reject"))
-                        .cancel_variant(ButtonVariant::Danger)
+                        .cancel_variant(ButtonVariant::Secondary)
                         .ok_text(ts!("dialog.ssh.unknown_host.trust"))
-                        .ok_variant(ButtonVariant::Primary),
+                        // Anything but `Primary` opens on Reject, so a stray Enter never trusts.
+                        .ok_variant(ButtonVariant::Danger),
                 )
                 .close_button(false)
                 .child(div().text_sm().child(host_label.clone()))

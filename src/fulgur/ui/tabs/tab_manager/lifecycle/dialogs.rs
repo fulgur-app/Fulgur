@@ -1,5 +1,5 @@
 use crate::fulgur::{Fulgur, PendingSaveCloseAction, i18n::ts};
-use gpui_kit::component::WindowExt;
+use gpui_kit::component::{WindowExt, button::ButtonVariant};
 use gpui_kit::{Context, ParentElement, Styled, Window, WindowId, div, px};
 
 impl Fulgur {
@@ -29,6 +29,7 @@ impl Fulgur {
                 )
                 .keyboard(true)
                 .show_cancel(true)
+                .ok_variant(ButtonVariant::Danger)
                 .on_ok(move |_, window, cx| {
                     let on_confirm_inner = on_confirm_clone.clone();
                     entity_ok.update(cx, |_this, cx| {

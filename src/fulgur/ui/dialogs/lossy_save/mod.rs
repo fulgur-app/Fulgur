@@ -54,6 +54,18 @@ impl LossySaveReason {
             Self::LossyDecode => ts!("dialog.lossy_save.question.lossy_decode"),
         }
     }
+
+    /// The variant of the confirm button, which also decides what Enter does on opening.
+    ///
+    /// ### Returns
+    /// - `ButtonVariant`: `Danger` when saving destroys the original bytes, so the dialog
+    ///   opens on Cancel, `Primary` when only the encoding changes
+    fn confirm_variant(&self) -> ButtonVariant {
+        match self {
+            Self::Unrepresentable(_) => ButtonVariant::Primary,
+            Self::LossyDecode => ButtonVariant::Danger,
+        }
+    }
 }
 
 /// Lay out a lossy-save confirmation: title, explanation and the UTF-8 buttons.
@@ -74,7 +86,7 @@ fn lossy_save_alert(modal: AlertDialog, reason: &LossySaveReason) -> AlertDialog
                 .cancel_text(ts!("common.cancel"))
                 .cancel_variant(ButtonVariant::Secondary)
                 .ok_text(ts!("dialog.lossy_save.confirm"))
-                .ok_variant(ButtonVariant::Primary),
+                .ok_variant(reason.confirm_variant()),
         )
         .close_button(false)
         .child(

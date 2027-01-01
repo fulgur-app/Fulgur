@@ -20,6 +20,12 @@ pub const KEY_CONTEXT_PATH_BROWSER: &str = "PathBrowser";
 /// Context predicate for keybindings scoped to the application content.
 const SCOPED_BINDING_PREDICATE: &str = "Fulgur || (Fulgur > Input)";
 
+/// Context predicate for the URL combo box binding, as deep as the bindings of its input.
+const REMOTE_URL_COMBO_BINDING_PREDICATE: &str = "RemoteUrlCombo || (RemoteUrlCombo > Input)";
+
+/// Context predicate for the path browser binding, as deep as the bindings of its input.
+const PATH_BROWSER_BINDING_PREDICATE: &str = "PathBrowser || (PathBrowser > Input)";
+
 /// Build the default runtime keybindings for the application.
 ///
 /// ### Returns:
