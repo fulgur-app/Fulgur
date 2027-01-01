@@ -6,7 +6,9 @@ use std::rc::Rc;
 use std::sync::mpsc;
 
 use crate::fulgur::Fulgur;
+use crate::fulgur::editor_tab::TabLocation;
 use crate::fulgur::sync::ssh::auth::{ChallengeAnswer, LoginAnswer, PassphraseAnswer};
+use crate::fulgur::sync::ssh::session::{HostKeyDecision, HostKeyRequest};
 use crate::fulgur::ui::dialogs::ssh_challenge::SshChallenge;
 use crate::fulgur::ui::menus::ToggleCommandPalette;
 use crate::test_support::{UiDriver, fold_from_first_line, open_fulgur_with_root};
@@ -397,4 +399,75 @@ fn test_ssh_challenge_types_into_its_input(cx: &mut TestAppContext) {
         ChallengeAnswer::Response(response) => assert_eq!(response.as_str(), "123456"),
         ChallengeAnswer::Cancel => panic!("the typed text must reach the response input"),
     }
+}
+
+// ========== default button of the risky confirmations ==========
+
+/// Answer the unknown SSH host dialog from the keyboard.
+///
+/// ### Arguments
+/// - `cx`: The test application context
+/// - `keystrokes`: The space separated keys pressed once the dialog is shown
+///
+/// ### Returns
+/// - `HostKeyDecision`: The decision sent to the SSH thread
+fn answer_unknown_host(cx: &mut TestAppContext, keystrokes: &str) -> HostKeyDecision {
+    let mut ui = open_focused_three_line_editor(cx);
+    let (decision_tx, decision_rx) = mpsc::channel();
+    open_dialog(&mut ui, move |this, window, cx| {
+        let request = HostKeyRequest {
+            fingerprint: "aa:bb:cc".to_string(),
+            host: "example.com".to_string(),
+            port: 22,
+            decision_tx,
+        };
+        this.show_ssh_host_fingerprint_dialog(window, cx, request);
+    });
+
+    ui.press(keystrokes);
+
+    assert!(!ui.has_dialog(), "the key press must answer the dialog");
+    decision_rx.try_recv().expect("the dialog must answer")
+}
+
+#[gpui_kit::test]
+fn test_enter_alone_never_trusts_an_unknown_ssh_host(cx: &mut TestAppContext) {
+    assert!(matches!(
+        answer_unknown_host(cx, "enter"),
+        HostKeyDecision::Reject
+    ));
+}
+
+#[gpui_kit::test]
+fn test_an_unknown_ssh_host_is_trusted_from_its_own_button(cx: &mut TestAppContext) {
+    assert!(matches!(
+        answer_unknown_host(cx, "tab enter"),
+        HostKeyDecision::Accept
+    ));
+}
+
+#[gpui_kit::test]
+fn test_enter_alone_never_reloads_over_local_edits(cx: &mut TestAppContext) {
+    let dir = tempfile::TempDir::new().expect("failed to create temp dir");
+    let file = dir.path().join("edited.txt");
+    std::fs::write(&file, "on disk").expect("failed to write temp file");
+    let mut ui = open_focused_three_line_editor(cx);
+    let fulgur = ui.fulgur.clone();
+    let tab_id = ui.cx.update(|_window, cx| {
+        let tab = fulgur.read(cx).tabs[0].clone();
+        tab.update(cx, |tab, _| {
+            tab.as_editor_mut()
+                .expect("expected an editor tab")
+                .location = TabLocation::Local(file.clone());
+            tab.id()
+        })
+    });
+
+    open_dialog(&mut ui, |this, window, cx| {
+        this.show_reopen_modified_file_dialog(&file, tab_id, window, cx);
+    });
+    ui.press("enter");
+
+    assert!(!ui.has_dialog(), "Enter must answer the dialog");
+    assert_eq!(ui.active_text(), THREE_LINES);
 }
