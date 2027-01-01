@@ -7,7 +7,9 @@ use super::super::actions::{
     SelectAllOccurrences, ShowRemoteUrlHistory, SplitSelectionIntoLines, ToggleColorPicker,
     ToggleCommandPalette, ToggleFold, UnfoldAll,
 };
-use super::{KEY_CONTEXT_PATH_BROWSER, KEY_CONTEXT_REMOTE_URL_COMBO, SCOPED_BINDING_PREDICATE};
+use super::{
+    PATH_BROWSER_BINDING_PREDICATE, REMOTE_URL_COMBO_BINDING_PREDICATE, SCOPED_BINDING_PREDICATE,
+};
 use gpui_kit::KeyBinding;
 
 /// Keybinding action target used to map shortcuts to dispatchable Fulgur actions.
@@ -203,8 +205,8 @@ impl KeybindingDispatchAction {
             | Self::SplitSelectionIntoLines => Some(SCOPED_BINDING_PREDICATE),
             #[cfg(feature = "fps-hud")]
             Self::ToggleFpsHud => Some(SCOPED_BINDING_PREDICATE),
-            Self::ShowRemoteUrlHistory => Some(KEY_CONTEXT_REMOTE_URL_COMBO),
-            Self::GoToParentFolder => Some(KEY_CONTEXT_PATH_BROWSER),
+            Self::ShowRemoteUrlHistory => Some(REMOTE_URL_COMBO_BINDING_PREDICATE),
+            Self::GoToParentFolder => Some(PATH_BROWSER_BINDING_PREDICATE),
         }
     }
 }
@@ -272,12 +274,15 @@ mod tests {
 
         let dialog_input_stack = [
             gpui_kit::KeyContext::parse("Dialog").unwrap(),
-            gpui_kit::KeyContext::parse(super::KEY_CONTEXT_REMOTE_URL_COMBO).unwrap(),
+            gpui_kit::KeyContext::parse(super::super::KEY_CONTEXT_REMOTE_URL_COMBO).unwrap(),
             gpui_kit::KeyContext::parse("Input").unwrap(),
         ];
-        assert!(
-            combo.depth_of(&dialog_input_stack).is_some(),
-            "the shortcut must reach the URL input of the Open Remote File dialog"
+        let input = gpui_kit::KeyBindingContextPredicate::parse("Input").unwrap();
+        assert_eq!(
+            combo.depth_of(&dialog_input_stack),
+            input.depth_of(&dialog_input_stack),
+            "the shortcut must reach the URL input of the Open Remote File dialog, \
+             at the depth of its own bindings so Fulgur's later registration wins"
         );
 
         let editor_stack = [
@@ -300,12 +305,15 @@ mod tests {
 
         let dialog_input_stack = [
             gpui_kit::KeyContext::parse("Dialog").unwrap(),
-            gpui_kit::KeyContext::parse(super::KEY_CONTEXT_PATH_BROWSER).unwrap(),
+            gpui_kit::KeyContext::parse(super::super::KEY_CONTEXT_PATH_BROWSER).unwrap(),
             gpui_kit::KeyContext::parse("Input").unwrap(),
         ];
-        assert!(
-            browser.depth_of(&dialog_input_stack).is_some(),
-            "the shortcut must reach the path input of an open dialog browser"
+        let input = gpui_kit::KeyBindingContextPredicate::parse("Input").unwrap();
+        assert_eq!(
+            browser.depth_of(&dialog_input_stack),
+            input.depth_of(&dialog_input_stack),
+            "the shortcut must reach the path input of an open dialog browser, \
+             at the depth of its own bindings so Fulgur's later registration wins"
         );
 
         let editor_stack = [
