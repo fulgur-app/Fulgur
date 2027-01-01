@@ -80,8 +80,7 @@ struct MarkerChange {
     new_len: usize,
 }
 
-/// Plan giving a marker to every line the selection touches, keeping the selection on the same
-/// text
+/// Plan giving a marker to the lines the selection touches, keeping the selection on the same text
 ///
 /// ### Arguments
 /// - `text`: The whole buffer
@@ -105,6 +104,7 @@ pub(super) fn plan_line_marker(
     };
 
     let removes = all_lines_carry(&lines, marker);
+    let skips_blank_lines = marker != LineMarker::Quote && lines.iter().any(|line| !is_blank(line));
     let prefix = marker.prefix();
     let mut replacement = String::with_capacity(block.len() + prefix.len() * lines.len());
     let mut changes = Vec::with_capacity(lines.len());
@@ -121,7 +121,7 @@ pub(super) fn plan_line_marker(
                 };
                 (found.range, new_marker)
             }
-            None if removes => (0..0, ""),
+            None if removes || (skips_blank_lines && is_blank(line)) => (0..0, ""),
             _ => (0..0, prefix.as_str()),
         };
         replacement.push_str(&line[..range.start]);
@@ -156,9 +156,18 @@ fn all_lines_carry(lines: &[&str], marker: LineMarker) -> bool {
             .is_some_and(|found| found.marker == marker)
     };
     lines.iter().any(|line| carries(line))
-        && lines
-            .iter()
-            .all(|line| line.trim().is_empty() || carries(line))
+        && lines.iter().all(|line| is_blank(line) || carries(line))
+}
+
+/// Whether a line holds nothing but whitespace
+///
+/// ### Arguments
+/// - `line`: The line to inspect, with or without its line terminator
+///
+/// ### Returns
+/// - `bool`: True if the line has no text
+fn is_blank(line: &str) -> bool {
+    line.trim().is_empty()
 }
 
 /// Map an offset of the original buffer onto the same text once the markers have changed
@@ -387,6 +396,58 @@ mod tests {
     #[test]
     fn test_blank_lines_do_not_prevent_toggling_off() {
         assert_eq!(apply_to_all("- a\n\n- b", LineMarker::Bullet), "a\n\nb");
+    }
+
+    #[test]
+    fn test_bullet_skips_blank_lines_between_text() {
+        assert_eq!(apply_to_all("a\n\nb", LineMarker::Bullet), "- a\n\n- b");
+        assert_eq!(
+            apply_to_all("a\r\n  \r\nb", LineMarker::Bullet),
+            "- a\r\n  \r\n- b"
+        );
+    }
+
+    #[test]
+    fn test_numbered_skips_blank_lines_between_text() {
+        assert_eq!(apply_to_all("a\n\nb", LineMarker::Numbered), "1. a\n\n1. b");
+    }
+
+    #[test]
+    fn test_task_skips_blank_lines_between_text() {
+        assert_eq!(
+            apply_to_all("a\n\nb", LineMarker::Task),
+            "- [ ] a\n\n- [ ] b"
+        );
+    }
+
+    #[test]
+    fn test_heading_skips_blank_lines_between_text() {
+        assert_eq!(
+            apply_to_all("a\n\nb", LineMarker::Heading(2)),
+            "## a\n\n## b"
+        );
+    }
+
+    #[test]
+    fn test_quote_marks_blank_lines_between_text() {
+        assert_eq!(apply_to_all("a\n\nb", LineMarker::Quote), "> a\n> \n> b");
+    }
+
+    #[test]
+    fn test_single_blank_line_receives_the_marker() {
+        assert_eq!(apply_to_all("", LineMarker::Bullet), "- ");
+        assert_eq!(apply_to_all("", LineMarker::Numbered), "1. ");
+        assert_eq!(apply_to_all("", LineMarker::Task), "- [ ] ");
+        assert_eq!(apply_to_all("", LineMarker::Heading(1)), "# ");
+        assert_eq!(apply("a\n\nb", 2..2, LineMarker::Bullet).0, "a\n- \nb");
+    }
+
+    #[test]
+    fn test_selection_spanning_a_skipped_blank_line_stays_on_the_same_text() {
+        assert_eq!(
+            apply("one\n\ntwo", 1..8, LineMarker::Bullet),
+            ("- one\n\n- two".to_string(), "ne\n\n- two".to_string())
+        );
     }
 
     #[test]
