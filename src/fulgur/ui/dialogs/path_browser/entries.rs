@@ -1,3 +1,4 @@
+use std::fs::DirEntry;
 use std::path::{Path, PathBuf};
 
 use super::super::file_browser::{BrowserEntry, build_browser_entry};
@@ -22,6 +23,22 @@ impl From<&PathEntry> for BrowserEntry {
     }
 }
 
+/// Whether a directory entry is a folder, or a symbolic link to one.
+///
+/// ### Arguments
+/// - `entry`: The directory entry to check
+///
+/// ### Returns
+/// - `true`: The entry can be entered as a folder
+/// - `false`: The entry is a file, a link to a file or a broken link
+fn leads_to_directory(entry: &DirEntry) -> bool {
+    match entry.file_type() {
+        // Only links need the extra disk access that following them costs.
+        Ok(file_type) if !file_type.is_symlink() => file_type.is_dir(),
+        _ => entry.path().is_dir(),
+    }
+}
+
 /// Read the directory and filter entries by a case-insensitive prefix.
 ///
 /// ### Arguments
@@ -43,12 +60,10 @@ pub(super) fn read_and_filter_entries(parent: &Path, filter: &str) -> Vec<PathEn
             if !filter_lower.is_empty() && !name.to_lowercase().starts_with(&filter_lower) {
                 return None;
             }
-            // Follow symlinks for is_dir detection
-            let is_dir = entry.metadata().is_ok_and(|m| m.is_dir());
             Some(PathEntry {
                 full_path: entry.path(),
                 name,
-                is_dir,
+                is_dir: leads_to_directory(&entry),
             })
         })
         .collect();
@@ -91,5 +106,36 @@ mod tests {
         for entry in &entries {
             assert!(entry.name.to_lowercase().starts_with('t'));
         }
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn test_read_and_filter_entries_follows_symlinks() {
+        use std::os::unix::fs::symlink;
+
+        let temp_dir = tempfile::tempdir().expect("failed to create temp dir");
+        let root = temp_dir.path();
+        std::fs::create_dir(root.join("folder")).expect("failed to create folder fixture");
+        std::fs::write(root.join("a_file"), "text").expect("failed to create a_file fixture");
+        symlink(root.join("folder"), root.join("linked_folder"))
+            .expect("failed to link the folder");
+        symlink(root.join("a_file"), root.join("linked_file")).expect("failed to link the file");
+        symlink(root.join("missing"), root.join("broken_link"))
+            .expect("failed to create the broken link");
+
+        let entries: Vec<(String, bool)> = read_and_filter_entries(root, "")
+            .into_iter()
+            .map(|entry| (entry.name, entry.is_dir))
+            .collect();
+
+        let expected = [
+            ("folder", true),
+            ("linked_folder", true),
+            ("a_file", false),
+            ("broken_link", false),
+            ("linked_file", false),
+        ]
+        .map(|(name, is_dir)| (name.to_string(), is_dir));
+        assert_eq!(entries, expected);
     }
 }
