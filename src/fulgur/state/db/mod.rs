@@ -13,13 +13,13 @@ mod unacknowledged_shares;
 mod write;
 
 pub use legacy::{LEGACY_STATE_FILE_NAME, import_legacy_json};
+pub use session_lock::SessionLock;
+pub(crate) use session_lock::{SessionLockOutcome, try_acquire_session_lock};
 
 use crate::fulgur::utils::portable::{self, PortableLayout};
 use anyhow::anyhow;
 use rusqlite::Connection;
-use session_lock::SessionLockOutcome;
 use std::collections::HashSet;
-use std::fs::File;
 use std::path::{Path, PathBuf};
 
 /// File name of the session state database inside the config directory.
@@ -75,7 +75,7 @@ pub struct StateDb {
     /// until the handle is dropped. `None` when the handle was opened without
     /// `open_or_fallback`, or when locking is not supported.
     #[allow(dead_code, reason = "held only so its drop releases the session lock")]
-    session_lock: Option<File>,
+    session_lock: Option<SessionLock>,
 }
 
 impl StateDb {
@@ -149,7 +149,27 @@ impl StateDb {
     /// - `None`: Even an in-memory database could not be prepared
     #[must_use]
     pub fn open_or_fallback(path: &Path) -> Option<Self> {
-        let ownership_lock = match session_lock::try_acquire(path) {
+        Self::open_claimed_or_fallback(path, None)
+    }
+
+    /// Open the database at `path` with a session lock this process may already hold.
+    ///
+    /// ### Arguments
+    /// - `path`: Path to the database file
+    /// - `claimed`: The lock of `path` taken earlier in the launch, or `None` to
+    ///   take it now as `open_or_fallback` does
+    ///
+    /// ### Returns
+    /// - `Some(StateDb)`: The file database, or an ephemeral one if it is owned
+    ///   by another process or could not be opened
+    /// - `None`: Even an in-memory database could not be prepared
+    #[must_use]
+    pub fn open_claimed_or_fallback(path: &Path, claimed: Option<SessionLock>) -> Option<Self> {
+        let outcome = claimed.map_or_else(
+            || try_acquire_session_lock(path),
+            SessionLockOutcome::Acquired,
+        );
+        let ownership_lock = match outcome {
             SessionLockOutcome::Acquired(lock) => Some(lock),
             SessionLockOutcome::HeldElsewhere => {
                 log::warn!(
@@ -182,22 +202,6 @@ impl StateDb {
                 ))
             }
         }
-    }
-
-    /// Whether another process currently owns the database at `path`.
-    ///
-    /// ### Arguments
-    /// - `path`: Path to the database file
-    ///
-    /// ### Returns
-    /// - `true`: Another process holds the database's session lock
-    /// - `false`: Nobody holds it, or the lock could not be checked
-    #[must_use]
-    pub fn is_owned_by_another_process(path: &Path) -> bool {
-        matches!(
-            session_lock::try_acquire(path),
-            SessionLockOutcome::HeldElsewhere
-        )
     }
 
     /// Open the in-memory database replacing an unusable file database.

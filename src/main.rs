@@ -4,11 +4,12 @@ mod startup;
 
 use fulgur::fulgur;
 use fulgur::shared_state::ExternalOpenFile;
+use fulgur::state::LaunchClaim;
 use gpui_kit::BorrowAppContext;
 use gpui_kit::component::notification::NotificationType;
 use parking_lot::Mutex;
 use startup::{
-    Assets, create_window, hand_over_to_running_instance, is_launcher_flag, is_read_only_requested,
+    Assets, create_window, hand_over_or_claim_session, is_launcher_flag, is_read_only_requested,
     launch_forward, report_window_creation_failure, url_to_path,
 };
 use std::{ffi::OsString, path::PathBuf, sync::Arc};
@@ -93,11 +94,13 @@ fn main() {
 
     // A launch while Fulgur already runs is handed to that instance, which opens the files
     // or runs the command in its last focused window, instead of starting a second process
-    // that would restore the same session.
+    // that would restore the same session. Otherwise this process claims the session now,
+    // so that of several launches started together only one becomes the running instance.
     let forward = launch_forward(std::env::consts::OS, &args, !cli_file_paths.is_empty());
-    if hand_over_to_running_instance(forward, &cli_file_paths, read_only) {
-        return;
-    }
+    let session_lock = match hand_over_or_claim_session(forward, &cli_file_paths, read_only) {
+        LaunchClaim::HandedOver => return,
+        LaunchClaim::Start(session_lock) => session_lock,
+    };
     // Only the instance that keeps running cleans up, so a forwarding launch never touches
     // the temporary files of the running instance's writes.
     if let Ok(config_dir) = fulgur::utils::paths::config_dir() {
@@ -179,13 +182,14 @@ fn main() {
             );
         }
         fulgur::Fulgur::init(cx, &mut settings);
-        let (windows_state, state_db) = match fulgur::state::WindowsState::load_with_db() {
-            Ok((state, db)) => (Some(state).filter(|ws| !ws.windows.is_empty()), Some(db)),
-            Err(e) => {
-                log::error!("Failed to open the session state database: {e}");
-                (None, None)
-            }
-        };
+        let (windows_state, state_db) =
+            match fulgur::state::WindowsState::load_with_db(session_lock) {
+                Ok((state, db)) => (Some(state).filter(|ws| !ws.windows.is_empty()), Some(db)),
+                Err(e) => {
+                    log::error!("Failed to open the session state database: {e}");
+                    (None, None)
+                }
+            };
         // Capture per-window bounds before moving the snapshot into shared state,
         // so window creation can position each window without the snapshot.
         let restore_bounds: Vec<fulgur::state::SerializedWindowBounds> = windows_state

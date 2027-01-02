@@ -13,11 +13,17 @@ use std::{
 /// Suffix appended to the database file name to build its lock file name.
 const LOCK_FILE_SUFFIX: &str = ".lock";
 
+/// Ownership of a session database, released when dropped.
+#[derive(Debug)]
+pub struct SessionLock(
+    #[allow(dead_code, reason = "held only so its drop releases the session lock")] File,
+);
+
 /// Outcome of trying to become the owner of a session database.
 #[derive(Debug)]
-pub(super) enum SessionLockOutcome {
-    /// This process owns the database for as long as the file stays open.
-    Acquired(File),
+pub(crate) enum SessionLockOutcome {
+    /// This process owns the database for as long as the lock is kept.
+    Acquired(SessionLock),
     /// Another process owns the database.
     HeldElsewhere,
     /// The lock could not be taken for another reason, so ownership is not enforced.
@@ -43,10 +49,10 @@ pub(super) fn lock_path_for(db_path: &Path) -> PathBuf {
 /// - `db_path`: Path of the session database
 ///
 /// ### Returns
-/// - `SessionLockOutcome::Acquired`: The lock is held until the returned file is dropped
+/// - `SessionLockOutcome::Acquired`: The lock is held until the returned `SessionLock` is dropped
 /// - `SessionLockOutcome::HeldElsewhere`: Another process holds the lock
 /// - `SessionLockOutcome::Failed`: The lock file could not be opened or locked
-pub(super) fn try_acquire(db_path: &Path) -> SessionLockOutcome {
+pub(crate) fn try_acquire_session_lock(db_path: &Path) -> SessionLockOutcome {
     let lock_file = match OpenOptions::new()
         .create(true)
         .write(true)
@@ -57,7 +63,7 @@ pub(super) fn try_acquire(db_path: &Path) -> SessionLockOutcome {
         Err(e) => return SessionLockOutcome::Failed(e),
     };
     match lock_file.try_lock() {
-        Ok(()) => SessionLockOutcome::Acquired(lock_file),
+        Ok(()) => SessionLockOutcome::Acquired(SessionLock(lock_file)),
         Err(TryLockError::WouldBlock) => SessionLockOutcome::HeldElsewhere,
         Err(TryLockError::Error(e)) => SessionLockOutcome::Failed(e),
     }
@@ -65,7 +71,7 @@ pub(super) fn try_acquire(db_path: &Path) -> SessionLockOutcome {
 
 #[cfg(test)]
 mod tests {
-    use super::{SessionLockOutcome, lock_path_for, try_acquire};
+    use super::{SessionLockOutcome, lock_path_for, try_acquire_session_lock};
     use tempfile::TempDir;
 
     #[test]
@@ -81,19 +87,19 @@ mod tests {
         let dir = TempDir::new().unwrap();
         let db_path = dir.path().join("state.db");
 
-        let first = try_acquire(&db_path);
+        let first = try_acquire_session_lock(&db_path);
         assert!(
             matches!(first, SessionLockOutcome::Acquired(_)),
             "{first:?}"
         );
-        let second = try_acquire(&db_path);
+        let second = try_acquire_session_lock(&db_path);
         assert!(
             matches!(second, SessionLockOutcome::HeldElsewhere),
             "{second:?}"
         );
 
         drop(first);
-        let third = try_acquire(&db_path);
+        let third = try_acquire_session_lock(&db_path);
         assert!(
             matches!(third, SessionLockOutcome::Acquired(_)),
             "{third:?}"
