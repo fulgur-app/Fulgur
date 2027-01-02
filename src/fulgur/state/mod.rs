@@ -1,9 +1,11 @@
 pub(crate) mod db;
+mod launch_claim;
 mod operations;
 mod persistence;
 mod writer;
 
-pub use db::{StateDb, import_legacy_json};
+pub use db::{SessionLock, StateDb, import_legacy_json};
+pub use launch_claim::LaunchClaim;
 pub(crate) use operations::schedule_session_autosave;
 pub use operations::{
     RecoveredFileStatus, SnapshotKind, TabRestoreDecision, determine_recovered_file_status,

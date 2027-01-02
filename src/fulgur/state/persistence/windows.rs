@@ -1,8 +1,12 @@
 use super::{SerializedWindowBounds, TabState};
-use crate::fulgur::state::db::{LEGACY_STATE_FILE_NAME, STATE_DB_FILE_NAME, StateDb};
+use crate::fulgur::state::{
+    db::{LEGACY_STATE_FILE_NAME, STATE_DB_FILE_NAME, SessionLock, StateDb},
+    launch_claim::{LaunchClaim, claim_or_hand_over},
+};
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicI64, Ordering};
+use std::time::Duration;
 
 /// Last window identity handed out by `WindowState::allocate_id`.
 static LAST_WINDOW_ID: AtomicI64 = AtomicI64::new(0);
@@ -67,14 +71,27 @@ impl WindowsState {
         Ok(path)
     }
 
-    /// Whether another Fulgur process owns the session database at its default location
+    /// Hand a launch to the running instance, or claim the session at its default location
+    ///
+    /// ### Arguments
+    /// - `grace`: Longest wait for an owner that does not receive the launch
+    /// - `hand_over`: Tries to give the launch to the running instance, returns whether it did
     ///
     /// ### Returns
-    /// - `true`: Another process holds the session lock
-    /// - `false`: Nobody holds it, or its path or lock could not be checked
-    #[must_use]
-    pub fn is_session_owned_by_another_process() -> bool {
-        Self::state_file_path().is_ok_and(|path| StateDb::is_owned_by_another_process(&path))
+    /// - `LaunchClaim::HandedOver`: `hand_over` succeeded, this process must exit
+    /// - `LaunchClaim::Start`: This process must start, with the session lock if it got it
+    pub fn claim_or_hand_over(grace: Duration, mut hand_over: impl FnMut() -> bool) -> LaunchClaim {
+        match Self::state_file_path() {
+            Ok(path) => claim_or_hand_over(&path, grace, hand_over),
+            Err(e) => {
+                log::warn!("Could not resolve the session database to claim it: {e}");
+                if hand_over() {
+                    LaunchClaim::HandedOver
+                } else {
+                    LaunchClaim::Start(None)
+                }
+            }
+        }
     }
 
     /// Get the path to the legacy JSON state document
@@ -139,6 +156,9 @@ impl WindowsState {
 
     /// Load the windows state for this session from the default location
     ///
+    /// ### Arguments
+    /// - `claimed`: The session lock from `claim_or_hand_over`, or `None` to try to take it now
+    ///
     /// ### Errors
     /// - Returns an error if the database path cannot be resolved, or if the
     ///   database can neither be opened nor replaced by an ephemeral one.
@@ -146,10 +166,10 @@ impl WindowsState {
     /// ### Returns
     /// - `Ok((WindowsState, StateDb))`: The restored session and the open database
     /// - `Err(anyhow::Error)`: If the session could not be restored
-    pub fn load_with_db() -> anyhow::Result<(Self, StateDb)> {
+    pub fn load_with_db(claimed: Option<SessionLock>) -> anyhow::Result<(Self, StateDb)> {
         let path = Self::state_file_path()?;
         let needs_legacy_import = !path.exists();
-        let mut db = StateDb::open_or_fallback(&path)
+        let mut db = StateDb::open_claimed_or_fallback(&path, claimed)
             .ok_or_else(|| anyhow::anyhow!("Failed to open any state database"))?;
         if needs_legacy_import && !db.is_ephemeral() {
             match Self::legacy_state_file_path() {
@@ -278,10 +298,8 @@ mod tests {
         .save_to_path(&path)
         .unwrap();
 
-        assert!(!crate::fulgur::state::db::StateDb::is_owned_by_another_process(&path));
         let owner = crate::fulgur::state::db::StateDb::open_or_fallback(&path).unwrap();
         assert!(!owner.is_ephemeral());
-        assert!(crate::fulgur::state::db::StateDb::is_owned_by_another_process(&path));
         let second = crate::fulgur::state::db::StateDb::open_or_fallback(&path).unwrap();
 
         // The second process must neither restore nor claim the owner's windows.
@@ -294,7 +312,6 @@ mod tests {
         assert!(second.load().unwrap().windows.is_empty());
 
         drop(owner);
-        assert!(!crate::fulgur::state::db::StateDb::is_owned_by_another_process(&path));
         let next_launch = crate::fulgur::state::db::StateDb::open_or_fallback(&path).unwrap();
         assert!(!next_launch.is_ephemeral());
         assert_eq!(next_launch.load().unwrap().windows.len(), 1);
