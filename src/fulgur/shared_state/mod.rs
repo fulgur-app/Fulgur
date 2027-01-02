@@ -233,6 +233,7 @@ impl SharedAppState {
     /// ### Returns
     /// - `Arc<SyncState>`: The first profile's sync state, or the
     ///   empty-id-keyed fallback state when there are no profiles.
+    #[cfg(test)]
     #[must_use]
     pub fn primary_sync_state(&self) -> Arc<SyncState> {
         let primary_id = self

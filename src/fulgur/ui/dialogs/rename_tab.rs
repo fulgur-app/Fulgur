@@ -3,7 +3,7 @@ use gpui_kit::component::{
 };
 use gpui_kit::{Context, ParentElement, Styled, Window, div, px};
 
-use crate::fulgur::{Fulgur, i18n::ts, tab::TabId, ui::tabs::editor_tab::EditorTab};
+use crate::fulgur::{Fulgur, i18n::ts, tab::TabId};
 
 impl Fulgur {
     /// Show the rename tab dialog for a renameable tab
@@ -59,22 +59,6 @@ impl Fulgur {
                     entity_for_ok.update(cx, |this, cx| this.rename_tab(tab_id, &name, window, cx))
                 })
         });
-    }
-
-    /// Whether a tab can be renamed by the user
-    ///
-    /// ### Arguments
-    /// - `tab_id`: The identifier of the tab to inspect
-    /// - `cx`: The application context
-    ///
-    /// ### Returns
-    /// - `bool`: `true` when the tab is an editor tab with no associated file
-    pub fn is_tab_renameable(&self, tab_id: TabId, cx: &gpui_kit::App) -> bool {
-        self.tab_entity_of(tab_id, cx).is_some_and(|tab| {
-            tab.read(cx)
-                .as_editor()
-                .is_some_and(EditorTab::is_renameable)
-        })
     }
 }
 
@@ -196,9 +180,6 @@ mod tests {
             })
         });
         assert!(!renamed, "a file-backed tab must not be renameable");
-        let is_renameable =
-            fulgur.read_with(&visual_cx, |this, cx| this.is_tab_renameable(tab_id, cx));
-        assert!(!is_renameable);
     }
 
     #[gpui_kit::test]

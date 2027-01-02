@@ -38,7 +38,7 @@ fn make_key_line(device: &Device, key_status: Option<&DeviceKeyStatus>, cx: &App
     let line = div().text_xs();
     match (key_status, device.public_key.as_deref()) {
         // TODO(pq-transition): drop this arm (and its import) once the classical
-        // bridge ends; see `StoredIdentity` in `crypto_helper/crypto.rs`.
+        // bridge ends; see `StoredIdentity` in `crypto_helper/crypto/identities.rs`.
         (Some(DeviceKeyStatus::Changed { pinned_key }), Some(reported_key))
             if is_post_quantum_key_upgrade(pinned_key, reported_key) =>
         {
