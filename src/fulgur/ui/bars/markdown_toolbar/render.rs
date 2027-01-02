@@ -273,7 +273,7 @@ impl MarkdownToolbar {
                             cx.theme().border,
                         )
                         .on_click(cx.listener(|this, _, window, cx| {
-                            this.insert_or_surround("`", "`", window, cx);
+                            this.apply_format(MarkdownFormat::InlineCode, window, cx);
                         })),
                     )
                     .child(
