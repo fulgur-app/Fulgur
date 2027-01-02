@@ -35,8 +35,7 @@ pub(super) fn resolve_known_host_check_result_with_known_hosts_fallback(
 /// - `fallback`: Marker-aware result returned by the pure-Rust parser, when available.
 ///
 /// ### Returns
-/// - `ssh2::CheckResult::Mismatch`: The key is revoked, mismatched, or is only a certificate
-///   authority key.
+/// - `ssh2::CheckResult::Mismatch`: The key is revoked or mismatched.
 /// - `ssh2::CheckResult::Match`: An unmarked parsed entry or the primary lookup trusts the key.
 /// - `ssh2::CheckResult::NotFound`: Neither lookup found an applicable entry.
 /// - `ssh2::CheckResult::Failure`: Both lookups failed to produce a decision.
@@ -140,36 +139,37 @@ fn check_known_hosts_with_parser(
 /// ### Returns
 /// - `ParsedKnownHostCheckResult::Revoked`: An applicable revocation matches the server key.
 /// - `ParsedKnownHostCheckResult::Match`: An unmarked entry matches the server key.
-/// - `ParsedKnownHostCheckResult::Mismatch`: Host entries exist, but none directly trust the key.
-/// - `ParsedKnownHostCheckResult::NotFound`: No host entry matched.
+/// - `ParsedKnownHostCheckResult::Mismatch`: Unmarked entries exist, but none hold the server key.
+/// - `ParsedKnownHostCheckResult::NotFound`: No unmarked entry applies to the host.
 fn resolve_known_host_check_result_from_entries(
     entries: &[KnownHostEntry],
     host: &str,
     port: u16,
     server_key: &PublicKey,
 ) -> ParsedKnownHostCheckResult {
-    let mut saw_host_entry = false;
+    let mut saw_unmarked_entry = false;
     let mut saw_unmarked_match = false;
     for entry in entries {
         if !known_host_entry_matches_target(entry, host, port) {
             continue;
         }
 
-        saw_host_entry = true;
-        if entry.public_key().key_data() == server_key.key_data() {
-            match entry.marker() {
-                Some(KnownHostMarker::Revoked) => {
-                    return ParsedKnownHostCheckResult::Revoked;
-                }
-                Some(KnownHostMarker::CertAuthority) => {}
-                None => saw_unmarked_match = true,
+        let holds_server_key = entry.public_key().key_data() == server_key.key_data();
+        match entry.marker() {
+            Some(KnownHostMarker::Revoked) if holds_server_key => {
+                return ParsedKnownHostCheckResult::Revoked;
+            }
+            Some(KnownHostMarker::Revoked | KnownHostMarker::CertAuthority) => {}
+            None => {
+                saw_unmarked_entry = true;
+                saw_unmarked_match |= holds_server_key;
             }
         }
     }
 
     if saw_unmarked_match {
         ParsedKnownHostCheckResult::Match
-    } else if saw_host_entry {
+    } else if saw_unmarked_entry {
         ParsedKnownHostCheckResult::Mismatch
     } else {
         ParsedKnownHostCheckResult::NotFound
@@ -465,7 +465,7 @@ mod tests {
             &server_key(),
         );
 
-        assert_eq!(result, ParsedKnownHostCheckResult::Mismatch);
+        assert_eq!(result, ParsedKnownHostCheckResult::NotFound);
     }
 
     #[test]
