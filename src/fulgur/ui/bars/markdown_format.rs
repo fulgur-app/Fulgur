@@ -1,7 +1,7 @@
 use super::markdown_line_marker::{LineMarker, plan_line_marker};
 use std::ops::Range;
 
-const CODE_FENCE: &str = "```";
+const MIN_CODE_FENCE_LENGTH: usize = 3;
 const THEMATIC_BREAK: &str = "---";
 const TABLE_HEADER_TAIL: &str = "|||";
 const TABLE_TEMPLATE_ROWS: [&str; 3] = ["|---|---|---|", "||||", "||||"];
@@ -16,6 +16,8 @@ pub(crate) enum MarkdownFormat {
     },
     /// Give the marker to every line the selection touches, or remove it when they all carry it
     LineMarker(LineMarker),
+    /// Wrap the selection in an inline code span, or insert an empty one at the cursor
+    InlineCode,
     /// Wrap the selection in a fenced code block whose fences sit on their own lines
     CodeBlock,
     /// Insert a thematic break on its own line, after a blank line
@@ -54,6 +56,7 @@ pub(crate) fn plan_markdown_edit(
             plan_surround(text, selection, prefix, suffix)
         }
         MarkdownFormat::LineMarker(marker) => plan_line_marker(text, selection, marker),
+        MarkdownFormat::InlineCode => plan_inline_code(text, selection),
         MarkdownFormat::CodeBlock => plan_code_block(text, selection),
         MarkdownFormat::Separator => plan_separator(text, selection),
         MarkdownFormat::Table => plan_table(text, selection),
@@ -80,6 +83,27 @@ fn plan_surround(text: &str, selection: Range<usize>, prefix: &str, suffix: &str
     }
 }
 
+/// Plan wrapping the selection in an inline code span, with delimiters longer than any backtick
+/// run it holds
+///
+/// ### Arguments
+/// - `text`: The whole buffer
+/// - `selection`: The selected UTF-8 byte range
+///
+/// ### Returns
+/// - `MarkdownEdit`: The planned replacement, leaving the cursor after the closing delimiter
+fn plan_inline_code(text: &str, selection: Range<usize>) -> MarkdownEdit {
+    let longest_run = longest_backtick_run(&text[selection.clone()]);
+    let delimiter = "`".repeat(longest_run + 1);
+    let padding = if longest_run > 0 { " " } else { "" };
+    plan_surround(
+        text,
+        selection,
+        &format!("{delimiter}{padding}"),
+        &format!("{padding}{delimiter}"),
+    )
+}
+
 /// Plan wrapping the selection in a fenced code block, opening a line before the fence and
 /// after the closing fence when the selection does not already sit on line boundaries
 ///
@@ -95,19 +119,20 @@ fn plan_code_block(text: &str, selection: Range<usize>) -> MarkdownEdit {
     let selected = &text[selection.clone()];
     let starts_line = line_start(text, selection.start) == selection.start;
     let ends_line = line_bounds(text, selection.end).end == selection.end;
+    let fence = "`".repeat(MIN_CODE_FENCE_LENGTH.max(longest_backtick_run(selected) + 1));
 
     let mut replacement = String::new();
     if !starts_line {
         replacement.push_str(newline);
     }
-    replacement.push_str(CODE_FENCE);
+    replacement.push_str(&fence);
     replacement.push_str(newline);
     let content_start = selection.start + replacement.len();
     replacement.push_str(selected);
     if !selected.ends_with('\n') {
         replacement.push_str(newline);
     }
-    replacement.push_str(CODE_FENCE);
+    replacement.push_str(&fence);
     if !ends_line {
         replacement.push_str(newline);
     }
@@ -189,6 +214,20 @@ fn plan_table(text: &str, selection: Range<usize>) -> MarkdownEdit {
         replacement,
         selection: cell_start..cell_start + selected.len(),
     }
+}
+
+/// Length of the longest run of consecutive backticks in `text`
+///
+/// ### Arguments
+/// - `text`: The text to scan
+///
+/// ### Returns
+/// - `usize`: The number of backticks in the longest run, or 0 when there are none
+fn longest_backtick_run(text: &str) -> usize {
+    text.split(|character| character != '`')
+        .map(str::len)
+        .max()
+        .unwrap_or(0)
 }
 
 /// Whether the line before the one starting at `line_start` holds non-blank text
@@ -403,6 +442,47 @@ mod tests {
     fn test_code_block_matches_crlf_line_endings() {
         let (text, _) = apply("a\r\nb", 0..1, MarkdownFormat::CodeBlock);
         assert_eq!(text, "```\r\na\r\n```\r\nb");
+    }
+
+    #[test]
+    fn test_code_block_fence_outgrows_fences_in_selection() {
+        let code = "```rust\nlet a;\n```";
+        assert_eq!(
+            apply(code, 0..code.len(), MarkdownFormat::CodeBlock),
+            (format!("````\n{code}\n````"), code.to_string())
+        );
+    }
+
+    #[test]
+    fn test_code_block_keeps_minimum_fence_for_short_backtick_runs() {
+        let (text, _) = apply("a `b` c", 0..7, MarkdownFormat::CodeBlock);
+        assert_eq!(text, "```\na `b` c\n```");
+    }
+
+    #[test]
+    fn test_inline_code_without_backticks_uses_single_delimiter() {
+        assert_eq!(
+            apply_with_cursor("say hello", 4..9, MarkdownFormat::InlineCode),
+            ("say `hello`".to_string(), 11)
+        );
+    }
+
+    #[test]
+    fn test_inline_code_without_selection_inserts_empty_pair() {
+        assert_eq!(
+            apply_with_cursor("", 0..0, MarkdownFormat::InlineCode),
+            ("``".to_string(), 2)
+        );
+    }
+
+    #[test]
+    fn test_inline_code_outgrows_longest_backtick_run_in_selection() {
+        assert_eq!(
+            apply_with_cursor("`a`", 0..3, MarkdownFormat::InlineCode),
+            ("`` `a` ``".to_string(), 9)
+        );
+        let (text, _) = apply_with_cursor("a`b``c", 0..6, MarkdownFormat::InlineCode);
+        assert_eq!(text, "``` a`b``c ```");
     }
 
     #[test]
