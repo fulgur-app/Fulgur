@@ -77,6 +77,22 @@ type Extract = fn(&str) -> Option<&str>;
 /// Literals allowed in those calls: brand names and file format names, never translated.
 const ALLOWED_UI_LITERALS: [&str; 3] = ["Fulgur", "MD", "CSV"];
 
+/// Directory, relative to `src/fulgur`, whose string constants are checked.
+const CHECKED_CONSTANTS_DIR: &str = "ui";
+
+/// Constants of `CHECKED_CONSTANTS_DIR` that look like text but are never translated:
+/// an encoding name, the stored form of an untitled tab's title, and key contexts.
+const ALLOWED_TEXT_CONSTANTS: [&str; 8] = [
+    "UTF_8",
+    "UNTITLED",
+    "KEY_CONTEXT_INPUT",
+    "KEY_CONTEXT_REMOTE_URL_COMBO",
+    "KEY_CONTEXT_PATH_BROWSER",
+    "SCOPED_BINDING_PREDICATE",
+    "REMOTE_URL_COMBO_BINDING_PREDICATE",
+    "PATH_BROWSER_BINDING_PREDICATE",
+];
+
 /// Keys the code passes to the translation macros.
 #[derive(Default)]
 struct UsedKeys {
@@ -309,6 +325,92 @@ fn hardcoded_ui_literals(source: &str, origin: &str) -> Vec<String> {
         .into_iter()
         .map(|(line_number, text)| format!("{origin}:{line_number}: {text}"))
         .collect()
+}
+
+/// Find the constants of one source file that hold user interface text.
+///
+/// ### Arguments
+/// - `source`: The file's content
+/// - `origin`: The file's path, used to report a constant's location
+///
+/// ### Returns
+/// - `Vec<String>`: One `origin:line: NAME = "literal"` entry per literal of a string
+///   `const` or `static`, arrays included, that reads as a sentence or starts with a
+///   capital letter, in line order
+fn hardcoded_text_constants(source: &str, origin: &str) -> Vec<String> {
+    let code = without_comment_lines(source);
+    let mut found = Vec::new();
+    for keyword in ["const ", "static "] {
+        for (start, _) in code.match_indices(keyword) {
+            let Some((name, literals)) = string_constant(&code[start + keyword.len()..]) else {
+                continue;
+            };
+            if ALLOWED_TEXT_CONSTANTS.contains(&name) {
+                continue;
+            }
+            let line_number = code[..start].matches('\n').count() + 1;
+            for literal in literals {
+                let is_text = reads_as_sentence(literal) || literal.starts_with(char::is_uppercase);
+                if is_text && !ALLOWED_UI_LITERALS.contains(&literal) {
+                    found.push((line_number, format!("{name} = \"{literal}\"")));
+                }
+            }
+        }
+    }
+    found.sort();
+    found
+        .into_iter()
+        .map(|(line_number, text)| format!("{origin}:{line_number}: {text}"))
+        .collect()
+}
+
+/// Read the name and string literals of a constant's declaration.
+///
+/// ### Arguments
+/// - `declaration`: The source text right after `const ` or `static `
+///
+/// ### Returns
+/// - `Some((&str, Vec<&str>))`: The constant's name and every literal of its value
+/// - `None`: It is not a constant whose type holds a `str`, such as a `const fn`
+fn string_constant(declaration: &str) -> Option<(&str, Vec<&str>)> {
+    let (name, rest) = declaration.split_once(':')?;
+    let is_name = name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_');
+    let (type_name, mut value) = rest.split_once('=')?;
+    if !is_name || type_name.contains('{') || !type_name.contains("str") {
+        return None;
+    }
+    let mut literals = Vec::new();
+    while let Some(next) = value.find(['"', ';']) {
+        if value[next..].starts_with(';') {
+            break;
+        }
+        let content = &value[next + 1..];
+        let end = literal_end(content)?;
+        literals.push(&content[..end]);
+        value = &content[end + 1..];
+    }
+    Some((name, literals))
+}
+
+/// Find the quote closing a string literal, skipping escaped characters.
+///
+/// ### Arguments
+/// - `content`: The source text right after the opening quote
+///
+/// ### Returns
+/// - `Some(usize)`: The byte position of the closing quote
+/// - `None`: The literal is never closed
+fn literal_end(content: &str) -> Option<usize> {
+    let mut escaped = false;
+    for (position, character) in content.char_indices() {
+        match character {
+            _ if escaped => escaped = false,
+            '\\' => escaped = true,
+            '"' => return Some(position),
+            _ => {}
+        }
+    }
+    None
 }
 
 /// Tell whether a literal reads as a sentence rather than an id or a file name.
@@ -588,11 +690,37 @@ fn is_test_file(path: &Path) -> bool {
 /// - `source`: The file's content
 ///
 /// ### Returns
-/// - `&str`: The content before its top-level `mod tests {`, or all of it
+/// - `&str`: The content before its first top-level module named `tests` or
+///   `*_tests`, or all of it
 fn without_test_module(source: &str) -> &str {
+    let mut start = 0;
+    for line in source.split_inclusive('\n') {
+        let is_top_level = !line.starts_with(char::is_whitespace);
+        let opens_tests = line
+            .trim_end()
+            .strip_suffix(" {")
+            .and_then(|declaration| declaration.rsplit_once("mod "))
+            .is_some_and(|(_, name)| name == "tests" || name.ends_with("_tests"));
+        if is_top_level && opens_tests {
+            return &source[..start];
+        }
+        start += line.len();
+    }
     source
-        .find("\nmod tests {")
-        .map_or(source, |start| &source[..start])
+}
+
+#[test]
+fn test_modules_are_dropped_whatever_their_prefix() {
+    for declaration in [
+        "mod tests {",
+        "mod gpui_tests {",
+        "pub(super) mod gpui_tests {",
+    ] {
+        let source = format!("fn a() {{}}\n{declaration}\n}}\n");
+        assert_eq!(without_test_module(&source), "fn a() {}\n");
+    }
+    let production = "mod test_helpers {\n    mod tests {\n    }\n}\n";
+    assert_eq!(without_test_module(production), production);
 }
 
 #[test]
@@ -608,6 +736,11 @@ fn ui_has_no_hardcoded_text() {
             path
         })
         .collect();
+    let checked_constants = root.join(CHECKED_CONSTANTS_DIR);
+    assert!(
+        checked_constants.is_dir(),
+        "checked directory {CHECKED_CONSTANTS_DIR} no longer exists"
+    );
     let mut files = Vec::new();
     collect_rust_files(root, &mut files);
     files.retain(|path| !unscanned.iter().any(|skipped| path.starts_with(skipped)));
@@ -616,7 +749,13 @@ fn ui_has_no_hardcoded_text() {
         .filter(|path| !is_test_file(path))
         .flat_map(|path| {
             let source = std::fs::read_to_string(path).unwrap_or_else(|e| panic!("{path:?}: {e}"));
-            hardcoded_ui_literals(without_test_module(&source), &path.display().to_string())
+            let code = without_test_module(&source);
+            let origin = path.display().to_string();
+            let mut found = hardcoded_ui_literals(code, &origin);
+            if path.starts_with(&checked_constants) {
+                found.extend(hardcoded_text_constants(code, &origin));
+            }
+            found
         })
         .collect();
     assert!(
@@ -660,6 +799,29 @@ fn ui_literal_scanner_flags_text_in_ui_calls_only() {
             r#"sample.rs:12: SharedString::from(format!("Failed to open {path}""#,
             r#"sample.rs:13: AppNotification::background(.., "Share received""#,
             r#"sample.rs:14: AppNotification::foreground(.., "{name}: Ping failed: {e}""#,
+        ]
+    );
+}
+
+#[test]
+fn constant_scanner_flags_text_constants_only() {
+    let found = hardcoded_text_constants(
+        r#"const TOOLTIP: &str = "Copy"; const BUTTON_ID: &str = "copy-button";
+           pub(super) const EXPIRED: &str =
+               "request expired; try \"again\"";
+           static LABELS: [&str; 3] = ["ok", "Cancel", "  "];
+           // const COMMENTED: &str = "Commented";
+           const LIMIT: usize = 3; const fn name(value: &str) -> &str { "Name" }
+           const TITLE: &str = "Fulgur"; const UNTITLED: &str = "Untitled";
+           fn label() -> &'static str { "Label" }"#,
+        "sample.rs",
+    );
+    assert_eq!(
+        found,
+        [
+            r#"sample.rs:1: TOOLTIP = "Copy""#,
+            r#"sample.rs:2: EXPIRED = "request expired; try \"again\"""#,
+            r#"sample.rs:4: LABELS = "Cancel""#,
         ]
     );
 }

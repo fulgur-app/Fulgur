@@ -453,6 +453,7 @@ common:
   save: "保存"
   continue: "続ける"
   close: "閉じる"
+  copy: "コピー"
 
 dialog:
   about:
@@ -811,6 +812,7 @@ notification:
     passphrase_required: "パスフレーズは必須です"
     password_or_key_required: "パスワードを入力するか、鍵ファイルを選択してください"
     key_required: "鍵ファイルを選択してください"
+    request_expired: "この SSH リクエストは期限切れです。もう一度お試しください"
   remote_browser:
     missing_user: "リモートパスを参照できません: SSH ユーザーがありません"
     choose_path: "リモートのパスを選択してください"
@@ -907,6 +909,7 @@ notification:
 markdown_preview:
   copy_as_markdown: "Markdown としてコピー"
   copy_as_csv: "CSV としてコピー"
+  file_too_large: "このファイルは大きすぎるためプレビューできません。"
 
 insert_button:
   insert_at_cursor: "カーソル位置に挿入"

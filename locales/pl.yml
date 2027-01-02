@@ -457,6 +457,7 @@ common:
   save: "Zapisz"
   continue: "Kontynuuj"
   close: "Zamknij"
+  copy: "Kopiuj"
 
 dialog:
   about:
@@ -827,6 +828,7 @@ notification:
     passphrase_required: "Hasło klucza jest wymagane"
     password_or_key_required: "Wpisz hasło lub wybierz plik klucza"
     key_required: "Wybierz plik klucza"
+    request_expired: "To żądanie SSH wygasło, spróbuj ponownie"
   remote_browser:
     missing_user: "Nie można przeglądać ścieżki zdalnej: brak użytkownika SSH"
     choose_path: "Wybierz ścieżkę zdalną"
@@ -929,6 +931,7 @@ notification:
 markdown_preview:
   copy_as_markdown: "Kopiuj jako Markdown"
   copy_as_csv: "Kopiuj jako CSV"
+  file_too_large: "Ten plik jest zbyt duży, aby wyświetlić podgląd."
 
 insert_button:
   insert_at_cursor: "Wstaw w miejscu kursora"
