@@ -161,37 +161,6 @@ impl SynchronizationSettings {
         }
     }
 
-    /// Get a reference to the first profile, if any.
-    ///
-    /// ### Returns
-    /// - `Some(&ServerProfile)`: The first profile when at least one is configured.
-    /// - `None`: When no profiles are configured.
-    #[must_use]
-    pub fn primary_profile(&self) -> Option<&ServerProfile> {
-        self.profiles.first()
-    }
-
-    /// Get a mutable reference to the first profile, if any.
-    ///
-    /// ### Returns
-    /// - `Some(&mut ServerProfile)`: The first profile when at least one is configured.
-    /// - `None`: When no profiles are configured.
-    pub fn primary_profile_mut(&mut self) -> Option<&mut ServerProfile> {
-        self.profiles.first_mut()
-    }
-
-    /// Get a mutable reference to the first profile, creating one if needed.
-    ///
-    /// ### Returns
-    /// - `&mut ServerProfile`: The first profile, creating a new "Fulgurant"
-    ///   profile if the list was empty.
-    pub fn ensure_primary_profile_mut(&mut self) -> &mut ServerProfile {
-        if self.profiles.is_empty() {
-            self.profiles.push(ServerProfile::new(DEFAULT_PROFILE_NAME));
-        }
-        &mut self.profiles[0]
-    }
-
     /// Look up a profile by id.
     ///
     /// ### Arguments

@@ -278,7 +278,8 @@ fn test_settings_optional_fields_none() {
     let profile = loaded
         .app_settings
         .synchronization_settings
-        .primary_profile()
+        .profiles
+        .first()
         .expect("primary profile should be present");
     assert_eq!(profile.server_url, None, "server_url should be None");
     assert_eq!(profile.email, None, "email should be None");
@@ -311,7 +312,8 @@ fn test_settings_optional_fields_some() {
     let profile = loaded
         .app_settings
         .synchronization_settings
-        .primary_profile()
+        .profiles
+        .first()
         .expect("primary profile should be present");
     assert_eq!(profile.server_url, Some("https://test.server".to_string()));
     assert_eq!(profile.email, Some("test@test.com".to_string()));

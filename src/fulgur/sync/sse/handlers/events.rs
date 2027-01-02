@@ -9,19 +9,6 @@ use std::time::Instant;
 use super::super::types::SseEvent;
 
 impl Fulgur {
-    /// Check if any profile is currently connected to its sync server.
-    ///
-    /// ### Returns
-    /// - `true`: At least one profile reports a connected status.
-    /// - `false`: No profile is connected.
-    pub fn is_connected(&self, cx: &App) -> bool {
-        let shared = Fulgur::shared_state(cx);
-        let states = shared.sync_states.borrow();
-        states
-            .values()
-            .any(|s| s.connection_status.lock().is_connected())
-    }
-
     /// Spawn the app-scope task that consumes one profile's SSE events.
     ///
     /// ### Arguments

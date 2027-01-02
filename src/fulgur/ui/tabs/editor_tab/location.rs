@@ -40,21 +40,6 @@ impl TabLocation {
         }
     }
 
-    /// Return a human-readable path string for UI display.
-    ///
-    /// ### Returns
-    /// - `String`: The file path for local tabs, `user@host:path` for remote tabs, or an empty string for unsaved buffers.
-    pub fn display_path(&self) -> String {
-        match self {
-            TabLocation::Local(path) => path.to_string_lossy().into_owned(),
-            TabLocation::Remote(spec) => {
-                let user = spec.user.as_deref().unwrap_or("?");
-                format!("{}@{}:{}", user, spec.host, spec.path)
-            }
-            TabLocation::Untitled | TabLocation::Shared(_) => String::new(),
-        }
-    }
-
     /// Return whether this location is a plain unsaved buffer, excluding received shares.
     ///
     /// ### Returns

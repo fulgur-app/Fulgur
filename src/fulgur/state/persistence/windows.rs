@@ -140,20 +140,6 @@ impl WindowsState {
         StateDb::open(path)?.load()
     }
 
-    /// Save the app state to the default state database location
-    ///
-    /// ### Errors
-    /// - Returns an error if the database path cannot be resolved or if the
-    ///   underlying write fails.
-    ///
-    /// ### Returns
-    /// - `Ok(())`: If the app state was saved successfully
-    /// - `Err(anyhow::Error)`: If the app state could not be saved
-    pub fn save(&self) -> anyhow::Result<()> {
-        let path = Self::state_file_path()?;
-        self.save_to_path(&path)
-    }
-
     /// Load the windows state for this session from the default location
     ///
     /// ### Arguments

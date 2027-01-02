@@ -1,5 +1,5 @@
 use gpui_kit::component::Icon;
-use gpui_kit::{AnyElement, App, Entity, IntoElement, SharedString};
+use gpui_kit::{AnyElement, IntoElement, SharedString};
 
 #[derive(Clone)]
 pub enum CustomIcon {
@@ -144,17 +144,6 @@ impl CustomIcon {
     /// - `Icon`: The Icon
     pub fn icon(self) -> Icon {
         Icon::default().path(self.path())
-    }
-
-    /// Return the icon as a Entity<Icon>
-    ///
-    /// ### Arguments
-    /// - `cx`: The application context
-    ///
-    /// ### Returns
-    /// - `Entity<Icon>`: The icon as a Entity<Icon>
-    pub fn view(self, cx: &mut App) -> Entity<Icon> {
-        self.icon().view(cx)
     }
 }
 
