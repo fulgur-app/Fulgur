@@ -167,6 +167,9 @@ mod tests {
     use super::{libssh2_known_hosts, resolve_known_host_check_result_with_known_hosts_fallback};
     use ssh2::Session;
 
+    const OTHER_KEY_OPENSSH: &str =
+        "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIA6rWI3G1sz07DnfFlrouTcysQlj2P+jpNSOEWD9OJ3X";
+
     /// Check the server key for `example.com:22` against a seeded `known_hosts` file.
     ///
     /// ### Arguments
@@ -201,8 +204,7 @@ mod tests {
     #[test]
     fn a_pinned_certificate_does_not_hide_a_changed_plain_key() {
         let result = check_server_key_against(&format!(
-            "example.com {HOST_CERTIFICATE_OPENSSH}\n\
-             example.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIA6rWI3G1sz07DnfFlrouTcysQlj2P+jpNSOEWD9OJ3X\n"
+            "example.com {HOST_CERTIFICATE_OPENSSH}\nexample.com {OTHER_KEY_OPENSSH}\n"
         ));
 
         assert!(matches!(result, ssh2::CheckResult::Mismatch));
@@ -217,6 +219,35 @@ mod tests {
         ));
 
         assert!(matches!(result, ssh2::CheckResult::Match));
+    }
+
+    #[test]
+    fn a_wildcard_marked_line_with_another_key_leaves_a_new_host_unknown() {
+        for marker in ["@revoked", "@cert-authority"] {
+            let result = check_server_key_against(&format!("{marker} * {OTHER_KEY_OPENSSH}\n"));
+
+            assert!(matches!(result, ssh2::CheckResult::NotFound), "{marker}");
+        }
+    }
+
+    #[test]
+    fn a_wildcard_marked_line_does_not_hide_a_changed_plain_key() {
+        for marker in ["@revoked", "@cert-authority"] {
+            let result = check_server_key_against(&format!(
+                "{marker} * {OTHER_KEY_OPENSSH}\nexample.com {OTHER_KEY_OPENSSH}\n"
+            ));
+
+            assert!(matches!(result, ssh2::CheckResult::Mismatch), "{marker}");
+        }
+    }
+
+    #[test]
+    fn a_wildcard_revocation_of_the_server_key_is_refused() {
+        let key = SERVER_KEY_OPENSSH.trim_end_matches(" server");
+
+        let result = check_server_key_against(&format!("@revoked * {key}\n"));
+
+        assert!(matches!(result, ssh2::CheckResult::Mismatch));
     }
 
     #[test]

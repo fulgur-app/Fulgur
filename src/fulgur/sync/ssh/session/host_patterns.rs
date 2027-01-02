@@ -47,7 +47,7 @@ fn known_host_algorithms_for_target(
 ) -> Vec<String> {
     let mut algorithms: Vec<String> = Vec::new();
     for entry in entries {
-        if !known_host_entry_matches_target(entry, host, port) {
+        if entry.marker().is_some() || !known_host_entry_matches_target(entry, host, port) {
             continue;
         }
         let key_algorithm = entry.public_key().algorithm();
@@ -308,6 +308,20 @@ example.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIJdD7y3aLq454yWBdwLWbieU1ebz9/cu
             "rsa-sha2-512,rsa-sha2-256,ssh-rsa,ssh-ed25519,\
              ecdsa-sha2-nistp256,ecdsa-sha2-nistp384,ecdsa-sha2-nistp521"
         );
+    }
+
+    #[test]
+    fn a_marked_line_does_not_steer_the_host_key_preference() {
+        for marker in ["@revoked", "@cert-authority"] {
+            let store = store_with(&format!(
+                "{marker} * {RSA_KEY_OPENSSH}\n\
+example.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIJdD7y3aLq454yWBdwLWbieU1ebz9/cu7/QEXn9OIeZJ\n"
+            ));
+
+            let algorithms = known_host_algorithms_for_target(store.entries(), "example.com", 22);
+
+            assert_eq!(algorithms, vec!["ssh-ed25519".to_string()], "{marker}");
+        }
     }
 
     #[test]
