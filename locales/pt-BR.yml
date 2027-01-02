@@ -454,6 +454,7 @@ common:
   save: "Salvar"
   continue: "Continuar"
   close: "Fechar"
+  copy: "Copiar"
 
 dialog:
   about:
@@ -818,6 +819,7 @@ notification:
     passphrase_required: "A frase secreta é obrigatória"
     password_or_key_required: "Digite uma senha ou escolha um arquivo de chave"
     key_required: "Escolha um arquivo de chave"
+    request_expired: "Esta solicitação SSH expirou, tente novamente"
   remote_browser:
     missing_user: "Não é possível procurar o caminho remoto: falta o usuário SSH"
     choose_path: "Escolha um caminho remoto"
@@ -917,6 +919,7 @@ notification:
 markdown_preview:
   copy_as_markdown: "Copiar como Markdown"
   copy_as_csv: "Copiar como CSV"
+  file_too_large: "Este arquivo é grande demais para ser pré-visualizado."
 
 insert_button:
   insert_at_cursor: "Inserir no cursor"

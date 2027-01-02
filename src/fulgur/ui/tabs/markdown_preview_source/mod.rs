@@ -6,6 +6,8 @@ pub(crate) mod test_helpers;
 #[cfg(all(test, feature = "gpui-test-support"))]
 mod tests;
 
+use crate::fulgur::i18n::ts;
+use crate::fulgur::shared_state::SharedAppState;
 use crate::fulgur::tab::Tab;
 use crate::fulgur::ui::tabs::tab::TabId;
 use gpui_kit::component::input::{EditorState, InputEvent};
@@ -13,8 +15,13 @@ use gpui_kit::component::text::TextViewState;
 use gpui_kit::{App, AppContext, Context, Entity, SharedString, Subscription, WeakEntity};
 use std::path::{Path, PathBuf};
 
-/// Markdown shown instead of the preview of a source in large-file mode.
-pub(crate) const LARGE_FILE_PLACEHOLDER: &str = "*This file is too large to preview.*";
+/// Word the Markdown shown instead of the preview of a source in large-file mode.
+///
+/// ### Returns
+/// - `String`: The message in the active language, in italics
+pub(crate) fn large_file_placeholder() -> String {
+    format!("*{}*", ts!("markdown_preview.file_too_large"))
+}
 
 /// The preview text of a Markdown editor tab, pushed on every content change.
 ///
@@ -26,7 +33,7 @@ pub struct MarkdownPreviewSource {
     source_tab: WeakEntity<Tab>,
     base_dir: Option<PathBuf>,
     view_state: Entity<TextViewState>,
-    _subscriptions: [Subscription; 2],
+    _subscriptions: [Subscription; 3],
 }
 
 impl MarkdownPreviewSource {
@@ -46,6 +53,7 @@ impl MarkdownPreviewSource {
         let content = editor_tab.content.clone();
         let base_dir = preview_base_dir(source_tab, cx);
         Some(cx.new(|cx| {
+            let watched_content = content.downgrade();
             let subscriptions = [
                 cx.subscribe(&content, |this: &mut Self, content, event, cx| {
                     if matches!(event, InputEvent::Change) {
@@ -54,6 +62,14 @@ impl MarkdownPreviewSource {
                 }),
                 cx.observe(source_tab, |this: &mut Self, source_tab, cx| {
                     this.follow_source_location(&source_tab, cx);
+                }),
+                // The placeholder is worded when pushed: a language switch must push it again.
+                cx.observe_global::<SharedAppState>(move |this: &mut Self, cx| {
+                    if this.source_is_large_file(cx)
+                        && let Some(content) = watched_content.upgrade()
+                    {
+                        this.refresh(&content, cx);
+                    }
                 }),
             ];
             let mut this = Self {
@@ -153,7 +169,7 @@ impl MarkdownPreviewSource {
     /// - `cx`: The preview source context
     fn refresh(&mut self, content: &Entity<EditorState>, cx: &mut Context<Self>) {
         let text = if self.source_is_large_file(cx) {
-            LARGE_FILE_PLACEHOLDER.to_string()
+            large_file_placeholder()
         } else {
             content.read(cx).text().to_string()
         };

@@ -453,6 +453,7 @@ common:
   save: "保存"
   continue: "继续"
   close: "关闭"
+  copy: "复制"
 
 dialog:
   about:
@@ -811,6 +812,7 @@ notification:
     passphrase_required: "必须填写密码短语"
     password_or_key_required: "请输入密码或选择密钥文件"
     key_required: "请选择密钥文件"
+    request_expired: "此 SSH 请求已过期，请重试"
   remote_browser:
     missing_user: "无法浏览远程路径：缺少 SSH 用户"
     choose_path: "请选择远程路径"
@@ -907,6 +909,7 @@ notification:
 markdown_preview:
   copy_as_markdown: "复制为 Markdown"
   copy_as_csv: "复制为 CSV"
+  file_too_large: "此文件太大，无法预览。"
 
 insert_button:
   insert_at_cursor: "在光标处插入"

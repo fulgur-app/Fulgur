@@ -1,6 +1,9 @@
-use crate::fulgur::ui::{
-    components_utils::{CORNERS_SIZE, SEARCH_BAR_HEIGHT},
-    icons::CustomIcon,
+use crate::fulgur::{
+    i18n::ts,
+    ui::{
+        components_utils::{CORNERS_SIZE, SEARCH_BAR_HEIGHT},
+        icons::CustomIcon,
+    },
 };
 use gpui_kit::component::{
     ActiveTheme, Sizable, StyledExt,
@@ -11,9 +14,6 @@ use gpui_kit::{
     Styled, Window, prelude::FluentBuilder,
 };
 use std::time::Duration;
-
-/// Hover text used when the caller sets none.
-const DEFAULT_TOOLTIP: &str = "Copy";
 
 /// A copy-to-clipboard button styled to match Fulgur's bar buttons.
 ///
@@ -40,7 +40,7 @@ impl CopyButton {
         Self {
             id: id.into(),
             value: SharedString::default(),
-            tooltip: DEFAULT_TOOLTIP.into(),
+            tooltip: ts!("common.copy"),
             label: None,
             compact: false,
         }
@@ -58,7 +58,7 @@ impl CopyButton {
         self
     }
 
-    /// Set the tooltip shown on hover, replacing the default `Copy`.
+    /// Set the tooltip shown on hover, replacing the default translated "Copy".
     ///
     /// ### Arguments
     /// - `tooltip`: The hover text describing what gets copied
@@ -192,10 +192,7 @@ mod tests {
 
     #[test]
     fn tooltip_defaults_to_copy() {
-        assert_eq!(
-            CopyButton::new("copy").tooltip,
-            SharedString::from(DEFAULT_TOOLTIP)
-        );
+        assert_eq!(CopyButton::new("copy").tooltip, ts!("common.copy"));
     }
 
     #[test]

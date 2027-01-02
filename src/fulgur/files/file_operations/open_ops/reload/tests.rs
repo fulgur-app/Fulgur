@@ -2,7 +2,7 @@
 use crate::fulgur::{
     editor_tab::{EditorTab, LARGE_FILE_THRESHOLD_BYTES, TabLocation},
     tab::Tab,
-    ui::tabs::markdown_preview_source::{LARGE_FILE_PLACEHOLDER, test_helpers::preview_source},
+    ui::tabs::markdown_preview_source::{large_file_placeholder, test_helpers::preview_source},
 };
 
 #[cfg(feature = "gpui-test-support")]
@@ -197,7 +197,7 @@ fn test_reload_tab_from_disk_enters_large_file_mode_past_threshold(cx: &mut Test
     });
     assert_eq!(
         preview_source(&preview, &mut visual_cx),
-        LARGE_FILE_PLACEHOLDER,
+        large_file_placeholder(),
         "an open dedicated preview must not parse a large file"
     );
 }
