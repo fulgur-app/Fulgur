@@ -239,10 +239,8 @@ fn expand_key_path(raw: &str) -> PathBuf {
     home_dir().map_or_else(|_| PathBuf::from(raw), |home| expand_tilde(raw, &home))
 }
 
-/// Message shown when a prompt is answered after its SSH worker stopped waiting for it.
-pub(super) const SSH_PROMPT_EXPIRED_MESSAGE: &str = "This SSH request expired, try again";
-
-/// Deliver a prompt answer to the SSH worker waiting for it.
+/// Deliver a prompt answer to the SSH worker waiting for it, or warn the user
+/// when the worker no longer waits.
 ///
 /// ### Arguments
 /// - `answer_tx`: Channel the worker receives the answer on
@@ -259,7 +257,7 @@ pub(super) fn send_prompt_answer<T>(
         window.push_notification(
             (
                 NotificationType::Warning,
-                SharedString::from(SSH_PROMPT_EXPIRED_MESSAGE),
+                ts!("notification.ssh.request_expired"),
             ),
             cx,
         );

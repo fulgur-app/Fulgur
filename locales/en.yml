@@ -456,6 +456,7 @@ common:
   save: "Save"
   continue: "Continue"
   close: "Close"
+  copy: "Copy"
 
 dialog:
   about:
@@ -820,6 +821,7 @@ notification:
     passphrase_required: "Passphrase is required"
     password_or_key_required: "Enter a password or choose a key file"
     key_required: "Choose a key file"
+    request_expired: "This SSH request expired, try again"
   remote_browser:
     missing_user: "Cannot browse remote path: missing SSH user"
     choose_path: "Please choose a remote path"
@@ -919,6 +921,7 @@ notification:
 markdown_preview:
   copy_as_markdown: "Copy as Markdown"
   copy_as_csv: "Copy as CSV"
+  file_too_large: "This file is too large to preview."
 
 insert_button:
   insert_at_cursor: "Insert at cursor"

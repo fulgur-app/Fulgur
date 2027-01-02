@@ -1,10 +1,11 @@
 use super::test_helpers::preview_source;
-use super::{LARGE_FILE_PLACEHOLDER, MarkdownPreviewSource};
+use super::{MarkdownPreviewSource, large_file_placeholder};
 use crate::fulgur::Fulgur;
 use crate::fulgur::editor_tab::{TabLocation, replace_editor_text};
+use crate::fulgur::shared_state::SharedAppState;
 use crate::fulgur::tab::Tab;
 use crate::test_support::setup_fulgur;
-use gpui_kit::{Entity, TestAppContext, VisualTestContext};
+use gpui_kit::{BorrowAppContext, Entity, TestAppContext, VisualTestContext};
 use std::ops::Range;
 use std::path::PathBuf;
 
@@ -246,13 +247,13 @@ fn a_source_entering_large_file_mode_stops_feeding_the_preview(cx: &mut TestAppC
     replace_buffer(&tab, "# Grown", &mut visual_cx);
     assert_eq!(
         preview_source(&preview, &mut visual_cx),
-        LARGE_FILE_PLACEHOLDER
+        large_file_placeholder()
     );
 
     replace_buffer(&tab, "# Edited", &mut visual_cx);
     assert_eq!(
         preview_source(&preview, &mut visual_cx),
-        LARGE_FILE_PLACEHOLDER,
+        large_file_placeholder(),
         "later edits must not reach the preview either"
     );
 }
@@ -269,6 +270,26 @@ fn a_preview_created_for_a_large_file_shows_the_placeholder(cx: &mut TestAppCont
 
     assert_eq!(
         preview_source(&preview, &mut visual_cx),
-        LARGE_FILE_PLACEHOLDER
+        large_file_placeholder()
+    );
+}
+
+#[gpui_kit::test]
+fn a_settings_change_pushes_the_large_file_placeholder_again(cx: &mut TestAppContext) {
+    let (tab, preview, _fulgur, mut visual_cx) = preview_of_active_tab(cx);
+    replace_buffer(&tab, "# Small", &mut visual_cx);
+    mark_large_file(&tab, &mut visual_cx);
+    assert_eq!(
+        preview_source(&preview, &mut visual_cx),
+        "# Small",
+        "nothing was pushed since the tab became large"
+    );
+
+    visual_cx.update(|_window, cx| cx.update_global::<SharedAppState, _>(|_, _| {}));
+
+    assert_eq!(
+        preview_source(&preview, &mut visual_cx),
+        large_file_placeholder(),
+        "a language switch notifies the shared state and must reword the placeholder"
     );
 }

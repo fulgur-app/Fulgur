@@ -456,6 +456,7 @@ common:
   save: "Salvează"
   continue: "Continuă"
   close: "Închide"
+  copy: "Copiază"
 
 dialog:
   about:
@@ -826,6 +827,7 @@ notification:
     passphrase_required: "Fraza de acces este obligatorie"
     password_or_key_required: "Introduceți o parolă sau alegeți un fișier cu cheie"
     key_required: "Alegeți un fișier cu cheie"
+    request_expired: "Această cerere SSH a expirat, încercați din nou"
   remote_browser:
     missing_user: "Calea la distanță nu poate fi răsfoită: lipsește utilizatorul SSH"
     choose_path: "Alegeți o cale la distanță"
@@ -928,6 +930,7 @@ notification:
 markdown_preview:
   copy_as_markdown: "Copiază ca Markdown"
   copy_as_csv: "Copiază ca CSV"
+  file_too_large: "Acest fișier este prea mare pentru previzualizare."
 
 insert_button:
   insert_at_cursor: "Inserează la cursor"
