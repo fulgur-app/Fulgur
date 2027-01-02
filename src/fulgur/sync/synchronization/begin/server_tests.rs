@@ -134,7 +134,6 @@ fn the_initial_synchronization_downloads_only_the_shares_it_can_claim() {
         fulgurant_version.as_deref(),
         Some(RECOMMENDED_FULGURANT_VERSION)
     );
-    assert_eq!(begin.announced_share_ids.len(), 4);
     assert_eq!(begin.shares.len(), 1);
     assert_eq!(begin.shares[0].id, SHARE_ID);
     assert!(matches!(

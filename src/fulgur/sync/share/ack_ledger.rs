@@ -67,29 +67,6 @@ impl ShareAckLedger {
         self.change(|shares| shares.remove(profile_id, share_id));
     }
 
-    /// Forget the shares of a profile that its server no longer announces, and
-    /// persist the change.
-    ///
-    /// ### Description
-    /// A share missing from a complete begin response expired, was deleted, or
-    /// was already acknowledged: the server will never deliver it again, so it
-    /// needs no acknowledgement.
-    ///
-    /// ### Arguments
-    /// - `profile_id`: The profile whose shares are checked
-    /// - `announced`: Every share id the begin response announced
-    ///
-    /// ### Returns
-    /// - `Vec<String>`: The forgotten share ids
-    pub fn forget_unannounced(&self, profile_id: &str, announced: &[String]) -> Vec<String> {
-        let mut forgotten = Vec::new();
-        self.change(|shares| {
-            forgotten = shares.forget_unannounced(profile_id, announced);
-            !forgotten.is_empty()
-        });
-        forgotten
-    }
-
     /// Forget every share of a deleted profile, and persist the change.
     ///
     /// ### Arguments
