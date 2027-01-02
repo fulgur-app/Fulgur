@@ -78,26 +78,6 @@ impl UnacknowledgedShares {
             .remove(&(profile_id.to_string(), share_id.to_string()))
     }
 
-    /// Forget the shares of a sync profile that its server no longer announces.
-    ///
-    /// ### Arguments
-    /// - `profile_id`: The profile whose shares are checked
-    /// - `announced`: Every share id the profile's server currently announces
-    ///
-    /// ### Returns
-    /// - `Vec<String>`: The forgotten share ids
-    pub fn forget_unannounced(&mut self, profile_id: &str, announced: &[String]) -> Vec<String> {
-        let unannounced: Vec<String> = self
-            .share_ids(profile_id)
-            .into_iter()
-            .filter(|id| !announced.contains(id))
-            .collect();
-        for id in &unannounced {
-            self.remove(profile_id, id);
-        }
-        unannounced
-    }
-
     /// Forget every share of a sync profile.
     ///
     /// ### Arguments
@@ -137,21 +117,6 @@ mod tests {
         assert!(shares.remove("home", "a"));
         assert!(!shares.remove("home", "a"));
         assert_eq!(shares.entries().collect::<Vec<_>>(), [("work", "a")]);
-    }
-
-    #[test]
-    fn forget_unannounced_keeps_announced_shares_and_other_profiles() {
-        let mut shares = UnacknowledgedShares::from_entries([
-            ("home".to_string(), "expired".to_string()),
-            ("home".to_string(), "pending".to_string()),
-            ("work".to_string(), "expired".to_string()),
-        ]);
-        let forgotten = shares.forget_unannounced("home", &["pending".to_string()]);
-        assert_eq!(forgotten, ["expired"]);
-        assert_eq!(
-            shares.entries().collect::<Vec<_>>(),
-            [("home", "pending"), ("work", "expired")]
-        );
     }
 
     #[test]
