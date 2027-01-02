@@ -6,7 +6,7 @@ mod window;
 
 pub(crate) use assets::Assets;
 pub(crate) use cli::{is_launcher_flag, is_read_only_requested};
-pub(crate) use hand_over::{hand_over_to_running_instance, launch_forward};
+pub(crate) use hand_over::{hand_over_or_claim_session, launch_forward};
 pub(crate) use open_request::url_to_path;
 pub(crate) use window::{create_window, report_window_creation_failure};
 

@@ -1,9 +1,6 @@
 use fulgur::fulgur;
-use std::{
-    ffi::OsString,
-    path::PathBuf,
-    time::{Duration, Instant},
-};
+use fulgur::state::{LaunchClaim, WindowsState};
+use std::{ffi::OsString, path::PathBuf, time::Duration};
 
 /// What a launch hands to an already-running Fulgur instance.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -43,10 +40,7 @@ pub(crate) fn launch_forward(os: &str, args: &[OsString], has_files: bool) -> La
 /// Longest wait for a running instance that owns the session but is not listening yet.
 const RUNNING_INSTANCE_STARTUP_GRACE: Duration = Duration::from_secs(3);
 
-/// Pause between two hand-over attempts while the running instance starts.
-const HAND_OVER_RETRY_INTERVAL: Duration = Duration::from_millis(100);
-
-/// Hand a launch to the running instance, waiting for it if it is still starting.
+/// Hand a launch to the running instance, or claim the session for this process.
 ///
 /// ### Arguments
 /// - `forward`: What to hand over, from `launch_forward`
@@ -54,31 +48,19 @@ const HAND_OVER_RETRY_INTERVAL: Duration = Duration::from_millis(100);
 /// - `read_only`: Whether the running instance must open `files` read-only
 ///
 /// ### Returns
-/// - `true`: The running instance received the launch, this process must exit
-/// - `false`: No instance received it, this process must start normally
-pub(crate) fn hand_over_to_running_instance(
+/// - `LaunchClaim::HandedOver`: The running instance received the launch, this process must exit
+/// - `LaunchClaim::Start`: This process must start normally, with the session lock if it got it
+pub(crate) fn hand_over_or_claim_session(
     forward: LaunchForward,
     files: &[PathBuf],
     read_only: bool,
-) -> bool {
-    if forward_to_running_instance(forward, files, read_only) {
-        return true;
+) -> LaunchClaim {
+    if forward == LaunchForward::Start {
+        return LaunchClaim::Start(None);
     }
-    if forward == LaunchForward::Start
-        || !fulgur::state::WindowsState::is_session_owned_by_another_process()
-    {
-        return false;
-    }
-    log::info!("Another Fulgur process owns the session, waiting for its listener");
-    let deadline = Instant::now() + RUNNING_INSTANCE_STARTUP_GRACE;
-    while Instant::now() < deadline {
-        std::thread::sleep(HAND_OVER_RETRY_INTERVAL);
-        if forward_to_running_instance(forward, files, read_only) {
-            return true;
-        }
-    }
-    log::warn!("The Fulgur process owning the session never answered, starting normally");
-    false
+    WindowsState::claim_or_hand_over(RUNNING_INSTANCE_STARTUP_GRACE, || {
+        forward_to_running_instance(forward, files, read_only)
+    })
 }
 
 /// Hand a launch to the running instance, if there is one.
